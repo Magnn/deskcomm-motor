@@ -152,6 +152,8 @@ export const AUDIT_ACTIONS = [
   // Reabre trabalho pago do serviço de transcrição: "quem pediu, e de qual mensagem" fica registrado.
   "message.transcription_retried",
   "contact.blocked",
+  // Quem tinha escrito "Sair" voltou pedindo atendimento e foi desbloqueado (lib/channels/pos-entrada.ts).
+  "contact.unblocked",
   "phone_number.created",
   "phone_number.updated",
   "ai.handoff_triggered",

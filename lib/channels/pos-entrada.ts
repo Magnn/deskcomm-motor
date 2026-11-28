@@ -50,7 +50,7 @@ import { logger } from "@/lib/logger";
 import { PADRAO_DO_REF } from "@/lib/plataformas-de-anuncio/captura-de-clique";
 import { casarClickRef } from "@/lib/plataformas-de-anuncio/meta/captura-de-clique";
 import type { createAdminClient } from "@/lib/supabase/admin";
-import { ehPedidoDeOptOut } from "@/lib/opt-out/deteccao";
+import { ehPedidoDeOptOut, ehPedidoDeVolta } from "@/lib/opt-out/deteccao";
 import { ehContatoDoNumeroInterno } from "@/lib/escalacao/numero-interno-de-aviso";
 import { acelerarFluxoDoContato, acelerarPipelineDeEventos } from "@/lib/dev/kick-local-pipeline";
 import { autorizarContatoParaIA } from "@/lib/ai/elegibilidade/autorizacao";
@@ -150,6 +150,7 @@ export async function aplicarEfeitosPosEntrada(
     return;
   }
 
+  await aplicarVolta(admin, entrada);
   await aplicarOptOut(admin, entrada);
   await guardarOrigemDaPagina(admin, entrada);
   await abrirDemanda(admin, entrada);
@@ -531,6 +532,70 @@ async function avaliarCampanha(admin: Admin, entrada: EntradaDeMensagem): Promis
     logger.warn("pos-entrada: avaliação de campanha falhou (o despacho segue)", {
       organization_id: entrada.organizationId,
       conversation_id: entrada.conversationId,
+      detail: err instanceof Error ? err.message.slice(0, 160) : "desconhecido",
+    });
+  }
+}
+
+/** As passagens ao humano que vieram do pedido de saída: só essas são desfeitas quando a pessoa volta. */
+const PASSAGENS_DA_SAIDA: ReadonlySet<string> = new Set(["suspected_optout"]);
+
+/**
+ * 0 · Quem saiu e voltou pedindo atendimento, volta (`ehPedidoDeVolta`, decisão do dono em 28/11/2026).
+ *
+ * Só desfaz o bloqueio do "Sair" (`stop_keyword`); bloqueio posto por uma pessoa da equipe fica. A passagem ao humano
+ * só é desfeita se a última foi a do pedido de saída: quem foi para o humano por outro motivo (risco, reclamação)
+ * continua com o humano.
+ */
+async function aplicarVolta(admin: Admin, entrada: EntradaDeMensagem): Promise<void> {
+  if (!ehPedidoDeVolta(entrada.texto, PADRAO_DO_REF.test(entrada.texto ?? ""))) return;
+  try {
+    const { data: contato } = await admin
+      .from("contacts")
+      .select("is_blocked, blocked_reason, force_human")
+      .eq("organization_id", entrada.organizationId)
+      .eq("id", entrada.contactId)
+      .maybeSingle();
+    if (!contato?.is_blocked || contato.blocked_reason !== "stop_keyword") return;
+
+    let soltaDoHumano = false;
+    if (contato.force_human) {
+      const { data: passagem } = await admin
+        .from("passagens_de_atendimento")
+        .select("motivo_codigo")
+        .eq("organization_id", entrada.organizationId)
+        .eq("contact_id", entrada.contactId)
+        .order("criado_em", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      soltaDoHumano = passagem === null || PASSAGENS_DA_SAIDA.has(passagem.motivo_codigo);
+    }
+
+    const { error } = await admin
+      .from("contacts")
+      .update({ is_blocked: false, blocked_reason: null, blocked_at: null, ...(soltaDoHumano ? { force_human: false } : {}) })
+      .eq("organization_id", entrada.organizationId)
+      .eq("id", entrada.contactId)
+      .eq("blocked_reason", "stop_keyword");
+    if (error) throw new Error(error.message);
+
+    await audit({
+      action: "contact.unblocked",
+      organizationId: entrada.organizationId,
+      resourceType: "contact",
+      requestId: entrada.requestId,
+      metadata: { reason: "voltou_pedindo_atendimento", contact_id: entrada.contactId, origem: entrada.origem, solta_do_humano: soltaDoHumano },
+    });
+    logger.info("pos-entrada: quem tinha saído voltou pedindo atendimento — desbloqueado", {
+      organization_id: entrada.organizationId,
+      contact_id: entrada.contactId,
+      solta_do_humano: soltaDoHumano,
+    });
+  } catch (err) {
+    // Falhar aqui deixa a pessoa como estava (bloqueada): nada é enviado a quem não quer.
+    logger.warn("pos-entrada: volta depois do Sair não gravada", {
+      organization_id: entrada.organizationId,
+      contact_id: entrada.contactId,
       detail: err instanceof Error ? err.message.slice(0, 160) : "desconhecido",
     });
   }
