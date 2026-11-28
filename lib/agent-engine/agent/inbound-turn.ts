@@ -95,6 +95,7 @@ import { linkDePagamentoNoCorpo, linksDePagamentoDaConfig } from '@/lib/pagament
 import { blocoDoPrecoInternacional, precoInternacionalDoContato } from '@/lib/preco/preco-internacional';
 import { blocoDaChavePix, chaveParaCopiar, chavePrincipal, pixPelaChaveNoLugarDaMarca, temMarcaDeChavePix } from '@/lib/preco/chave-pix';
 import { RECUSA_DA_PERGUNTA_DO_PIX, jaPerguntouDoPix, repetePerguntaDoPix } from '@/lib/preco/pergunta-do-pix';
+import { pedidoRepetido } from '@/lib/preco/pedido-repetido';
 import { blocoDoBoletoPronto, temMarcaDeBoleto, valoresDoBoleto } from '@/lib/preco/boleto-pronto';
 import {
   blocoDaEntregaPendente,
@@ -4311,6 +4312,11 @@ async function executarTurnoDoAgente(
         // A PERGUNTA DO PIX: quem já perguntou cobra. A recusa volta ao modelo, que reescreve no mesmo turno.
         if (!preview && repetePerguntaDoPix(body, openingContext.context.messages)) {
           return { ok: false, error: { code: 'pergunta_do_pix_repetida', message: RECUSA_DA_PERGUNTA_DO_PIX } };
+        }
+        // O MESMO PEDIDO (comprovante, os 3 números) não sai em seguida (28/11/2026).
+        const recusaDoPedido = preview ? null : pedidoRepetido(body, openingContext.context.messages, corposEnviados, new Date());
+        if (recusaDoPedido) {
+          return { ok: false, error: { code: 'pedido_repetido', message: recusaDoPedido } };
         }
         // A CHAVE PIX DA EMPRESA: a marca `[[CHAVE PIX: valor]]` vira o código, a chave e o nome. Marca sem chave
         // configurada, com valor não liberado ou mal escrita recusa o envio: marca crua não chega à pessoa.
