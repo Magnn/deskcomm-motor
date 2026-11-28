@@ -14,7 +14,7 @@ import { showApiError } from "@/components/feedback/ApiErrorToast";
 import { Card } from "@/components/ui/card";
 import { useT } from "@/hooks/i18n/useT";
 import { apiClient } from "@/lib/api/client";
-import { PAUSA_ENTRE_BOLHAS, PISO_ENTRE_BOLHAS_MS, RITMOS, lerRitmo, type Ritmo } from "@/lib/ritmo/tipos";
+import { RITMOS, lerRitmo, segundosTipicosEntreBolhas, type Ritmo } from "@/lib/ritmo/tipos";
 
 interface Props {
   agentId: string;
@@ -28,9 +28,7 @@ const EXEMPLO_CARACTERES = 150;
 
 /** Segundos entre duas mensagens de `EXEMPLO_CARACTERES`, sem a variação — o que a pessoa vê, em média. */
 function segundosDoExemplo(ritmo: Ritmo): number {
-  const p = PAUSA_ENTRE_BOLHAS[ritmo];
-  const ms = p === null ? PISO_ENTRE_BOLHAS_MS + 400 : Math.min(p.maximoMs, p.baseMs + p.msPorCaractere * EXEMPLO_CARACTERES);
-  return Math.round(ms / 1000);
+  return segundosTipicosEntreBolhas(ritmo, EXEMPLO_CARACTERES);
 }
 
 export function RitmoDoAgente({ agentId, config, readOnly }: Props) {
@@ -42,11 +40,13 @@ export function RitmoDoAgente({ agentId, config, readOnly }: Props) {
     rapido: t("Rápido"),
     natural: t("Natural"),
     calmo: t("Calmo"),
+    humano: t("Como gente"),
   };
   const DESCRICAO: Record<Ritmo, string> = {
     rapido: t("As mensagens seguintes saem uma atrás da outra. É como o agente sempre respondeu."),
     natural: t("Cada mensagem leva o tempo de ser digitada, com “digitando…” aparecendo entre elas."),
     calmo: t("Mais devagar ainda. Para atendimento em que pressa passa a impressão errada."),
+    humano: t("Tempo de gente por tamanho: mensagem curta 5 a 10 s, média 10 a 25 s, longa 35 a 55 s."),
   };
 
   async function escolher(novo: Ritmo): Promise<void> {
@@ -73,7 +73,7 @@ export function RitmoDoAgente({ agentId, config, readOnly }: Props) {
           {t("Quanto o agente leva para “digitar”. Resposta longa que chega inteira em dois segundos parece automática; mais devagar parece gente, e cada atendimento demora um pouco mais.")}
         </p>
       </div>
-      <div role="radiogroup" aria-label={t("Ritmo de resposta")} className="grid gap-2 md:grid-cols-3">
+      <div role="radiogroup" aria-label={t("Ritmo de resposta")} className="grid gap-2 md:grid-cols-2 xl:grid-cols-4">
         {RITMOS.map((r) => (
           <button
             key={r}

@@ -22,7 +22,7 @@
  */
 import { z } from "zod";
 
-export const RITMOS = ["rapido", "natural", "calmo"] as const;
+export const RITMOS = ["rapido", "natural", "calmo", "humano"] as const;
 export type Ritmo = (typeof RITMOS)[number];
 
 export const RITMO_PADRAO: Ritmo = "rapido";
@@ -56,10 +56,22 @@ export const PAUSA_ANTES_DA_PRIMEIRA: Record<Ritmo, ParametrosDaPausa> = {
   rapido: { baseMs: 900, msPorCaractere: 22, maximoMs: 7_500 },
   natural: { baseMs: 1_500, msPorCaractere: 35, maximoMs: 12_000 },
   calmo: { baseMs: 2_500, msPorCaractere: 55, maximoMs: 20_000 },
+  humano: { baseMs: 2_500, msPorCaractere: 55, maximoMs: 20_000 },
 };
 
+/**
+ * O ritmo `humano` ENTRE bolhas não é proporcional: é uma faixa por tamanho do balão, sorteada dentro dela —
+ * curto 5–10 s, médio 10–25 s, longo 35–55 s. Pedido do dono de um agente de vendas (28/11/2026): medido no
+ * `calmo`, as bolhas saíam a cada ~3 s, e a pessoa percebia que não era gente digitando.
+ */
+export const FAIXAS_DO_HUMANO = [
+  { ateCaracteres: 79, minMs: 5_000, maxMs: 10_000 },
+  { ateCaracteres: 250, minMs: 10_000, maxMs: 25_000 },
+  { ateCaracteres: Infinity, minMs: 35_000, maxMs: 55_000 },
+] as const;
+
 /** ENTRE bolhas. `null` = só o piso anti-banimento de sempre, sem proporção ao texto. */
-export const PAUSA_ENTRE_BOLHAS: Record<Ritmo, ParametrosDaPausa | null> = {
+export const PAUSA_ENTRE_BOLHAS: Record<Exclude<Ritmo, "humano">, ParametrosDaPausa | null> = {
   rapido: null,
   natural: { baseMs: 1_500, msPorCaractere: 45, maximoMs: 9_000 },
   calmo: { baseMs: 2_500, msPorCaractere: 70, maximoMs: 15_000 },
@@ -77,6 +89,11 @@ const FOLGA_DO_PISO_MS = 800;
  * nunca abaixo do piso.
  */
 export function pausaEntreBolhas(ritmo: Ritmo, proximaBolha: string, aleatorio: () => number = Math.random): number {
+  if (ritmo === "humano") {
+    const n = (proximaBolha ?? "").trim().length;
+    const f = FAIXAS_DO_HUMANO.find((x) => n <= x.ateCaracteres) ?? FAIXAS_DO_HUMANO[2];
+    return Math.round(f.minMs + aleatorio() * (f.maxMs - f.minMs));
+  }
   const p = PAUSA_ENTRE_BOLHAS[ritmo];
   if (p === null) return PISO_ENTRE_BOLHAS_MS + Math.floor(aleatorio() * FOLGA_DO_PISO_MS);
   const bruto = Math.min(p.maximoMs, p.baseMs + p.msPorCaractere * (proximaBolha ?? "").trim().length);
@@ -86,5 +103,16 @@ export function pausaEntreBolhas(ritmo: Ritmo, proximaBolha: string, aleatorio: 
 
 /** O "digitando…" aparece entre as bolhas? Só quando a pausa é longa o bastante para ser vista. */
 export function sinalizaDigitandoEntreBolhas(ritmo: Ritmo): boolean {
-  return PAUSA_ENTRE_BOLHAS[ritmo] !== null;
+  return ritmo === "humano" || PAUSA_ENTRE_BOLHAS[ritmo] !== null;
+}
+
+/** Segundos típicos entre duas mensagens de `caracteres` (sem a variação) — o exemplo da tela. */
+export function segundosTipicosEntreBolhas(ritmo: Ritmo, caracteres: number): number {
+  if (ritmo === "humano") {
+    const f = FAIXAS_DO_HUMANO.find((x) => caracteres <= x.ateCaracteres) ?? FAIXAS_DO_HUMANO[2];
+    return Math.round((f.minMs + f.maxMs) / 2000);
+  }
+  const p = PAUSA_ENTRE_BOLHAS[ritmo];
+  const ms = p === null ? PISO_ENTRE_BOLHAS_MS + 400 : Math.min(p.maximoMs, p.baseMs + p.msPorCaractere * caracteres);
+  return Math.round(ms / 1000);
 }
