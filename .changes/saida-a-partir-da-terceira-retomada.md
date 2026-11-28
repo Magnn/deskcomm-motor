@@ -1,6 +1,6 @@
 ---
 impacto: nada_mudou
-secao: melhorado
+secao: alterado
 titulo: Botões de continuar ou parar a partir da terceira retomada
 ---
 
