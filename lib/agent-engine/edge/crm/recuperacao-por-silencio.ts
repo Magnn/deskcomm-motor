@@ -358,12 +358,14 @@ export function decidirChamada(
     !anunciouPausa(c.falas_finais) &&
     !disseQueNaoTemPrevisao(c.falas_finais) &&
     reclamouDoValor(c.falas_finais);
+  // A saída vai também sob a oferta: quem já deixou passar duas retomadas pode comprar OU parar, sem bloquear.
+  const saida = ofereceSaida(passo, r.steps_minutes.length, silencioMs);
   if (ofereceValor && perguntaQuantoCabeNoPasso(r, passo)) {
     return {
       kind: 'step',
       step: passo,
       motivo: motivoDoPassoQuantoCabe(passo, r.steps_minutes.length, silencioMs),
-      ofereceSaida: false,
+      ofereceSaida: saida,
       ofertaCents: null,
     };
   }
@@ -372,7 +374,7 @@ export function decidirChamada(
       kind: 'step',
       step: passo,
       motivo: motivoDoPasso(passo, r.steps_minutes.length, silencioMs, null, ofertaDePe),
-      ofereceSaida: false,
+      ofereceSaida: saida,
       ofertaCents: null,
     };
   }
@@ -380,9 +382,8 @@ export function decidirChamada(
   return {
     kind: 'step',
     step: passo,
-    // Quando oferece valor, também não convida a parar.
     motivo: motivoDoPasso(passo, r.steps_minutes.length, silencioMs, ofertaCents),
-    ofereceSaida: ofertaCents !== null ? false : ofereceSaida(passo, r.steps_minutes.length, silencioMs),
+    ofereceSaida: saida,
     ofertaCents,
   };
 }
