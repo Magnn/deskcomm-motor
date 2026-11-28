@@ -16433,6 +16433,8 @@ export const DICIONARIO: Traducoes = {
   "Nome pedido": { es: "Nombre solicitado" },
   "Nome aprovado ativado.": { es: "Nombre aprobado activado." },
   "Ativar o nome aprovado": { es: "Activar el nombre aprobado" },
+  "Ativar o número na Meta": { es: "Activar el número en Meta" },
+  "Número ativado na Meta.": { es: "Número activado en Meta." },
   "Verificar o número por SMS": { es: "Verificar el número por SMS" },
   "Este número não envia mensagens enquanto não for verificado de novo. A Meta manda um código por SMS para o chip do número.": {
     es: "Este número no envía mensajes hasta que se verifique de nuevo. Meta envía un código por SMS al chip del número.",
