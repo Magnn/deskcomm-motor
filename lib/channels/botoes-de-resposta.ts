@@ -30,6 +30,29 @@ export const BOTAO_CONTINUAR: BotaoDeResposta = { id: "continuar_atendimento", t
 export const BOTAO_PARAR: BotaoDeResposta = { id: "parar_atendimento", title: "Parar atendimento" };
 export const BOTOES_DE_CONTINUAR_OU_PARAR: readonly BotaoDeResposta[] = [BOTAO_CONTINUAR, BOTAO_PARAR];
 
+/**
+ * A MARCA DOS BOTÕES NA FALA DO AGENTE: `[[BOTOES: Pix | Cartão]]` no fim do balão vira até 3 botões sob ele.
+ * O agente escreve a pergunta inteira no texto (canal sem botão recebe só o texto); a marca nunca chega à pessoa.
+ * Título cortado em 20 caracteres, repetido sai, mais de 3 fica de fora. Pura.
+ */
+const MARCA_DOS_BOTOES = /\s*\[\[\s*BOT(?:[ÕO]ES|AO|ÃO)\s*:\s*([^\]]*)\]\]\s*/gi;
+
+export function separarBotoesDaMarca(texto: string): { texto: string; botoes: BotaoDeResposta[] | null } {
+  const titulos: string[] = [];
+  const limpo = texto.replace(MARCA_DOS_BOTOES, (_m, lista: string) => {
+    for (const t of lista.split("|")) {
+      const titulo = t.trim().slice(0, MAXIMO_DO_TITULO).trim();
+      if (titulo && !titulos.some((x) => x.toLowerCase() === titulo.toLowerCase())) titulos.push(titulo);
+    }
+    return "\n";
+  }).trim();
+  const botoes = titulos.slice(0, MAXIMO_DE_BOTOES).map((title, i) => ({ id: `opcao_${i + 1}`, title }));
+  return { texto: limpo, botoes: botoes.length > 0 ? botoes : null };
+}
+
+/** Os botões são a saída do atendimento? Só eles levam a linha de texto em canal sem botão. */
+export const ehSaidaDoAtendimento = (botoes: readonly BotaoDeResposta[]): boolean => botoes.some((b) => b.id === BOTAO_PARAR.id);
+
 /** A mesma saída, para canal sem botão. A frase é a que a detecção reconhece. */
 export const LINHA_SEM_BOTAO = "Se preferir parar o atendimento, é só responder: parar atendimento.";
 
