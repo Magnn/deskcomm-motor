@@ -367,3 +367,18 @@ export function ehOptOutProvavel(texto: string | null | undefined): boolean {
   const normalizado = normalizarTexto(texto.trim());
   return FRASES_AMBIGUAS_DE_OPT_OUT.some((re) => re.test(normalizado));
 }
+
+/**
+ * QUEM SAIU E VOLTOU PEDINDO ATENDIMENTO. Medido em 27/11/2026: três pessoas que tinham escrito "Sair" voltaram
+ * semanas depois ("Quero minha primeira leitura grátis", "Quero fazer minha leitura de tarot [ref:…]") e ficaram sem
+ * resposta, bloqueadas para sempre. O bloqueio é da pessoa (ver o topo deste arquivo): quem o desfaz é ela, pedindo
+ * de novo. Só um PEDIDO conta — "ok", "oi" ou um "obrigada" não desfazem nada.
+ */
+const PEDIDO_DE_VOLTA = /\b(?:quero|queria|gostaria|leitura|tarot|cartas|consulta|atendimento|agendar|marcar)\b/;
+
+export function ehPedidoDeVolta(texto: string | null | undefined, temRefDeAnuncio = false): boolean {
+  if (!texto || ehOptOutProvavel(texto)) return false;
+  const normalizado = normalizarTexto(texto);
+  if (/\bnao\s+(?:quero|queria|gostaria)\b/.test(normalizado)) return false;
+  return temRefDeAnuncio || PEDIDO_DE_VOLTA.test(normalizado);
+}
