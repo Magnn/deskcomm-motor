@@ -79,7 +79,7 @@ describe("conferência do comprovante Pix", () => {
     ["sem valor legível", `Comprovante. ${QUANDO}. Fulano de Tal Silva. ID ${ID}`, "valor"],
     ["dois valores", `${comprovante("R$ 7,00")} Saldo R$ 90,00`, "mais de um valor"],
     ["outra pessoa recebeu", comprovante("R$ 7,00", "Beltrano Souza"), "recebeu"],
-    ["ID que o banco imprime e a leitura não pegou", `Comprovante. ${QUANDO}. R$ 7,00. Fulano de Tal Silva. ID da transação ilegível`, "ID da transação"],
+    ["ID ilegível e sem a hora impressa", `Comprovante. R$ 7,00. Fulano de Tal Silva. ID da transação ilegível`, "ID da transação"],
     ["pago antes da cobrança", comprovante("R$ 7,00", undefined, "E12345678202610201510abcDEF12345"), "data"],
     ["data impossível", comprovante("R$ 7,00", undefined, "E12345678202613451510abcDEF12345"), "válido"],
     ["sem a hora impressa", comprovante("R$ 7,00", undefined, ID, "hoje"), "data e a hora"],
@@ -179,6 +179,22 @@ describe("comprovante no turno", () => {
     const deps = dublês();
     expect(await turno(deps)).toBe("");
     expect(deps.registrar).toHaveBeenCalledWith("c1", expect.objectContaining({ chave: `comprovante-${ID}`, valor_cents: 700, extra: "pergunta-nova", iniciar_entrega: false, confirmar_repetido: true }));
+  });
+
+  it("⭐ imagem nova ainda sem leitura não esconde o comprovante lido antes (28/11)", async () => {
+    const deps = dublês();
+    const semLeitura: FalaDaConversa = { direction: "inbound", type: "image", body: "", sent_at: "2026-11-01T15:25:00.000Z" };
+    await turno(deps, [cobranca("R$ 7"), imagem("R$ 7,00"), { direction: "outbound", body: "Recebi, já confiro.", sent_at: "2026-11-01T15:21:00.000Z" }, semLeitura]);
+    expect(deps.registrar).toHaveBeenCalledWith("c1", expect.objectContaining({ chave: `comprovante-${ID}`, valor_cents: 700 }));
+  });
+
+  it("⭐ o mesmo Pix reenviado em outro print (sem ID e depois bem lido) não vira venda em dobro", async () => {
+    const deps = { ...dublês(), mesmoPixJaRegistrado: vi.fn(async () => true) };
+    const aoConfirmar = vi.fn();
+    expect(await comprovanteDoTurno(deps, { contactId: "c1", conversationId: "v", pricing, mensagens: falas, aoConfirmar, agora: AGORA, log })).toBe("");
+    expect(deps.mesmoPixJaRegistrado).toHaveBeenCalledWith("c1", 700, expect.any(Date));
+    expect(deps.registrar).not.toHaveBeenCalled();
+    expect(aoConfirmar).toHaveBeenCalled();
   });
 
   it("produto principal certo vira venda, com o nome citado na conversa e a entrega pedida", async () => {
@@ -374,9 +390,15 @@ describe("⭐ 22/11/2026: 7 vendas pela chave paradas na leitura do comprovante"
     expect(conferir(texto)).toMatchObject({ tipo: "confere_extra", valorCents: 700, idDoPix: ID });
   });
 
-  it("ID cortado continua em dúvida: palavra ao lado não completa o ID", () => {
+  it("ID cortado demais vale pela hora impressa, como o banco sem ID; palavra ao lado não completa o ID", () => {
     const cortado = `Comprovante de Pix / 01/11/2026, 12:10:08 / Valor R$ 7,00 / Nome Fulano de Tal Silva / ID transação ${ID.slice(0, 23)} / Chave Pix 69 99367 7810`;
-    expect(conferir(cortado)).toMatchObject({ tipo: "nao_confere" });
+    expect(conferir(cortado)).toMatchObject({ tipo: "confere_extra", idDoPix: "sem-id-202611011210-700" });
+    expect(conferir(cortado.replace("01/11/2026, 12:10:08 / ", ""))).toMatchObject({ tipo: "nao_confere" });
+  });
+
+  it("⭐ ID do Banco do Brasil com um zero a menos (28/11): vale a hora impressa", () => {
+    const bb = "O cliente enviou um comprovante de Pix no valor de R$ 7,00 realizado pelo Banco do Brasil. R$ 7,00, 01/11/2026 às 12:10:22, Fulano de Tal Silva, E000000020261101151004308975579";
+    expect(conferir(bb)).toMatchObject({ tipo: "confere_extra", valorCents: 700, idDoPix: "sem-id-202611011210-700" });
   });
 
   it("⭐ ID cortado pela leitura (Caixa, 28/11) com o valor de uma cobrança confere; a chave de uso é o pedaço lido", () => {
