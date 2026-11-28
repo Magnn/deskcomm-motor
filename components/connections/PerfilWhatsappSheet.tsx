@@ -161,6 +161,18 @@ export function PerfilWhatsappSheet({ channelId, titulo, onClose }: Props) {
         ) : error || !estado || !perfil ? (
           <div className="flex flex-col gap-2 p-4 text-sm" data-testid="perfil-whatsapp-erro">
             <p className="text-destructive">{erroDe(error, t)}</p>
+            {/* Número na conta mas fora da Cloud API (ex.: veio de outro provedor): o registro é o passo que falta. */}
+            {/not registered on Cloud API|133010/i.test(erroDe(error, t)) ? (
+              <Button
+                size="sm"
+                disabled={acao.isPending}
+                onClick={async () => {
+                  if (await executar({ acao: "registrar" }, t("Número ativado na Meta."))) void refetch();
+                }}
+              >
+                {t("Ativar o número na Meta")}
+              </Button>
+            ) : null}
             <Button variant="outline" size="sm" onClick={() => void refetch()}>
               {t("Tentar de novo")}
             </Button>
