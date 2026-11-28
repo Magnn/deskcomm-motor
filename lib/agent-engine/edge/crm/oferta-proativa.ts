@@ -155,6 +155,11 @@ export const CONSULTA_DE_CANDIDATAS = `
                      and q.payload ? '${CHAVE_DA_OFERTA}' and q.created_at > v.last_inbound_at)
     and not exists (select 1 from followup_enrollments e where e.organization_id = v.organization_id
                      and e.contact_id = v.contact_id and e.status in ('active', 'waiting_reply', 'paused_handoff'))
+    -- Combinado é silêncio (decisão do dono, 28/11/2026): com retorno marcado, nenhuma oferta até a data. Medido: um
+    -- cliente fechou R$ 60 para sexta e recebeu três ofertas antes dela, a última de um produto fora do assunto dele.
+    and not exists (select 1 from cron_jobs j where j.organization_id = v.organization_id and j.contact_id = v.contact_id
+                     and j.kind = 'at' and j.job_kind = 'followup_turn' and j.enabled = true and j.cancelled_at is null
+                     and j.next_run_at > now())
     and not exists (select 1 from revenue_ledger l where l.organization_id = v.organization_id
                      and l.contact_id = v.contact_id and l.created_at > now() - interval '24 hours')
     and not exists (select 1 from messages m where m.organization_id = v.organization_id and m.conversation_id = v.id

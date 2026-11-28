@@ -186,7 +186,8 @@ describe("a cliente da casa que pergunta de novo da outra pessoa (06/11/2026)", 
     expect(oportunidadeDaCliente(escada, extras, emCimaDoValor, AGORA)).toBeNull();
     const disseNao = [...ofereceuAntes.slice(0, -1), em("2026-11-06T17:00:00Z", pessoa("to sem dinheiro agora")), em("2026-11-06T17:01:00Z", agente("Entendo, meu bem.")), em("2026-11-06T19:59:00Z", pessoa("ela vai me desbloquear??"))];
     expect(oportunidadeDaCliente(escada, extras, disseNao, AGORA)).toBeNull();
-    expect(oportunidadeDaCliente(escada, extras, disseNao, new Date("2026-11-07T06:00:00Z"))?.name).toBe("Pergunta nova");
+    expect(oportunidadeDaCliente(escada, extras, disseNao, new Date("2026-11-07T06:00:00Z"))).toBeNull();
+    expect(oportunidadeDaCliente(escada, extras, disseNao, new Date("2026-11-07T18:00:00Z"))?.name).toBe("Pergunta nova");
     expect(oportunidadeDaCliente(escada, extras, [...pagou, pessoa("quantos dias tem que fazer do trabalho?")], AGORA)).toBeNull();
     const bloco = blocoDaOportunidade(sinastria, true);
     expect(bloco).toContain("O Código da Conexão");

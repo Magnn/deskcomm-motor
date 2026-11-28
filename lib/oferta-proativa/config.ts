@@ -90,7 +90,7 @@ export const ofertaProativaSchema = z
      * Depois que a pessoa recusou uma oferta ou disse que está sem dinheiro, nenhuma oferta proativa por tantas horas.
      * Passada a pausa, quem disse que está sem dinheiro ouve o passo menor (o mais barato do assunto dela, ou a entrada).
      */
-    pausa_apos_recusa_horas: z.number().int().min(1).max(720).default(12),
+    pausa_apos_recusa_horas: z.number().int().min(1).max(720).default(24),
     /** Faixa do dia (hora cheia, fuso da organização) em que a oferta pode sair: [inicio, fim). */
     hora_inicio: z.number().int().min(0).max(23).default(8),
     hora_fim: z.number().int().min(1).max(24).default(21),
@@ -121,7 +121,7 @@ export const NAO_OFERECER_PADRAO =
  * menor. Decisão do dono, 27/11/2026: "só deve dar um tempo quando a pessoa recusar ou estiver sem dinheiro,
  * dependendo do caso oferecer algo mais barato ou entrada para acertar o restante depois".
  */
-export const SEM_DINHEIRO_PADRAO = "sem dinheiro|n[ãa]o tenho (dinheiro|condi)|n[ãa]o tenho (\\S+ ){0,2}(agora|hoje|no momento)|n[ãa]o tenho (o valor |dinheiro )?dispon[ií]vel|n[ãa]o cab[ea] (no|em) (meu )?bolso|desempregad|sem condi|t[ôo] (dura|liso|lisa|apertad)|sem grana";
+export const SEM_DINHEIRO_PADRAO = "n[ãa]o tenho,? (?:sou|t[ôo]|estou) |n[ãa]o posso pagar|n[ãa]o d[áa] pra pagar|(?:rua|venda|vendas|trabalho|servi[çc]o) (?:est[áa] |t[áa] )?frac|(?:fim|final) do m[eê]s|sem dinheiro|n[ãa]o tenho (dinheiro|condi)|n[ãa]o tenho (\\S+ ){0,2}(agora|hoje|no momento)|n[ãa]o tenho (o valor |dinheiro )?dispon[ií]vel|n[ãa]o cab[ea] (no|em) (meu )?bolso|desempregad|sem condi|t[ôo] (dura|liso|lisa|apertad)|sem grana";
 
 /** Recusa dita com todas as letras, além do detector de recusa (`ehRecusaDaOferta`). */
 export const RECUSA_PADRAO = "n[ãa]o quero mais|n[ãa]o tenho interesse|agora n[ãa]o|fica pra (outra|depois)";

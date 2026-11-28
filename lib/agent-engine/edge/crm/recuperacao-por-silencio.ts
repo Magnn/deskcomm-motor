@@ -34,6 +34,7 @@ import { lerRecuperacao, ofertaDoPasso, perguntaQuantoCabeNoPasso } from '@/lib/
 import { anunciouPausa, disseQueNaoTemPrevisao } from '@/lib/recuperacao/pausa-anunciada';
 import { agenteEncerrou, fechouPorHojeNasFalas, jaPerguntouQuantoCabe } from '@/lib/recuperacao/fechou-por-hoje';
 import { degrauDitoDesde, ofertaAindaDesce } from '@/lib/preco/estado-da-negociacao';
+import { reclamouDoValor } from '@/lib/preco/pausa-da-oferta';
 import { comOfertasDoPosVenda, ofertaAtivaDaConversa, type OfertaAtiva } from '@/lib/preco/oferta-ativa';
 import type { PricingConfig } from '@/lib/preco/tipos';
 import {
@@ -355,7 +356,8 @@ export function decidirChamada(
     c.ouviu_preco === true &&
     c.ja_pagou !== true &&
     !anunciouPausa(c.falas_finais) &&
-    !disseQueNaoTemPrevisao(c.falas_finais);
+    !disseQueNaoTemPrevisao(c.falas_finais) &&
+    reclamouDoValor(c.falas_finais);
   if (ofereceValor && perguntaQuantoCabeNoPasso(r, passo)) {
     return {
       kind: 'step',

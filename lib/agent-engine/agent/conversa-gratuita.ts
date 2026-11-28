@@ -125,6 +125,23 @@ export function pausaDepoisDoNao(mensagens: readonly MensagemDaConversa[], agora
   return emPausaDaOferta(mensagens, agora);
 }
 
+/**
+ * PAUSA DA VENDA: depois de um não ou de "sem dinheiro", o turno não oferece nada por `PAUSA_NA_CONVERSA_HORAS`.
+ * Decisão do dono, 28/11/2026. Medido no mesmo dia: uma cliente disse "não tenho dinheiro" e "sou camelô, a rua está
+ * fraca", e ouviu o trabalho de R$ 130 mais quatro vezes, uma delas logo depois de "eu não vou te empurrar nada hoje".
+ */
+export function blocoDaPausaDaVenda(emPausa: boolean): string {
+  if (!emPausa) return '';
+  return [
+    '',
+    '',
+    'PAUSA DA VENDA (VALE PARA ESTE TURNO, ABAIXO DO CUIDADO E DO PEDIDO DELA)',
+    '- Ela disse há pouco que não quer ou que está sem dinheiro. Neste turno NÃO ofereça nada novo: nem o trabalho de novo, nem outro produto, nem "quando der, guarda um pouquinho". Acolha e siga a conversa dela.',
+    '- Se ela acabou de dizer que hoje não tem, pode perguntar UMA vez quanto cabe hoje ou que dia fica bom, como o bloco de preço manda. Uma vez, e só da compra que já estava na mesa.',
+    '- Se ELA perguntar um valor ou disser que quer, responda normalmente.',
+  ].join('\n');
+}
+
 /** O bloco do turno depois da conversa gratuita. `caminhos` = os nomes do que está à venda. */
 export function blocoDaConversaGratuitaEsgotada(esgotada: boolean, caminhos: readonly string[], emPausa = false): string {
   if (!esgotada) return '';
@@ -137,8 +154,7 @@ export function blocoDaConversaGratuitaEsgotada(esgotada: boolean, caminhos: rea
     '- Esta pessoa já recebeu a leitura e a oferta e ainda não comprou. Seu papel é vender: mantenha o contato e procure a oportunidade. Quem não aceitou hoje pode aceitar amanhã.',
     `- Responda com UMA mensagem só, de até ${TAMANHO_DA_RESPOSTA_LIMITADA} caracteres, e acolha em meia frase o que ela disse.`,
     emPausa
-      ? // Medido em 01/11/2026: Elisangela recusou R$ 60 de manhã, voltou à noite com a resposta do Lineu e não ouviu oferta nenhuma.
-        `- Ela disse há pouco que não, ou que está sem dinheiro: NÃO repita o valor que ela recusou agora.${outras === '' ? ' Acolha e pergunte quanto ela consegue, se for dinheiro: a entrada com o restante depois.' : ` Se ela trouxe algo novo sobre a pessoa ou a situação, ofereça o passo menor: UMA destas, a que mais responde ao que ela contou: ${outras}, pelo valor do bloco de cobranças — ou a entrada do trabalho com o restante depois.`} Termine sempre com uma pergunta curta.`
+      ? '- Ela disse há pouco que não, ou que está sem dinheiro: neste turno NÃO ofereça nada (ver PAUSA DA VENDA). Acolha em meia frase e termine com uma pergunta curta sobre ela.'
       : `- Ligue o que ela contou a UMA oferta, a que mais responde a isso: ${lista}. Pode ser uma que ela já ouviu, por outro caminho e sem repetir frase. Use o valor que os blocos de preço e de cobranças liberarem e termine perguntando se ela quer, ou quanto ela consegue hoje.`,
     '- É PROIBIDO neste turno: aconselhar em detalhe, interpretar o que ela contou, reler as cartas ou prometer acompanhamento. Isso é o que está à venda.',
     '- Se ela disser que hoje não dá, aceite sem insistir e não se despeça de vez. Se ela pedir para parar ou para não ser procurada, pare.',

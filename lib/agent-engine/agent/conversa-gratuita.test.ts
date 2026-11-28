@@ -57,22 +57,20 @@ describe('blocoDaConversaGratuitaEsgotada', () => {
     expect(bloco).toContain('É PROIBIDO');
   });
 
-  it('⭐ depois de um não, não repete o valor recusado, oferece o passo menor, e nunca se cala', () => {
+  it('⭐ depois de um não, não oferece nada neste turno e nunca se cala (decisão do dono, 28/11)', () => {
     const bloco = blocoDaConversaGratuitaEsgotada(true, ['o trabalho', 'Pergunta nova'], true);
-    expect(bloco).toContain('NÃO repita o valor que ela recusou');
-    expect(bloco).toContain('o passo menor');
-    expect(bloco).not.toContain('outro dia');
-    expect(bloco).toContain('UMA destas, a que mais responde ao que ela contou: Pergunta nova');
-    expect(bloco).toContain('Termine sempre com uma pergunta curta');
-    expect(blocoDaConversaGratuitaEsgotada(true, ['o trabalho'], true)).not.toContain('ofereça UMA destas');
+    expect(bloco).toContain('NÃO ofereça nada');
+    expect(bloco).not.toContain('UMA destas');
+    expect(bloco).toContain('termine com uma pergunta curta');
   });
 
-  it('sem relógio: valor dito hoje não segura a oferta; só o não ou o sem dinheiro, por 12 h', () => {
+  it('sem relógio: valor dito hoje não segura a oferta; só o não ou o sem dinheiro, por 24 h', () => {
     const agora = new Date('2026-11-02T12:00:00Z');
     const oferta = { direction: 'outbound', body: 'O trabalho é R$ 130.', sent_at: '2026-11-02T08:00:00Z' };
     expect(pausaDepoisDoNao([oferta, { direction: 'inbound', body: 'e ele, volta?', sent_at: '2026-11-02T11:00:00Z' }], agora)).toBe(false);
     expect(pausaDepoisDoNao([oferta, { direction: 'inbound', body: 'tô sem dinheiro', sent_at: '2026-11-02T09:00:00Z' }], agora)).toBe(true);
-    expect(pausaDepoisDoNao([oferta, { direction: 'inbound', body: 'tô sem dinheiro', sent_at: '2026-11-01T20:00:00Z' }], agora)).toBe(false);
+    expect(pausaDepoisDoNao([oferta, { direction: 'inbound', body: 'tô sem dinheiro', sent_at: '2026-11-01T20:00:00Z' }], agora)).toBe(true);
+    expect(pausaDepoisDoNao([oferta, { direction: 'inbound', body: 'tô sem dinheiro', sent_at: '2026-11-01T11:00:00Z' }], agora)).toBe(false);
   });
 });
 
