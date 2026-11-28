@@ -89,6 +89,7 @@ describe("a oferta do passo olha o que a conversa já disse", () => {
     followup: { recovery: { ...RECUPERACAO_PADRAO, steps_minutes: [3, 15, 180], step_offers_cents: [null, null, 10000] } },
     pricing: { steps: [{ price_cents: 10000 }, { price_cents: 6000 }] },
     ouviu_preco: true,
+    falas_finais: "achei caro",
     feitas: 2,
     last_inbound_at: ha(tresHoras + 10),
     last_outbound_at: ha(tresHoras),
@@ -103,7 +104,15 @@ describe("a oferta do passo olha o que a conversa já disse", () => {
     expect(motivoEnfileirado(pool)).not.toContain("R$ 100");
   });
 
-  it("quem só ouviu o valor cheio recebe a oferta", async () => {
+  it("⭐ 28/11: quem ouviu o valor e calou SEM reclamar dele não recebe valor menor da régua", async () => {
+    const pool = poolCom([{ ...comOferta, falas_finais: "se puder fazer algo eu ficarei grato. Até mesmo se tiver custos." }], {
+      falas: ["Pra você fica R$ 130."],
+    });
+    await recuperarSilenciosos(pool as never, log, { agora: AGORA });
+    expect(motivoEnfileirado(pool)).not.toContain("R$ 100");
+  });
+
+  it("quem só ouviu o valor cheio e reclamou dele recebe a oferta", async () => {
     const pool = poolCom([comOferta], { falas: ["Pra você fica R$ 130."] });
     await recuperarSilenciosos(pool as never, log, { agora: AGORA });
     expect(motivoEnfileirado(pool)).toContain("R$ 100");
@@ -114,6 +123,7 @@ describe("a oferta do passo olha o que a conversa já disse", () => {
       followup: { recovery: { ...RECUPERACAO_PADRAO, steps_minutes: [3, 15, 180], step_offers_cents: [null, null, 6000] } },
       pricing: { steps: [{ price_cents: 10000 }, { price_cents: 6000 }] },
       ouviu_preco: true,
+      falas_finais: "tá caro pra mim",
       feitas: 2,
       last_inbound_at: ha(tresHoras + 10),
       last_outbound_at: ha(tresHoras),
@@ -302,6 +312,7 @@ describe("a régua respeita a oferta pequena de pé", () => {
       followup: { recovery: { ...RECUPERACAO_PADRAO, steps_minutes: [3, 60, 180, 360], ...recovery } },
       pricing: { list_price_cents: 13000, steps: [{ price_cents: 10000 }, { price_cents: 6000 }], extras: [pergunta] },
       ouviu_preco: true,
+      falas_finais: "não cabe no meu bolso",
       feitas,
       last_inbound_at: ha(minutos + 10),
       last_outbound_at: ha(minutos),

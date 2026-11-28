@@ -7,7 +7,7 @@ import { RECUSA_PADRAO, SEM_DINHEIRO_PADRAO } from "@/lib/oferta-proativa/config
 import { ehRecusaDaOferta } from "@/lib/opt-out/deteccao";
 
 /** shortcut: fixo no turno; a oferta proativa lê `pausa_apos_recusa_horas` da configuração. Ligar à config quando outra org pedir outro tempo. */
-export const PAUSA_NA_CONVERSA_HORAS = 12;
+export const PAUSA_NA_CONVERSA_HORAS = 24;
 
 export interface FalaDatada {
   direction: string;
@@ -22,6 +22,17 @@ const RE_SEM_DINHEIRO = new RegExp(SEM_DINHEIRO_PADRAO, "i");
 export function ehNaoOuSemDinheiro(texto: string | null | undefined): boolean {
   if (!texto) return false;
   return RE_RECUSA.test(texto) || RE_SEM_DINHEIRO.test(texto) || ehRecusaDaOferta(texto);
+}
+
+const RE_VALOR_PESOU = /\bcaro\b|n[ãa]o cabe|valor alto|muito dinheiro|desconto|mais barat|abaix(a|ar)|faz por menos|tem como (diminuir|baixar)/i;
+
+/**
+ * Ela reclamou do valor ou falou de dinheiro (alguma fala, separadas por " / "). Só então a régua oferece valor menor ou
+ * pergunta quanto cabe: medido em 28/11/2026, um cliente que tinha escrito "até mesmo se tiver custos" ouviu, dormindo,
+ * "quanto cabe hoje?" à 00h28 e o trabalho de R$ 130 por R$ 60 às 05h28 — desconto que ninguém pediu.
+ */
+export function reclamouDoValor(falas: string | null | undefined): boolean {
+  return !!falas && falas.split(" / ").some((f) => RE_SEM_DINHEIRO.test(f) || RE_VALOR_PESOU.test(f));
 }
 
 /** Ela disse que está sem dinheiro nesta fala. */

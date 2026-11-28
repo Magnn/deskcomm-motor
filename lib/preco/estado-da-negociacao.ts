@@ -750,7 +750,9 @@ export function entradaImediata(
 /** "Faz em 2x?", "dá pra dividir em duas vezes?". */
 const EM_DUAS_VEZES = /\b(?:2|duas)\s*(?:x|vezes)\b/i;
 /** Só é pedido de pagar em partes com fala de pagamento junto: "ele me bloqueou 2 vezes" não é. */
-const FALA_DE_PAGAR_EM_PARTES = /\b(?:pag|pix|fa[zç]|parcel|divid)/i;
+// "faz" só como "faz/fazer EM 2x": medido em 28/11/2026, um áudio com "duas vezes na semana… o que ele quer fazer da
+// vida" virou "você entra com R$ 65 agora" na primeira resposta de quem pediu a leitura grátis.
+const FALA_DE_PAGAR_EM_PARTES = /\b(?:pag|pix|parcel|divid)|\bfa(?:z|zer|ç[ao])\s+em\s+(?:2|duas)\s*(?:x|vezes)/i;
 /**
  * "Metade" com fala de mandar ou de restante também é pagamento: medido em 21/11/2026, "posso te mandar a metade hoje
  * e amanhã o restante?" não liberou a entrada, e o link do cartão nunca saiu no valor da metade.

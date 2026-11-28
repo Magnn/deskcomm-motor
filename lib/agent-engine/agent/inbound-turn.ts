@@ -85,6 +85,7 @@ import { blocoDaRecusa, recusouNoTurno } from './recusa-da-oferta';
 import {
   TAMANHO_DA_RESPOSTA_LIMITADA,
   blocoDaConversaGratuitaEsgotada,
+  blocoDaPausaDaVenda,
   conversaGratuitaEsgotada,
   pausaDepoisDoNao,
 } from './conversa-gratuita';
@@ -106,7 +107,6 @@ import {
   conversaFalouDeExtra,
   extrasDaConfig,
   totaisDoExtra,
-  ofertaPequenaDeHoje,
   janelaDeLeituraDosExtras,
   slugDoExtra,
   type ExtraPago,
@@ -117,7 +117,7 @@ import { comprovanteDoTurno, depsReaisDoComprovante } from '@/lib/pagamentos/com
 import { comprovanteSemRegistro, confirmaPagamentoEmDuvida, confirmaPagamentoSemRegistro } from '@/lib/pagamentos/comprovante-pix';
 import { pediuCartao } from '@/lib/preco/pediu-cartao';
 import { falasDesdeAUltimaCobranca, quantidadeMenorQueACombinada, trabalhoNoValorDeExtra, valorErradoDeExtra } from '@/lib/preco/valor-do-extra';
-import { blocoDaOfertaAtiva, comOfertasDoPosVenda, extrasPequenos, ofertaAtivaDaConversa, ofertaEmConflito, ouviuOMenorValor, pediuOTrabalho, blocoDaOportunidade, oportunidadeDaCliente, oportunidadeDeOferta } from '@/lib/preco/oferta-ativa';
+import { blocoDaOfertaAtiva, comOfertasDoPosVenda, ofertaAtivaDaConversa, ofertaEmConflito, pediuOTrabalho, blocoDaOportunidade, oportunidadeDaCliente, oportunidadeDeOferta } from '@/lib/preco/oferta-ativa';
 import { falaErradaDoPagamento } from '@/lib/preco/fala-do-pagamento';
 import { destinoDaProva, legendaDaProva, provasParaEnviar } from '@/lib/preco/prova-social';
 import { classificarPerdaDoAtendimento } from '@/lib/resultado/motivo-da-perda-do-agente';
@@ -2780,16 +2780,9 @@ async function executarTurnoDoAgente(
     posVenda: posVendaDoTurno,
     combinadoCents: combinadoDoTurno,
     faltaParaOEssencial: faltaParaOEssencialNoTurno,
-    // Só pesa no turno de fechar a data: o combinado sai junto de uma oferta pequena para hoje (decisão do dono, 31/10).
-    ofertaDeHoje: semBlocosDePreco
-      ? null
-      : ofertaPequenaDeHoje(
-          // Só as pequenas: a quem não tem o trabalho hoje não cabe uma cobrança do tamanho dele.
-          agentConfig?.pricing ? extrasPequenos(agentConfig.pricing, extrasDaConfig(agentConfig.pricing)) : [],
-          openingContext.context.messages,
-          !!agentConfig?.pricing && ouviuOMenorValor(agentConfig.pricing, openingContext.context.messages),
-          metaDoMes,
-        ),
+    // Decisão do dono, 28/11/2026: combinado é silêncio — quem deu a data não ouve outra oferta até ela. Medido no
+    // mesmo dia: um cliente fechou R$ 60 para sexta e ouviu R$ 27, R$ 27 de novo e R$ 85 antes da data.
+    ofertaDeHoje: null,
       });
   // A REDE: o mesmo passo vira o piso de preço da trava de promessas deste turno. Se o modelo
   // oferecer um valor abaixo do degrau liberado, a mensagem é vetada antes de sair (`before-send`). No
@@ -3349,6 +3342,7 @@ async function executarTurnoDoAgente(
   const ofertaPequenaDePe = ofertaAtivaNoTurno?.tipo === 'pequena' && !trabalhoLiberadoNoTurno ? ofertaAtivaNoTurno : null;
   const temaDoTurno = cobrancaDoTema(extrasDoTurno, openingContext.context.messages, metaDoMes);
   if (temaDoTurno !== null) runLog.info('cobrança do tema dela', { cobranca: temaDoTurno.name });
+  const pausaDaVendaNoTurno = pausaDepoisDoNao(openingContext.context.messages);
   const blocoDoAtropeloDoTurno =
     blocoDaOfertaAtiva(ofertaAtivaNoTurno, trabalhoLiberadoNoTurno) +
     blocoDaEntregaPendente(entregaPendenteDoTurno) +
@@ -3361,8 +3355,9 @@ async function executarTurnoDoAgente(
         ? [ofertaPequenaDePe.nome]
         : // O tema dela decide a cobrança; a lista inteira só quando nenhuma cobrança casa com o que ela disse.
           ['o trabalho', ...(temaDoTurno ? [temaDoTurno] : extrasDoTurno).map((e) => e.name)],
-      pausaDepoisDoNao(openingContext.context.messages),
+      pausaDaVendaNoTurno,
     ) +
+    blocoDaPausaDaVenda(pausaDaVendaNoTurno) +
     blocoDaOportunidade(oportunidadeNoTurno, clienteDaCasaNoTurno);
   if (atropeladaNoTurno) {
     runLog.info('resposta atropelada — este turno responde só ao que a mensagem nova acrescenta', {});

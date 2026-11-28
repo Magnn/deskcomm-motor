@@ -120,6 +120,13 @@ function instrucaoDeFecharADataCombinada(valorCents: number, ofertaDeHoje: Estad
  * depois a contagem de reclamações voltou a zero (elas saíram da janela de histórico), e sem isto a
  * agente voltaria ao valor de venda — e o valor combinado seria vetado pela trava de promessas.
  */
+/** A entrada pequena de quem pede para começar antes da data: a entrada mínima configurada (ou o menor degrau), até a metade do combinado. Pura. */
+export function entradaPequena(c: Pick<PricingConfig, "steps" | "min_down_payment_cents">, combinadoCents: number): number {
+  const menorDegrau = c.steps.length > 0 ? Math.min(...c.steps.map((s) => s.price_cents)) : combinadoCents;
+  const base = c.min_down_payment_cents ?? menorDegrau;
+  return Math.max(100, Math.min(base, Math.floor(combinadoCents / 200) * 100));
+}
+
 function instrucaoDoCombinado(c: PricingConfig, combinadoCents: number): string {
   const valor = reais(combinadoCents);
   const degrau = c.steps.find((s) => s.price_cents === combinadoCents);
@@ -130,7 +137,7 @@ function instrucaoDoCombinado(c: PricingConfig, combinadoCents: number): string 
           .map((l) => `${l.name}: ${l.url}`)
           .join(" | ")}`
       : "";
-  return `- VALOR COMBINADO: esta pessoa já combinou com você ${valor} e ficou de pagar em outra data. O valor DELA é ${valor}: NÃO volte ao valor de venda, NÃO ofereça menos e NÃO renegocie. Quando ela for pagar, diga só "${valor}, como combinamos" e, pra pagar, ${como}. O molde de dizer o preço pela primeira vez NÃO se aplica a ela.${lista}`;
+  return `- VALOR COMBINADO: esta pessoa já combinou com você ${valor} e ficou de pagar em outra data. O valor DELA é ${valor}: NÃO volte ao valor de venda, NÃO ofereça menos e NÃO renegocie. Quando ela for pagar, diga só "${valor}, como combinamos" e, pra pagar, ${como}. O molde de dizer o preço pela primeira vez NÃO se aplica a ela.${lista}\n- Até a data, NÃO ofereça outro produto, pergunta nem trabalho: só cuide dela. Se ELA pedir para começar antes da data ("pode fazer hoje?"), diga que sim, com uma entrada pequena hoje: "Começo hoje, sim. Você me manda uma entrada de ${reais(entradaPequena(c, combinadoCents))} agora e o restante fica para o dia combinado." Nunca recuse e nunca diga que o trabalho só começa depois do pagamento todo.`;
 }
 
 /**
