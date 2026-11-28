@@ -5300,6 +5300,9 @@ export const DICIONARIO: Traducoes = {
   "Rápido": { es: "Rápido" },
   "Natural": { es: "Natural" },
   "Calmo": { es: "Tranquilo" },
+  "Como gente": { es: "Como una persona" },
+  "Tempo de gente por tamanho: mensagem curta 5 a 10 s, média 10 a 25 s, longa 35 a 55 s.":
+    { es: "Tiempo de persona según el tamaño: mensaje corto 5 a 10 s, medio 10 a 25 s, largo 35 a 55 s." },
   "As mensagens seguintes saem uma atrás da outra. É como o agente sempre respondeu.":
     { es: "Los mensajes siguientes salen uno tras otro. Es como el agente siempre respondió." },
   "Cada mensagem leva o tempo de ser digitada, com “digitando…” aparecendo entre elas.":
