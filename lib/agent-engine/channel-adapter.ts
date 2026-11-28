@@ -55,6 +55,8 @@ export interface ChannelSendInput {
    * vCard de verdade é o adapter do canal, igual ao envio manual do atendente.
    */
   contact?: { name: string; phoneNumber: string };
+  /** Botões de resposta sob o texto (`lib/channels/botoes-de-resposta.ts`). Canal sem botão envia só o texto. */
+  replyButtons?: readonly { id: string; title: string }[];
 }
 
 /**

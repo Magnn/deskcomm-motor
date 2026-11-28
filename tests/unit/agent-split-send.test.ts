@@ -8,7 +8,7 @@ describe("sendInBubbles", () => {
     const sleep = vi.fn(async () => undefined);
     const out = await sendInBubbles("um texto qualquer", { enabled: false, maxChars: 600, send, sleep, jitter: () => 0 });
     expect(send).toHaveBeenCalledTimes(1);
-    expect(send).toHaveBeenCalledWith("um texto qualquer");
+    expect(send).toHaveBeenCalledWith("um texto qualquer", true); // a única bolha é a última (leva os botões)
     expect(out.kind).toBe("sent");
   });
 
