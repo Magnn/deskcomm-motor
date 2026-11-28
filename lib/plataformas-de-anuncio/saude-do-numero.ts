@@ -53,12 +53,16 @@ export interface SaudeDoNumero extends SinaisDeSaude {
  * mandar lead para ele é clique pago perdido (4871 em 19/11/2026: 42 cliques, 4 conversas).
  * 131031 conta bloqueada; 130497 país restrito; 368 bloqueio por política; 131042 pagamento.
  * Recusa por destinatário (131026, 131047…) não entra: o número segue bom para os outros.
+ * `COTA_DO_PROVEDOR`: o parceiro corta TODO envio quando acaba a franquia grátis do mês (7336 em 28/11/2026:
+ * 105 recusas, 15 leads sem resposta, e o rodízio seguia mandando cliques).
  */
-export const CODIGOS_DE_BLOQUEIO = new Set(["131031", "130497", "368", "131042"]);
+export const COTA_DO_PROVEDOR = "cota_do_provedor";
+export const CODIGOS_DE_BLOQUEIO = new Set(["131031", "130497", "368", "131042", COTA_DO_PROVEDOR]);
 
 /** Código da Meta de uma falha: a Cloud API grava em `error_code`; o parceiro, no começo da mensagem. */
 export function codigoDaMeta(errorCode: string | null, errorMessage: string | null): string | null {
   if (errorCode && /^\d+$/.test(errorCode)) return errorCode;
+  if (errorMessage?.includes("message_allowance_exceeded")) return COTA_DO_PROVEDOR;
   return errorMessage?.match(/^\s*(\d{3,6})\b/)?.[1] ?? null;
 }
 

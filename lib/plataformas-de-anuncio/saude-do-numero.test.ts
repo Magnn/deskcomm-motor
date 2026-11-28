@@ -83,6 +83,11 @@ describe("bloqueioDoNumero", () => {
     expect(bloqueioDoNumero([e(0, "sent"), e(5, "failed", "zernio_error", travada)])).toBe("131031");
   });
 
+  it("franquia do mês acabada no parceiro bloqueia o número (7336 em 28/11/2026)", () => {
+    const cota = "zernio_send_failed: 403 message_allowance_exceeded: Monthly free message allowance reached.";
+    expect(bloqueioDoNumero([e(0, "sent"), e(5, "failed", "zernio_error", cota)])).toBe("cota_do_provedor");
+  });
+
   it("envio que saiu depois da recusa devolve o número ao rodízio", () => {
     expect(bloqueioDoNumero([e(0, "failed", "130497"), e(5, "delivered")])).toBeNull();
   });
