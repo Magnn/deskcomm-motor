@@ -375,6 +375,32 @@ const SO_O_NUMERO = /^\s*(?:(?:uns|s[óo]|apenas|hoje|agora)\s+)?(?:R\$\s?)?(\d{
 export const PERGUNTOU_QUANTO =
   /\bquanto\s+(?:(?:que\s+)?(?:caberia|cabe|daria|d[áa]|consegue|conseguiria|pode|poderia|tem)|voc[êe]\s+(?:tem|consegue|conseguiria|pode|poderia))\b/i;
 
+const DEZENAS: Record<string, number> = {
+  vinte: 20, trinta: 30, quarenta: 40, cinquenta: 50, cinqüenta: 50, sessenta: 60, setenta: 70, oitenta: 80, noventa: 90,
+};
+const UNIDADES: Record<string, number> = { um: 1, uma: 1, dois: 2, duas: 2, "três": 3, tres: 3, quatro: 4, cinco: 5, seis: 6, sete: 7, oito: 8, nove: 9 };
+const SOLTOS: Record<string, number> = { dez: 10, onze: 11, doze: 12, quinze: 15, cem: 100, cento: 100 };
+const DEZENA_E_UNIDADE = new RegExp(
+  `\\b(${Object.keys(DEZENAS).join("|")})(?:\\s+e\\s+(${Object.keys(UNIDADES).join("|")}))?\\b`,
+  "gi",
+);
+const SOLTO = new RegExp(`\\b(${Object.keys(SOLTOS).join("|")})\\b(?!\\s+e\\s)`, "gi");
+
+/**
+ * O valor do jeito que a pessoa escreve, em algarismo, antes de ler: "trinta reais" vira "30 reais", "vinte e cinco"
+ * vira "25", e "20: 00 reais" / "20 , 00" viram "20,00". Medido em 28/11/2026: "Consigo 20: 00 reais hoje" foi lido
+ * como R$ 0 (o "00" antes de "reais" ganhava do 20) e "E trinta Reais" não foi lido; a agente recusou as duas
+ * entradas e disse que "não fecha", com o mínimo de R$ 10 configurado.
+ */
+export function valorEmAlgarismos(texto: string): string {
+  return texto
+    .replace(DEZENA_E_UNIDADE, (_m, d: string, u?: string) =>
+      String((DEZENAS[d.toLowerCase()] ?? 0) + (u ? (UNIDADES[u.toLowerCase()] ?? 0) : 0)),
+    )
+    .replace(SOLTO, (_m, s: string) => String(SOLTOS[s.toLowerCase()] ?? s))
+    .replace(/(?<!\d)(\d{2,3})\s*[:.,]\s*(00|\d0|\d{2})(?!\d)/g, "$1,$2");
+}
+
 /**
  * QUANTO A PESSOA DISSE QUE TEM, em centavos — a última vez que ela disse, depois do preço.
  * `null` = não disse (ou disse só o que NÃO tem: "não tenho 100" é reclamação, não proposta).
@@ -389,13 +415,14 @@ export function valorQueAPessoaTem(mensagens: readonly MensagemParaContar[]): nu
   for (let i = msgs.length - 1; i > primeiroPreco; i -= 1) {
     const m = msgs[i]!;
     if (m.direction !== "inbound") continue;
-    const corpo = m.body ?? "";
+    const corpo = valorEmAlgarismos(m.body ?? "");
     const anterior = msgs[i - 1];
     if (anterior?.direction === "inbound" && RESTANTE_SEM_VALOR_NO_FIM.test(anterior.body ?? "") && !HOJE_OU_AGORA.test(corpo)) continue;
     let achado: number | null = null;
     for (const a of corpo.matchAll(VALOR_QUE_TEM)) {
       const numero = a[1] ?? a[2] ?? a[3] ?? a[4];
-      if (numero === undefined) continue;
+      // "00", "05": nenhum valor em reais começa com zero — é o centavo de um valor escrito com espaço ou dois-pontos.
+      if (numero === undefined || numero.startsWith("0")) continue;
       const inicio = a.index ?? 0;
       if (NAO_E_DINHEIRO.test(corpo.slice(inicio + a[0].length))) continue;
       if (NEGADO.test(corpo.slice(0, inicio))) continue;
