@@ -230,14 +230,18 @@ export function conferirComprovante(e: {
     // O banco imprime o ID e a leitura o cortou: o pedaço lido ainda traz a data e a hora do Pix e é a chave de uso
     // (o mesmo print de novo é recusado). Como no comprovante sem ID, o valor tem de ser o de uma cobrança desta conversa.
     const cortado = e.texto.match(ID_CORTADO);
-    if (cortado) {
-      pagoEm = dataDoId(cortado[1]!);
-      if (pagoEm === null) return { tipo: "nao_confere", motivo: "o ID da transação não é válido" };
+    const dataDoCortado = cortado ? dataDoId(cortado[1]!) : null;
+    if (cortado && dataDoCortado) {
+      pagoEm = dataDoCortado;
       idDoPagamento = `cortado-${cortado[0]}`;
     } else {
-      // Sem nem o pedaço do ID com a data: a dúvida continua, como antes.
-      if (/\bid\b.{0,20}transa/i.test(e.texto)) return { tipo: "nao_confere", motivo: "não dá para ler o ID da transação do Pix (começa com E, 32 caracteres)" };
-      if (impressa === null) return { tipo: "nao_confere", motivo: "não dá para ler o ID da transação nem a data e a hora do pagamento" };
+      // ID ilegível (a leitura comeu um zero do Banco do Brasil, 28/11/2026: "E0000000" virou "E000000"): vale a hora
+      // impressa, como no banco que não imprime o ID. Sem ela, a dúvida continua.
+      if (impressa === null) {
+        return /\bid\b.{0,20}transa|\bE\d{20,}/i.test(e.texto)
+          ? { tipo: "nao_confere", motivo: "não dá para ler o ID da transação do Pix (começa com E, 32 caracteres)" }
+          : { tipo: "nao_confere", motivo: "não dá para ler o ID da transação nem a data e a hora do pagamento" };
+      }
       pagoEm = new Date(impressa.getTime() + BRASILIA_MS);
       const doc = /n[º°o.]*\s*(?:do\s+)?doc(?:umento)?\D{0,3}(\d{4,})/i.exec(e.texto)?.[1];
       idDoPagamento = `sem-id-${impressa.toISOString().slice(0, 16).replace(/\D/g, "")}-${valor}${doc ? `-${doc}` : ""}`;
