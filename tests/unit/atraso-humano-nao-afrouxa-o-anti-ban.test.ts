@@ -182,7 +182,9 @@ describe("fiação — a espera humana é paga UMA vez por turno", () => {
     expect(doSendMessage).toBeGreaterThan(-1);
     const i = FONTE_INBOUND.indexOf("send: (finalBody: string) =>", doSendMessage);
     expect(i).toBeGreaterThan(-1);
-    const janela = FONTE_INBOUND.slice(i, i + 2800);
+    // 3800: o `enviar` ganhou a pausa entre chamadas de `send_message` (ritmo escolhido, só em canal cuja vez é por
+    // contato — `ritmoEntreBolhasDoTurno` fica `rapido` onde a vez é do número), e o `sendInBubbles` desceu.
+    const janela = FONTE_INBOUND.slice(i, i + 3800);
     // Os dois convivem: o jitter é throttle anti-ban entre mensagens físicas, o
     // atraso humano é a pausa do turno. Perder o primeiro é afrouxar o anti-ban.
     //
