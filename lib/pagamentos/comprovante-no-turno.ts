@@ -56,7 +56,14 @@ export interface DepsDoComprovante {
    * no faturamento e duas Compras para a Meta. Opcional: sem ela, o conferidor segue como antes.
    */
   registradoAMao?(contatoId: string, valorCents: number): Promise<boolean>;
+  /**
+   * Este contato já tem um comprovante do mesmo valor pago no mesmo instante (±20 min)? O print sem ID, ou com o ID
+   * cortado, tem chave diferente do mesmo print bem lido: a cliente que manda de novo não pode virar venda em dobro.
+   */
+  mesmoPixJaRegistrado?(contatoId: string, valorCents: number, pagoEm: Date): Promise<boolean>;
 }
+
+const JANELA_DO_MESMO_PIX_MS = 20 * 60 * 1000;
 
 /** Até onde um registro à mão do mesmo valor conta como o mesmo pagamento que o comprovante traz. */
 const JANELA_DO_REGISTRO_A_MAO_MS = 3 * 60 * 60 * 1000;
@@ -91,6 +98,22 @@ export function depsReaisDoComprovante(admin: SupabaseClient, organizationId: st
       if (error) throw new Error(`livro de receita: ${error.message}`);
       return (data ?? []).length > 0;
     },
+    async mesmoPixJaRegistrado(contatoId, valorCents, pagoEm) {
+      const { data, error } = await admin
+        .from("revenue_ledger")
+        .select("id")
+        .eq("organization_id", organizationId)
+        .eq("contact_id", contatoId)
+        .eq("provider", "manual")
+        .eq("event_type", "charge")
+        .eq("amount_cents", valorCents)
+        .like("external_event_id", "manual-comprovante-%")
+        .gte("occurred_at", new Date(pagoEm.getTime() - JANELA_DO_MESMO_PIX_MS).toISOString())
+        .lte("occurred_at", new Date(pagoEm.getTime() + JANELA_DO_MESMO_PIX_MS).toISOString())
+        .limit(1);
+      if (error) throw new Error(`livro de receita: ${error.message}`);
+      return (data ?? []).length > 0;
+    },
     registrar(contatoId, pagamento) {
       const deps = depsReaisDoPagamento(admin, {
         organizationId,
@@ -119,7 +142,10 @@ function midiaDaVez(mensagens: readonly FalaDaConversa[]): { texto: string; daRo
     }
     if (m.type !== "image" && m.type !== "document") continue;
     const texto = textoDaMidia(m.body ?? "");
-    if (daRodada) return { texto, daRodada };
+    // Imagem da rodada ainda sem leitura não esconde o comprovante lido antes dela (28/11/2026: R$ 130 ficou "com a
+    // equipe" porque a 2ª imagem nunca foi lida).
+    if (daRodada && texto.trim() !== "") return { texto, daRodada };
+    if (daRodada) continue;
     if (idDoPix(texto) !== null || pareceComprovante(texto)) return { texto, daRodada };
   }
   return { texto: "", daRodada: true };
@@ -192,6 +218,12 @@ export async function comprovanteDoTurno(
       return blocoDaConferencia(conferencia, chave);
     }
     e.aoConfirmar?.();
+
+    // O mesmo Pix já entrou por outro print dele (sem ID, ID cortado ou bem lido): confirma sem registrar de novo.
+    if (await deps.mesmoPixJaRegistrado?.(e.contactId, conferencia.valorCents, conferencia.pagoEm)) {
+      e.log.info("comprovante do mesmo Pix já registrado — sem registro em dobro", { conversation_id: e.conversationId, valor_cents: conferencia.valorCents });
+      return "";
+    }
 
     // Já registrado à mão pela equipe: confirma na conversa, sem registrar de novo.
     if (await deps.registradoAMao?.(e.contactId, conferencia.valorCents)) {
