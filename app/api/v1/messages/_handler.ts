@@ -35,7 +35,7 @@ import {
   type ChannelSessionRef,
 } from "@/lib/channels";
 import { ARCHIVED_AT, queryTolerantToMissingArchived } from "@/lib/channels/archived";
-import { canalTemBotaoDeResposta, LINHA_SEM_BOTAO, lerBotoesDeResposta } from "@/lib/channels/botoes-de-resposta";
+import { canalTemBotaoDeResposta, ehSaidaDoAtendimento, LINHA_SEM_BOTAO, lerBotoesDeResposta } from "@/lib/channels/botoes-de-resposta";
 import { conferirDefinicao } from "@/lib/channels/conferir-definicao";
 import { isMediaPathOwnedBy } from "@/lib/messaging/media/upload-validation";
 import { envioDependeDoAjuste, pedeSoDentroDaJanela } from "@/lib/messaging/so-dentro-da-janela";
@@ -500,9 +500,11 @@ export async function sendMessageHandler(
   // como uma linha no corpo — antes de a linha ser gravada, para o histórico mostrar o que saiu.
   let botoesDeResposta = input.type === "text" ? lerBotoesDeResposta(input.metadata) : null;
   if (botoesDeResposta && !canalTemBotaoDeResposta(c.channel_sessions?.provider ?? DEFAULT_CHANNEL_PROVIDER)) {
+    const saida = ehSaidaDoAtendimento(botoesDeResposta);
     botoesDeResposta = null;
     const { reply_buttons: _semBotao, ...resto } = input.metadata ?? {};
-    input = { ...input, body: `${input.body ?? ""}\n\n${LINHA_SEM_BOTAO}`.trim(), metadata: resto };
+    // Botões do agente (`[[BOTOES: …]]`) somem: a pergunta já está no texto. Só a saída do atendimento vira linha.
+    input = { ...input, ...(saida ? { body: `${input.body ?? ""}\n\n${LINHA_SEM_BOTAO}`.trim() } : {}), metadata: resto };
   }
 
   // A CHAVE CERTA EM TODO ENVIO (`lib/pagamentos/chave-certa-no-envio.ts`): com chave Pix principal configurada, uma

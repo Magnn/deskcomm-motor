@@ -167,7 +167,7 @@ export interface BubbleOutcome {
 export interface SendInBubblesOpts<T extends BubbleOutcome = BubbleOutcome> {
   enabled: boolean;
   maxChars: number;
-  send: (body: string) => Promise<T>;
+  send: (body: string, ultima?: boolean) => Promise<T>;
   sleep: (ms: number) => Promise<void>;
   /**
    * ms de pausa entre bolhas (só entre, não antes da 1ª). Recebe a bolha que VAI sair: com um
@@ -285,7 +285,7 @@ export async function sendInBubbles<T extends BubbleOutcome>(
       opts.aoEsperarEntre?.();
       await opts.sleep(opts.jitter(bubbles[i]!));
     }
-    last = await opts.send(bubbles[i]!);
+    last = await opts.send(bubbles[i]!, i === bubbles.length - 1);
     if (!OK_KINDS.has(last.kind)) return last; // veto/bloqueio/falha: para aqui
   }
   return last!;

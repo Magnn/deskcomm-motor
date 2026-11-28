@@ -96,6 +96,7 @@ import { blocoDoPrecoInternacional, precoInternacionalDoContato } from '@/lib/pr
 import { blocoDaChavePix, chaveParaCopiar, chavePrincipal, pixPelaChaveNoLugarDaMarca, temMarcaDeChavePix } from '@/lib/preco/chave-pix';
 import { RECUSA_DA_PERGUNTA_DO_PIX, jaPerguntouDoPix, repetePerguntaDoPix } from '@/lib/preco/pergunta-do-pix';
 import { pedidoRepetido } from '@/lib/preco/pedido-repetido';
+import { separarBotoesDaMarca } from '@/lib/channels/botoes-de-resposta';
 import { blocoDoBoletoPronto, temMarcaDeBoleto, valoresDoBoleto } from '@/lib/preco/boleto-pronto';
 import {
   blocoDaEntregaPendente,
@@ -4159,6 +4160,10 @@ async function executarTurnoDoAgente(
       execute: async ({ body: corpoDoModelo, produto_codigo }) => {
         // O modelo às vezes ESCREVE a quebra de linha em vez de quebrar; ver `quebrasDeVerdade`.
         let body = quebrasDeVerdade(corpoDoModelo);
+        // BOTÕES (`[[BOTOES: Pix | Cartão]]`): a marca sai do texto antes de toda trava; os botões vão na última bolha.
+        const marcaDosBotoes = separarBotoesDaMarca(body);
+        body = marcaDosBotoes.texto;
+        const botoesDoEnvio = marcaDosBotoes.botoes;
         // O TEXTO QUE A AGENTE ESCREVEU, antes de o sistema trocar as marcas pela chave e pelo link de cartão novo. As
         // travas que julgam a FALA dela leem este, não `body`: em 25/11/2026 o Pix da entrada (R$ 30) trocou a marca por
         // chave + link de cartão recém-criado, a trava de link copiado viu o link do próprio sistema como cópia, e a
@@ -4993,6 +4998,7 @@ async function executarTurnoDoAgente(
               const enviar = (
                 corpo: string,
                 media?: FotoParaEnvio & { kind?: 'image' | 'audio' | 'document' },
+                ultima?: boolean,
               ): Promise<ChannelSendResult> => {
                 seq += 1;
                 return liveChannel().send({
@@ -5005,6 +5011,7 @@ async function executarTurnoDoAgente(
                   conversationId: input.conversationId,
                   body: corpo,
                   ...(media ? { media } : {}),
+                  ...(ultima && !media && botoesDoEnvio ? { replyButtons: botoesDoEnvio } : {}),
                 });
               };
               const comoTexto = (texto: string) =>
@@ -5017,14 +5024,15 @@ async function executarTurnoDoAgente(
                   // A pausa humana do turno NÃO mora mais aqui: ela subiu para
                   // `esperaForaDoLock` (paga antes de o guardrail tomar o lock do número) —
                   // issue #654. Neste ponto fica só o jitter anti-ban entre bolhas.
-                  send: (bubble) => enviar(bubble),
+                  send: (bubble, ultima) => enviar(bubble, undefined, ultima),
                 });
               // O agente tem voz e esta resposta é um caso de áudio (a pessoa falou, ou é
               // uma resposta longa no modo "momentos"): responde com nota de voz.
               // QUALQUER falha (chave, cota, provedor, formato) cai para `comoTexto` — a
               // pessoa nunca fica sem resposta por causa da voz.
               const comoVoz = async (texto: string): Promise<ChannelSendResult> => {
-                if (!voiceReply || !deveResponderEmAudio(voiceReply, { pessoaMandouAudio, texto, audiosDesdeOPedido: audiosDesdeOPedidoNoTurno })) {
+                // Pergunta com botões vai escrita: nota de voz não leva botão.
+                if (botoesDoEnvio || !voiceReply || !deveResponderEmAudio(voiceReply, { pessoaMandouAudio, texto, audiosDesdeOPedido: audiosDesdeOPedidoNoTurno })) {
                   return comoTexto(texto);
                 }
                 const preparadas = await prepararNotasDeVoz(dependenciasReaisDeNota(runLog), {
