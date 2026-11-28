@@ -1,5 +1,14 @@
 ---
 impacto: nada_mudou
 secao: corrigido
+titulo: Comprovante Pix com o ID cortado confere, e o agente não repete o pedido em seguida
 ---
-Comprovante Pix com o ID da transação cortado pela leitura da imagem agora confere quando o valor é o de uma cobrança da conversa, e a agente não repete em seguida o pedido de comprovante nem o dos 3 números.
+
+Quando a leitura da imagem cortava o ID da transação do Pix, o comprovante ficava
+em dúvida e a venda não entrava no faturamento. Agora o pedaço lido (banco, data e
+hora) basta, desde que o valor seja o de uma cobrança feita na conversa; o mesmo
+comprovante mandado de novo continua recusado.
+
+O agente também deixa de pedir o comprovante várias vezes seguidas: um pedido a cada
+30 minutos, até chegar a imagem. E o pedido dos números da leitura sai uma vez por
+resposta.
