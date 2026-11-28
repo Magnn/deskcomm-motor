@@ -379,6 +379,12 @@ describe("⭐ 22/11/2026: 7 vendas pela chave paradas na leitura do comprovante"
     expect(conferir(cortado)).toMatchObject({ tipo: "nao_confere" });
   });
 
+  it("⭐ ID cortado pela leitura (Caixa, 28/11) com o valor de uma cobrança confere; a chave de uso é o pedaço lido", () => {
+    const caixa = `O cliente enviou a imagem de um comprovante de Pix no valor de R$ 7,00 para o recebedor Fulano de Tal Silva. Data e hora: 01/11/2026 12:10:08. ID da transação: ${ID.slice(0, 30)}`;
+    expect(conferir(caixa)).toMatchObject({ tipo: "confere_extra", valorCents: 700, idDoPix: `cortado-${ID.slice(0, 30)}` });
+    expect(conferir(caixa.replace("R$ 7,00", "R$ 9,00"))).toMatchObject({ tipo: "nao_confere" });
+  });
+
   it("'o comprovante confere' sem registro é recusado; 'a equipe confere' passa", () => {
     expect(confirmaPagamentoEmDuvida("O comprovante de *R$ 60* confere com o que a gente combinou, viu?", true)).not.toBeNull();
     expect(confirmaPagamentoSemRegistro("O comprovante de *R$ 60* confere com o que a gente combinou, viu?", true)).not.toBeNull();

@@ -32,6 +32,11 @@ import { valoresDitos } from "@/lib/preco/valor-do-extra";
 /** ID de ponta a ponta do Pix: E + ISPB (8) + AAAAMMDDHHMM em UTC (12) + 11 caracteres. */
 export const ID_DO_PIX = /\bE[0-9A-Z]{8}(\d{12})[0-9A-Za-z]{11}\b/;
 const ID_INTEIRO = /^E[0-9A-Z]{8}(\d{12})[0-9A-Za-z]{11}$/;
+/**
+ * O ID cortado pela leitura da imagem: o banco (8), a data e a hora (12) e ao menos 4 do resto. Medido em 24/11 e
+ * 28/11/2026: dois Pix de R$ 27 da Caixa com 30 caracteres lidos ficaram fora do caixa e da Meta.
+ */
+const ID_CORTADO = /\bE[0-9A-Z]{8}(\d{12})[0-9A-Za-z]{4,10}\b/;
 /** Começo de ID seguido de pedaços que levam dígito, separados por espaço, quebra de linha ou " / ". */
 const ID_EM_PEDACOS = /\bE[0-9A-Z]{8}\d{12}[0-9A-Za-z]*(?:[ \t]*[\n/]?[ \t]*(?=[0-9A-Za-z]*\d)[0-9A-Za-z]+)+/g;
 
@@ -222,12 +227,21 @@ export function conferirComprovante(e: {
     // Banco que não imprime o ID do Pix (Banco do Brasil, "Deb Pix Chave", 26/11/2026: R$ 130 verdadeiro foi para a
     // equipe e a venda não entrou). Vale a hora impressa, lida como de Brasília, e a chave de uso nasce da data e do
     // valor: o mesmo print mandado de novo, ou por outro contato, é recusado como já usado.
-    // O banco imprime o ID e a leitura não o pegou inteiro: a dúvida continua, como antes.
-    if (/\bid\b.{0,20}transa/i.test(e.texto)) return { tipo: "nao_confere", motivo: "não dá para ler o ID da transação do Pix (começa com E, 32 caracteres)" };
-    if (impressa === null) return { tipo: "nao_confere", motivo: "não dá para ler o ID da transação nem a data e a hora do pagamento" };
-    pagoEm = new Date(impressa.getTime() + BRASILIA_MS);
-    const doc = /n[º°o.]*\s*(?:do\s+)?doc(?:umento)?\D{0,3}(\d{4,})/i.exec(e.texto)?.[1];
-    idDoPagamento = `sem-id-${impressa.toISOString().slice(0, 16).replace(/\D/g, "")}-${valor}${doc ? `-${doc}` : ""}`;
+    // O banco imprime o ID e a leitura o cortou: o pedaço lido ainda traz a data e a hora do Pix e é a chave de uso
+    // (o mesmo print de novo é recusado). Como no comprovante sem ID, o valor tem de ser o de uma cobrança desta conversa.
+    const cortado = e.texto.match(ID_CORTADO);
+    if (cortado) {
+      pagoEm = dataDoId(cortado[1]!);
+      if (pagoEm === null) return { tipo: "nao_confere", motivo: "o ID da transação não é válido" };
+      idDoPagamento = `cortado-${cortado[0]}`;
+    } else {
+      // Sem nem o pedaço do ID com a data: a dúvida continua, como antes.
+      if (/\bid\b.{0,20}transa/i.test(e.texto)) return { tipo: "nao_confere", motivo: "não dá para ler o ID da transação do Pix (começa com E, 32 caracteres)" };
+      if (impressa === null) return { tipo: "nao_confere", motivo: "não dá para ler o ID da transação nem a data e a hora do pagamento" };
+      pagoEm = new Date(impressa.getTime() + BRASILIA_MS);
+      const doc = /n[º°o.]*\s*(?:do\s+)?doc(?:umento)?\D{0,3}(\d{4,})/i.exec(e.texto)?.[1];
+      idDoPagamento = `sem-id-${impressa.toISOString().slice(0, 16).replace(/\D/g, "")}-${valor}${doc ? `-${doc}` : ""}`;
+    }
   }
   const instante = pagoEm.getTime();
   const depoisDa = (c: CobrancaEnviada) => instante >= c.enviadaEm.getTime() - FOLGA_MS && instante <= c.enviadaEm.getTime() + VALIDADE_DA_COBRANCA_MS;
