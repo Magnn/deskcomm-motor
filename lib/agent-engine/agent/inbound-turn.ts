@@ -3815,6 +3815,10 @@ async function executarTurnoDoAgente(
   // O ritmo que vale ENTRE as bolhas deste turno. Nasce `rapido` e só muda em `esperaForaDoLock`,
   // depois de conferir o canal — ver o comentário lá.
   let ritmoEntreBolhasDoTurno: Ritmo = 'rapido';
+  // Quando a última mensagem do turno saiu (ms). O modelo costuma chamar `send_message` uma vez POR BALÃO: a
+  // pausa entre bolhas de um mesmo envio não alcançava as chamadas seguintes, e medido em 28/11/2026 os balões
+  // saíam a cada ~3 s com o ritmo `calmo` ligado. Com ritmo escolhido, a chamada seguinte também espera.
+  let ultimoEnvioDoTurnoEm: number | null = null;
   // Cap de envio (warm-up/diário) vetado neste turno — capturado aqui porque o veto
   // não empurra outcome nenhum a `outcomes` (ver comentário no ponto de captura, mais
   // abaixo). Diferente da janela horária (checada ANTES do modelo rodar, linha ~1233):
@@ -4995,13 +4999,26 @@ async function executarTurnoDoAgente(
                         runLog,
                       )
                   : undefined;
-              const enviar = (
+              let primeiraDestaChamada = true;
+              const enviar = async (
                 corpo: string,
                 media?: FotoParaEnvio & { kind?: 'image' | 'audio' | 'document' },
                 ultima?: boolean,
               ): Promise<ChannelSendResult> => {
+                if (primeiraDestaChamada) {
+                  primeiraDestaChamada = false;
+                  // Chamada seguinte de `send_message` no mesmo turno: espera o tempo de "digitar" este balão.
+                  if (ritmoDoAgente !== 'rapido' && ultimoEnvioDoTurnoEm !== null) {
+                    const falta = jitter(corpo) - (Date.now() - ultimoEnvioDoTurnoEm);
+                    if (falta > 0) {
+                      aoEsperarEntre?.();
+                      await sleep(falta);
+                    }
+                  }
+                }
                 seq += 1;
-                return liveChannel().send({
+                try {
+                  return await liveChannel().send({
                   tenantId,
                   leadId,
                   jobId: liveJob().id,
@@ -5012,7 +5029,10 @@ async function executarTurnoDoAgente(
                   body: corpo,
                   ...(media ? { media } : {}),
                   ...(ultima && !media && botoesDoEnvio ? { replyButtons: botoesDoEnvio } : {}),
-                });
+                  });
+                } finally {
+                  ultimoEnvioDoTurnoEm = Date.now();
+                }
               };
               const comoTexto = (texto: string) =>
                 sendInBubbles(texto, {
