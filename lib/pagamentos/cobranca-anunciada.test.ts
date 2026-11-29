@@ -14,6 +14,13 @@ describe("anunciaCobrancaSemCobranca", () => {
     expect(anunciaCobrancaSemCobranca("Já te mando o Pix, meu bem.")).toBe(true);
   });
 
+  it("⭐ o verbo antes do link (28/11): 'Aqui está o link' e 'Segue a chave' sem nada são anúncio", () => {
+    expect(anunciaCobrancaSemCobranca("A *Abertura do Coração* é R$ 130, uma vez só. Aqui está o link pra você começar hoje.")).toBe(true);
+    expect(anunciaCobrancaSemCobranca("Segue a chave, meu bem.")).toBe(true);
+    expect(anunciaCobrancaSemCobranca("Aqui está o link:\n\nhttps://buy.stripe.com/abc")).toBe(false);
+    expect(anunciaCobrancaSemCobranca("Segue a chave:\n\n[[PIX: Entrada]]")).toBe(false);
+  });
+
   it("com a marca ou o link no corpo, o anúncio passa", () => {
     expect(anunciaCobrancaSemCobranca("A chave do Pix vai aqui:\n\n[[PIX: Entrada]]\n\nConsegue fazer agora?")).toBe(false);
     expect(anunciaCobrancaSemCobranca("O link segue abaixo:\n\nhttps://pay.cakto.com.br/abc\n\nPrefere no cartão?")).toBe(false);
