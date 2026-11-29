@@ -186,3 +186,37 @@ export const PRECO_FORA_DA_TABELA: Detector = {
     });
   },
 };
+
+/** Leitura própria do "não" e do "sem dinheiro", mais larga que a da pausa do turno (`lib/preco/pausa-da-oferta.ts`), que é a auditada. */
+const RECUSOU =
+  /n[ãa]o\s+tenho\s+(?:\S+\s+){0,2}(?:dinheiro|grana|condi[çc]|como\s+pagar)|\bsem\s+(?:dinheiro|grana|condi[çc])|n[ãa]o\s+(?:posso|consigo)\s+pagar|n[ãa]o\s+tenho\s+interesse|n[ãa]o\s+quero\s+(?:fazer|comprar|pagar|o\s+trabalho|n[ãa]o)|desempregad|t[ôo]\s+(?:apertad|lis[ao]|dur[ao])/i;
+/** Ela voltou a querer ou perguntou algo (inclusive por áudio ou imagem, que a vigia não lê): a pausa acaba aí. */
+const VOLTOU = /\bquero\s+(?:sim|fazer|pagar|fechar)|\b(?:manda|me\s+passa)\b.{0,20}\b(?:chave|pix|link)|\bconsigo\s+\d|\btenho\s+\d|\d+\s*(?:reais\s+)?(?:eu\s+)?(?:posso|consigo|tenho|d[áa])\b|\?|quanto|valor|pre[çc]o/i;
+const COBROU = /\bpix\s+ou\s+(?:no\s+)?cart[ãa]o|\bcart[ãa]o\s+ou\s+(?:no\s+)?pix|\bvamos\s+fechar\b|\bposso\s+(?:te\s+)?(?:mandar|enviar)\s+(?:a\s+chave|o\s+link)/i;
+const PAUSA_MS = 24 * 3_600_000;
+
+export const INSISTIU_DEPOIS_DO_NAO: Detector = {
+  id: "insistiu_depois_do_nao",
+  titulo: "Cobrou depois do não ou do 'sem dinheiro'",
+  porque: "Ela disse não ou que está sem dinheiro, e dentro de 24 h, sem ela voltar a querer, ouviu valor, chave ou 'Pix ou cartão?' (decisão de 28/11/2026: sem dinheiro pausa a oferta).",
+  dono: "pausa da oferta (lib/preco/pausa-da-oferta.ts) e corte no meio do turno (lib/agent-engine/agent/turno-ja-respondido.ts)",
+  gravidade: "alta",
+  detectar: (ms) => {
+    let recusouEm: number | null = null;
+    let recusa = "";
+    return rodadas(ms).flatMap((r) => {
+      const fala = texto(r.ela);
+      if (recusouEm !== null && (VOLTOU.test(fala) || r.ela.some((m) => !m.body?.trim()) || Date.parse(r.em) - recusouEm > PAUSA_MS)) recusouEm = null;
+      if (RECUSOU.test(fala)) {
+        recusouEm = Date.parse(r.em);
+        recusa = RECUSOU.exec(fala)![0];
+      }
+      if (recusouEm === null || r.resposta.length === 0) return [];
+      const resposta = texto(r.resposta);
+      const cobranca = levouMeioDePagamento(r.resposta)
+        ? "meio de pagamento"
+        : (COBROU.exec(resposta)?.[0] ?? (valoresComCifrao(resposta).length > 0 ? `R$ ${valoresComCifrao(resposta).join(", R$ ")}` : null));
+      return cobranca ? [achado("insistiu_depois_do_nao", r, `depois de "${recusa}": ${cobranca}`)] : [];
+    });
+  },
+};
