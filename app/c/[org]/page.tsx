@@ -19,6 +19,7 @@ import { caminhoDoPresente } from "@/lib/area-do-cliente/presente";
 import { MENSAGEM_DO_DIA, cartaDoDia } from "@/lib/area-do-cliente/carta-do-dia";
 import { DIAS_DO_AVISO_DE_RENOVACAO, assinaturaAtiva, diasRestantes, lerAssinatura, mesDoDia } from "@/lib/area-do-cliente/circulo";
 import { chatDaAreaAberto, lerChat } from "@/lib/area-do-cliente/chat";
+import { guiasDaArea } from "@/lib/area-do-cliente/guias";
 import { passosDoRitual } from "@/lib/area-do-cliente/ritual";
 import { carregarDadosDaArea, diaNoFuso, fotoDaCarta } from "@/lib/area-do-cliente/dados";
 import { CARTAS_NA_MESA, NOME_DA_MODALIDADE } from "@/lib/area-do-cliente/leituras";
@@ -60,7 +61,7 @@ import { duracaoEstimada, meditacaoDaSemana } from "@/lib/area-do-cliente/medita
 import { haVozParaMeditar } from "@/lib/area-do-cliente/meditacao-voz";
 
 import { serifDaArea } from "./_fonte";
-import { textosDaCarteira, textosDaEntrada, textosDaMesa, textosDoAviso, textosDasEtapas, textosDasOfertas, textosDasSimpatias, textosDoGrimorio, textosDaLuaDoMes, textosDoChat, textosDoNavegador, textosDoRitual, textosDaMao, textosDaManha, textosDaMeditacao, textosDaVela, textosDoSonho, textosDoPlano, textosDoMapa, textosDaLeituraDoMapa } from "./_textos";
+import { textosDaCarteira, textosDaEntrada, textosDaMesa, textosDoAviso, textosDasEtapas, textosDasOfertas, textosDasSimpatias, textosDoGrimorio, textosDaLuaDoMes, textosDoChat, textosDoCatalogo, textosDoNavegador, textosDoRitual, textosDaMao, textosDaManha, textosDaMeditacao, textosDaVela, textosDoSonho, textosDoPlano, textosDoMapa, textosDaLeituraDoMapa } from "./_textos";
 import { VistaDaArea, VistaDeEntrada } from "./_vista";
 
 export const dynamic = "force-dynamic";
@@ -154,10 +155,11 @@ export default async function AreaDoCliente({ params, searchParams }: Props) {
 
   // O chat da área (`_chat.tsx`): a conversa inteira, de todas as origens. É aberto: quem nunca conversou
   // escreve mesmo assim, e a primeira mensagem cria a conversa (`garantirConversaDaArea`).
-  const [dados, chat, chatAberto] = await Promise.all([
+  const [dados, chat, chatAberto, guias] = await Promise.all([
     carregarDadosDaArea(admin, { id: org.id, fuso: org.fuso }, sessao.contactId),
     lerChat(admin, org.id, sessao.contactId),
     chatDaAreaAberto(admin, org.id, sessao.contactId),
+    guiasDaArea(admin, org.id, t("Olá! Vim pela minha área.")),
   ]);
   await registrarEvento(admin, {
     organizationId: org.id,
@@ -583,6 +585,11 @@ export default async function AreaDoCliente({ params, searchParams }: Props) {
         ],
       }}
       tch={textosDoChat(t)}
+      catalogo={{
+        guia: chatAberto ? { nome: org.config.guia?.nome || titulo, foto: urlDaMidiaDaArea(org.config.guia?.foto, baseDoStorage()) } : null,
+        guias,
+      }}
+      tcat={textosDoCatalogo(t)}
       ritual={ritual}
       tr={textosDoRitual(t)}
     />

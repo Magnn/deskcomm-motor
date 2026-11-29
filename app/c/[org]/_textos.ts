@@ -9,6 +9,7 @@ import type { TextosDoMapa } from "./_mapa";
 import type { TextosDaLeituraDoMapa } from "./_leitura-do-mapa";
 import type { TextosDaCarteira } from "./_carteira";
 import type { TextosDoChat } from "./_chat";
+import type { TextosDoCatalogo } from "./_catalogo";
 import type { TextosDoRitual } from "./_ritual";
 import type { TextosDaArea } from "./_client";
 import type { TextosDaEntrada } from "./_entrada";
@@ -561,5 +562,14 @@ export function textosDoMapa(t: (s: string) => string): TextosDoMapa {
     editar: t("Mudar data, hora ou cidade"),
     fonteDasCidades: t("Cidades: GeoNames (CC BY 4.0)"),
     nomes: Object.fromEntries(nomes.map((n) => [n, t(n)])),
+  };
+}
+
+export function textosDoCatalogo(t: (s: string) => string): TextosDoCatalogo {
+  return {
+    aquiNaArea: t("Converse aqui, sem sair da área"),
+    conversarAgora: t("Conversar agora"),
+    maisGuias: t("Mais guias no WhatsApp"),
+    nenhuma: t("Nenhuma guia disponível agora."),
   };
 }

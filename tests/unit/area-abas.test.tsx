@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { AbasDaArea, BotaoIrParaAba } from "@/app/c/[org]/_abas";
 import { abaValida } from "@/lib/area-do-cliente/abas";
 
-const rotulos = { hoje: "Hoje", trabalho: "Meu trabalho", conversa: "Conversa", explorar: "Explorar" };
+const rotulos = { hoje: "Hoje", trabalho: "Meu trabalho", conversa: "Conversa", explorar: "Explorar", catalogo: "Catálogo" };
 
 function montar(inicial: "hoje" | "trabalho" | "conversa" | "explorar" = "hoje") {
   return render(
@@ -24,6 +24,7 @@ function montar(inicial: "hoje" | "trabalho" | "conversa" | "explorar" = "hoje")
         trabalho: <p>painel trabalho</p>,
         conversa: <p>painel conversa</p>,
         explorar: <p>painel explorar</p>,
+        catalogo: <p>painel catálogo</p>,
       }}
     />,
   );

@@ -31,6 +31,18 @@ import { logger } from "@/lib/logger";
 import type { ClienteDoClique, CredencialDeConversao } from "@/lib/plataformas-de-anuncio/types";
 
 const CHAVE_NO_CANAL = "conversions_dataset_id";
+const CONTA_DO_CONJUNTO = "conversions_dataset_conta";
+
+/**
+ * O conjunto guardado no canal, SÓ se foi guardado para a conta do WhatsApp que o canal tem hoje. Medido em 29/11/2026:
+ * um número ligado por script herdou o conjunto de outro número, e a Meta recusou a venda ("o whatsapp_business_account_id
+ * não é a conta vinculada ao conjunto de dados"). Guardado sem a conta, ou com outra, é perguntado de novo à plataforma. Pura.
+ */
+export function conjuntoGuardadoDaConta(metadata: Record<string, unknown> | null, conta: string): string | null {
+  const guardado = metadata?.[CHAVE_NO_CANAL];
+  if (typeof guardado !== "string" || guardado.trim() === "") return null;
+  return metadata?.[CONTA_DO_CONJUNTO] === conta ? guardado.trim() : null;
+}
 
 export interface DestinoDeMensageria {
   contaDoWhatsApp: string;
@@ -197,9 +209,9 @@ export async function lerDestinoDeMensageria(
   const credenciais = await resolveMetaCreds(admin, { organizationId, phoneNumberId: canal.meta_phone_number_id });
   if (!credenciais?.token) return { ok: false, motivo: "canal_sem_credencial" };
 
-  const guardado = canal.metadata?.[CHAVE_NO_CANAL];
-  if (typeof guardado === "string" && guardado.trim() !== "") {
-    return { ok: true, destino: { contaDoWhatsApp: canal.meta_waba_id, datasetId: guardado.trim(), accessToken: credenciais.token } };
+  const guardado = conjuntoGuardadoDaConta(canal.metadata, canal.meta_waba_id);
+  if (guardado) {
+    return { ok: true, destino: { contaDoWhatsApp: canal.meta_waba_id, datasetId: guardado, accessToken: credenciais.token } };
   }
 
   const conjunto = await conjuntoDeDadosDaConta(canal.meta_waba_id, credenciais.token, fetchImpl);
@@ -211,7 +223,7 @@ export async function lerDestinoDeMensageria(
   // Guardar é conveniência: se a escrita falhar, a próxima venda só pergunta de novo.
   await admin
     .from("channel_sessions")
-    .update({ metadata: { ...(canal.metadata ?? {}), [CHAVE_NO_CANAL]: conjunto.id } as never })
+    .update({ metadata: { ...(canal.metadata ?? {}), [CHAVE_NO_CANAL]: conjunto.id, [CONTA_DO_CONJUNTO]: canal.meta_waba_id } as never })
     .eq("organization_id", organizationId)
     .eq("id", canal.id);
 
