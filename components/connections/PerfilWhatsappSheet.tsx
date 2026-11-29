@@ -18,6 +18,7 @@ import {
   useAcaoPerfilWhatsapp,
   usePerfilWhatsapp,
   useSalvarPerfilWhatsapp,
+  useTokenDasCompras,
   type AcaoDoPerfil,
 } from "@/hooks/channels/usePerfilWhatsapp";
 import { useT } from "@/hooks/i18n/useT";
@@ -60,6 +61,72 @@ const SITUACAO: Record<string, string> = {
 
 function erroDe(err: unknown, t: (s: string) => string): string {
   return err instanceof ApiError ? err.message : t("Não foi possível falar com a Meta.");
+}
+
+/** Token só das compras: quando o app que envia ainda não alcança o conjunto de dados da conta. */
+function TokenDasCompras({ channelId }: { channelId: string }) {
+  const t = useT();
+  const { leitura, salvar, remover } = useTokenDasCompras(channelId);
+  const [token, setToken] = useState("");
+  const configurado = leitura.data?.configurado === true;
+  async function guardar(e: React.FormEvent) {
+    e.preventDefault();
+    try {
+      await salvar.mutateAsync(token.trim());
+      setToken("");
+      toast.success(t("Token das compras guardado. As próximas compras vão por mensagem."));
+    } catch (err) {
+      toast.error(erroDe(err, t));
+    }
+  }
+  return (
+    <form onSubmit={guardar} className="flex flex-col gap-2 border-t border-border px-6 py-5" data-testid="token-das-compras">
+      <div className="flex items-center justify-between gap-2">
+        <h3 className="text-sm font-semibold">{t("Token das compras")}</h3>
+        <Badge variant={configurado ? "default" : "secondary"}>{configurado ? t("Configurado") : t("Usa o token do número")}</Badge>
+      </div>
+      <p className="text-xs text-muted-foreground">
+        {t("Opcional. Use quando a compra não chega à Meta como mensagem: gere um token num usuário do sistema da BM dona do número, com a conta do WhatsApp atribuída e a permissão whatsapp_business_manage_events. O envio de mensagens não muda.")}
+      </p>
+      {configurado && leitura.data?.conjunto && (
+        <p className="text-xs text-muted-foreground">
+          {t("Conjunto de dados")}: <span className="font-mono">{leitura.data.conjunto}</span>
+        </p>
+      )}
+      <Label htmlFor="pw-token-compras" className="sr-only">{t("Token das compras")}</Label>
+      <Input
+        id="pw-token-compras"
+        type="password"
+        autoComplete="off"
+        placeholder={configurado ? t("Colar outro token para trocar") : t("Colar o token")}
+        value={token}
+        onChange={(e) => setToken(e.target.value)}
+      />
+      <div className="flex gap-2">
+        <Button type="submit" size="sm" disabled={salvar.isPending || token.trim().length < 20}>
+          {salvar.isPending ? t("Conferindo na Meta…") : t("Guardar token")}
+        </Button>
+        {configurado && (
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            disabled={remover.isPending}
+            onClick={async () => {
+              try {
+                await remover.mutateAsync();
+                toast.success(t("Voltou a usar o token do número."));
+              } catch (err) {
+                toast.error(erroDe(err, t));
+              }
+            }}
+          >
+            {t("Remover")}
+          </Button>
+        )}
+      </div>
+    </form>
+  );
 }
 
 export function PerfilWhatsappSheet({ channelId, titulo, onClose }: Props) {
@@ -337,6 +404,7 @@ export function PerfilWhatsappSheet({ channelId, titulo, onClose }: Props) {
             </form>
           </div>
         )}
+        <TokenDasCompras channelId={channelId} />
       </SheetContent>
     </Sheet>
   );

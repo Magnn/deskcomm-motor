@@ -28,10 +28,17 @@ import { conjuntoDeDadosDaConta } from "@/lib/channels/meta/conjunto-de-dados-da
 import { resolveMetaCreds } from "@/lib/channels/meta/credentials";
 import { chaveDeConversaoDoIntermediario } from "@/lib/channels/conversao-pelo-intermediario";
 import { logger } from "@/lib/logger";
+import { decryptWebhookSecret } from "@/lib/webhooks/secrets";
 import type { ClienteDoClique, CredencialDeConversao } from "@/lib/plataformas-de-anuncio/types";
 
 const CHAVE_NO_CANAL = "conversions_dataset_id";
 const CONTA_DO_CONJUNTO = "conversions_dataset_conta";
+/**
+ * Token só das compras, colado na tela do número (Perfil do WhatsApp › Token das compras). Medido em 29/11/2026: o
+ * número de uma BM cliente envia pelo app do provedor, e esse app só alcança o conjunto de dados da conta depois da
+ * análise da Meta. Um usuário do sistema da PRÓPRIA BM alcança já. O envio de mensagens segue com o token do canal.
+ */
+export const TOKEN_DAS_COMPRAS = "conversions_token_encrypted";
 
 /**
  * O conjunto guardado no canal, SÓ se foi guardado para a conta do WhatsApp que o canal tem hoje. Medido em 29/11/2026:
@@ -206,7 +213,11 @@ export async function lerDestinoDeMensageria(
   const canal = await canalOficialDoContato(admin, organizationId, contactId);
   if (canal === null) return { ok: false, motivo: "sem_conta_do_whatsapp" };
 
-  const credenciais = await resolveMetaCreds(admin, { organizationId, phoneNumberId: canal.meta_phone_number_id });
+  const cifrado = canal.metadata?.[TOKEN_DAS_COMPRAS];
+  const proprio = typeof cifrado === "string" && cifrado !== "" ? await decryptWebhookSecret(admin, cifrado) : null;
+  const credenciais = proprio
+    ? { token: proprio }
+    : await resolveMetaCreds(admin, { organizationId, phoneNumberId: canal.meta_phone_number_id });
   if (!credenciais?.token) return { ok: false, motivo: "canal_sem_credencial" };
 
   const guardado = conjuntoGuardadoDaConta(canal.metadata, canal.meta_waba_id);
