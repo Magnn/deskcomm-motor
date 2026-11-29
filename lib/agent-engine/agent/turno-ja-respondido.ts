@@ -33,6 +33,8 @@
  */
 import type pg from 'pg';
 
+import { ehNaoOuSemDinheiro } from '@/lib/preco/pausa-da-oferta';
+
 type Queryable = Pick<pg.Pool, 'query'>;
 
 export interface AlvoDoTurno {
@@ -122,6 +124,30 @@ export async function ultimaInboundJaRespondida(
  * por silêncio; por isso tarefa retida (`run_after` distante) não conta como "esperando a vez".
  * Turno que já enviou um balão não é interrompido: meia resposta é pior que resposta repetida.
  */
+/**
+ * `true` quando, DEPOIS do que este turno leu, a pessoa disse não ou "sem dinheiro" e o turno dela já está na fila.
+ * Vale no MEIO do turno (balões já enviados): medido em 29/11/2026, com o ritmo humano (10 a 25 s por balão) a
+ * pessoa escreveu "eu não tenho dinheiro" entre dois balões e ouviu, 7 s depois, "Prefere no Pix ou no cartão?".
+ * Só a recusa interrompe: outra fala no meio (um "ok", um "pode mandar") deixa o turno terminar, senão a chave
+ * que ela acabou de pedir esperaria a próxima resposta.
+ */
+export async function recusaChegouNoMeioDoTurno(db: Queryable, alvo: AlvoDoTurno): Promise<boolean> {
+  const { rows } = await db.query<{ body: string | null }>(
+    `select m.body
+       from job_queue j
+       join messages m on m.organization_id = j.organization_id and m.conversation_id = $2 and m.direction = 'inbound'
+        and m.created_at > (j.payload->>'ultima_inbound_vista_em')::timestamptz
+      where j.organization_id = $1 and j.id = $4
+        and exists (
+          select 1 from job_queue f
+           where f.organization_id = $1 and f.contact_id = $3 and f.id <> $4
+             and f.kind = 'inbound_turn' and f.status = 'pending'
+             and f.run_after < now() + interval '2 minutes')`,
+    [alvo.organizationId, alvo.conversationId, alvo.contactId, alvo.jobId],
+  );
+  return rows.some((r) => ehNaoOuSemDinheiro(r.body));
+}
+
 export async function turnoSuperadoPorMensagemNova(db: Queryable, alvo: AlvoDoTurno): Promise<boolean> {
   const { rows } = await db.query<{ superado: boolean }>(
     `select (

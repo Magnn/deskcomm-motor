@@ -341,7 +341,7 @@ import { camadaLigada, lerCamadasDaOrg } from '../guardrails/camadas-da-org';
 import { fusoDaOrganizacao } from './fuso-da-org';
 import { renderAgora } from '@/lib/tempo/agora';
 import { decidirElegibilidadeDaConversa } from '@/lib/ai/elegibilidade/consulta-pg';
-import { anotarUltimaInboundVista, turnoSuperadoPorMensagemNova, ultimaInboundJaRespondida } from './turno-ja-respondido';
+import { anotarUltimaInboundVista, recusaChegouNoMeioDoTurno, turnoSuperadoPorMensagemNova, ultimaInboundJaRespondida } from './turno-ja-respondido';
 import { vetoDeTentativaAnterior } from './veto-de-tentativa-anterior';
 import { linkDeCobrancaCopiado } from '@/lib/preco/link-de-cobranca-copiado';
 import { ofertaRepetidaSeguida } from '@/lib/preco/oferta-repetida';
@@ -4255,6 +4255,26 @@ async function executarTurnoDoAgente(
             runLog.info('turno superado — chegou mensagem nova e há outro turno na fila; este não envia', {
               conversation_id: input.conversationId,
             });
+          }
+        }
+        // NO MEIO DO TURNO, SÓ A RECUSA PARA OS BALÕES (`recusaChegouNoMeioDoTurno`): o resto do que este turno
+        // planejou foi escrito antes do "não" ou do "sem dinheiro"; o turno dela, já na fila, responde lendo tudo.
+        if (turnoSuperado !== true && !preview && liveJob().kind === 'inbound_turn' && outcomes.length > 0) {
+          const jobDoTurno = liveJob();
+          if (jobDoTurno.contact_id != null) {
+            const recusou = await recusaChegouNoMeioDoTurno(pool, {
+              organizationId: tenantId,
+              contactId: jobDoTurno.contact_id,
+              conversationId: input.conversationId,
+              jobId: jobDoTurno.id,
+            }).catch(() => false); // na dúvida, segue: o que já saiu não volta e o resto é o mesmo turno
+            if (recusou) {
+              turnoSuperado = true;
+              runLog.info('recusa no meio do turno — os balões restantes não saem; o próximo turno responde', {
+                conversation_id: input.conversationId,
+                ja_enviados: outcomes.length,
+              });
+            }
           }
         }
         if (turnoSuperado) {
