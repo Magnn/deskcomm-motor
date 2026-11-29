@@ -3819,6 +3819,8 @@ async function executarTurnoDoAgente(
   // pausa entre bolhas de um mesmo envio não alcançava as chamadas seguintes, e medido em 28/11/2026 os balões
   // saíam a cada ~3 s com o ritmo `calmo` ligado. Com ritmo escolhido, a chamada seguinte também espera.
   let ultimoEnvioDoTurnoEm: number | null = null;
+  // A pausa da chamada atual já foi paga antes da conferência da recusa (ver `send_message`).
+  let pausaDestaChamadaPaga = false;
   // Cap de envio (warm-up/diário) vetado neste turno — capturado aqui porque o veto
   // não empurra outcome nenhum a `outcomes` (ver comentário no ponto de captura, mais
   // abaixo). Diferente da janela horária (checada ANTES do modelo rodar, linha ~1233):
@@ -4256,6 +4258,21 @@ async function executarTurnoDoAgente(
               conversation_id: input.conversationId,
             });
           }
+        }
+        // A PAUSA DE "DIGITAR" ESTE BALÃO VEM ANTES DA CONFERÊNCIA DA RECUSA, não depois. Medido em 29/11/2026: a
+        // conferência rodou, o turno esperou ~20 s "digitando" e, nesse meio, ela escreveu "Eu nao tenho dinheiro";
+        // 8 s depois saiu a chave Pix. Paga aqui, fora do lock do número; `enviar` não espera de novo nesta chamada.
+        pausaDestaChamadaPaga = false;
+        if (!preview && ritmoEntreBolhasDoTurno !== 'rapido' && ultimoEnvioDoTurnoEm !== null) {
+          const falta = pausaEntreBolhas(ritmoEntreBolhasDoTurno, body.split(/\n{2,}/)[0] ?? body) - (Date.now() - ultimoEnvioDoTurnoEm);
+          if (falta > 0) {
+            const canal = liveChannel();
+            if (sinalizaDigitandoEntreBolhas(ritmoEntreBolhasDoTurno) && canal.signalTyping) {
+              acenderDigitando(() => canal.signalTyping!({ tenantId, conversationId: input.conversationId }), runLog);
+            }
+            await (deps.sleep ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))))(falta);
+          }
+          pausaDestaChamadaPaga = true;
         }
         // NO MEIO DO TURNO, SÓ A RECUSA PARA OS BALÕES (`recusaChegouNoMeioDoTurno`): o resto do que este turno
         // planejou foi escrito antes do "não" ou do "sem dinheiro"; o turno dela, já na fila, responde lendo tudo.
@@ -5033,7 +5050,7 @@ async function executarTurnoDoAgente(
                 if (primeiraDestaChamada) {
                   primeiraDestaChamada = false;
                   // Chamada seguinte de `send_message` no mesmo turno: espera o tempo de "digitar" este balão.
-                  if (ritmoDoAgente !== 'rapido' && ultimoEnvioDoTurnoEm !== null) {
+                  if (!pausaDestaChamadaPaga && ritmoDoAgente !== 'rapido' && ultimoEnvioDoTurnoEm !== null) {
                     const falta = jitter(corpo) - (Date.now() - ultimoEnvioDoTurnoEm);
                     if (falta > 0) {
                       aoEsperarEntre?.();
