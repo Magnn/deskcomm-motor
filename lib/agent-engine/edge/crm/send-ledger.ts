@@ -46,8 +46,14 @@ export async function sendWithLedger(
     const prior = await store.find(input);
     if (!prior) throw new Error("send_ledger_missing");
     key = prior.id;
-    if (prior.status === "accepted")
-      return { kind: "already_sent", idempotencyKey: key, crmMessageId: prior.crm_message_id };
+    if (prior.status === "accepted") {
+      // Aceito pelo provedor e recusado DEPOIS (webhook da Meta: 131031 com a conta bloqueada, 29/11/2026) não
+      // chegou a ninguém. Contar como enviado fazia a retentativa do job calar o turno e relatar "N enviadas".
+      const enviada = await store.message(input.tenantId, key);
+      if (enviada?.status !== "failed")
+        return { kind: "already_sent", idempotencyKey: key, crmMessageId: prior.crm_message_id };
+      key = await store.rotate(input, hash);
+    }
     if (prior.status === "vetoed") return { kind: "blocked", idempotencyKey: key };
     if (prior.status === "failed") key = await store.rotate(input, hash);
   }
