@@ -32,6 +32,8 @@ const ANUNCIO = [
   /\b(?:chave|pix|link|c[óo]digo)\b[^.!?\n]{0,60}?\b(?:vai|v[ãa]o|segue|seguem)\s+(?:aqui|abaixo|agora|logo|j[áa]|em seguida|na pr[óo]xima)/i,
   /\b(?:vou|j[áa] vou|deixa eu)\s+(?:te\s+|lhe\s+)?(?:mandar|enviar|passar)\s+(?:a|o)\s+(?:sua\s+|tua\s+)?(?:chave|pix|link|c[óo]digo)\b/i,
   /\b(?:te|lhe)\s+(?:mando|envio|passo)\s+(?:a|o)\s+(?:chave|pix|link|c[óo]digo)\b/i,
+  // O verbo antes: "Aqui está o link pra você começar hoje" saiu sem link nenhum (28/11/2026).
+  /\b(?:aqui\s+est[áa]|segue|seguem|eis)\s+(?:aqui\s+)?(?:a|o)\s+(?:sua\s+|tua\s+)?(?:chave|pix|link|c[óo]digo)\b/i,
 ];
 
 /**
