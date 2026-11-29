@@ -429,6 +429,36 @@ describe("a régua do outro lado: este turno foi superado por mensagem nova?", (
     expect(await m.regua.turnoSuperadoPorMensagemNova(pool, alvo(a))).toBe(false);
   });
 
+  it("⭐ 'não tenho dinheiro' NO MEIO do turno, com o turno dela na fila: os balões restantes não saem", async () => {
+    await inbound("Ele está frio comigo", T("01:50"));
+    const a = await turnoNaFila({ status: "running", vistoAte: T("01:50") });
+    await inbound("Eu nao tenho dinheiro", T("01:55"));
+    await turnoNaFila({ status: "pending" });
+    expect(await m.regua.recusaChegouNoMeioDoTurno(pool, alvo(a))).toBe(true);
+  });
+
+  it("controle: fala no meio que não é recusa ('pode mandar') deixa o turno terminar", async () => {
+    await inbound("Quero fazer", T("01:50"));
+    const a = await turnoNaFila({ status: "running", vistoAte: T("01:50") });
+    await inbound("pode mandar", T("01:55"));
+    await turnoNaFila({ status: "pending" });
+    expect(await m.regua.recusaChegouNoMeioDoTurno(pool, alvo(a))).toBe(false);
+  });
+
+  it("recusa no meio SEM turno dela na fila: este segue (calar deixaria a recusa sem resposta)", async () => {
+    await inbound("Ele está frio comigo", T("01:50"));
+    const a = await turnoNaFila({ status: "running", vistoAte: T("01:50") });
+    await inbound("Eu nao tenho dinheiro", T("01:55"));
+    expect(await m.regua.recusaChegouNoMeioDoTurno(pool, alvo(a))).toBe(false);
+  });
+
+  it("recusa que o turno JÁ leu não interrompe: ele foi escrito sabendo dela", async () => {
+    await inbound("Eu nao tenho dinheiro", T("01:55"));
+    const a = await turnoNaFila({ status: "running", vistoAte: T("01:55") });
+    await turnoNaFila({ status: "pending" });
+    expect(await m.regua.recusaChegouNoMeioDoTurno(pool, alvo(a))).toBe(false);
+  });
+
   it("mensagem nova em OUTRA conversa do contato não supera este turno", async () => {
     await inbound("Tem um gato", T("12:10"));
     const a = await turnoNaFila({ status: "running", vistoAte: T("12:10") });
