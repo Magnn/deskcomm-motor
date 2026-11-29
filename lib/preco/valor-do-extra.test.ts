@@ -122,6 +122,15 @@ describe("valor dito de cobrança avulsa", () => {
       expect(valorErradoDeExtra(certa, EXTRAS)).toBeNull();
     });
 
+    it("⭐ a marca cobra várias e o texto só diz uma (casos de 26–27/11): volta para dizer o total", () => {
+      const umaSo = valorErradoDeExtra("Vamos por ela: R$ 5, uma mesa só.\n[[PIX: Pergunta nova x5]]", EXTRAS);
+      expect(umaSo).toContain("[[PIX: Pergunta nova]]");
+      const porPergunta = valorErradoDeExtra("Pra abrir a mesa de novo pra essas perguntas, é R$ 5 por pergunta.\n[[PIX: Pergunta nova x3]]", EXTRAS);
+      expect(porPergunta).toContain("R$ 15");
+      expect(valorErradoDeExtra("São R$ 5 por pergunta, R$ 15 as três.\n[[PIX: Pergunta nova x3]]", EXTRAS)).toBeNull();
+      expect(valorErradoDeExtra("Vamos por ela: R$ 5, uma mesa só.\n[[PIX: Pergunta nova]]", EXTRAS)).toBeNull();
+    });
+
     it("comparar com o trabalho principal segue permitido", () => {
       expect(valorErradoDeExtra("O trabalho é R$ 130 e as 2 perguntas ficam R$ 10.\n[[PIX: Pergunta nova x2]]", EXTRAS)).toBeNull();
     });
