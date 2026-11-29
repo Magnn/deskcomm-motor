@@ -347,8 +347,9 @@ export function reclamouDoValorAgora(
  */
 const VALOR_QUE_TEM = new RegExp(
   [
-    "(?:s[óo]\\s+tenho|tenho\\s+s[óo]|tenho|s[óo]\\s+consigo|consigo|posso|d[áa]\\s+pra|deixa|faz|fecha|pago|dou|mando|arrum(?:o|a|ar)|arranj(?:o|a|ar))" +
-      "(?:\\s+(?:pagar|fazer|dar|mandar|por|pra\\s+mim|p\\s+mim|s[óo]|apenas|at[ée]|uns|no\\s+m[áa]ximo|agora|hoje))*\\s+(?:R\\$\\s?)?(\\d{2,3})(?:[.,]\\d{2})?(?!\\d)",
+    // 29/11/2026: "Te pago os trinta" e "Se conseguir fazer uns 12" não eram lidos (artigo/"te" no meio, "conseguir").
+    "(?:s[óo]\\s+tenho|tenho\\s+s[óo]|tenho|s[óo]\\s+consigo|consigo|conseguir(?:ia)?|posso|d[áa]\\s+pra|deixa|faz|fecha|pago|dou|mando|arrum(?:o|a|ar)|arranj(?:o|a|ar))" +
+      "(?:\\s+(?:pagar|fazer|dar|mandar|por|pra\\s+mim|p\\s+mim|s[óo]|apenas|at[ée]|uns|os|as|te|no\\s+m[áa]ximo|agora|hoje))*\\s+(?:R\\$\\s?)?(\\d{2,3})(?:[.,]\\d{2})?(?!\\d)",
     "R\\$\\s?(\\d{2,3})(?:[.,]\\d{2})?(?!\\d)",
     "(?<!\\d)(\\d{2,3})(?:[.,]\\d{2})?\\s*(?:reais|real|contos?|pilas?)\\b",
     // "Só posso te fazer o Pix de 30" (09/11/2026): sem esta forma, o 30 não era lido.
@@ -358,6 +359,10 @@ const VALOR_QUE_TEM = new RegExp(
 );
 const NAO_E_DINHEIRO = /^\s*(?:x\b|vezes|anos?\b|dias?\b|meses|m[êe]s\b|horas?\b|h\b|%|kg|km)/i;
 const NEGADO = /(?:n[ãa]o|nem|sem)\s+(?:\S+\s+){0,2}$/i;
+/** O que ela TINHA ou gastou não é o que tem: "Eu tinha 20 reais e comprei o teste de gravidez" (28/11/2026). */
+const NO_PASSADO = /\b(?:tinha|tive|gastei|perdi|custou|custa|devo)\s+(?:\S+\s+){0,2}$/i;
+/** "o restante tenho 20,00 reais na conta" (29/11/2026): "tenho" entre o restante e o número é o que ela tem agora. */
+const TEM_AGORA = /\btenho\b/i;
 /**
  * O valor do RESTANTE não é o que ela tem agora. Medido em 09/11/2026: "Só posso te fazer o Pix de 30. O restante posso te
  * fazer no final do mês" e, no balão seguinte, "Os 100 reais" — o 100 virava a entrada e o 30 o restante.
@@ -427,7 +432,9 @@ export function valorQueAPessoaTem(mensagens: readonly MensagemParaContar[]): nu
       if (NAO_E_DINHEIRO.test(corpo.slice(inicio + a[0].length))) continue;
       if (NEGADO.test(corpo.slice(0, inicio))) continue;
       const antes = corpo.slice(0, inicio);
-      if (RESTANTE_LOGO_ANTES.test(antes) && !HOJE_OU_AGORA.test(antes.slice(antes.search(RESTANTE_LOGO_ANTES)))) continue;
+      if (NO_PASSADO.test(antes)) continue;
+      const depoisDoRestante = antes.slice(antes.search(RESTANTE_LOGO_ANTES)) + a[0];
+      if (RESTANTE_LOGO_ANTES.test(antes) && !HOJE_OU_AGORA.test(depoisDoRestante) && !TEM_AGORA.test(depoisDoRestante)) continue;
       achado = Number(numero) * 100;
     }
     if (achado === null && SO_O_NUMERO.test(corpo)) {
