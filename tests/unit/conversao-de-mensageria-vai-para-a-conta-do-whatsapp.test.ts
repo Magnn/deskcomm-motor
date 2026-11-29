@@ -119,3 +119,19 @@ describe("a fiação no envio", () => {
     }
   });
 });
+
+describe("o conjunto guardado no canal só vale para a conta dele", () => {
+  it("⭐ guardado para outra conta (herdado de outro número): não vale, pergunta de novo", async () => {
+    const { conjuntoGuardadoDaConta } = await import("@/lib/conversoes/destino-de-mensageria");
+    expect(conjuntoGuardadoDaConta({ conversions_dataset_id: "111", conversions_dataset_conta: "waba-A" }, "waba-B")).toBeNull();
+  });
+  it("guardado sem a conta (formato antigo): pergunta de novo, uma vez", async () => {
+    const { conjuntoGuardadoDaConta } = await import("@/lib/conversoes/destino-de-mensageria");
+    expect(conjuntoGuardadoDaConta({ conversions_dataset_id: "111" }, "waba-A")).toBeNull();
+  });
+  it("guardado para a própria conta: vale", async () => {
+    const { conjuntoGuardadoDaConta } = await import("@/lib/conversoes/destino-de-mensageria");
+    expect(conjuntoGuardadoDaConta({ conversions_dataset_id: " 111 ", conversions_dataset_conta: "waba-A" }, "waba-A")).toBe("111");
+    expect(conjuntoGuardadoDaConta(null, "waba-A")).toBeNull();
+  });
+});
