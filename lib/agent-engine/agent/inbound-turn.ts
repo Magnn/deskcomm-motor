@@ -4667,7 +4667,12 @@ async function executarTurnoDoAgente(
         // O LINK COBRA O VALOR QUE A MENSAGEM DIZ (`lib/preco/link-do-valor.ts`): link cadastrado de outro valor é
         // trocado pelo do valor dito; link do site de pagamento fora da configuração recusa o envio.
         if (!preview && agentConfig?.pricing?.enabled && internacionalDoTurno === null) {
-          const conferido = linkDoValorPrometido(body, agentConfig.pricing, corposEnviados);
+          const conferido = linkDoValorPrometido(
+            body,
+            agentConfig.pricing,
+            corposEnviados,
+            valorCombinadoNaConversa(agentConfig.pricing, openingContext.context.messages) ?? combinadoDoTurno,
+          );
           if ('recusa' in conferido) {
             runLog.warn('link de pagamento fora da configuração ou sem par no valor dito — envio recusado', {});
             return { ok: false, error: { code: 'link_fora_do_valor', message: conferido.recusa } };
