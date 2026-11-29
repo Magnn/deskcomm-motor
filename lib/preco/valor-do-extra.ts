@@ -254,6 +254,19 @@ function contaDaMarcaErrada(corpo: string, extra: Extra, quantidade: number): st
     const fora = ditos.find((v) => (listaOpcoes ? !totais.has(v) : v !== extra.price_cents && v !== total));
     if (fora !== undefined) return contaErrada(extra, quantidade, fora);
   }
+  // A MARCA COBRA VÁRIAS E O TEXTO SÓ DIZ UMA. Medido em 26–27/11/2026: "Vamos por ela: *R$ 27*, uma mesa só" com
+  // `x5` (Pix de R$ 135) e "*R$ 27* por pergunta" com `x3` (Pix de R$ 81): a pessoa leu um valor e o Pix pediu outro.
+  if (quantidade > 1 && !comTabela) {
+    const ditos = valoresDitos(corpo);
+    const soUma = COBRA_MENOS_DE_PROPOSITO.test(semAcento(corpo)) || /\buma\s+\S+\s+so\b/.test(semAcento(corpo));
+    if (soUma || (ditos.includes(extra.price_cents) && !ditos.includes(total))) {
+      return (
+        `A marca cobra ${quantidade} ${extra.name.toLowerCase()} (${reais(total)} no Pix), mas a sua mensagem ` +
+        (soUma ? `diz que é uma só. Se é uma, use [[PIX: ${extra.name}]]. ` : `só diz ${reais(extra.price_cents)}. `) +
+        `Se são ${quantidade}, diga o total: ${quantidade} × ${reais(extra.price_cents)} = ${reais(total)}.`
+      );
+    }
+  }
   return null;
 }
 
