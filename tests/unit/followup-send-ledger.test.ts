@@ -9,6 +9,12 @@ it('executor novo reconhece aceito sem chamar transporte novamente',async()=>{
  const db=store('accepted',{id:'message',status:'sent'}),send=vi.fn();
  expect(await sendWithLedger(db,intent,send)).toEqual({kind:'already_sent',idempotencyKey:'ledger-original',crmMessageId:'message'});expect(send).not.toHaveBeenCalled();
 });
+it('aceito que o provedor recusou depois (failed) é reenviado com recibo novo na retentativa',async()=>{
+ const db=store('accepted',{id:'message',status:'failed'});
+ db.message=vi.fn(async(_org:string,key:string)=>key==='ledger-original'?{id:'message',status:'failed'}:null);
+ const send=vi.fn(async(_key:string,id:string)=>({id,status:'sent'}));
+ expect((await sendWithLedger(db,intent,send)).kind).toBe('sent');expect(db.rotate).toHaveBeenCalled();expect(send).toHaveBeenCalledWith('new-ledger','new-ledger');
+});
 it('crash depois do transporte reconcilia mensagem aceita mesmo com ledger requested',async()=>{
  const db=store('requested',{id:'message',status:'delivered'}),send=vi.fn();
  expect((await sendWithLedger(db,intent,send)).kind).toBe('sent');expect(send).not.toHaveBeenCalled();expect(db.update).toHaveBeenCalledWith('org','ledger-original','accepted','message',null);
