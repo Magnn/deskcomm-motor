@@ -1062,6 +1062,9 @@ export const AUDIT_ACTIONS = [
   "channel.phone_verification_requested",
   "channel.phone_verified",
   "channel.number_reregistered",
+  // Token só das compras do número (`/api/v1/channel-sessions/[id]/token-de-compras`). O token nunca entra no metadata.
+  "channel.purchase_token_set",
+  "channel.purchase_token_removed",
   // Comentou na página, recebe Messenger (`/api/v1/messenger/[id]/resposta-a-comentario`): liga/desliga e tamanho do texto.
   "channel.comment_reply_updated",
 ] as const;

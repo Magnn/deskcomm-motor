@@ -42,3 +42,26 @@ export function useAcaoPerfilWhatsapp(channelId: string) {
     },
   });
 }
+
+const caminhoDoToken = (id: string) => `/api/v1/channel-sessions/${id}/token-de-compras`;
+type TokenDasCompras = { configurado: boolean; conjunto: string | null };
+
+/** Token só das compras do número — GET/PUT/DELETE .../token-de-compras. Nunca devolve o token. */
+export function useTokenDasCompras(channelId: string) {
+  const qc = useQueryClient();
+  const chaveDoToken = ["token-de-compras", channelId] as const;
+  const leitura = useQuery({
+    queryKey: chaveDoToken,
+    queryFn: () => apiClient.get<{ data: TokenDasCompras }>(caminhoDoToken(channelId)).then((r) => r.data),
+    retry: false,
+  });
+  const salvar = useMutation({
+    mutationFn: (token: string) => apiClient.put(caminhoDoToken(channelId), { token }),
+    onSettled: () => qc.invalidateQueries({ queryKey: chaveDoToken }),
+  });
+  const remover = useMutation({
+    mutationFn: () => apiClient.delete(caminhoDoToken(channelId)),
+    onSettled: () => qc.invalidateQueries({ queryKey: chaveDoToken }),
+  });
+  return { leitura, salvar, remover };
+}
