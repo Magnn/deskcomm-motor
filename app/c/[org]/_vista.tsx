@@ -30,6 +30,8 @@ import {
   type TextosDaArea,
 } from "./_client";
 import { AbasDaArea, BotaoIrParaAba, type AbaDaArea } from "./_abas";
+import { CatalogoDeGuias, type TextosDoCatalogo } from "./_catalogo";
+import type { GuiaDoCatalogo } from "@/lib/area-do-cliente/guias";
 import { SimboloDaArea } from "./_simbolo";
 import { ChatDaArea, type TextosDoChat } from "./_chat";
 import { CreditosNoTopo, RitualDeHoje, type TextosDoRitual } from "./_ritual";
@@ -235,6 +237,9 @@ export interface VistaDaAreaProps {
   /** O chat da área (`_chat.tsx`): a conversa de agora e se dá para escrever (há conversa num número ligado). */
   chat: { inicial: MensagemDoChat[]; podeEscrever: boolean; sugestoes: string[] };
   tch: TextosDoChat;
+  /** A aba Catálogo (`_catalogo.tsx`): a guia da área (chat aqui) e as dos números ativos (WhatsApp). */
+  catalogo: { guia: { nome: string; foto: string | null } | null; guias: GuiaDoCatalogo[] };
+  tcat: TextosDoCatalogo;
   /** O ritual de hoje (`lib/area-do-cliente/ritual.ts`): os passos e quais já foram feitos. */
   ritual: { passos: Array<{ passo: PassoDoRitual; feito: boolean }>; cartaJaRevelada: boolean };
   tr: TextosDoRitual;
@@ -276,7 +281,7 @@ export function VistaDaArea(p: VistaDaAreaProps) {
   const recado = recadoDaEmpresa(dados.conversa, p.agora);
   // Quem terminou o trabalho vê um próximo passo; o primeiro da vitrine que ela ainda não tem.
   const proximo = vitrine[0] ? { nome: vitrine[0].nome, descricao: vitrine[0].descricao ?? null } : null;
-  const rotulos = { hoje: t("Hoje"), trabalho: t("Você"), conversa: t("Guia"), explorar: t("Leituras") };
+  const rotulos = { hoje: t("Hoje"), trabalho: t("Você"), conversa: t("Guia"), explorar: t("Leituras"), catalogo: t("Catálogo") };
 
   /** O topo das abas que não são a Hoje: o mesmo céu, mais baixo, com o nome da aba. */
   const topo = (nome: string) => (
@@ -626,6 +631,15 @@ export function VistaDaArea(p: VistaDaAreaProps) {
     </>
   );
 
+  const catalogo = (
+    <>
+      {topo(t("Catálogo"))}
+      <div className={corpo}>
+        <CatalogoDeGuias guia={p.catalogo.guia} guias={p.catalogo.guias} cor={cor} tc={p.tcat} />
+      </div>
+    </>
+  );
+
   // O chat ocupa a tela, como num aplicativo de conversa: sem o céu de título em cima.
   const conversa = (
     <>
@@ -887,7 +901,7 @@ export function VistaDaArea(p: VistaDaAreaProps) {
           rotulos={rotulos}
           rotuloDaBarra={t("Atalhos da sua área")}
           cor={cor}
-          paineis={{ hoje, trabalho, conversa, explorar }}
+          paineis={{ hoje, trabalho, conversa, explorar, catalogo }}
           rodape={rodape}
         />
       </EtapasDaArea>

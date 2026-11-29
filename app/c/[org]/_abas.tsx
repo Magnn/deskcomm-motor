@@ -1,6 +1,6 @@
 "use client";
 /**
- * As quatro abas da área do cliente, com a barra fixa no rodapé do celular
+ * As abas da área do cliente, com a barra fixa no rodapé do celular
  * (o desenho dos apps que lideram o mercado: o que é dela primeiro, a oferta
  * por último).
  *
@@ -11,14 +11,14 @@
  * "voltar" do celular não tira a pessoa da área.
  */
 import * as React from "react";
-import { MessagesSquare, Moon, Sparkles, UserRound } from "lucide-react";
+import { MessagesSquare, Moon, Sparkles, UserRound, UsersRound } from "lucide-react";
 
 import { ABAS_DA_AREA, abaValida, type AbaDaArea } from "@/lib/area-do-cliente/abas";
 
 export type { AbaDaArea };
 
 
-const ICONE = { hoje: Moon, trabalho: UserRound, conversa: MessagesSquare, explorar: Sparkles } as const;
+const ICONE = { hoje: Moon, trabalho: UserRound, conversa: MessagesSquare, explorar: Sparkles, catalogo: UsersRound } as const;
 
 /** Um link ou botão de dentro de uma aba que leva para outra (ex.: "Responder" na aba Hoje). */
 export const IrParaAba = React.createContext<(aba: AbaDaArea) => void>(() => {});
@@ -94,7 +94,7 @@ export function AbasDaArea({
         aria-label={rotuloDaBarra}
         className="fixed inset-x-0 bottom-0 z-40 border-t border-[#d5bc83]/15 bg-[#110c20]/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-12px_40px_-20px_rgba(0,0,0,0.8)] backdrop-blur-xl"
       >
-        <div role="tablist" aria-label={rotuloDaBarra} className="mx-auto grid max-w-xl grid-cols-4">
+        <div role="tablist" aria-label={rotuloDaBarra} className="mx-auto grid max-w-xl grid-cols-5">
           {ABAS_DA_AREA.map((a) => {
             const Icone = ICONE[a];
             const ativa = a === aba;
