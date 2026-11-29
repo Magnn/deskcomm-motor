@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { valorCombinadoNaConversa } from "./estado-da-negociacao";
 import { linkDoValorPrometido } from "./link-do-valor";
 import { pricingSchema } from "./tipos";
 
@@ -64,5 +65,37 @@ describe("o valor dito no balão de cima vale para o link sozinho (22/11/2026)",
   });
   it("sem valor no turno, o link segue como está", () => {
     expect(ok(linkDoValorPrometido("https://pay.exemplo.com.br/k60", pricing, ["Que bom, meu bem."])).trocas).toHaveLength(0);
+  });
+});
+
+describe("o degrau dito em turno anterior vale para o link sem valor (29/11/2026)", () => {
+  it("⭐ o caso medido: 'fica R$ 50' no turno anterior, 'passa o pix' e só o link de R$ 60 — troca pelo de R$ 50", () => {
+    const r = ok(linkDoValorPrometido("https://pay.exemplo.com.br/c60", pricing, [], 5000));
+    expect(r.corpo).toContain("pay.exemplo.com.br/c50");
+    expect(r.trocas).toEqual([{ de: "pay.exemplo.com.br/c60", para: "pay.exemplo.com.br/c50", cents: 5000 }]);
+  });
+  it("valor dito no turno vence o combinado de antes", () => {
+    expect(ok(linkDoValorPrometido("Fica *R$ 60*. https://pay.exemplo.com.br/c60", pricing, [], 5000)).trocas).toHaveLength(0);
+  });
+  it("a conversa real: referência de mercado e degrau no mesmo balão, link de R$ 130 no turno seguinte", () => {
+    const P = pricingSchema.parse({
+      enabled: true,
+      list_price_cents: 13000,
+      list_product_links: [L("Abertura do Coração", "c130")],
+      steps: [
+        { price_cents: 10000, product_links: [L("Abertura do Coração", "c100")] },
+        { price_cents: 6000, product_links: [L("Abertura do Coração", "c60")] },
+      ],
+    });
+    const historico = [
+      { direction: "outbound", body: "Um trabalho individual como esse costuma sair entre R$ 380 e R$ 600 por aí, meu bem. O seu fica em *R$ 100*, uma vez só, sem mensalidade." },
+      { direction: "inbound", body: "Ta bom vamos fazer então" },
+      { direction: "inbound", body: "Passa seu pix" },
+    ];
+    const r = ok(linkDoValorPrometido("https://pay.exemplo.com.br/c130", P, [], valorCombinadoNaConversa(P, historico)));
+    expect(r.corpo).toBe("https://pay.exemplo.com.br/c100");
+  });
+  it("combinado que não é valor de link cadastrado é ignorado", () => {
+    expect(ok(linkDoValorPrometido("https://pay.exemplo.com.br/c60", pricing, [], 4200)).trocas).toHaveLength(0);
   });
 });

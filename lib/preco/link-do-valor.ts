@@ -70,8 +70,17 @@ export type LinkConferido =
  * `baloesAnteriores`: os balões já enviados neste turno. O roteiro manda o link SOZINHO num balão, depois do balão que diz
  * o valor; medido em 22/11/2026: "é *R$ 60*" num balão e, no seguinte, o link de R$ 130 — o Pix saiu de R$ 130 e ela
  * perguntou "qual o valor, 130 ou 60?". Sem valor no próprio balão, vale o último valor dito no turno.
+ *
+ * `combinadoNaConversa`: o degrau que a agente disse em turno ANTERIOR (`valorCombinadoNaConversa`). Medido em 29/11/2026:
+ * "O seu fica em *R$ 100*" num turno, "Ta bom vamos fazer, passa seu pix" no seguinte, e o turno do Pix trouxe só o link de
+ * R$ 130 — sem valor no turno, o Pix saiu de R$ 130 e ela respondeu "Vc falou 100". Sem valor no turno, vale o combinado.
  */
-export function linkDoValorPrometido(corpo: string, pricing: PricingConfig, baloesAnteriores: readonly string[] = []): LinkConferido {
+export function linkDoValorPrometido(
+  corpo: string,
+  pricing: PricingConfig,
+  baloesAnteriores: readonly string[] = [],
+  combinadoNaConversa: number | null = null,
+): LinkConferido {
   const principais = linksDoProdutoPrincipal(pricing);
   if (principais.length === 0) return { corpo, trocas: [] };
   const porUrl = new Map(principais.map((l) => [l.url, l]));
@@ -80,7 +89,8 @@ export function linkDoValorPrometido(corpo: string, pricing: PricingConfig, balo
   const validos = new Set(principais.map((l) => l.cents));
   const ditos = valoresDitos(corpo, validos);
   const ditosAntes = baloesAnteriores.flatMap((b) => valoresDitos(b, validos));
-  const dito = ditos.length > 0 ? ditos[ditos.length - 1]! : ditosAntes.length > 0 ? ditosAntes[ditosAntes.length - 1]! : null;
+  const combinado = combinadoNaConversa !== null && validos.has(combinadoNaConversa) ? combinadoNaConversa : null;
+  const dito = ditos.length > 0 ? ditos[ditos.length - 1]! : ditosAntes.length > 0 ? ditosAntes[ditosAntes.length - 1]! : combinado;
 
   const trocas: { de: string; para: string; cents: number }[] = [];
   let novo = corpo;
