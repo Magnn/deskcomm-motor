@@ -73,4 +73,13 @@ describe("reserva no pixel quando a mensageria não acha a conversa do anúncio"
     expect((await transporteMeta.enviar({ datasetId: "msg-1", accessToken: "t", testEventCode: null }, BASE)).tipo).toBe("permanente");
     expect(chamadas(g)).toHaveLength(1);
   });
+
+  it("⭐ conjunto de mensageria sem acesso para o token (BM nova sem permissão): a compra vai ao pixel", async () => {
+    const semAcesso = JSON.stringify({ error: { code: 100, message: "Unsupported post request. Object with ID '1682300983242814' does not exist, cannot be loaded due to missing permissions, or does not support this operation." } });
+    const f = vi.fn().mockResolvedValueOnce(new Response(semAcesso, { status: 400 })).mockResolvedValueOnce(Response.json({ events_received: 1, fbtrace_id: "t2" }));
+    vi.stubGlobal("fetch", f);
+    const r = await transporteMeta.enviar({ datasetId: "msg-1", accessToken: "tok-msg", testEventCode: null, reservaNoPixel: PIXEL }, BASE);
+    expect(r).toMatchObject({ tipo: "ok", detalhe: expect.stringContaining("recusou o acesso") });
+    expect(chamadas(f)[1]![0]).toContain("/965/events");
+  });
 });

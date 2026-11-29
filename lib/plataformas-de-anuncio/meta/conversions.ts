@@ -79,6 +79,14 @@ function classifica4xx(codigo: number | null, mensagem: string): ResultadoDeEnvi
 
 /** A recusa da mensageria para venda sem conversa de anúncio aberta — direta ou pelo intermediário. */
 const SEM_CONVERSA_DE_ANUNCIO = /No CTWA-attributed conversation found/i;
+/**
+ * O conjunto de mensageria existe, mas este token não alcança (ou não é o da conta). Medido em 29/11/2026: o número de
+ * uma BM nova tinha o conjunto da própria conta, e o usuário do sistema dela recebia "Object with ID ... does not
+ * exist, cannot be loaded due to missing permissions". A venda de R$ 65 ficava fora da Meta inteira; pelo pixel ela
+ * pelo menos conta, pelo telefone, até a permissão ser dada.
+ */
+const MENSAGERIA_INACESSIVEL =
+  /cannot be loaded due to missing permissions|\(#100\) Missing Permission|não é a conta do WhatsApp Business vinculada|is not the WhatsApp Business Account linked/i;
 
 /**
  * Manda pela mensageria e, se a Meta recusar por não achar a conversa do anúncio, manda UMA vez pelo pixel da tela,
@@ -87,14 +95,19 @@ const SEM_CONVERSA_DE_ANUNCIO = /No CTWA-attributed conversation found/i;
  */
 async function enviar(credencial: CredencialDeConversao, conversao: ConversaoOffline): Promise<ResultadoDeEnvio> {
   const primeiro = await enviarUmaVez(credencial, conversao);
-  if (primeiro.tipo !== "permanente" || !SEM_CONVERSA_DE_ANUNCIO.test(primeiro.detalhe)) return primeiro;
+  if (primeiro.tipo !== "permanente") return primeiro;
+  const semConversa = SEM_CONVERSA_DE_ANUNCIO.test(primeiro.detalhe);
+  if (!semConversa && !MENSAGERIA_INACESSIVEL.test(primeiro.detalhe)) return primeiro;
   if (conversao.pixelDoSite || conversao.paginaDoSite) return primeiro;
   const { intermediario: _i, reservaNoPixel, ...semIntermediario } = credencial;
   const pixel = credencial.intermediario ? semIntermediario : reservaNoPixel ? { ...semIntermediario, ...reservaNoPixel } : null;
   if (!pixel?.datasetId || !pixel.accessToken) return primeiro;
   const reserva = await enviarUmaVez(pixel, { ...conversao, pixelDoSite: true });
   return reserva.tipo === "ok"
-    ? { tipo: "ok", detalhe: `pelo pixel: a mensageria não achou a conversa do anúncio; ${reserva.detalhe ?? ""}`.slice(0, 400) }
+    ? {
+        tipo: "ok",
+        detalhe: `pelo pixel: ${semConversa ? "a mensageria não achou a conversa do anúncio" : `o conjunto de mensageria recusou o acesso (${primeiro.detalhe.slice(0, 120)})`}; ${reserva.detalhe ?? ""}`.slice(0, 400),
+      }
     : { ...reserva, detalhe: `${primeiro.detalhe} | pixel: ${reserva.detalhe}`.slice(0, 400) };
 }
 
