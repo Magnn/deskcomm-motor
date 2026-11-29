@@ -149,4 +149,29 @@ export const CASOS: Caso[] = [
     detector: null,
     mensagens: [PRECO, ela("não tenho tudo isso"), ag("Consigo deixar por *R$ 100* pra você hoje.")],
   },
+  {
+    nome: "29/11: 'não tenho dinheiro' entre dois balões e, logo depois, 'Pix ou cartão?'",
+    detector: "insistiu_depois_do_nao",
+    mensagens: [
+      PRECO,
+      ag("Esse trabalho mexe com a energia que esfriou entre vocês."),
+      ela("Eu nao tenho dinheiro"),
+      ag("Prefere no Pix ou no cartão?"),
+    ],
+  },
+  {
+    nome: "erro: 'sem dinheiro' e, na volta, o valor de novo",
+    detector: "insistiu_depois_do_nao",
+    mensagens: [PRECO, ela("to sem dinheiro esse mes"), ag("Entendo, meu bem."), ela("ok"), ag("Se quiser, o trabalho sai por *R$ 130* e eu começo hoje.")],
+  },
+  {
+    nome: "certa: 'sem dinheiro' e o agente acolhe sem cobrar",
+    detector: null,
+    mensagens: [PRECO, ela("nao tenho condições agora"), ag("Tudo bem, querida. Quando fizer sentido pra você, eu estou aqui.")],
+  },
+  {
+    nome: "certa: disse não e depois voltou a querer, então recebe a chave",
+    detector: null,
+    mensagens: [PRECO, ela("agora não"), ag("Tudo bem."), ela("pensei melhor, quero fazer sim, consigo 30"), ...chave(30)],
+  },
 ];
