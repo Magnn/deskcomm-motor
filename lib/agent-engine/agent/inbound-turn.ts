@@ -110,6 +110,7 @@ import {
   extrasDaConfig,
   totaisDoExtra,
   janelaDeLeituraDosExtras,
+  marcaDoExtra,
   slugDoExtra,
   type ExtraPago,
 } from '@/lib/preco/extras';
@@ -192,6 +193,7 @@ import { anunciaCobrancaSemCobranca, RECUSA_DA_COBRANCA_ANUNCIADA, RECUSA_DA_COB
 import { lerRaizesDitas, registrarRaizDita, semAMarcaDaRaiz, temMarcaDaRaiz } from '@/lib/leitura/raiz-registrada';
 import { MARCA_DO_RESTANTE, blocoDoRestante, temMarcaDoRestante } from '@/lib/preco/restante';
 import { blocoDaEntregaNaConversa, blocoDaOfertaDoCatalogo } from '@/lib/catalogo/bloco-do-prompt';
+import { produtoCriado } from '@/lib/preco/produto-criado';
 import { idDaOfertaDoCatalogo } from '@/lib/oferta-proativa/decisao';
 import {
   blocoDoEncerramento,
@@ -410,6 +412,25 @@ export const AGENT_TOOL_DEFS = {
     inputSchema: z
       .object({
         resumo: z.string().optional().describe('o que ficou combinado, em uma ou duas frases curtas'),
+      })
+      .passthrough(),
+  },
+  criar_produto: {
+    description:
+      'Cria um produto NOVO e o põe à venda. Use quando ela pede ou precisa de algo que NENHUM produto do catálogo nem das ' +
+      'COBRANÇAS À PARTE cobre, e que você entrega aqui na conversa (leitura, oração, orientação, ritual ensinado passo a passo). ' +
+      'Nunca para o que já existe com outro nome, nunca para quem ainda não ouviu o trabalho principal, nunca com uma cobrança ' +
+      'em aberto. O preço é um dos valores da tabela. Depois de criar, ofereça com desejo e o valor, e cobre só depois do sim, ' +
+      'na resposta seguinte, pela marca do produto.',
+    // Schema LARGO para o SDK; a validação REAL (whitelist, tabela de preços, duplicado, limite) é `produtoCriado`.
+    inputSchema: z
+      .object({
+        nome: z.string().describe('nome do produto, curto e bonito, como a casa nomeia (ex.: "Banho de Mel do Reencontro")'),
+        o_que_e: z.string().describe('o que ela recebe, em uma frase'),
+        quando_oferecer: z.string().describe('a situação dela que pede este produto'),
+        como_entregar: z.string().describe('o passo a passo da entrega aqui na conversa, depois de pago'),
+        preco_cents: z.number().describe('o valor em centavos, um dos valores da tabela (ex.: 2700 = R$ 27)'),
+        palavras_dela: z.array(z.string()).optional().describe('até 8 palavras que ela usa para este assunto'),
       })
       .passthrough(),
   },
@@ -5650,6 +5671,62 @@ async function executarTurnoDoAgente(
               message: 'erro interno ao agendar o retorno — encerre o turno agora.',
             },
           };
+        }
+      },
+    });
+  }
+
+  // `criar_produto` (`lib/preco/produto-criado.ts`): só com cobranças à parte valendo neste turno (quem já comprou, ou
+  // depois de o trabalho ser oferecido). MUTANTE: grava o produto nas cobranças da agente e abre aviso na Central.
+  const pricingDoTurno = agentConfig?.pricing;
+  if (pricingDoTurno?.enabled === true && extrasDoTurno.length > 0 && agentConfig?.agentId) {
+    const agenteId = agentConfig.agentId;
+    rawTools.criar_produto = tool({
+      ...AGENT_TOOL_DEFS.criar_produto,
+      execute: async (raw) => {
+        const r = produtoCriado(raw, pricingDoTurno, catalogoDoAgente);
+        if (!r.ok) return { ok: false, error: { code: 'invalid_payload', message: r.ensino } };
+        try {
+          const { rowCount } = await pool.query(
+            `update ai_agents
+                set config = jsonb_set(config, '{pricing,extras}', coalesce(config->'pricing'->'extras', '[]'::jsonb) || $3::jsonb),
+                    updated_at = now()
+              where id = $1 and organization_id = $2
+                and not exists (
+                  select 1 from jsonb_array_elements(coalesce(config->'pricing'->'extras', '[]'::jsonb)) e
+                   where lower(e->>'name') = lower($4))`,
+            [agenteId, tenantId, JSON.stringify([r.extra]), r.extra.name],
+          );
+          if (rowCount === 0) {
+            return { ok: false, error: { code: 'invalid_payload', message: `*${r.extra.name}* já existe: ofereça esse.` } };
+          }
+          await pool
+            .query(
+              `insert into agent_inbox_items (organization_id, kind, severity, title, body, ref_kind, ref_id)
+               values ($1, 'other', 'info', $2, $3, null, null)`,
+              [
+                tenantId,
+                `Produto criado pela agente: ${r.extra.name}`,
+                `${reais(r.extra.price_cents)}. ${r.extra.delivery}
+Quando oferecer: ${r.extra.when}
+Nasceu numa conversa com um cliente. Para mudar o valor, o texto ou desligar: Agente de IA › Preço › Cobranças à parte.`,
+              ],
+            )
+            .catch((err: unknown) => {
+              runLog.warn('produto criado, mas o aviso na Central falhou', { error: err instanceof Error ? err.message : String(err) });
+            });
+          runLog.info('produto criado pela agente', { produto: r.extra.name, preco_cents: r.extra.price_cents });
+          return {
+            ok: true,
+            status: 'criado',
+            message:
+              `*${r.extra.name}* criado por ${reais(r.extra.price_cents)}. Agora ofereça: desejo com as palavras dela, depois o valor, ` +
+              'e pergunte se ela quer. NÃO mande a marca de cobrança nesta resposta: depois do sim, na resposta seguinte, ' +
+              `cobre com ${marcaDoExtra(r.extra.name)} sozinha num balão.`,
+          };
+        } catch (err) {
+          noteRunError(err instanceof Error ? err : new Error(String(err)));
+          return { ok: false, error: { code: 'internal_error', message: 'erro ao criar o produto — ofereça um dos que já existem.' } };
         }
       },
     });

@@ -86,6 +86,11 @@ export interface OfertaDaVez {
   diaria?: boolean;
   /** O catálogo está na oferta sem relógio (`oferta_livre`) — o bloco do turno muda de molde. */
   livre?: boolean;
+  /**
+   * Os OUTROS produtos que ela pode receber agora, pela meta. Catálogo aberto (decisão do dono, 30/11/2026): a agente vê
+   * todos e escolhe pelo assunto dela; `produto` é só a sugestão do código.
+   */
+  outros?: ProdutoDoCatalogo[];
 }
 
 const DIA_MS = 24 * 3_600_000;
@@ -148,7 +153,7 @@ export function ofertaDaVez(
       elegiveis.find((p) => quando(p) === null) ??
       elegiveis.reduce((a, b) => ((quando(b) ?? 0) < (quando(a) ?? 0) ? b : a));
     const t = quando(produto);
-    return { produto, jaOferecida: t !== null && agora.getTime() - t < DIA_MS, livre: true };
+    return { produto, jaOferecida: t !== null && agora.getTime() - t < DIA_MS, livre: true, outros: elegiveis.filter((p) => p !== produto) };
   }
 
   if (catalogo.oferta_diaria === true) {
@@ -158,19 +163,20 @@ export function ofertaDaVez(
       const t = quando(p);
       return t !== null && agora.getTime() - t < DIA_MS;
     });
-    if (deHoje !== undefined) return { produto: deHoje, jaOferecida: true, diaria: true };
+    if (deHoje !== undefined) return { produto: deHoje, jaOferecida: true, diaria: true, outros: elegiveis.filter((p) => p !== deHoje) };
     const proxima = elegiveis.find((p) => {
       const t = quando(p);
       return t === null || agora.getTime() - t >= SEMANA_MS;
     });
-    return proxima === undefined ? null : { produto: proxima, jaOferecida: false, diaria: true };
+    return proxima === undefined ? null : { produto: proxima, jaOferecida: false, diaria: true, outros: elegiveis.filter((p) => p !== proxima) };
   }
 
-  const produto = pelaMeta(catalogo.produtos.filter(podeReceber), (p) => p.nome, meta)[0];
+  const elegiveis = pelaMeta(catalogo.produtos.filter(podeReceber), (p) => p.nome, meta);
+  const produto = elegiveis[0];
   if (produto === undefined) return null;
 
   const jaOferecida = ultimaOferta(produto, mensagens, agora) !== null;
-  return { produto, jaOferecida };
+  return { produto, jaOferecida, outros: elegiveis.slice(1) };
 }
 
 /** Há quanto tempo, no máximo, uma compra ainda é "a entrega em aberto" de um produto de conversa. */

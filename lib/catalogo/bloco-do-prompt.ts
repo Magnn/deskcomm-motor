@@ -7,9 +7,10 @@
  *   • `blocoDaEntregaNaConversa` soma-se ao bloco de ENTREGA quando o produto pago é entregue na
  *     própria conversa.
  *
- * ─── Um produto só ──────────────────────────────────────────────────────────────────────────────
- * O bloco de oferta traz UM produto: o que é, o que a pessoa recebe, o valor e o link. Os outros do
- * catálogo não aparecem — o que não está no prompt não vaza para a conversa.
+ * ─── Catálogo aberto (30/11/2026) ───────────────────────────────────────────────────────────────
+ * O bloco traz o produto sugerido (o da vez, pela meta) e, abaixo, os OUTROS que ela pode receber, cada
+ * um com valor e link: o dono quer a agente escolhendo pelo assunto dela, não uma trava que esconde o
+ * cardápio. A disciplina de "um por vez, esperar a resposta" mora no roteiro (O TEMPO DA OFERTA).
  *
  * ─── O molde é contido de propósito ─────────────────────────────────────────────────────────────
  * A pessoa acabou de pagar. A oferta entra UMA vez, ligada ao que ela mesma contou, sem prazo e sem
@@ -109,8 +110,23 @@ export function blocoDaOfertaDoCatalogo(
     );
   }
   linhas.push(`- LINK DE ${nome} (${valor}): ${p.link}`);
+  const outros = (oferta.outros ?? []).filter((o) => umaLinha(o.nome) !== "");
+  if (outros.length > 0) {
+    linhas.push(
+      outraOfertaNoTurno
+        ? "- OUTROS PRODUTOS QUE ELA PODE RECEBER: neste turno não ofereça nenhum deles; se ELA pedir um, mande o link dele."
+        : `- OUTROS PRODUTOS QUE ELA PODE RECEBER (o catálogo está aberto; ${nome} é só a sugestão): se um deles responde melhor ao que ela contou ou pediu agora, ofereça ESSE no lugar de ${nome}, do mesmo jeito — desejo com as palavras dela, depois o valor. Um produto por vez, e só quando nenhuma oferta espera a resposta dela. Se ELA pedir um deles, mande o link.`,
+    );
+    for (const o of outros) {
+      const d = umaLinha(o.descricao ?? "");
+      const r = umaLinha(o.recebe ?? "");
+      linhas.push(
+        `  • ${umaLinha(o.nome)}${d !== "" ? ` — ${d}` : ""}${r !== "" ? ` | O que ela recebe: ${r}` : ""} | Valor: ${reais(o.preco_cents)} | Link: ${o.link}`,
+      );
+    }
+  }
   linhas.push(
-    `- Diga só os fatos acima sobre ${nome}: não invente o que ele inclui nem prometa resultado. NUNCA cite valor abaixo de ${valor} e nunca invente cupom, prazo, vaga ou promoção que não esteja escrito aqui.`,
+    `- Diga só os fatos escritos aqui sobre cada produto: não invente o que ele inclui nem prometa resultado. NUNCA cite valor abaixo do escrito para cada um (${nome}: ${valor}) e nunca invente cupom, prazo, vaga ou promoção que não esteja escrito aqui.`,
   );
   return linhas.join("\n");
 }
