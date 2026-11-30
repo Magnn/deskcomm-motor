@@ -88,6 +88,16 @@ export function EntradaDoPlano(props: {
           /* nada a limpar */
         }
         window.location.assign(data.area);
+      } else if (r.status === 403) {
+        // Contato que já existia: a área abre pelo código no e-mail, nunca pela compra.
+        const { error } = (await r.json()) as { error: { details?: { area?: string } } };
+        setEntrando(true);
+        try {
+          localStorage.removeItem(chave);
+        } catch {
+          /* nada a limpar */
+        }
+        window.location.assign(error.details?.area ?? "/");
       } else if (r.status === 404) {
         // Segredo de outro aparelho ou pedido apagado: volta ao formulário.
         setPedido(null);

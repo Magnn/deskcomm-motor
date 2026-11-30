@@ -14,7 +14,12 @@ const SEGREDO = "a".repeat(43);
 const ID = "11111111-1111-4111-8111-111111111111";
 
 /** Um admin falso: guarda os filtros de cada leitura e responde com o pedido dado; grava o que foi inserido. */
-function adminFalso(pedido: { contact_id: string; pago_at: string | null; segredo_hash: string; tipo?: string } | null) {
+const PEDIDO_EM = "2026-11-02T19:50:00Z";
+
+function adminFalso(
+  pedido: { contact_id: string; pago_at: string | null; segredo_hash: string; tipo?: string } | null,
+  contatoCriadoEm = "2026-11-02T19:49:59Z",
+) {
   const inseridos: Array<{ tabela: string; linha: Record<string, unknown> }> = [];
   const admin = {
     from(tabela: string) {
@@ -23,13 +28,17 @@ function adminFalso(pedido: { contact_id: string; pago_at: string | null; segred
         select: () => b,
         eq: (c: string, v: unknown) => ((filtros[c] = v), b),
         maybeSingle: async () => {
+          if (tabela === "contacts") {
+            const dele = pedido && filtros.id === pedido.contact_id && filtros.organization_id === ORG.id;
+            return { data: dele ? { created_at: contatoCriadoEm } : null, error: null };
+          }
           const casa =
             pedido &&
             filtros.id === ID &&
             filtros.organization_id === ORG.id &&
             filtros.segredo_hash === pedido.segredo_hash &&
             (filtros.tipo === undefined || filtros.tipo === pedido.tipo);
-          return { data: casa ? { contact_id: pedido!.contact_id, pago_at: pedido!.pago_at } : null, error: null };
+          return { data: casa ? { contact_id: pedido!.contact_id, pago_at: pedido!.pago_at, created_at: PEDIDO_EM } : null, error: null };
         },
         insert: (linha: Record<string, unknown>) => {
           inseridos.push({ tabela, linha });
@@ -66,6 +75,18 @@ describe("entrar na área pela compra", () => {
     const outro = adminFalso({ contact_id: "c-1", pago_at: "2026-11-02T20:00:00Z", segredo_hash: hashDoToken(SEGREDO), tipo: "caminhos" });
     expect(await entrarPelaCompra(outro.admin, ORG, { tabela: "area_quiz_pedidos", tipo: "par" }, ID, SEGREDO)).toEqual({ ok: false, motivo: "nao_encontrado" });
     expect([...inseridos, ...outro.inseridos]).toEqual([]);
+  });
+
+  it("⭐ e-mail de cliente que já existia: pagar o pedido NÃO abre a área dela — vai pelo código no e-mail", async () => {
+    const { admin, inseridos } = adminFalso(
+      { contact_id: "c-antiga", pago_at: "2026-11-02T20:00:00Z", segredo_hash: hashDoToken(SEGREDO), tipo: "par" },
+      "2026-08-01T12:00:00Z",
+    );
+    for (const pedido of [{ tabela: "area_quiz_pedidos", tipo: "par" }, { tabela: "area_sinastrias" }, { tabela: "area_entradas" }] as const) {
+      const r = await entrarPelaCompra(admin, ORG, pedido, ID, SEGREDO);
+      expect(r).toEqual({ ok: false, motivo: "entrar_pelo_codigo", caminho: "/c/cigana-esmeralda" });
+    }
+    expect(inseridos).toEqual([]);
   });
 
   it("a sinastria paga também abre (sem filtro de tipo)", async () => {
