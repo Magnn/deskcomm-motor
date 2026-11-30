@@ -3,6 +3,7 @@ import { Cinzel, Cormorant_Garamond } from "next/font/google";
 import { redirect } from "next/navigation";
 
 import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
+import { tagDeIdioma } from "@/lib/i18n/datas";
 import { lerTrilhaDaOrganizacao } from "@/lib/conquistas/ler";
 import { lerFusoDaOrganizacao } from "@/lib/resultado/periodo";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -27,7 +28,7 @@ export default async function ConquistasPage() {
 
   const admin = createAdminClient();
   const [trilha, fuso] = await Promise.all([lerTrilhaDaOrganizacao(admin, org.orgId), lerFusoDaOrganizacao(admin, org.orgId)]);
-  const data = new Intl.DateTimeFormat("pt-BR", { timeZone: fuso, day: "2-digit", month: "2-digit", year: "numeric" });
+  const data = new Intl.DateTimeFormat(tagDeIdioma(user.idioma), { timeZone: fuso, day: "2-digit", month: "2-digit", year: "numeric" });
 
   return (
     <div className={`${cinzel.variable} ${cormorant.variable}`}>
