@@ -28,6 +28,7 @@ import { env } from "@/lib/env";
 import type { EventRow, HandlerResult } from "@/lib/event-log/dispatcher";
 import { deriveMediaText, type DeriveDeps } from "@/lib/messaging/media/derive";
 import { TIPOS_DERIVAVEIS } from "@/lib/messaging/media/derivable";
+import { ocrDaImagem, textoDoComprovantePorOcr } from "@/lib/messaging/media/ocr-do-comprovante";
 import { deriveVideoText } from "@/lib/messaging/media/video-derive";
 import {
   apiTranscriptionProvider,
@@ -132,6 +133,18 @@ export async function deriveMessageMedia(row: EventRow): Promise<HandlerResult> 
     const dl = await admin.storage.from("whatsapp-media").download(msg.media_storage_path);
     if (dl.error || !dl.data) throw new Error(`storage_download_failed: ${dl.error?.message ?? "no_data"}`);
     const buffer = Buffer.from(await dl.data.arrayBuffer());
+
+    // Comprovante de Pix é texto impresso: o OCR local lê de graça e na hora, sem a cota da visão (30/11/2026).
+    if (msg.type === "image") {
+      const doOcr = textoDoComprovantePorOcr(await ocrDaImagem(buffer));
+      if (doOcr) {
+        await admin.from("messages")
+          .update({ media_derived_text: doOcr, media_derived_status: "ready" })
+          .eq("id", msg.id).eq("organization_id", msg.organization_id);
+        logger.info("[media-derive] comprovante lido pelo OCR local, sem a visão", { message_id: msg.id });
+        return { consumer_key, status: "ok" };
+      }
+    }
 
     // Credencial BYOK da org p/ visão (imagem).
     const llmCfg: LlmEdgeConfig = {
