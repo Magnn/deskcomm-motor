@@ -99,6 +99,9 @@ async function leadPeloServidor(
     const query = Object.fromEntries(parametros.entries());
     // O visitante (`_vid`) vai como id externo: é o mesmo `external_id` do pixel do navegador.
     const quem = clienteDoClique(query, cliente.ip, cliente.ua);
+    // Sem telefone nem visitante o evento sai só com IP e navegador, e a Meta o marca como "sem chave de user_data"
+    // (30/11/2026: erro ativo no pixel 965, 20% dos Lead/Contact). O navegador já manda o mesmo evento com o mesmo id.
+    if (!telefone && !quem?.visitante) return;
     const envio = Promise.all(eventosDoBotao(eventoId, parametros).map((ev) => transporteMeta.enviar(credencial.credencial, {
       organizationId,
       leadId: eventoId,

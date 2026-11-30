@@ -69,8 +69,13 @@ describe("eventos do botão pelo servidor", () => {
   });
 
   it("Iniciar teste só quando a página avisa (_st=1), como o navegador", async () => {
-    await clicar("_eid=lead-abc-12345678&_st=1");
+    await clicar("_eid=lead-abc-12345678&_vid=v-mi1x2y-ab12cd34&_st=1");
     expect(estado.enviados.map((e) => e.eventoId)).toEqual(["lead-abc-12345678", "c-lead-abc-12345678", "t-lead-abc-12345678"]);
+  });
+
+  it("⭐ sem visitante nem telefone nada sai pelo servidor (a Meta marca 'sem chave de user_data', 30/11)", async () => {
+    await clicar("_eid=lead-abc-12345678&_fbp=fb.1.1760000000000.123456789");
+    expect(estado.enviados).toEqual([]);
   });
 
   it("sem o id do navegador nada sai pelo servidor (contaria em dobro)", async () => {
