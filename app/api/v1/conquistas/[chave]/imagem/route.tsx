@@ -7,6 +7,7 @@ import { ImageResponse } from "next/og";
 import type { NextRequest } from "next/server";
 
 import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
+import { tagDeIdioma } from "@/lib/i18n/datas";
 import { lerTrilhaDaOrganizacao } from "@/lib/conquistas/ler";
 import { nivelPorChave, type Nivel } from "@/lib/conquistas/niveis";
 import { lerFusoDaOrganizacao } from "@/lib/resultado/periodo";
@@ -73,7 +74,7 @@ export async function GET(req: NextRequest, { params }: Ctx): Promise<Response> 
   const [trilha, fuso] = await Promise.all([lerTrilhaDaOrganizacao(admin, org.orgId), lerFusoDaOrganizacao(admin, org.orgId)]);
   const em = trilha.degraus.find((d) => d.chave === chave)?.conquistadoEm;
   if (!em) return new Response("placa ainda não conquistada", { status: 404 });
-  const data = new Intl.DateTimeFormat("pt-BR", { timeZone: fuso, day: "2-digit", month: "2-digit", year: "numeric" }).format(new Date(em));
+  const data = new Intl.DateTimeFormat(tagDeIdioma(user.idioma), { timeZone: fuso, day: "2-digit", month: "2-digit", year: "numeric" }).format(new Date(em));
   const marca = org.name;
   const m = nivel.material;
   const fraseDoMarco = nivel.chave === "primeira-palavra" ? "A primeira venda a gente nunca esquece." : `${nivel.marco} em vendas.`;
