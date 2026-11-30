@@ -39,6 +39,21 @@ describe("lerAtribuicao", () => {
     const r = await lerAtribuicao(admin({ phone_number: "5511999990000", source_metadata: { origem: "site" } }), "org", "contato");
     expect(r).toEqual({ temAtribuicao: false, motivo: "sem_atribuicao" });
   });
+
+  it("⭐ COMPRA sem clique vai ao pixel pela identidade; sem telefone, continua fora", async () => {
+    const organico = admin({ phone_number: "+55 45 9993-1415", source_metadata: { notify_name: "Helena" } });
+    expect(await lerAtribuicao(organico, "org", "contato", { compra: true })).toEqual({
+      temAtribuicao: true,
+      atribuicao: { plataforma: "meta_ads", cliqueDeOrigem: "", telefone: "554599931415", doSite: true, organica: true },
+    });
+    // Referral de anúncio sem `ctwa_clid` (19 de 652 contatos novos em 30/11): também é compra sem clique.
+    const semClid = admin({ phone_number: "5569999997426", source_metadata: { ad_platform: "meta_ads", ad_source_id: null, ad_id: "1202" } });
+    expect(await lerAtribuicao(semClid, "org", "contato", { compra: true })).toMatchObject({ temAtribuicao: true, atribuicao: { organica: true } });
+    expect(await lerAtribuicao(admin({ phone_number: null, source_metadata: {} }), "org", "contato", { compra: true })).toEqual({
+      temAtribuicao: false,
+      motivo: "sem_atribuicao",
+    });
+  });
 });
 
 describe("fbclidDoFbc", () => {

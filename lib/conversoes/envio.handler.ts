@@ -33,12 +33,10 @@
  *
  * ─── Quando uma linha vai para o livro-razão ────────────────────────────────
  *
- * Só quando HÁ atribuição de anúncio. Um lead orgânico que fecha não é uma
- * conversão que deixou de ser reportada — não havia nada a reportar. Gravar
- * `sem_atribuicao` para cada venda orgânica encheria a tabela e faria a tela,
- * que existe para mostrar pendência, mostrar sobretudo ruído. O veredito ainda
- * é registrado: ele volta no `HandlerResult` e o drain o persiste no `event_log`
- * (invariante 4 — não-aplicação é auditável, não invisível).
+ * Quando há atribuição de anúncio — e, desde 30/11/2026, também na venda sem clique: ela vai ao pixel pela
+ * identidade (`lerAtribuicao(..., { compra: true })`, `action_source: chat`). Só a venda de contato sem telefone
+ * segue fora: `sem_atribuicao` volta no `HandlerResult` e o drain o persiste no `event_log` (invariante 4 —
+ * não-aplicação é auditável, não invisível), sem encher a tabela de pendências.
  */
 import type { EventHandler, EventRow, HandlerResult } from "@/lib/event-log/dispatcher";
 import { lerCredencial } from "@/lib/plataformas-de-anuncio/credenciais";
@@ -105,7 +103,7 @@ async function handle(row: EventRow): Promise<HandlerResult> {
     return ok("skipped", "ja_enviada");
   }
 
-  const leitura = await lerAtribuicao(admin, row.organization_id, lead.contact_id);
+  const leitura = await lerAtribuicao(admin, row.organization_id, lead.contact_id, { compra: true });
   if (!leitura.temAtribuicao) return ok("skipped", leitura.motivo);
 
   const { plataforma, cliqueDeOrigem, telefone } = leitura.atribuicao;
