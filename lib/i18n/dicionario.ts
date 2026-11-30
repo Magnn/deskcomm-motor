@@ -39,6 +39,7 @@ type Traducoes = Record<string, Partial<Record<Exclude<Idioma, "pt-BR">, string>
 
 export const DICIONARIO: Traducoes = {
   // ── Conquistas (app/app/conquistas, lib/conquistas/niveis.ts) ──
+  "As placas AcassIA: cada degrau do faturamento acumulado da sua marca, com Stories e certificado.": { es: "Las placas AcassIA: cada escalón de la facturación acumulada de tu marca, con Stories y certificado." },
   "A arte para Stories e o certificado da placa {nome}, com o nome da sua marca.": { es: "El arte para Stories y el certificado de la placa {nome}, con el nombre de tu marca." },
   "Ainda bloqueada": { es: "Aún bloqueada" },
   "Arte para Stories da placa {nome}": { es: "Arte para Stories de la placa {nome}" },
