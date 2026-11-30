@@ -448,7 +448,10 @@ export async function GET(req: NextRequest) {
       }
 
       // 4. Histórico detalhado de vendas
-      const historicoVendas = sales.slice(0, 20).map((s) => {
+      // O filtro de meio de pagamento vale ANTES do corte: "Cartão" mostra as 20 últimas do cartão, não as do cartão
+      // entre as 20 últimas. Venda da comanda não tem meio e some quando há filtro.
+      const meioPedido = searchParams.get("meio");
+      const historicoVendas = sales.filter((s) => !meioPedido || s.meio === meioPedido).slice(0, 20).map((s) => {
         const contato = s.contact_id ? contactsMap.get(s.contact_id) : null;
         const canalId = canalDaVenda(s);
         const canal = canalId ? canaisMap.get(canalId) : null;
@@ -464,6 +467,7 @@ export async function GET(req: NextRequest) {
           valor: (Number(s.total_cents) || 0) / 100,
           status: s.status,
           data: s.created_at,
+          meio: s.meio ?? null,
         };
       });
 

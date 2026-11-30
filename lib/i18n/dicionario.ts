@@ -202,6 +202,8 @@ export const DICIONARIO: Traducoes = {
   "Receita por conexão ativa": { es: "Ingresos por conexión activa" },
   "Distribuição geográfica das vendas": { es: "Distribución geográfica de las ventas" },
   "Histórico de vendas": { es: "Historial de ventas" },
+  "Meio de pagamento": { es: "Medio de pago" },
+  "Todos os pagamentos": { es: "Todos los pagos" },
   "Auditoria e emissão de conversões": { es: "Auditoría y emisión de conversiones" },
   "Nenhuma venda registrada no histórico do período.": { es: "No hay ventas registradas en el historial del período." },
   "Participação no total": { es: "Participación en el total" },
