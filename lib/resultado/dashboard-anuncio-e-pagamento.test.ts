@@ -10,7 +10,7 @@ import { lerGastoDeAnuncios, limparCacheDoGasto, somarGastoEmCentavos, type Deps
 import { criarBancoEmMemoria } from "@/tests/helpers/banco-em-memoria";
 
 import { contasDoAnuncio } from "./contas-do-anuncio";
-import { calcularDelta, calcularIntervalo, diaNoFuso, gastoTemComparacao, paraParede } from "./periodo";
+import { PERIODO_MAXIMO, calcularDelta, calcularIntervalo, deltaDoPeriodo, diaNoFuso, gastoTemComparacao, paraParede } from "./periodo";
 import { lerVendasDoPagamento, vendasDoLedger } from "./vendas-do-pagamento";
 
 const linha = (id: string, tipo: string, pedido: string, quando: string, over: object = {}) => ({
@@ -149,6 +149,17 @@ describe("o período no fuso da organização", () => {
   const SP = "America/Sao_Paulo";
   // O caso medido em produção: 21h56 de 04/10 em São Paulo, com o servidor (UTC) já em 05/10.
   const agora = new Date("2026-10-05T00:56:53Z");
+
+  it("'máximo' são os últimos 36 meses, sem período anterior, sem variação e sem comparar gasto", () => {
+    const { start, end, prevStart, prevEnd } = calcularIntervalo(PERIODO_MAXIMO, agora, SP);
+    expect(start.toISOString()).toBe("2023-10-04T03:00:00.000Z");
+    expect(end.toISOString()).toBe("2026-10-05T00:56:53.000Z");
+    expect(prevStart.getTime()).toBe(prevEnd.getTime());
+    expect(prevEnd.getTime()).toBeLessThan(start.getTime());
+    expect(deltaDoPeriodo(PERIODO_MAXIMO, 10, 0)).toBeNull();
+    expect(deltaDoPeriodo("7d", 10, 5)).toBe(100);
+    expect(gastoTemComparacao(PERIODO_MAXIMO)).toBe(false);
+  });
 
   it("'hoje' às 21h56 de São Paulo é o dia 4 inteiro, e não o dia 5 de Londres", () => {
     const { start, end } = calcularIntervalo("today", agora, SP);

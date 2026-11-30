@@ -12,7 +12,7 @@ import { fail, ok } from "@/lib/api/wrappers";
 import { requireRole } from "@/lib/auth/require-role";
 import { traduzir } from "@/lib/i18n/dicionario";
 import { logger } from "@/lib/logger";
-import { calcularDelta, calcularIntervalo, lerFusoDaOrganizacao } from "@/lib/resultado/periodo";
+import { calcularIntervalo, deltaDoPeriodo, lerFusoDaOrganizacao } from "@/lib/resultado/periodo";
 import { atribuirReceita, lerDadosParaAtribuir } from "@/lib/resultado/receita-atribuida";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -40,8 +40,8 @@ export async function GET(req: NextRequest): Promise<Response> {
         receita,
         anterior: { receitaLiquidaCentavos: antes.receitaLiquidaCentavos, vendas: antes.vendas },
         delta: {
-          receita: calcularDelta(receita.receitaLiquidaCentavos, antes.receitaLiquidaCentavos),
-          vendas: calcularDelta(receita.vendas, antes.vendas),
+          receita: deltaDoPeriodo(period, receita.receitaLiquidaCentavos, antes.receitaLiquidaCentavos),
+          vendas: deltaDoPeriodo(period, receita.vendas, antes.vendas),
         },
         cortado: atual.cortado,
       },

@@ -21,7 +21,7 @@ interface Resposta {
     porAgente: Fatia[];
     porFluxo: Fatia[];
   };
-  delta: { receita: number; vendas: number };
+  delta: { receita: number | null; vendas: number | null };
   cortado: boolean;
 }
 
@@ -94,13 +94,13 @@ export function ReceitaAtribuidaPainel({ period, tagDoIdioma }: { period: string
   );
 }
 
-function Indicador({ titulo, valor, delta }: { titulo: string; valor: string; delta?: number }) {
+function Indicador({ titulo, valor, delta }: { titulo: string; valor: string; delta?: number | null }) {
   const t = useT();
   return (
     <div className="rounded-2xl border bg-card p-4">
       <p className="text-xs font-medium text-muted-foreground">{titulo}</p>
       <p className="mt-1 text-2xl font-semibold tracking-tight">{valor}</p>
-      {delta !== undefined && (
+      {delta !== undefined && delta !== null && (
         <p className={`mt-1 text-xs ${delta >= 0 ? "text-emerald-600" : "text-destructive"}`}>
           {delta >= 0 ? "+" : ""}
           {delta}% {t("vs. período anterior")}
