@@ -218,7 +218,7 @@ export const metaCloudAdapter: ChannelAdapter = {
     const version = graphVersion();
     try {
       const res = await fetch(
-        `https://graph.facebook.com/${version}/${input.sessionRef}?fields=display_phone_number,quality_rating`,
+        `https://graph.facebook.com/${version}/${input.sessionRef}?fields=display_phone_number,quality_rating,status,health_status`,
         {
           headers: { Authorization: `Bearer ${creds.token}` },
           // Teto de espera: um endpoint que pendura a conexão penduraria o cron
@@ -228,7 +228,7 @@ export const metaCloudAdapter: ChannelAdapter = {
       );
       const body = (await res.json().catch(() => ({}))) as {
         error?: { message?: string; code?: number };
-      };
+      } & NumeroNaMeta;
 
       if (res.status === 401 || res.status === 403) {
         return { reachable: true, status: "FAILED", detail: null };
@@ -239,7 +239,7 @@ export const metaCloudAdapter: ChannelAdapter = {
         // justamente a falha calada sem aviso.
         return { reachable: true, status: "FAILED", detail: (body.error?.message ?? "").slice(0, 200) || null };
       }
-      return { reachable: true, status: "WORKING", detail: null };
+      return saudeDoNumeroNaMeta(body);
     } catch (err) {
       const detail = err instanceof Error ? err.message : "erro_desconhecido";
       return { reachable: false, status: null, detail: detail.slice(0, 200) };
@@ -451,3 +451,53 @@ export const metaCloudAdapter: ChannelAdapter = {
     }
   },
 };
+
+/** O que a Graph diz do número (`GET /{phone_number_id}?fields=quality_rating,status,health_status`). */
+export interface NumeroNaMeta {
+  quality_rating?: string;
+  status?: string;
+  health_status?: {
+    can_send_message?: string;
+    entities?: Array<{
+      entity_type?: string;
+      can_send_message?: string;
+      errors?: Array<{ error_code?: number; error_description?: string }>;
+    }>;
+  };
+}
+
+const QUALIDADE: Record<string, string> = { RED: "qualidade baixa (vermelha)", YELLOW: "qualidade média (amarela)" };
+/** Número fora do ar pela própria Meta. `FLAGGED`/`RESTRICTED` são alerta de qualidade/limite: o número segue respondendo. */
+const NUMERO_FORA = new Set(["BANNED", "DELETED", "DISCONNECTED"]);
+/**
+ * Bloqueios que só barram a conversa INICIADA PELA EMPRESA: responder na janela funciona. Medido em 30/11/2026 no
+ * 5617 e no 7336 (141006, forma de pagamento) — marcar esses como fora do ar tiraria do ar números que atendem.
+ */
+const SO_INICIADA_PELA_EMPRESA = new Set([141006]);
+/** Erros de chamada de voz por SIP (138024/138025): não dizem nada sobre mensagem. */
+const SO_DE_CHAMADA = new Set([138024, 138025]);
+
+/**
+ * A saúde do número pela própria Meta. Responder ao `GET` não basta: medido em 30/11/2026, o 3056 com a conta banida
+ * (`status: BANNED`, 141014 "The WABA is banned") seguia respondendo, e a tela dizia "conectado" com o número parado.
+ * Fora (BANNED/DELETED/DISCONNECTED) ou bloqueado por motivo que não seja só a conversa iniciada pela empresa é
+ * `FAILED`; o resto (pagamento, qualidade amarela/vermelha, limite) segue `WORKING`, com o motivo à vista. Pura.
+ */
+export function saudeDoNumeroNaMeta(n: NumeroNaMeta): ChannelHealth {
+  const bloqueios = (n.health_status?.entities ?? [])
+    .filter((e) => e.can_send_message === "BLOCKED")
+    .flatMap((e) => e.errors ?? [])
+    .filter((e) => !SO_DE_CHAMADA.has(e.error_code ?? 0));
+  const graves = bloqueios.filter((e) => !SO_INICIADA_PELA_EMPRESA.has(e.error_code ?? 0));
+  const bloqueadoSemMotivo = n.health_status?.can_send_message === "BLOCKED" && bloqueios.length === 0;
+  if ((n.status && NUMERO_FORA.has(n.status)) || graves.length > 0 || bloqueadoSemMotivo) {
+    const motivo = graves[0]?.error_description ?? (n.status && NUMERO_FORA.has(n.status) ? `número ${n.status}` : "envio bloqueado");
+    return { reachable: true, status: "FAILED", detail: `Bloqueado pela Meta: ${motivo}`.slice(0, 200) };
+  }
+  const avisos = [
+    n.quality_rating ? QUALIDADE[n.quality_rating] : undefined,
+    bloqueios.length > 0 ? "não inicia conversas (forma de pagamento com erro)" : undefined,
+    n.status === "FLAGGED" || n.status === "RESTRICTED" ? `número ${n.status}` : undefined,
+  ].filter(Boolean);
+  return { reachable: true, status: "WORKING", detail: avisos.length ? `Meta: ${avisos.join(", ")}` : null };
+}
