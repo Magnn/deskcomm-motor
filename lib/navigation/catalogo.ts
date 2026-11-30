@@ -150,6 +150,14 @@ export const NAV_CATALOG = [
     sidebar: true,
   },
   {
+    href: "/app/conquistas",
+    label: "Conquistas",
+    description: "As placas AcassIA: cada degrau do faturamento acumulado da sua marca, com Stories e certificado.",
+    icon: "Trophy",
+    group: "atendimento",
+    sidebar: true,
+  },
+  {
     href: "/app/inbox",
     label: "Inbox",
     description: "As conversas de WhatsApp, com você e a IA atendendo lado a lado.",

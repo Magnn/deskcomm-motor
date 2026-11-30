@@ -1,0 +1,44 @@
+import type { Metadata } from "next";
+import { Cinzel, Cormorant_Garamond } from "next/font/google";
+import { redirect } from "next/navigation";
+
+import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
+import { lerTrilhaDaOrganizacao } from "@/lib/conquistas/ler";
+import { lerFusoDaOrganizacao } from "@/lib/resultado/periodo";
+import { createAdminClient } from "@/lib/supabase/admin";
+
+import { ConquistasClient } from "./_components/ConquistasClient";
+import "./conquistas.css";
+
+// As letras da gravação: só esta tela as carrega.
+const cinzel = Cinzel({ subsets: ["latin"], weight: ["600", "700"], variable: "--font-cinzel", display: "swap" });
+const cormorant = Cormorant_Garamond({ subsets: ["latin"], weight: ["600"], style: ["italic"], variable: "--font-cormorant", display: "swap" });
+
+export const dynamic = "force-dynamic";
+export const metadata: Metadata = {
+  title: "Conquistas",
+  description: "As placas AcassIA: cada degrau do faturamento acumulado da sua marca.",
+};
+
+export default async function ConquistasPage() {
+  const user = await requireAuth();
+  const org = await resolveActiveOrg(user);
+  if (!org) redirect("/app");
+
+  const admin = createAdminClient();
+  const [trilha, fuso] = await Promise.all([lerTrilhaDaOrganizacao(admin, org.orgId), lerFusoDaOrganizacao(admin, org.orgId)]);
+  const data = new Intl.DateTimeFormat("pt-BR", { timeZone: fuso, day: "2-digit", month: "2-digit", year: "numeric" });
+
+  return (
+    <div className={`${cinzel.variable} ${cormorant.variable}`}>
+      <ConquistasClient
+        orgId={org.orgId}
+        marca={org.name}
+        totalCentavos={trilha.totalCentavos}
+        proxima={trilha.proxima}
+        posicao={trilha.posicao}
+        datas={Object.fromEntries(trilha.degraus.map((d) => [d.chave, d.conquistadoEm ? data.format(new Date(d.conquistadoEm)) : null]))}
+      />
+    </div>
+  );
+}
