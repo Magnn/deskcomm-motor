@@ -116,7 +116,8 @@ const semAcento = (s: string): string => s.normalize("NFD").replace(/[̀-ͯ]/g, 
 
 /** O que o sistema leu da mídia, sem a legenda: legenda é texto digitado por quem pagou. */
 export function textoDaMidia(corpo: string): string {
-  const marca = "Conteúdo: ";
+  // `frameMediaBody` sempre põe a marca no começo de uma linha; a legenda chega sem ela (`corpoDaMensagem`).
+  const marca = "\nConteúdo: ";
   const i = corpo.indexOf(marca);
   return i < 0 ? "" : corpo.slice(i + marca.length);
 }
