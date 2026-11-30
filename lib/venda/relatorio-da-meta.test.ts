@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { diasEntre, planoDaMeta } from "./meta-de-receita";
 import type { PainelDeEscala } from "./painel-de-escala";
-import { textoDoRelatorioDoDia } from "./relatorio-da-meta";
+import { linhasPorProduto, textoDoRelatorioDoDia } from "./relatorio-da-meta";
 
 const reais = (c: number) => `R$ ${(c / 100).toFixed(0)}`;
 const UNIFORME = [1, 1, 1, 1, 1, 1, 1];
@@ -44,5 +44,22 @@ describe("relatório do dia da meta", () => {
     expect(r.corpo).toContain("nos 4 dias que faltam");
     expect(r.corpo).toContain("140 compradoras (6.7%)");
     expect(r.corpo).toContain("recebe primeiro a que mais rende");
+  });
+
+  it("quebra a meta de cada produto em ontem, semana, mês e trimestre", () => {
+    const p = painel(true);
+    const vendas = [
+      { produto: "Sinastria Amorosa", dia: "2026-11-26", n: 1 },
+      { produto: "Sinastria Amorosa", dia: "2026-11-03", n: 2 },
+      { produto: "2× Pergunta nova", dia: "2026-11-26", n: 3 },
+      { produto: "Pergunta nova", dia: "2026-10-15", n: 4 },
+      { produto: "Sinastria Amorosa", dia: "2026-11-27", n: 9 }, // hoje: fora
+    ];
+    const linhas = linhasPorProduto(p, { "Sinastria Amorosa": 30, "Pergunta nova": 60 }, vendas);
+    expect(linhas[0]).toBe("• Pergunta nova: ontem 3 de 2 · semana 3 de 14 · mês 3 de 60 · trimestre 7 de 180");
+    expect(linhas[1]).toBe("• Sinastria Amorosa: ontem 1 de 1 · semana 1 de 7 · mês 3 de 30 · trimestre 3 de 90");
+    const r = textoDoRelatorioDoDia(p, reais, linhas)!;
+    expect(r.corpo).toContain("Por produto (vendas até ontem):\n• Pergunta nova");
+    expect(r.corpo.trimEnd().endsWith("O painel completo está em Escalar.")).toBe(true);
   });
 });
