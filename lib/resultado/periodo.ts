@@ -63,6 +63,17 @@ export function diaNoFuso(instante: Date, fuso: string): string {
   return paraParede(instante, fuso).toISOString().slice(0, 10);
 }
 
+/** Valor do período "Máximo" no seletor do painel. */
+export const PERIODO_MAXIMO = "max";
+
+/** O período tem com o que comparar? O máximo não tem anterior. */
+export const periodoTemComparacao = (period: string): boolean => period !== PERIODO_MAXIMO;
+
+/** A variação contra o período anterior, ou `null` ("—" na tela) quando o período não tem anterior. */
+export function deltaDoPeriodo(period: string, atual: number, anterior: number): number | null {
+  return periodoTemComparacao(period) ? calcularDelta(atual, anterior) : null;
+}
+
 export function calcularIntervalo(period: string, now: Date, fuso: string = FUSO_PADRAO): Intervalo {
   // Toda a conta de calendário é feita no relógio de parede (campos UTC = hora local) e só o resultado
   // volta a ser instante.
@@ -89,6 +100,11 @@ export function calcularIntervalo(period: string, now: Date, fuso: string = FUSO
     meiaNoite(inicio);
     fim.setUTCDate(0);
     fimDoDia(fim);
+  } else if (period === PERIODO_MAXIMO) {
+    // shortcut: "Máximo" é 36 meses, não "desde sempre" — o gasto da Meta só vai 37 meses para trás; trocar por
+    // "desde a 1ª venda" quando houver conta com mais história que isso.
+    inicio.setUTCMonth(inicio.getUTCMonth() - 36);
+    meiaNoite(inicio);
   } else {
     // "7d" e o padrão: 7 dias.
     inicio.setUTCDate(inicio.getUTCDate() - 7);
@@ -96,6 +112,12 @@ export function calcularIntervalo(period: string, now: Date, fuso: string = FUSO
 
   const start = paraInstante(inicio, fuso);
   const end = paraInstante(fim, fuso);
+
+  // O máximo não tem período anterior: um intervalo vazio antes do começo, e a tela não mostra variação.
+  if (period === PERIODO_MAXIMO) {
+    const antes = new Date(start.getTime() - 1);
+    return { start, end, prevStart: antes, prevEnd: antes };
+  }
 
   // Período que ainda está correndo ("hoje", "este mês") compara com o MESMO trecho do período anterior:
   // hoje até 12h49 contra ontem até 12h49. Recuar a duração a partir da meia-noite comparava a manhã de
@@ -128,7 +150,7 @@ export function calcularIntervalo(period: string, now: Date, fuso: string = FUSO
  * não é o mesmo dos dois lados, não há variação a mostrar.
  */
 export function gastoTemComparacao(period: string): boolean {
-  return period !== "today";
+  return period !== "today" && periodoTemComparacao(period);
 }
 
 /**

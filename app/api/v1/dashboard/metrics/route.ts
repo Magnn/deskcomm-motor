@@ -6,7 +6,7 @@ import { lerGastoDeAnuncios } from "@/lib/plataformas-de-anuncio/meta/gasto-do-p
 import { nomeDoContato } from "@/lib/contacts/rotulo-do-contato";
 import { roleAtLeast } from "@/lib/auth/types";
 import { contasDoAnuncio, type GastoDoPeriodo } from "@/lib/resultado/contas-do-anuncio";
-import { calcularDelta, calcularIntervalo, gastoTemComparacao, lerFusoDaOrganizacao, paraParede } from "@/lib/resultado/periodo";
+import { PERIODO_MAXIMO, calcularIntervalo, deltaDoPeriodo, gastoTemComparacao, lerFusoDaOrganizacao, paraParede } from "@/lib/resultado/periodo";
 import { custoDeIaPorVenda, lerConsumoDeIa } from "@/lib/resultado/custo-de-ia";
 import { descontarIa, lerCotacaoDoDolar } from "@/lib/resultado/cotacao-do-dolar";
 import { lerTodasAsLinhas } from "@/lib/resultado/ler-todas-as-linhas";
@@ -330,8 +330,20 @@ export async function GET(req: NextRequest) {
       // 3. Vendas por período (série temporal para o gráfico)
       const vendasPorPeriodoMap = new Map<string, { label: string; valor: number; qtd: number }>();
       const isDailyGrouping = period === "today" || period === "yesterday";
+      // No máximo (36 meses) o gráfico é por mês: por dia seriam ~1.100 pontos, e "DD/MM" repete entre anos.
+      const porMes = period === PERIODO_MAXIMO;
+      const chaveDoMes = (d: Date) => `${String(d.getUTCMonth() + 1).padStart(2, "0")}/${d.getUTCFullYear()}`;
 
-      if (isDailyGrouping) {
+      if (porMes) {
+        // Do mês da primeira venda (a lista vem da mais nova para a mais velha) até o mês corrente.
+        const cur = paraParede(sales.length > 0 ? new Date(sales[sales.length - 1]!.created_at) : end, fuso);
+        cur.setUTCDate(1);
+        const ultimo = paraParede(end, fuso);
+        while (cur <= ultimo) {
+          vendasPorPeriodoMap.set(chaveDoMes(cur), { label: chaveDoMes(cur), valor: 0, qtd: 0 });
+          cur.setUTCMonth(cur.getUTCMonth() + 1);
+        }
+      } else if (isDailyGrouping) {
         // Horas do dia de 2 em 2 horas
         for (let h = 0; h < 24; h += 2) {
           const key = `${String(h).padStart(2, "0")}h`;
@@ -409,7 +421,9 @@ export async function GET(req: NextRequest) {
 
         // Período
         let pKey = "";
-        if (isDailyGrouping) {
+        if (porMes) {
+          pKey = chaveDoMes(saleDate);
+        } else if (isDailyGrouping) {
           const blockHour = Math.floor(hora / 2) * 2;
           pKey = `${String(blockHour).padStart(2, "0")}h`;
         } else {
@@ -528,24 +542,24 @@ export async function GET(req: NextRequest) {
         metaDoMes,
         pendencias: { produtos: [...produtosSemFunil.values()], campanhas: campanhasSemFunil },
         kpis: {
-          leadsNovos: { valor: leadsCount, delta: calcularDelta(leadsCount, prevLeadsNovosCount ?? 0) },
-          faturamento: { valor: faturamentoReais, delta: calcularDelta(faturamentoReais, prevFaturamentoReais) },
-          vendas: { valor: vendasCount, delta: calcularDelta(vendasCount, prevVendasCount), extras: extrasCount, clientes: clientesCount },
+          leadsNovos: { valor: leadsCount, delta: deltaDoPeriodo(period, leadsCount, prevLeadsNovosCount ?? 0) },
+          faturamento: { valor: faturamentoReais, delta: deltaDoPeriodo(period, faturamentoReais, prevFaturamentoReais) },
+          vendas: { valor: vendasCount, delta: deltaDoPeriodo(period, vendasCount, prevVendasCount), extras: extrasCount, clientes: clientesCount },
           roas: {
             valor: contas.roas,
-            delta: gastoComparavel && contas.roas !== null && contasAntes.roas !== null ? calcularDelta(contas.roas, contasAntes.roas) : null,
+            delta: gastoComparavel && contas.roas !== null && contasAntes.roas !== null ? deltaDoPeriodo(period, contas.roas, contasAntes.roas) : null,
           },
-          taxaConversao: { valor: taxaConversao, delta: calcularDelta(taxaConversao, prevTaxaConversao) },
-          ticketMedio: { valor: ticketMedio, delta: calcularDelta(ticketMedio, prevTicketMedio) },
+          taxaConversao: { valor: taxaConversao, delta: deltaDoPeriodo(period, taxaConversao, prevTaxaConversao) },
+          ticketMedio: { valor: ticketMedio, delta: deltaDoPeriodo(period, ticketMedio, prevTicketMedio) },
           lucro: {
             valor: comIa.lucro,
-            delta: lucroComparavel ? calcularDelta(comIa.lucro, comIaAntes.lucro) : null,
+            delta: lucroComparavel ? deltaDoPeriodo(period, comIa.lucro, comIaAntes.lucro) : null,
             descontaAnuncio: contas.gastoNaConta,
             descontaIa: comIa.descontaIa,
           },
           gastoMeta: {
             valor: contas.gasto,
-            delta: gastoComparavel && contas.gasto !== null && contasAntes.gasto !== null ? calcularDelta(contas.gasto, contasAntes.gasto) : null,
+            delta: gastoComparavel && contas.gasto !== null && contasAntes.gasto !== null ? deltaDoPeriodo(period, contas.gasto, contasAntes.gasto) : null,
             estado: contas.estado,
             moeda: contas.moeda,
           },
@@ -559,7 +573,7 @@ export async function GET(req: NextRequest) {
                   // O mesmo custo em real, pela PTAX — o que entrou no lucro. `null` = sem cotação.
                   custoReais: comIa.custoIaReais,
                   cotacao: cotacao === null ? null : { reais: cotacao.reais, dia: cotacao.dia },
-                  delta: consumoDeIaAntes === null ? null : calcularDelta(consumoDeIa.custoCents, consumoDeIaAntes.custoCents),
+                  delta: consumoDeIaAntes === null ? null : deltaDoPeriodo(period, consumoDeIa.custoCents, consumoDeIaAntes.custoCents),
                   tokensLidos: consumoDeIa.tokensLidos,
                   tokensEscritos: consumoDeIa.tokensEscritos,
                   chamadas: consumoDeIa.chamadas,
@@ -676,7 +690,7 @@ export async function GET(req: NextRequest) {
       foraDoPainel: fora,
       funil: funil?.chave ?? null,
       kpis: {
-        leadsNovos: { valor: leadsNovosCount ?? 0, delta: calcularDelta(leadsNovosCount ?? 0, prevLeadsNovosCount ?? 0) },
+        leadsNovos: { valor: leadsNovosCount ?? 0, delta: deltaDoPeriodo(period, leadsNovosCount ?? 0, prevLeadsNovosCount ?? 0) },
         leadsAtendidos: { valor: leadsAtendidos, delta: 0 },
         leadsFinalizados: { valor: leadsFinalizados, delta: 0 },
         tempoRespostaMinutos: { valor: tempoMedioMinutos, delta: 0 },

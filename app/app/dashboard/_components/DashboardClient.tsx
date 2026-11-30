@@ -523,6 +523,7 @@ export function DashboardClient({ orgName }: { orgName: string }) {
             <option value="30d">{t("Últimos 30 dias")}</option>
             <option value="this_month">{t("Este mês")}</option>
             <option value="last_month">{t("Mês passado")}</option>
+            <option value="max">{t("Máximo")}</option>
           </select>
 
           {/* Seletor de Funil: cada funil com as suas métricas; "Todos" é o geral */}
