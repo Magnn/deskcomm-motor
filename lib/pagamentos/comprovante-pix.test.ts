@@ -68,6 +68,14 @@ describe("conferência do comprovante Pix", () => {
     expect(conferir(comprovante("R$ 10,00"), [cobranca("R$ 10 (2× Pergunta nova)")])).toMatchObject({ tipo: "confere_extra", quantidade: 2 });
   });
 
+  it("⭐ 30/11: banco que grava o ID na hora de Brasília (Agibank) ainda confere", () => {
+    // Cobrou 15:00 UTC (12:00 de Brasília), pagou 12:10 de Brasília; o ID traz 12:10, não 15:10.
+    const local = "E10664513202611011210pfXfS3om9fW";
+    expect(conferir(comprovante("R$ 7,00", undefined, local))).toMatchObject({ tipo: "confere_extra", pagoEm: new Date("2026-11-01T15:10:00.000Z") });
+    // Pago antes da cobrança continua barrado.
+    expect(conferir(comprovante("R$ 7,00", undefined, "E10664513202611011140pfXfS3om9fW", "01/11/2026 às 11:40"))).toMatchObject({ tipo: "nao_confere" });
+  });
+
   it("aceita a chave no lugar do nome", () => {
     expect(conferir(`Comprovante. ${QUANDO}. R$ 7,00. Chave ***900001234. ID ${ID}`)).toMatchObject({ tipo: "confere_extra" });
   });

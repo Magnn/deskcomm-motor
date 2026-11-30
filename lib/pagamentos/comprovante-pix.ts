@@ -223,6 +223,9 @@ export function conferirComprovante(e: {
   if (id) {
     pagoEm = dataDoId(id[1]!);
     if (pagoEm === null) return { tipo: "nao_confere", motivo: "o ID da transação não é válido" };
+    // Banco que grava o ID na hora de Brasília, e não em UTC (Agibank, 30/11/2026: R$ 130 das 06:21 com ID "…202611300620…"
+    // ficou 3 h antes da cobrança e foi para a equipe). O ID igual à hora impressa denuncia: vale a impressa, como de Brasília.
+    if (impressa !== null && Math.abs(pagoEm.getTime() - impressa.getTime()) <= FOLGA_MS) pagoEm = new Date(impressa.getTime() + BRASILIA_MS);
     idDoPagamento = id[0];
   } else {
     // Banco que não imprime o ID do Pix (Banco do Brasil, "Deb Pix Chave", 26/11/2026: R$ 130 verdadeiro foi para a
