@@ -31,8 +31,17 @@ describe("vendasDoLedger", () => {
       new Set(["p2"]),
     );
     expect(vendas).toEqual([
-      { id: "a", number: null, contact_id: "c1", status: "paid", total_cents: 13000, created_at: "2026-10-02T10:00:00Z", attendant_user_id: null, notes: null, conversation_id: null, extra: false, extra_nome: null },
+      { id: "a", number: null, contact_id: "c1", status: "paid", total_cents: 13000, created_at: "2026-10-02T10:00:00Z", attendant_user_id: null, notes: null, conversation_id: null, extra: false, extra_nome: null, meio: null },
     ]);
+  });
+
+  it("o meio de pagamento do livro vira pix, cartão, boleto ou outro", () => {
+    const comMetodo = (id: string, metodo: unknown) => ({ ...linha(id, "charge", `p-${id}`, "2026-10-02T10:00:00Z"), metadata: { metodo } });
+    const vendas = vendasDoLedger(
+      [comMetodo("a", "pix"), comMetodo("b", "cartao"), comMetodo("c", "credit_card"), comMetodo("d", "boleto"), comMetodo("e", "pagaleve"), comMetodo("f", undefined)],
+      new Set(),
+    );
+    expect(vendas.map((v) => v.meio)).toEqual(["pix", "cartao", "cartao", "boleto", "outro", null]);
   });
 });
 

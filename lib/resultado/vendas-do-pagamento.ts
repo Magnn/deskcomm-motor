@@ -33,6 +33,20 @@ export interface VendaDoPainel {
   extra?: boolean;
   /** O nome da cobrança avulsa (`metadata.extra`): diz, por exemplo, que a venda fechou num quiz (`lib/resultado/funis.ts`). */
   extra_nome?: string | null;
+  /** Como foi paga (`metadata.metodo` do livro). Ausente na comanda, que não guarda o meio. */
+  meio?: MeioDePagamento | null;
+}
+
+export type MeioDePagamento = "pix" | "cartao" | "boleto" | "outro";
+
+/** O meio que o pagamento gravou, no vocabulário do painel: a Cakto grava `credit_card`, o resto `cartao`. Pura. */
+export function meioDePagamento(metodo: unknown): MeioDePagamento | null {
+  if (typeof metodo !== "string" || metodo.trim() === "") return null;
+  const m = metodo.trim().toLowerCase();
+  if (m === "pix") return "pix";
+  if (m === "cartao" || m === "credit_card" || m === "card") return "cartao";
+  if (m === "boleto") return "boleto";
+  return "outro";
 }
 
 export interface LinhaDoLedger {
@@ -43,7 +57,7 @@ export interface LinhaDoLedger {
   contact_id: string | null;
   external_event_id: string;
   /** O que o pagamento registrou: `produto` (nome) e `conversa` (de onde veio a cobrança). */
-  metadata?: { produto?: unknown; conversa?: unknown; extra?: unknown } | null;
+  metadata?: { produto?: unknown; conversa?: unknown; extra?: unknown; metodo?: unknown } | null;
 }
 
 const ESTORNOS = ["refund", "chargeback"];
@@ -71,6 +85,7 @@ export function vendasDoLedger(
       conversation_id: typeof l.metadata?.conversa === "string" ? l.metadata.conversa : null,
       extra: typeof l.metadata?.extra === "string" && l.metadata.extra !== "",
       extra_nome: typeof l.metadata?.extra === "string" && l.metadata.extra !== "" ? l.metadata.extra : null,
+      meio: meioDePagamento(l.metadata?.metodo),
     }));
 }
 

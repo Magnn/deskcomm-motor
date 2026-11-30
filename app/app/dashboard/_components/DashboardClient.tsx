@@ -21,6 +21,10 @@ import {
   X,
   WhatsappLogo,
   Info,
+  PixLogo,
+  CreditCard,
+  Barcode,
+  Wallet,
 } from "@phosphor-icons/react";
 import { FunilDaConversaPainel } from "./FunilDaConversaPainel";
 import { MotivoDaPerdaPainel } from "./MotivoDaPerdaPainel";
@@ -123,7 +127,17 @@ interface HistoricoVenda {
   valor: number;
   status: string;
   data: string;
+  /** Pix, cartão, boleto ou outro; `null` na venda da comanda, que não guarda o meio. */
+  meio: "pix" | "cartao" | "boleto" | "outro" | null;
 }
+
+/** O meio de pagamento com ícone E nome: só o ícone confunde cartão e boleto pequenos. */
+const MEIOS = {
+  pix: { nome: "Pix", Icone: PixLogo },
+  cartao: { nome: "Cartão", Icone: CreditCard },
+  boleto: { nome: "Boleto", Icone: Barcode },
+  outro: { nome: "Outro", Icone: Wallet },
+} as const;
 
 interface ProdutoPerformance {
   name: string;
@@ -221,6 +235,7 @@ export function DashboardClient({ orgName }: { orgName: string }) {
   const [funilDeFora, setFunilDeFora] = useState<string | null>(null);
   const [period, setPeriod] = useState<string>("today");
   const [selectedChannel, setSelectedChannel] = useState<string>("all");
+  const [meio, setMeio] = useState<"" | keyof typeof MEIOS>("");
   // `null` = o padrão da organização (a rota decide); "todos" = todos os funis.
   const [funil, setFunil] = useState<string | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
@@ -267,6 +282,7 @@ export function DashboardClient({ orgName }: { orgName: string }) {
       }
       const funilDaAba = activeTab === "fora" ? funilDeFora : funil;
       if (funilDaAba) url.searchParams.set("funil", funilDaAba);
+      if (meio) url.searchParams.set("meio", meio);
 
       const res = await fetch(url.toString());
       if (res.ok) {
@@ -281,7 +297,7 @@ export function DashboardClient({ orgName }: { orgName: string }) {
     } finally {
       setLoading(false);
     }
-  }, [activeTab, period, selectedChannel, funil, funilDeFora]);
+  }, [activeTab, period, selectedChannel, funil, funilDeFora, meio]);
 
   // Trocar o funil grava o novo padrão do painel da organização; quem não é gerente recebe 403 e
   // fica só com o recorte desta tela.
@@ -374,7 +390,7 @@ export function DashboardClient({ orgName }: { orgName: string }) {
   // Exportar CSV
   const handleExportCSV = () => {
     if (!data?.historicoVendas || data.historicoVendas.length === 0) return;
-    const headers = ["ID", "Numero", "Cliente", "Telefone", "Instancia", "Produto", "Valor_BRL", "Data"];
+    const headers = ["ID", "Numero", "Cliente", "Telefone", "Instancia", "Produto", "Pagamento", "Valor_BRL", "Data"];
     const rows = data.historicoVendas.map((v) => [
       v.id,
       v.number,
@@ -382,6 +398,7 @@ export function DashboardClient({ orgName }: { orgName: string }) {
       v.clienteTelefone,
       `"${v.instanciaNome}"`,
       `"${v.produto}"`,
+      v.meio ? MEIOS[v.meio].nome : "",
       v.valor.toFixed(2),
       v.data,
     ]);
@@ -1080,6 +1097,17 @@ export function DashboardClient({ orgName }: { orgName: string }) {
                   <p className="text-xs text-text-muted">{t("Auditoria e emissão de conversões")}</p>
                 </div>
                 <div className="flex items-center gap-2">
+                  <select
+                    value={meio}
+                    onChange={(e) => setMeio(e.target.value as typeof meio)}
+                    aria-label={t("Meio de pagamento")}
+                    className="text-xs font-medium bg-surface-elevated border border-border rounded-xl px-3 py-1.5 text-text focus:outline-hidden focus:ring-2 focus:ring-accent"
+                  >
+                    <option value="">{t("Todos os pagamentos")}</option>
+                    {(Object.keys(MEIOS) as (keyof typeof MEIOS)[]).map((k) => (
+                      <option key={k} value={k}>{t(MEIOS[k].nome)}</option>
+                    ))}
+                  </select>
                   <button
                     onClick={handleExportCSV}
                     className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-border text-xs font-semibold text-text-muted hover:bg-surface-elevated transition-colors"
@@ -1107,13 +1135,14 @@ export function DashboardClient({ orgName }: { orgName: string }) {
                       <th className="py-2.5 px-3">Cliente</th>
                       <th className="py-2.5 px-3">Produto</th>
                       <th className="py-2.5 px-3">Valor</th>
+                      <th className="py-2.5 px-3">{t("Pagamento")}</th>
                       <th className="py-2.5 px-3">Data</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border">
                     {(!data?.historicoVendas || data.historicoVendas.length === 0) ? (
                       <tr>
-                        <td colSpan={6} className="py-8 text-center text-text-subtle text-xs">
+                        <td colSpan={7} className="py-8 text-center text-text-subtle text-xs">
                           {t("Nenhuma venda registrada no histórico do período.")}
                         </td>
                       </tr>
@@ -1128,6 +1157,16 @@ export function DashboardClient({ orgName }: { orgName: string }) {
                           <td className="py-2.5 px-3 text-text-muted">{v.produto}</td>
                           <td className="py-2.5 px-3 font-bold text-success">
                             {formatBRL(v.valor)}
+                          </td>
+                          <td className="py-2.5 px-3 text-text-muted">
+                            {v.meio ? (
+                              <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+                                {React.createElement(MEIOS[v.meio].Icone, { size: 14, "aria-hidden": true })}
+                                {t(MEIOS[v.meio].nome)}
+                              </span>
+                            ) : (
+                              "—"
+                            )}
                           </td>
                           <td className="py-2.5 px-3 text-text-subtle text-[11px]">
                             {new Date(v.data).toLocaleDateString(tagDoIdioma, {
