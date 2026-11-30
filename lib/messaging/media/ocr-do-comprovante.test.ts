@@ -29,6 +29,13 @@ describe("textoDoComprovantePorOcr", () => {
     expect(r).toMatchObject({ tipo: "confere_principal", valorCents: 13000 });
   });
 
+  it("⭐ ID quebrado pela linha da tela é juntado (OCR real de 30/11)", () => {
+    const nubank = "Comprovante de transferência 30 NOV 2026 - 09:17:31 Valor R$ 27,00 Destino Nome . MATHEUSLOBATO BOCALON Chave Pix +5569993677810 1D da transação: E1823612020261130 1217s007c9cae53 Estamo";
+    expect(textoDoComprovantePorOcr(nubank)).toContain("E1823612020261130 1217s007c9cae53");
+    const c6 = "Matheus Lobato Bocalon Banco: 380 - PICPAY 1D da transação E31872495202611301231 FwicdgWwUyl Chave +5569993677810 Valor R$ 130,00 Data e hora da transação segunda-feira, 30 de novembro de 2026, 09:32";
+    expect(textoDoComprovantePorOcr(c6)).not.toBeNull();
+  });
+
   it("sem ID do Pix, com dois valores ou sem texto: fica para a visão", () => {
     expect(textoDoComprovantePorOcr("foto de um gato R$ 130,00")).toBeNull();
     expect(textoDoComprovantePorOcr(`${OCR}\nTarifa R$ 2,50`)).toBeNull();

@@ -37,8 +37,11 @@ const ID_INTEIRO = /^E[0-9A-Z]{8}(\d{12})[0-9A-Za-z]{11}$/;
  * 28/11/2026: dois Pix de R$ 27 da Caixa com 30 caracteres lidos ficaram fora do caixa e da Meta.
  */
 const ID_CORTADO = /\bE[0-9A-Z]{8}(\d{12})[0-9A-Za-z]{4,10}\b/;
-/** Começo de ID seguido de pedaços que levam dígito, separados por espaço, quebra de linha ou " / ". */
-const ID_EM_PEDACOS = /\bE[0-9A-Z]{8}\d{12}[0-9A-Za-z]*(?:[ \t]*[\n/]?[ \t]*(?=[0-9A-Za-z]*\d)[0-9A-Za-z]+)+/g;
+/**
+ * Começo de ID seguido de pedaços que levam dígito, separados por espaço, quebra de linha ou " / ". O primeiro pedaço
+ * pode parar no meio da data: o OCR quebra onde a tela quebra ("E1823612020261130 1217s007c9cae53", 30/11/2026).
+ */
+const ID_EM_PEDACOS = /\bE[0-9A-Z]{8}\d{4,12}[0-9A-Za-z]*(?:[ \t]*[\n/]?[ \t]*(?=[0-9A-Za-z]*\d)[0-9A-Za-z]+)+/g;
 
 /**
  * O ID do Pix no texto, inteiro ou quebrado em pedaços pela transcrição ("E0036…221281 / 635bc5c11", Caixa, 22/11/2026).
@@ -51,6 +54,18 @@ export function idDoPix(texto: string): RegExpMatchArray | null {
   for (const pedacos of texto.matchAll(ID_EM_PEDACOS)) {
     const achado = pedacos[0].replace(/[^0-9A-Za-z]/g, "").match(ID_INTEIRO);
     if (achado) return achado;
+  }
+  // O último pedaço pode ser só letras ("E31872495202611301231 FwicdgWwUyl", C6 pelo OCR, 30/11/2026): junta pedaço a
+  // pedaço e para no primeiro que fecha os 32 exatos, então a palavra seguinte ("Chave") nunca entra.
+  for (const inicio of texto.matchAll(/\bE[0-9A-Z]{8}\d{4,12}[0-9A-Za-z]*/g)) {
+    let junto = inicio[0];
+    for (const pedaco of texto.slice((inicio.index ?? 0) + inicio[0].length).split(/\s*\/\s*|\s+/).slice(1, 4)) {
+      if (!/^[0-9A-Za-z]+$/.test(pedaco)) break;
+      junto += pedaco;
+      const achado = junto.match(ID_INTEIRO);
+      if (achado) return achado;
+      if (junto.length >= 32) break;
+    }
   }
   return null;
 }
