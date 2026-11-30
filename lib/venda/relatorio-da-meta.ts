@@ -4,16 +4,53 @@
  * do trimestre, o que falta por dia e o funil do mês. Puro.
  */
 import type { PainelDeEscala } from "./painel-de-escala";
-import { conversaoDe, porCompradoraDe, metaDoDia, somarDias, type Ritmo } from "./meta-de-receita";
+import { conversaoDe, porCompradoraDe, metaDoDia, somarDias, diasEntre, type Ritmo } from "./meta-de-receita";
+import { chaveDoProduto } from "./meta-do-mes";
 
 export const TITULO_DO_RELATORIO = "Meta do dia";
 
 const NOME_DO_RITMO: Record<Ritmo, string> = { adiantada: "adiantada", no_ritmo: "no ritmo", atrasada: "atrasada" };
 const pct = (a: number, b: number) => (b > 0 ? `${Math.round((a / b) * 100)}%` : "—");
 
+/** Vendas de um produto num dia local (do livro de receita, sem estornadas). */
+export interface VendasDoProdutoNoDia {
+  produto: string;
+  dia: string;
+  n: number;
+}
+
+const qtd = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1).replace(".", ","));
+
+/**
+ * A meta de cada produto (`pricing.metas_por_produto`, vendas no mês) quebrada como a de receita: ontem, semana,
+ * mês e trimestre, com os mesmos pesos por dia da semana. O trimestre é 3× a meta do mês. Só os produtos com meta
+ * própria: a meta geral é piso, e listar o catálogo inteiro afogaria o aviso. Pura.
+ */
+export function linhasPorProduto(
+  painel: PainelDeEscala,
+  metasPorProduto: Readonly<Record<string, number>>,
+  vendas: readonly VendasDoProdutoNoDia[],
+): string[] {
+  const { plano, pesos } = painel;
+  if (!plano) return [];
+  const ontem = somarDias(painel.hoje, -1);
+  const conta = (k: string, de: string, ate: string) =>
+    vendas.reduce((s, v) => (v.dia >= de && v.dia <= ate && chaveDoProduto(v.produto) === k ? s + v.n : s), 0);
+  return Object.entries(metasPorProduto)
+    .sort((a, b) => b[1] - a[1])
+    .map(([produto, meta]) => {
+      const k = chaveDoProduto(produto);
+      const metaOntem = Math.round(metaDoDia(ontem, meta, pesos) * 10) / 10;
+      const dias = diasEntre(plano.semana.inicio, plano.semana.fim);
+      const metaSemana = Math.round(dias.reduce((s, d) => s + metaDoDia(d, meta, pesos), 0));
+      return `• ${produto}: ontem ${conta(k, ontem, ontem)} de ${qtd(metaOntem)} · semana ${conta(k, plano.semana.inicio, ontem)} de ${metaSemana} · mês ${conta(k, plano.mes.inicio, ontem)} de ${meta} · trimestre ${conta(k, plano.trimestre.inicio, ontem)} de ${meta * 3}`;
+    });
+}
+
 export function textoDoRelatorioDoDia(
   painel: PainelDeEscala,
   reais: (centavos: number) => string,
+  porProduto: readonly string[] = [],
 ): { titulo: string; corpo: string; severidade: "info" | "warn" } | null {
   const { plano, metas } = painel;
   if (!plano || !metas) return null;
@@ -31,6 +68,7 @@ export function textoDoRelatorioDoDia(
     painel.alavanca === "receita"
       ? "Ofertas automáticas: com o mês atrasado, quem ainda não ouviu uma oferta recebe primeiro a que mais rende por envio. O cuidado com cada pessoa e o espaço entre ofertas não mudam."
       : "Ofertas automáticas: no ritmo, as ofertas se espalham pelo catálogo para cada produto chegar à sua meta.",
+    ...(porProduto.length > 0 ? ["Por produto (vendas até ontem):", ...porProduto] : []),
     "O painel completo está em Escalar.",
   ];
   const [d, m] = [painel.hoje.slice(8, 10), painel.hoje.slice(5, 7)];
