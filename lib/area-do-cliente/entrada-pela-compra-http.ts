@@ -1,6 +1,7 @@
 /**
  * A resposta HTTP de "entrar pela compra", comum às rotas do quiz e da sinastria (`entrada-pela-compra.ts`).
- * 200 com o caminho da área e o cookie da sessão; 402 enquanto o pagamento não confirma; 404 para segredo errado.
+ * 200 com o caminho da área e o cookie da sessão; 402 enquanto o pagamento não confirma; 404 para segredo errado;
+ * 403 `entrar_pelo_codigo` quando o contato já existia antes do pedido (a área abre pelo código no e-mail).
  */
 import { NextResponse, type NextRequest } from "next/server";
 
@@ -26,6 +27,12 @@ export async function responderEntradaPelaCompra(
 
   const r = await entrarPelaCompra(ctx.admin, ctx.org, pedido, id, segredo);
   if (!r.ok) {
+    if (r.motivo === "entrar_pelo_codigo") {
+      return NextResponse.json(
+        { error: { code: "entrar_pelo_codigo", message: "Entre na sua área com o código que enviamos ao seu e-mail.", details: { area: r.caminho } } },
+        { status: 403 },
+      );
+    }
     return r.motivo === "nao_pago"
       ? ERRO(402, "nao_pago", "O pagamento ainda não foi confirmado.")
       : ERRO(404, "not_found", "Pedido não encontrado.");
