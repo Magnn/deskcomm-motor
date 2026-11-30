@@ -324,7 +324,18 @@ describe("os blocos do turno", () => {
     expect(b).toContain("R$ 45");
     expect(b).toContain("https://pay.exemplo.com/sons");
     expect(b).toContain("uma vez só");
-    expect(b).toContain("NUNCA cite valor abaixo de R$ 45");
+    expect(b).toContain("NUNCA cite valor abaixo do escrito para cada um (Sons Vocálicos: R$ 45)");
+    expect(b).not.toContain("OUTROS PRODUTOS");
+  });
+
+  it("catálogo aberto: os outros que ela pode receber vêm com valor e link, e a escolha é pelo assunto dela", () => {
+    const outro = produto({ nome: "Lua Nova do mês", descricao: "Ritual da lua nova.", preco_cents: 2700, link: "https://pay.exemplo.com/lua" });
+    const b = blocoDaOfertaDoCatalogo({ ...oferta, outros: [outro] });
+    expect(b).toContain("OUTROS PRODUTOS QUE ELA PODE RECEBER (o catálogo está aberto");
+    expect(b).toContain("• Lua Nova do mês — Ritual da lua nova. | Valor: R$ 27 | Link: https://pay.exemplo.com/lua");
+    expect(b).toContain("Um produto por vez");
+    const proativa = blocoDaOfertaDoCatalogo({ ...oferta, outros: [outro] }, true);
+    expect(proativa).toContain("neste turno não ofereça nenhum deles");
   });
 
   it("oferta já feita: não repete, só manda o link se ELA pedir", () => {
