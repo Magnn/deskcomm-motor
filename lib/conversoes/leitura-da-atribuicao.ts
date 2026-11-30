@@ -27,6 +27,8 @@ export interface AtribuicaoParaEnvio {
    * Compras recusadas com "O parâmetro ctwa_clid é inválido", todas de quem veio pela página e falou no 5416).
    */
   doSite?: boolean;
+  /** Compra sem clique de anúncio: vai ao pixel com a identidade (telefone, e-mail, nome), sem atribuição a anúncio. */
+  organica?: boolean;
 }
 
 export type LeituraDeAtribuicao =
@@ -44,6 +46,13 @@ export async function lerAtribuicao(
   admin: SupabaseClient,
   organizationId: string,
   contactId: string | null,
+  /**
+   * Leitura para COMPRA: sem clique de anúncio, a venda vai mesmo assim ao pixel (`action_source: chat`), pela
+   * identidade. Pedido do dono em 30/11/2026: medido 8 de 65 vendas da semana (R$ 528) fora da Meta por não terem
+   * clique — cliente que voltou, indicação, referral sem `ctwa_clid`. Toda compradora conhecida melhora a
+   * correspondência e o público de compradores. Lead e eventos da conversa continuam só com clique.
+   */
+  opcoes: { compra?: boolean } = {},
 ): Promise<LeituraDeAtribuicao> {
   if (!contactId) return { temAtribuicao: false, motivo: "sem_contato" };
 
@@ -84,7 +93,12 @@ export async function lerAtribuicao(
   // Sem o clique não há atribuição utilizável: é ele que liga a venda ao anúncio.
   // Ter `ad_platform` sem `ad_source_id` acontece quando o payload trouxe o
   // referral sem o identificador — a 0164 grava os dois como vieram.
-  if (!clique) return { temAtribuicao: false, motivo: "sem_atribuicao" };
+  if (!clique) {
+    if (opcoes.compra && telefone) {
+      return { temAtribuicao: true, atribuicao: { plataforma: "meta_ads", cliqueDeOrigem: "", telefone, doSite: true, organica: true } };
+    }
+    return { temAtribuicao: false, motivo: "sem_atribuicao" };
+  }
 
   // Plataforma que não está no vocabulário significa dado gravado por uma versão
   // futura (ou corrompido). Recusar explicitamente é melhor que assumir a Meta e

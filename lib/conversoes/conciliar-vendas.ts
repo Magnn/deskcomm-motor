@@ -7,8 +7,8 @@
  * deles falha. Não envia o que já foi decidido: qualquer linha do envio da cobrança (enviada, pulada ou recusada) ou o
  * envio do fechamento do negócio perto da hora da venda contam como reportados — nunca duas compras pela mesma venda.
  *
- * Quem não veio de anúncio não é lido: sem clique não há compra a atribuir, e mandar o telefone dessa pessoa à
- * plataforma seria outra decisão (público de remarketing), que não é desta conciliação.
+ * Desde 30/11/2026 entra também quem não veio de anúncio (decisão do dono: toda compra na Meta). Sem clique, a compra
+ * vai ao pixel pela identidade (`lerAtribuicao(..., { compra: true })`); contato sem telefone é pulado.
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 
@@ -79,12 +79,6 @@ export async function conciliarVendasNaMeta(admin: SupabaseClient, agora = new D
     if (puladas.has(v.id as string)) continue;
     const org = v.organization_id as string;
     try {
-      // Só quem veio de anúncio (os mesmos campos que `lerAtribuicao` lê).
-      const { data: contato } = await admin.from("contacts").select("source_metadata")
-        .eq("organization_id", org).eq("id", v.contact_id).maybeSingle();
-      const meta = (contato?.source_metadata ?? {}) as Record<string, unknown>;
-      if (!meta.ad_source_id && !meta.fbclid && meta.origem !== "site") continue;
-
       const { data: negocios } = await admin.from("crm_leads").select("id").eq("organization_id", org).eq("contact_id", v.contact_id);
       const ids = (negocios ?? []).map((n) => n.id as string);
       if (ids.length === 0) continue;

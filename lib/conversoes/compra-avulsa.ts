@@ -50,7 +50,7 @@ export async function reportarCompraAvulsa(
 ): Promise<ResultadoDaCompraAvulsa> {
   try {
     if (compra.valorCentavos <= 0) return { status: "skipped", motivo: "sem_valor" };
-    const leitura = await lerAtribuicao(admin, compra.organizationId, compra.contactId);
+    const leitura = await lerAtribuicao(admin, compra.organizationId, compra.contactId, { compra: true });
     if (!leitura.temAtribuicao) return { status: "skipped", motivo: leitura.motivo };
     const { plataforma, cliqueDeOrigem, telefone } = leitura.atribuicao;
 

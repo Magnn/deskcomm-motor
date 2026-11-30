@@ -224,14 +224,26 @@ describe("o que vira pendência visível na tela", () => {
     expect(upserts.at(-1)?.valores).toMatchObject({ status: "skipped", reason: "sem_valor" });
   });
 
-  it("lead orgânico NÃO vira linha no livro-razão", async () => {
-    // Não havia nada a reportar. Gravar aqui encheria a tela de ruído e faria
-    // ninguém ler a lista de pendências duas vezes. O veredito ainda volta no
-    // HandlerResult, que o drain persiste no event_log.
+  it("lead orgânico COM telefone segue para o envio (pixel pela identidade, desde 30/11/2026)", async () => {
     vi.mocked(createAdminClient).mockReturnValue(
       fakeAdmin({
         crm_leads: leadGanho,
         contacts: { phone_number: "+5511988887777", source_metadata: {} },
+      }) as never,
+    );
+
+    const r = await conversaoDeVendaHandler.handle(evento("lead.won"));
+
+    // Passou da atribuição: o que barra agora é a conexão (o admin falso não tem credencial).
+    expect(r.detail).toBe("sem_conexao");
+  });
+
+  it("lead orgânico SEM telefone NÃO vira linha no livro-razão", async () => {
+    // Não há identidade a reportar. O veredito ainda volta no HandlerResult, que o drain persiste no event_log.
+    vi.mocked(createAdminClient).mockReturnValue(
+      fakeAdmin({
+        crm_leads: leadGanho,
+        contacts: { phone_number: null, source_metadata: {} },
       }) as never,
     );
 
