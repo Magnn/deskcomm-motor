@@ -455,10 +455,14 @@ export function ConnectionsClient({
                       ? `${t("Verificado")} ${new Date(c.last_health_check_at).toLocaleString(tagDoIdioma)}`
                       : t("Ainda não verificado")}
                 </p>
-                {!nuncaConcluiu && c.status_reason?.startsWith("Bloqueado pela Meta") ? (
-                  <p className="text-xs font-medium text-error-fg" data-testid="motivo-da-meta">{c.status_reason}</p>
-                ) : !nuncaConcluiu && c.status_reason?.startsWith("Meta:") ? (
-                  <p className="text-xs font-medium text-warning-fg" data-testid="motivo-da-meta">{c.status_reason}</p>
+                {/* O motivo que a Meta deu (bloqueio, pagamento, qualidade), gravado pelo vigia de saúde. */}
+                {!nuncaConcluiu && c.provider === "meta_cloud" && c.status_reason ? (
+                  <p
+                    className={`text-xs font-medium ${c.status === "WORKING" ? "text-warning-fg" : "text-error-fg"}`}
+                    data-testid="motivo-da-meta"
+                  >
+                    {c.status_reason}
+                  </p>
                 ) : null}
                 <ResumoDoNumeroHoje item={pacingItems.find((i) => i.channel_session.id === c.id)} />
                 <ChannelAiAccess channelId={c.id} />
