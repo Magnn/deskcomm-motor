@@ -48,6 +48,8 @@ describe("trilhaDeConquistas", () => {
   });
 
   it("os marcos sobem estritamente", () => {
-    for (let i = 1; i < NIVEIS.length; i++) expect(NIVEIS[i].centavos).toBeGreaterThan(NIVEIS[i - 1].centavos);
+    const marcos = NIVEIS.map((n) => n.centavos);
+    expect(marcos).toEqual([...marcos].sort((a, b) => a - b));
+    expect(new Set(marcos).size).toBe(marcos.length);
   });
 });
