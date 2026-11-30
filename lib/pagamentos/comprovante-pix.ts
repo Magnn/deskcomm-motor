@@ -57,7 +57,7 @@ export function idDoPix(texto: string): RegExpMatchArray | null {
 const FALA_DE_COMPROVANTE = /comprovante|pix (?:enviado|realizado|efetuado|feito)|transfer[êe]ncia (?:realizada|efetuada|enviada)|id da transa|autentica[çc][ãa]o/i;
 
 /** Quanto tempo depois da cobrança um comprovante ainda vale. */
-const VALIDADE_DA_COBRANCA_MS = 72 * 60 * 60 * 1000;
+export const VALIDADE_DA_COBRANCA_MS = 72 * 60 * 60 * 1000;
 /** Folga para relógio de banco: o pagamento pode constar minutos antes da nossa mensagem ser gravada. */
 const FOLGA_MS = 10 * 60 * 1000;
 /** O ID vem em UTC e a hora impressa no fuso do banco: no Brasil, de 2 a 5 horas atrás. */

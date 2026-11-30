@@ -23,6 +23,7 @@ import {
   pareceComprovante,
   produtoCitado,
   textoDaMidia,
+  VALIDADE_DA_COBRANCA_MS,
   type FalaDaConversa,
 } from "./comprovante-pix";
 import { depsReaisDoPagamento, registrarPagamentoRecebido, sugestoesDePagamento } from "./pagamento-recebido";
@@ -61,6 +62,12 @@ export interface DepsDoComprovante {
    * cortado, tem chave diferente do mesmo print bem lido: a cliente que manda de novo não pode virar venda em dobro.
    */
   mesmoPixJaRegistrado?(contatoId: string, valorCents: number, pagoEm: Date): Promise<boolean>;
+  /**
+   * Nossas falas da conversa desde `desde`, direto do banco. O contexto do turno é só a ponta da conversa: 30/11/2026 a
+   * Cris pagou R$ 130 dois dias depois da chave, a cobrança tinha saído da janela, e o comprovante virou "não há
+   * cobrança nesta conversa" — venda fora do faturamento. Opcional: sem ela, vale só o contexto.
+   */
+  falasDesde?(conversationId: string, desde: Date): Promise<FalaDaConversa[]>;
 }
 
 const JANELA_DO_MESMO_PIX_MS = 20 * 60 * 1000;
@@ -113,6 +120,19 @@ export function depsReaisDoComprovante(admin: SupabaseClient, organizationId: st
         .limit(1);
       if (error) throw new Error(`livro de receita: ${error.message}`);
       return (data ?? []).length > 0;
+    },
+    async falasDesde(conversationId, desde) {
+      const { data, error } = await admin
+        .from("messages")
+        .select("body, created_at")
+        .eq("organization_id", organizationId)
+        .eq("conversation_id", conversationId)
+        .eq("direction", "outbound")
+        .gte("created_at", desde.toISOString())
+        .order("created_at", { ascending: true })
+        .limit(500);
+      if (error) throw new Error(`mensagens: ${error.message}`);
+      return ((data ?? []) as Array<{ body: string | null; created_at: string }>).map((m) => ({ direction: "outbound", body: m.body ?? "", sent_at: m.created_at }));
     },
     registrar(contatoId, pagamento) {
       const deps = depsReaisDoPagamento(admin, {
@@ -178,7 +198,10 @@ export async function comprovanteDoTurno(
     let conferencia = conferirComprovante({
       texto: midia.texto,
       chave,
-      cobrancas: cobrancasEnviadas(e.mensagens, chave),
+      cobrancas: cobrancasEnviadas(
+        [...((await deps.falasDesde?.(e.conversationId, new Date(e.agora.getTime() - VALIDADE_DA_COBRANCA_MS))) ?? []), ...e.mensagens],
+        chave,
+      ),
       extras: extrasDaConfig(e.pricing),
       valoresDoPrincipal,
       entradas: [...entradasCombinadas(e.mensagens), ...(e.entradaDoTurnoCents ? [e.entradaDoTurnoCents] : [])],

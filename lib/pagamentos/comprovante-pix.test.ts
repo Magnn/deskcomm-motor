@@ -202,6 +202,14 @@ describe("comprovante no turno", () => {
     expect(deps.registrar).toHaveBeenCalledWith("c1", expect.objectContaining({ chave: `comprovante-${ID}`, valor_cents: 700, extra: "pergunta-nova", iniciar_entrega: false, confirmar_repetido: true }));
   });
 
+  it("⭐ cobrança fora da janela do contexto vem do banco (30/11: Cris pagou 2 dias depois da chave)", async () => {
+    const falasDesde = vi.fn(async () => [cobranca("R$ 7")]);
+    const deps = { ...dublês(), falasDesde };
+    await turno(deps, [imagem("R$ 7,00")]);
+    expect(falasDesde).toHaveBeenCalledWith("v", expect.any(Date));
+    expect(deps.registrar).toHaveBeenCalledWith("c1", expect.objectContaining({ chave: `comprovante-${ID}`, valor_cents: 700 }));
+  });
+
   it("⭐ imagem nova ainda sem leitura não esconde o comprovante lido antes (28/11)", async () => {
     const deps = dublês();
     const semLeitura: FalaDaConversa = { direction: "inbound", type: "image", body: "", sent_at: "2026-11-01T15:25:00.000Z" };
