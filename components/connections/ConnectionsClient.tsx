@@ -455,6 +455,15 @@ export function ConnectionsClient({
                       ? `${t("Verificado")} ${new Date(c.last_health_check_at).toLocaleString(tagDoIdioma)}`
                       : t("Ainda não verificado")}
                 </p>
+                {/* O motivo que a Meta deu (bloqueio, pagamento, qualidade), gravado pelo vigia de saúde. */}
+                {!nuncaConcluiu && c.provider === "meta_cloud" && c.status_reason ? (
+                  <p
+                    className={`text-xs font-medium ${c.status === "WORKING" ? "text-warning-fg" : "text-error-fg"}`}
+                    data-testid="motivo-da-meta"
+                  >
+                    {c.status_reason}
+                  </p>
+                ) : null}
                 <ResumoDoNumeroHoje item={pacingItems.find((i) => i.channel_session.id === c.id)} />
                 <ChannelAiAccess channelId={c.id} />
                 <p className="text-xs text-muted-foreground">{t(!policy ? "Consulte os responsáveis em Atendimento." : policy.mode === "legacy_unconfigured" ? "Usa todos os atendentes elegíveis da organização." : policy.mode === "restricted_empty" ? "Ninguém configurado — as conversas ficarão na fila." : "Somente as pessoas selecionadas recebem este número.")}</p>

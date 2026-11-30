@@ -142,12 +142,19 @@ async function handle(req: NextRequest): Promise<Response> {
       // gravar por cima com um erro de rede transitório trocaria informação boa
       // por ruído, e é o mesmo cuidado que a tela de conexões já toma.
       let statusFinal = s.status;
-      if (saude.reachable && saude.status && saude.status !== s.status) {
-        statusFinal = saude.status;
+      if (saude.reachable) {
+        // Toda pergunta respondida carimba a hora e o motivo (bloqueio, qualidade baixa) que a tela mostra no cartão:
+        // sem isso o "Verificado em" ficava parado e a qualidade vermelha não aparecia em lugar nenhum.
         const agora = new Date().toISOString();
+        const patch: Record<string, unknown> = { last_health_check_at: agora, status_reason: saude.detail };
+        if (saude.status && saude.status !== s.status) {
+          statusFinal = saude.status;
+          patch.status = saude.status;
+          patch.last_status_change_at = agora;
+        }
         await admin
           .from("channel_sessions")
-          .update({ status: saude.status, last_status_change_at: agora })
+          .update(patch)
           .eq("id", s.id)
           .eq("organization_id", s.organization_id);
       }
