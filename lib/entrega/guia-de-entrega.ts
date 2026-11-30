@@ -15,6 +15,8 @@
  * materiais do agente ficam de fora), e o bloco tem teto de tamanho: é custo de token por turno.
  */
 
+import { reais } from "@/lib/preco/tipos";
+
 export const TRABALHOS_DA_ENTREGA: Readonly<Record<string, string>> = {
   "abertura-do-coracao": "Abertura do Coração",
   "abertura-da-prosperidade": "Abertura da Prosperidade",
@@ -77,6 +79,24 @@ export function blocoDaCompraConfirmadaSemGuia(trabalho: TrabalhoPago): string {
     "",
     `COMPRA CONFIRMADA PELO SISTEMA (a pessoa PAGOU "${trabalho.nome}". ${REGRA_DE_QUEM_PAGOU})`,
     `O material de entrega não pôde ser carregado neste turno. Responda SÓ: "Recebi seu pagamento, [primeiro nome]! Já estou separando o seu passo a passo e te mando em instantes." NÃO invente o passo a passo, os materiais nem as etapas do trabalho: quem entrega é o material, e ele chega no próximo turno.`,
+  ].join("\n");
+}
+
+/**
+ * Quem pagou SÓ A ENTRADA recebe a primeira etapa (a primeira noite); as outras chegam com o restante. Decisão do
+ * dono, 30/11/2026: entregar o trabalho inteiro pela entrada deixava o restante sem razão para ser pago (medido:
+ * entrada de R$ 50, as 3 noites feitas, R$ 80 para "dezembro"). O restante em aberto vem de `buscaRestanteCombinado`.
+ */
+export function blocoDaEntregaDaEntrada(restanteCents: number | null): string {
+  if (restanteCents === null) return "";
+  const r = reais(restanteCents);
+  return [
+    "",
+    "",
+    `ENTRADA PAGA, RESTANTE DE ${r} EM ABERTO (este bloco vale mais que o material de entrega neste turno)`,
+    `- Ela pagou SÓ A ENTRADA. Entregue apenas a PRIMEIRA etapa (a primeira noite) do material, e acompanhe essa etapa.`,
+    `- Quando ela disser que fez a primeira etapa, ou pedir a próxima: acolha o que ela contou e diga, uma vez e sem pressão, que a próxima noite e o fechamento do trabalho chegam quando o restante de ${r} for pago, no dia que vocês combinaram. Se ela quiser pagar agora, cobre o restante como o bloco RESTANTE EM ABERTO manda.`,
+    `- NÃO passe a segunda nem a terceira etapa, nem as resuma, antes do restante pago. NÃO diga que o trabalho está fechado ou completo.`,
   ].join("\n");
 }
 

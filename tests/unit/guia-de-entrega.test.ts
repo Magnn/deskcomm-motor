@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { BLOCOS_DO_TURNO } from "@/lib/agent-engine/agent/blocos-do-turno";
 
 import {
+  blocoDaEntregaDaEntrada,
   TETO_DO_GUIA,
   carregarGuiaDeEntrega,
   guiaDoProdutoDoCatalogo,
@@ -226,5 +227,18 @@ describe("comLinksDoCatalogo — a oferta do catálogo é cobrada pela chave/pro
     expect(links).toEqual([{ url: "https://pay.example/lua", valorCentavos: 2700, produto: "Lua Nova do mês" }]);
     expect(linkDePagamentoNoCorpo("paga aqui https://pay.example/lua", links)?.produto).toBe("Lua Nova do mês");
     expect(comLinksDoCatalogo(pricing, null)).toBe(pricing);
+  });
+});
+
+describe("blocoDaEntregaDaEntrada — quem pagou só a entrada recebe a primeira noite", () => {
+  it("sem restante em aberto, nada muda", () => {
+    expect(blocoDaEntregaDaEntrada(null)).toBe("");
+  });
+
+  it("com restante, só a primeira etapa e o restante no lugar das outras", () => {
+    const b = blocoDaEntregaDaEntrada(8000);
+    expect(b).toContain("RESTANTE DE R$ 80 EM ABERTO");
+    expect(b).toContain("apenas a PRIMEIRA etapa");
+    expect(b).toContain("NÃO passe a segunda nem a terceira etapa");
   });
 });

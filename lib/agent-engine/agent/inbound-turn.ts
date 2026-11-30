@@ -151,7 +151,7 @@ import {
   ultimoTipoDeCobrancaDoContato,
 } from './economia-de-mensagem-cobrada';
 import { blocoDoAcompanhamentoIncluso } from '@/lib/entrega/acompanhamento-incluso';
-import { blocoDaCompraConfirmadaSemGuia, carregarGuiaDeEntrega, guiaDoProdutoDoCatalogo, trabalhoPagoDasTags } from '@/lib/entrega/guia-de-entrega';
+import { blocoDaCompraConfirmadaSemGuia, blocoDaEntregaDaEntrada, carregarGuiaDeEntrega, guiaDoProdutoDoCatalogo, trabalhoPagoDasTags } from '@/lib/entrega/guia-de-entrega';
 import { blocoDaLeitura } from '@/lib/leitura/bloco-do-prompt';
 import { blocoDoAnuncio, carregarAnuncioDoContato } from '@/lib/anuncio/contexto-do-anuncio';
 import { comporSystemDoTurno } from './blocos-do-turno';
@@ -3117,6 +3117,8 @@ async function executarTurnoDoAgente(
   // Produto do catálogo entregue NA CONVERSA: o que ela pagou e o que pedir antes entram no bloco de
   // entrega, depois do guia (se houver).
   blocoDaEntrega += blocoDaEntregaNaConversa(entregaNaConversaNoTurno);
+  // Pagou só a entrada: a primeira noite agora, o resto com o restante (`blocoDaEntregaDaEntrada`).
+  if (trabalhoPago !== null) blocoDaEntrega += blocoDaEntregaDaEntrada(restanteDoTurno);
   // Quem quer pagar e o Pix não funcionou: código novo + o link que tem o Pix com botão de copiar
   // (`lib/pagamentos/pix-que-nao-colou.ts`).
   if (!semBlocosDePreco) blocoDaEntrega += blocoDoPixQueNaoColou(openingContext.context.messages, new Date(), { chaveDaEmpresa: agentConfig?.pricing?.pix_key?.primary ? chaveParaCopiar(agentConfig.pricing.pix_key) : null });
