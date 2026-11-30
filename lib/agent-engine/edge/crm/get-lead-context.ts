@@ -330,10 +330,15 @@ export function corpoDaMensagem(m: CorpoDaMensagemRow): string {
   // Onda 3: legenda e derivado (transcrição/visão/pdf) COEXISTEM, e o derivado
   // vem ENQUADRADO (frameMediaBody) — sem isso o agente caía no reflexo
   // "não consigo ver mídia" mesmo tendo o conteúdo. Sem derivado, marcador [tipo].
+  // Legenda é texto digitado pelo cliente: não pode carregar a marca "Conteúdo: ",
+  // que o comprovante Pix lê como o que o SISTEMA extraiu da mídia (`textoDaMidia`).
+  const legenda = hasMedia ? semMarcaDeConteudo(m.body) : m.body;
   return derived
-    ? frameMediaBody(m.type, m.body, derived)
-    : (m.body ?? (hasMedia ? `[${m.type}]` : ''));
+    ? frameMediaBody(m.type, legenda, derived)
+    : (legenda ?? (hasMedia ? `[${m.type}]` : ''));
 }
+
+const semMarcaDeConteudo = (s: string | null): string | null => s && s.replaceAll('Conteúdo:', 'Conteudo:');
 
 /**
  * Encaixa o payload no orçamento (determinístico):
