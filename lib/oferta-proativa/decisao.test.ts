@@ -369,6 +369,14 @@ describe("01/12/2026: a escolha do dono vai na frente, e a oferta menor só depo
     expect(escolherOferta(p, comFrente, AGORA).oferta?.id).toBe("sinastria");
   });
 
+  it("respondeu e o agente repetiu o valor depois: segue contando como respondida", () => {
+    const p = pessoa({
+      saidas: [...pessoa().saidas, ouviu130, { texto: "a entrada é R$ 50", em: new Date(AGORA.getTime() - 3 * H) }],
+      falasDatadas: [{ texto: "vou pensar com calma", em: new Date(AGORA.getTime() - 4 * H) }],
+    });
+    expect(escolherOferta(p, comFrente, AGORA).oferta?.id).toBe("sinastria");
+  });
+
   it("sem hora nas falas não dá para saber se respondeu: não cabe", () => {
     const p = pessoa({ saidas: [...pessoa().saidas, ouviu130] });
     expect(escolherOferta(p, comFrente, AGORA).oferta?.id).toBe("trabalho");
