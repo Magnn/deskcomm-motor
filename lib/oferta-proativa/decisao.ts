@@ -124,13 +124,17 @@ export function pausaDaOferta(
   };
 }
 
-/** O agente disse algo que casa com `padrao` e ela falou DEPOIS da última vez. Sem hora nas falas, não dá para saber: não. */
+/**
+ * O agente disse algo que casa com `padrao` e ela falou DEPOIS. Conta a partir da PRIMEIRA vez: medido em 01/12/2026, o
+ * agente repete o valor ao responder a objeção ("a entrada de R$ 50"), e contar da última punha 10 de 12 pessoas que
+ * já tinham respondido como se nunca tivessem. Sem hora nas falas, não dá para saber: não.
+ */
 export function respondeuDepois(padrao: string, p: Pick<PessoaParaOferta, "saidas" | "falasDatadas">): boolean {
   const re = new RegExp(padrao, "i");
   const ditas = p.saidas.filter((s) => re.test(s.texto)).map((s) => s.em.getTime());
   if (ditas.length === 0) return false;
-  const ultima = Math.max(...ditas);
-  return (p.falasDatadas ?? []).some((f) => f.em.getTime() > ultima);
+  const primeira = Math.min(...ditas);
+  return (p.falasDatadas ?? []).some((f) => f.em.getTime() > primeira);
 }
 
 /** A oferta cabe nesta pessoa agora? Todas as condições dela, menos a ordem. */
