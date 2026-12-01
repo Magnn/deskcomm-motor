@@ -84,6 +84,7 @@ describe("aba Limites", () => {
       enabled: true,
       nunca_diz: ["prazo de entrega fora da oferta", "garantia de resultado"],
       evita_assuntos: ["política"],
+      so_com_pagamento: [],
     });
     // O que a tela manda passa no MESMO schema que o servidor usa.
     expect(limitesSchema.safeParse(corpo).success).toBe(true);
@@ -150,12 +151,12 @@ describe("quem só lê", () => {
 
 describe("paraCorpo", () => {
   it("aceita o formulário mínimo (as duas listas vazias)", () => {
-    const r = paraCorpo({ enabled: true, nuncaDiz: [], evitaAssuntos: [] });
-    expect("corpo" in r && r.corpo).toEqual({ enabled: true, nunca_diz: [], evita_assuntos: [] });
+    const r = paraCorpo({ enabled: true, nuncaDiz: [], evitaAssuntos: [], soComPagamento: [] });
+    expect("corpo" in r && r.corpo).toEqual({ enabled: true, nunca_diz: [], evita_assuntos: [], so_com_pagamento: [] });
   });
 
   it("recusa item que o servidor recusaria, com a frase legível", () => {
-    const r = paraCorpo({ enabled: true, nuncaDiz: ["a; b"], evitaAssuntos: [] });
+    const r = paraCorpo({ enabled: true, nuncaDiz: ["a; b"], evitaAssuntos: [], soComPagamento: [] });
     expect("erro" in r && r.erro).toContain("sem aspas duplas, ponto e vírgula nem quebra de linha");
   });
 });

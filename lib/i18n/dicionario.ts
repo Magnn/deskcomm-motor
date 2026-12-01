@@ -485,6 +485,13 @@ export const DICIONARIO: Traducoes = {
   "Digite o assunto e aperte Enter.": { es: "Escribe el tema y presiona Enter." },
   "ex.: política": { es: "ej.: política" },
   "Salvar limites": { es: "Guardar límites" },
+  "O que o agente só diz a quem já pagou": { es: "Lo que el agente solo dice a quien ya pagó" },
+  "Frases que dão o serviço como feito, como “seu pedido já foi separado”. Para quem ainda não pagou, a mensagem com uma delas não sai: volta ao agente para ele reescrever.": {
+    es: "Frases que dan el servicio por hecho, como “tu pedido ya fue separado”. Para quien todavía no pagó, el mensaje con una de ellas no sale: vuelve al agente para que lo reescriba.",
+  },
+  "Só depois do pagamento": { es: "Solo después del pago" },
+  "Uma frase por item. Digite e aperte Enter.": { es: "Una frase por ítem. Escríbela y presiona Enter." },
+  "ex.: já está feito": { es: "ej.: ya está hecho" },
   // ─── aba Identidade do agente ───
   "Clínica Bem-Estar": { es: "Clínica Bienestar" },
   "Identidade salva. Vale a partir da próxima conversa.": { es: "Identidad guardada. Vale desde la próxima conversación." },

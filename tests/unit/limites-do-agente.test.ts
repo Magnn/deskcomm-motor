@@ -25,7 +25,7 @@ import {
  *   4. a leitura defensiva: jsonb quebrado vira `null`, nunca uma exceção no turno.
  */
 
-const base = (over: Partial<LimitesConfig> = {}): LimitesConfig => ({ enabled: true, nunca_diz: [], evita_assuntos: [], ...over });
+const base = (over: Partial<LimitesConfig> = {}): LimitesConfig => ({ enabled: true, nunca_diz: [], evita_assuntos: [], so_com_pagamento: [], ...over });
 
 describe("lerLimites — leitura defensiva", () => {
   it("sem a chave, desligada ou vazia: null (o turno segue como sempre)", () => {
@@ -48,6 +48,7 @@ describe("lerLimites — leitura defensiva", () => {
       enabled: true,
       nunca_diz: ["prazo de entrega"],
       evita_assuntos: [],
+      so_com_pagamento: [],
     });
   });
 });
@@ -144,7 +145,7 @@ describe("blocoDeLimites — o que o cliente digita não escapa da linha", () =>
   });
 
   it("aspas duplas que chegassem por fora do schema viram simples", () => {
-    const b = blocoDeLimites({ enabled: true, nunca_diz: ['um "prazo"'], evita_assuntos: [] });
+    const b = blocoDeLimites({ enabled: true, nunca_diz: ['um "prazo"'], evita_assuntos: [], so_com_pagamento: [] });
     expect(b).toContain("- Nunca diga nem prometa: um 'prazo'.");
     expect(b).not.toContain('"prazo"');
   });
@@ -157,6 +158,6 @@ describe("blocoDeLimites — o que o cliente digita não escapa da linha", () =>
 
   it("item que sobra vazio depois de limpo não vira linha", () => {
     const soControle = String.fromCharCode(0x07, 0x07);
-    expect(blocoDeLimites({ enabled: true, nunca_diz: [soControle], evita_assuntos: [] })).toBe("");
+    expect(blocoDeLimites({ enabled: true, nunca_diz: [soControle], evita_assuntos: [], so_com_pagamento: [] })).toBe("");
   });
 });
