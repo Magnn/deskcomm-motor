@@ -172,7 +172,7 @@ export const CASOS: Caso[] = [
   {
     nome: "01/12: depois do não, OUTRA oferta com outro valor é a venda certa",
     detector: null,
-    mensagens: [PRECO, ela("não quero o trabalho"), ag("Entendo. Agora, aquela pergunta que ficou solta sobre ele: abro a mesa só pra ela por *R$ 37*?")],
+    mensagens: [PRECO, ela("não quero o trabalho"), ag("Entendo. Agora, aquela pergunta que ficou solta sobre ele: abro a mesa só pra ela por *R$ 30*?")],
   },
   {
     nome: "certa: disse não e depois voltou a querer, então recebe a chave",

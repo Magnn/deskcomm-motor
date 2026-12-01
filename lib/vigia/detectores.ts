@@ -205,7 +205,6 @@ export const INSISTIU_DEPOIS_DO_NAO: Detector = {
     let recusouEm: number | null = null;
     let recusa = "";
     /** Os valores que ela já tinha ouvido quando disse não: são esses que não voltam. */
-    const ouvidos = new Set<number>();
     let recusados = new Set<number>();
     return rodadas(ms).flatMap((r) => {
       const fala = texto(r.ela);
@@ -213,13 +212,12 @@ export const INSISTIU_DEPOIS_DO_NAO: Detector = {
       if (RECUSOU.test(fala)) {
         recusouEm = Date.parse(r.em);
         recusa = RECUSOU.exec(fala)![0];
-        recusados = new Set(ouvidos);
+        const ate = recusouEm;
+        recusados = new Set(valoresComCifrao(texto(ms.filter((m) => m.direction === "outbound" && Date.parse(m.created_at) < ate))));
       }
-      const resposta = texto(r.resposta);
-      const valores = valoresComCifrao(resposta);
-      valores.forEach((v) => ouvidos.add(v));
       if (recusouEm === null || r.resposta.length === 0) return [];
-      const repetidos = valores.filter((v) => recusados.has(v));
+      const resposta = texto(r.resposta);
+      const repetidos = valoresComCifrao(resposta).filter((v) => recusados.has(v));
       const cobranca = levouMeioDePagamento(r.resposta)
         ? "meio de pagamento"
         : (COBROU.exec(resposta)?.[0] ?? (repetidos.length > 0 ? `R$ ${repetidos.join(", R$ ")}` : null));
