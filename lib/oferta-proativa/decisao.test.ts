@@ -332,3 +332,45 @@ describe("⭐ 26/11/2026: a oferta só escolhe quem ainda está dentro da janela
     expect(horasDaJanela(null, null)).toBeNull();
   });
 });
+
+describe("01/12/2026: a escolha do dono vai na frente, e a oferta menor só depois da resposta", () => {
+  const H = 3_600_000;
+  const base = {
+    motivo: "ofereça algo pelo desejo dela antes do valor",
+    agente_ja_disse: "carta\\s*[123]",
+  };
+  const comFrente = ofertaProativaSchema.parse({
+    enabled: true,
+    ofertas: [
+      { id: "trabalho", ...base, so_quem_comprou: false },
+      { id: "sinastria", ...base, na_frente: true, depois_da_resposta_a: "R\\$ ?130" },
+    ],
+  });
+  const ouviu130 = { texto: "O trabalho fica R$ 130", em: new Date(AGORA.getTime() - 5 * H) };
+
+  it("sem ouvir a oferta de R$ 130, a menor não cabe e vai a principal", () => {
+    const e = escolherOferta(pessoa({ falasDatadas: [{ texto: "oi", em: new Date(AGORA.getTime() - H) }] }), comFrente, AGORA);
+    expect(e.oferta?.id).toBe("trabalho");
+  });
+
+  it("ouviu os R$ 130 e ficou calada: a menor não cabe (silêncio não baixa o preço)", () => {
+    const p = pessoa({
+      saidas: [...pessoa().saidas, ouviu130],
+      falasDatadas: [{ texto: "oi", em: new Date(AGORA.getTime() - 6 * H) }],
+    });
+    expect(escolherOferta(p, comFrente, AGORA).oferta?.id).toBe("trabalho");
+  });
+
+  it("respondeu depois dos R$ 130: a marcada na_frente passa à frente da ordem da lista e da meta", () => {
+    const p = pessoa({
+      saidas: [...pessoa().saidas, ouviu130],
+      falasDatadas: [{ texto: "vou pensar", em: new Date(AGORA.getTime() - 4 * H) }],
+    });
+    expect(escolherOferta(p, comFrente, AGORA).oferta?.id).toBe("sinastria");
+  });
+
+  it("sem hora nas falas não dá para saber se respondeu: não cabe", () => {
+    const p = pessoa({ saidas: [...pessoa().saidas, ouviu130] });
+    expect(escolherOferta(p, comFrente, AGORA).oferta?.id).toBe("trabalho");
+  });
+});
