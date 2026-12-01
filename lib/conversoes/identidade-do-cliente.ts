@@ -90,6 +90,21 @@ interface LinhaDoContato {
   name: string | null;
   display_name: string | null;
   birthdate: string | null;
+  /** `cidade`, `uf` e `cep` gravados por `registrar_dados_do_cliente` (`lib/conversoes/dados-do-cliente.ts`). */
+  custom_fields?: Record<string, unknown> | null;
+}
+
+const campo = (c: LinhaDoContato, chave: string): string | null => {
+  const v = c.custom_fields?.[chave];
+  return typeof v === "string" && v.trim() !== "" ? v.trim() : null;
+};
+
+const EMAIL = /[^\s@<>()"',;:]+@[^\s@<>()"',;:]+\.[a-z]{2,}/i;
+
+/** O e-mail que a própria cliente escreveu numa mensagem. O primeiro que aparecer, em minúsculas. Puro. */
+export function emailDaMensagem(corpo: unknown): string | null {
+  if (typeof corpo !== "string") return null;
+  return EMAIL.exec(corpo)?.[0]?.toLowerCase() ?? null;
 }
 
 /** A identidade a partir do contato e das respostas guardadas nos leads dele. Pura. */
@@ -116,6 +131,9 @@ export function montarIdentidade(contato: LinhaDoContato, respostas: unknown[], 
     primeiroNome: primeiro,
     sobrenome,
     nascimento: contato.birthdate?.slice(0, 10) || nascimentoDaResposta,
+    cidade: campo(contato, "cidade"),
+    uf: campo(contato, "uf"),
+    cep: campo(contato, "cep"),
   };
 }
 
@@ -140,6 +158,24 @@ export function sobrenomeDoPagador(
   return null;
 }
 
+/** O e-mail que ela escreveu nas mensagens mais recentes, se o contato não tem um gravado. */
+async function emailDaConversa(admin: SupabaseClient, organizationId: string, contactId: string): Promise<string | null> {
+  const { data } = await admin
+    .from("messages")
+    .select("body")
+    .eq("organization_id", organizationId)
+    .eq("contact_id", contactId)
+    .eq("direction", "inbound")
+    .ilike("body", "%@%")
+    .order("created_at", { ascending: false })
+    .limit(10);
+  for (const m of (data ?? []) as Array<{ body: string | null }>) {
+    const e = emailDaMensagem(m.body);
+    if (e) return e;
+  }
+  return null;
+}
+
 /** O começo da conversa basta: nome e nascimento são pedidos antes da leitura. */
 const MENSAGENS_LIDAS = 60;
 
@@ -149,7 +185,7 @@ export async function lerIdentidade(admin: SupabaseClient, organizationId: strin
     const [{ data: contato }, { data: leads }] = await Promise.all([
       admin
         .from("contacts")
-        .select("id, email, name, display_name, birthdate")
+        .select("id, email, name, display_name, birthdate, custom_fields")
         .eq("id", contactId)
         .eq("organization_id", organizationId)
         .maybeSingle(),
@@ -165,7 +201,8 @@ export async function lerIdentidade(admin: SupabaseClient, organizationId: strin
     const respostas = ((leads ?? []) as Array<{ custom_fields: Record<string, unknown> | null }>)
       .flatMap((l) => Object.values(l.custom_fields ?? {}))
       .filter((v): v is string => typeof v === "string");
-    const identidade = montarIdentidade(contato as LinhaDoContato, respostas);
+    const lida = montarIdentidade(contato as LinhaDoContato, respostas);
+    const identidade = lida.email ? lida : { ...lida, email: await emailDaConversa(admin, organizationId, contactId) };
     if (identidade.sobrenome && identidade.nascimento) return identidade;
 
     // Faltou algo: as primeiras mensagens do cliente, em ordem, porque o dado dele vem antes do de outra pessoa.
@@ -180,7 +217,7 @@ export async function lerIdentidade(admin: SupabaseClient, organizationId: strin
     const daConversa = ((mensagens ?? []) as Array<{ body: string | null }>)
       .map((m) => nomeENascimentoDaMensagem(m.body))
       .filter((v): v is string => v !== null);
-    const completa = montarIdentidade(contato as LinhaDoContato, [...respostas, ...daConversa]);
+    const completa = { ...montarIdentidade(contato as LinhaDoContato, [...respostas, ...daConversa]), email: identidade.email };
     if (completa.sobrenome) return completa;
 
     // Ainda sem sobrenome: o pagador dos comprovantes mais recentes (ver `sobrenomeDoPagador`).

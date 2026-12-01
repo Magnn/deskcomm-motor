@@ -15,14 +15,19 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { logger } from "@/lib/logger";
 
 import { idDoEventoDaCompraAvulsa, reportarCompraAvulsa } from "./compra-avulsa";
+import { ESPERA_PELOS_DADOS_MS } from "./dados-do-cliente";
 
 const MIN_MS = 60 * 1000;
 const HORA_MS = 60 * MIN_MS;
 const DIA_MS = 24 * HORA_MS;
 /** A plataforma recusa evento com mais de 7 dias; meio dia de folga para a venda não vencer no meio do envio. */
 const JANELA_MS = 6.5 * DIA_MS;
-/** Os caminhos normais têm este tempo para enviar antes de a conciliação se meter. */
-const CARENCIA_MS = 30 * MIN_MS;
+/**
+ * Os caminhos normais têm este tempo para enviar antes de a conciliação se meter: a espera pelos dados de quem pagou
+ * (`ESPERA_PELOS_DADOS_MS`) e mais meia hora. Com menos, a conciliação mandaria uma compra avulsa enquanto o fechamento
+ * do negócio ainda espera, e a mesma venda iria duas vezes.
+ */
+const CARENCIA_MS = ESPERA_PELOS_DADOS_MS + 30 * MIN_MS;
 /** O envio do fechamento do negócio (`<negócio>:Purchase`) é o desta venda se saiu nesta faixa em volta dela. */
 const ANTES_MS = 2 * HORA_MS;
 const DEPOIS_MS = 2 * DIA_MS;

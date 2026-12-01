@@ -73,6 +73,12 @@ export interface IdentidadeDoCliente {
   primeiroNome?: string | null;
   sobrenome?: string | null;
   nascimento?: string | null;
+  /** Cidade como a cliente escreveu; o transporte normaliza. */
+  cidade?: string | null;
+  /** Sigla do estado, minúscula. Vence o estado deduzido do DDD. */
+  uf?: string | null;
+  /** CEP, só os 8 dígitos. */
+  cep?: string | null;
 }
 
 /**

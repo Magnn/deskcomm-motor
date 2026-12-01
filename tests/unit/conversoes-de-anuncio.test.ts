@@ -79,7 +79,8 @@ const leadGanho = {
   status: "won",
   value_cents: 250_00,
   currency: "BRL",
-  closed_at: new Date().toISOString(),
+  // Fechada há 2 h: passou a espera pelos dados de quem pagou (`lib/conversoes/dados-do-cliente.ts`).
+  closed_at: new Date(Date.now() - 2 * 3_600_000).toISOString(),
   contact_id: CONTATO,
 };
 
@@ -143,6 +144,24 @@ describe("as duas portas do fechamento", () => {
     expect(r.status).toBe("ok");
     expect(fetchSpy).toHaveBeenCalledOnce();
     expect(upserts.at(-1)?.valores.status).toBe("sent");
+  });
+
+  it("01/12/2026: venda de agora sem e-mail espera os dados de quem pagou, sem enviar nem registrar", async () => {
+    vi.mocked(createAdminClient).mockReturnValue(
+      fakeAdmin({
+        crm_leads: { ...leadGanho, closed_at: new Date().toISOString() },
+        contacts: contatoComAnuncio,
+        ad_platform_connections: conexaoAtiva,
+      }) as never,
+    );
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue(Response.json({ events_received: 1 }));
+
+    const r = await conversaoDeVendaHandler.handle(evento("lead.won"));
+
+    expect(r.status).toBe("retry");
+    expect(r.detail).toBe("esperando os dados de quem pagou");
+    expect(fetchSpy).not.toHaveBeenCalled();
+    expect(upserts.filter((u) => u.tabela === "ad_conversion_dispatches")).toHaveLength(0);
   });
 
   it("sai barato quando a etapa mudou e o negócio não fechou", async () => {

@@ -95,6 +95,7 @@ import { blocoDaEntrada, blocoDaEntradaImediata, blocoDaPropostaDeEntrada, bloco
 import { linkDePagamentoNoCorpo, linksDePagamentoDaConfig } from '@/lib/pagamentos/pix-na-conversa';
 import { blocoDoPrecoInternacional, precoInternacionalDoContato } from '@/lib/preco/preco-internacional';
 import { blocoDoPedidoDaChave, pediuAChave } from '@/lib/preco/pediu-a-chave';
+import { blocoDosDadosDoCliente, dadosQueFaltam, dadosValidos, DIAS_PARA_PEDIR, jaPediuOsDados, type DadoQueFalta } from '@/lib/conversoes/dados-do-cliente';
 import { blocoDaChavePix, chaveParaCopiar, chavePrincipal, pixPelaChaveNoLugarDaMarca, temMarcaDeChavePix } from '@/lib/preco/chave-pix';
 import { RECUSA_DA_PERGUNTA_DO_PIX, jaPerguntouDoPix, repetePerguntaDoPix } from '@/lib/preco/pergunta-do-pix';
 import { pedidoRepetido } from '@/lib/preco/pedido-repetido';
@@ -433,6 +434,22 @@ export const AGENT_TOOL_DEFS = {
         como_entregar: z.string().describe('o passo a passo da entrega aqui na conversa, depois de pago'),
         preco_cents: z.number().describe('o valor em centavos, um dos valores da tabela (ex.: 2700 = R$ 27)'),
         palavras_dela: z.array(z.string()).optional().describe('até 8 palavras que ela usa para este assunto'),
+      })
+      .passthrough(),
+  },
+  registrar_dados_do_cliente: {
+    description:
+      'Grava no cadastro os dados que a cliente que JÁ PAGOU acabou de mandar: e-mail, data de nascimento, cidade, estado ' +
+      '(sigla) e CEP. Mande só o que ela escreveu, do jeito que escreveu; o que ela não mandou fica de fora. Nunca invente ' +
+      'nem complete dado. Depois, siga a conversa sem comentar o cadastro.',
+    // Schema LARGO para o SDK; a validação REAL é `dadosValidos` (lib/conversoes/dados-do-cliente.ts).
+    inputSchema: z
+      .object({
+        email: z.string().optional().describe('o e-mail que ela escreveu'),
+        nascimento: z.string().optional().describe('a data de nascimento dela, dd/mm/aaaa'),
+        cidade: z.string().optional().describe('a cidade onde ela mora'),
+        uf: z.string().optional().describe('a sigla do estado (ex.: SP)'),
+        cep: z.string().optional().describe('o CEP, com ou sem traço'),
       })
       .passthrough(),
   },
@@ -2683,6 +2700,35 @@ async function executarTurnoDoAgente(
       recusouOfertasNoTurno = true;
     }
   }
+  // DADOS DE QUEM PAGOU (`lib/conversoes/dados-do-cliente.ts`): com a compra indo para a plataforma de anúncios, pede o
+  // que falta para a compra casar com a conta certa. Só para quem pagou nos últimos dias.
+  let dadosQueFaltamNoTurno: DadoQueFalta[] = [];
+  if (!preview && pagouNoTurno) {
+    try {
+      const { rows } = await pool.query<{ email: string | null; birthdate: string | null; cf: Record<string, unknown> | null }>(
+        `select c.email, c.birthdate::text as birthdate, c.custom_fields as cf
+           from contacts c
+          where c.organization_id = $1 and c.id = $2
+            and exists (select 1 from revenue_ledger l where l.organization_id = c.organization_id and l.contact_id = c.id
+                          and l.amount_cents > 0 and l.occurred_at > now() - make_interval(days => $3::int))
+            and exists (select 1 from ad_platform_connections a where a.organization_id = c.organization_id and a.enabled)`,
+        [tenantId, leadId, DIAS_PARA_PEDIR],
+      );
+      const c = rows[0];
+      if (c) {
+        const texto = (v: unknown) => (typeof v === 'string' && v.trim() !== '' ? v : null);
+        dadosQueFaltamNoTurno = dadosQueFaltam({
+          email: c.email,
+          nascimento: c.birthdate,
+          cidade: texto(c.cf?.cidade),
+          cep: texto(c.cf?.cep),
+        });
+      }
+    } catch (err) {
+      // Sem a leitura, não pede: o pedido é melhoria da compra, nunca motivo para o turno falhar.
+      runLog.warn('dados de quem pagou: leitura falhou', { error: err instanceof Error ? err.message : String(err) });
+    }
+  }
   if (!semBlocosDePreco && temPosVenda && pagouNoTurno && !recusouOfertasNoTurno) {
     try {
       const { rows } = await pool.query<{ ultima_compra: unknown; ultimo_pagamento: string | null }>(
@@ -3394,7 +3440,11 @@ async function executarTurnoDoAgente(
       [...new Set([...(temaDoTurno ? [temaDoTurno] : []), ...extrasDoTurno].map((e) => e.name))],
     ) +
     blocoDaOportunidade(oportunidadeNoTurno, clienteDaCasaNoTurno) +
-    blocoDoPedidoDaChave(pediuAChaveNoTurno);
+    blocoDoPedidoDaChave(pediuAChaveNoTurno) +
+    blocoDosDadosDoCliente(
+      dadosQueFaltamNoTurno,
+      jaPediuOsDados(openingContext.context.messages.filter((m) => m.direction === 'outbound').map((m) => m.body)),
+    );
   if (atropeladaNoTurno) {
     runLog.info('resposta atropelada — este turno responde só ao que a mensagem nova acrescenta', {});
   }
@@ -5692,6 +5742,46 @@ async function executarTurnoDoAgente(
             },
           };
         }
+      },
+    });
+  }
+
+  // `registrar_dados_do_cliente` (`lib/conversoes/dados-do-cliente.ts`): só quando falta dado de quem pagou. MUTANTE:
+  // grava no contato do job (closure), nunca de um id do payload.
+  if (dadosQueFaltamNoTurno.length > 0) {
+    rawTools.registrar_dados_do_cliente = tool({
+      ...AGENT_TOOL_DEFS.registrar_dados_do_cliente,
+      execute: async (raw) => {
+        const { dados, recusados } = dadosValidos(raw);
+        if (Object.keys(dados).length === 0) {
+          return { ok: false, error: { code: 'invalid_payload', message: 'Nenhum dado válido. Mande só o que ela escreveu (e-mail, nascimento dd/mm/aaaa, cidade, uf, CEP).' } };
+        }
+        const resto = { cidade: dados.cidade ?? null, uf: dados.uf ?? null, cep: dados.cep ?? null };
+        const gravar = (email: string | null) =>
+          pool.query(
+            `update contacts
+                set email = coalesce($3, email),
+                    birthdate = coalesce($4::date, birthdate),
+                    custom_fields = coalesce(custom_fields, '{}'::jsonb) || jsonb_strip_nulls($5::jsonb),
+                    updated_at = now()
+              where organization_id = $1 and id = $2`,
+            [tenantId, leadId, email, dados.nascimento ?? null, JSON.stringify(resto)],
+          );
+        try {
+          await gravar(dados.email ?? null);
+        } catch (err) {
+          // O e-mail já é de outro contato desta organização (mesma pessoa, outro número): grava o resto.
+          if ((err as { code?: string }).code !== '23505') throw err;
+          await gravar(null);
+        }
+        runLog.info('dados de quem pagou gravados', { campos: Object.keys(dados), recusados });
+        return {
+          ok: true,
+          status: 'gravado',
+          message:
+            (recusados.length > 0 ? `Não gravei: ${recusados.join(', ')} (veio fora do formato). Se fizer sentido, peça de novo só isso, uma vez. ` : '') +
+            'Siga a conversa sem comentar o cadastro.',
+        };
       },
     });
   }
