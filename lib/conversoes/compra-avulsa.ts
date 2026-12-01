@@ -19,6 +19,7 @@ import { transporteDe } from "@/lib/plataformas-de-anuncio/registry";
 import type { ClienteDoClique, ConversaoOffline, NomeDoEvento } from "@/lib/plataformas-de-anuncio/types";
 import type { createAdminClient } from "@/lib/supabase/admin";
 
+import { esperarPelosDados } from "./dados-do-cliente";
 import { destinoDaConversaoMeta } from "./destino-de-mensageria";
 import { lerAtribuicao } from "./leitura-da-atribuicao";
 import { lerIdentidade } from "./identidade-do-cliente";
@@ -117,6 +118,11 @@ export async function reportarCompraAvulsa(
       credencialDoEnvio = destino.credencial;
     }
 
+    const identidade = await lerIdentidade(admin, compra.organizationId, compra.contactId);
+    // Sem e-mail, espera a agente pedir os dados de quem pagou; quem envia depois é a conciliação (`conciliar-vendas.ts`).
+    // Nada é registrado: a venda continua "não reportada" para ela.
+    if (esperarPelosDados(identidade, compra.ocorridaEm)) return { status: "skipped", motivo: "esperando_dados_do_cliente" };
+
     const conversao: ConversaoOffline = {
       organizationId: compra.organizationId,
       leadId,
@@ -125,7 +131,7 @@ export async function reportarCompraAvulsa(
       ocorridoEm: compra.ocorridaEm,
       cliqueDeOrigem,
       telefone,
-      identidade: await lerIdentidade(admin, compra.organizationId, compra.contactId),
+      identidade,
       contaDoWhatsApp,
       pixelDoSite,
       fbc,

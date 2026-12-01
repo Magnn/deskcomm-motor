@@ -95,6 +95,9 @@ describe("montarIdentidade", () => {
       primeiroNome: "ariane",
       sobrenome: "lima",
       nascimento: "1985-03-12",
+      cidade: null,
+      uf: null,
+      cep: null,
     });
   });
 

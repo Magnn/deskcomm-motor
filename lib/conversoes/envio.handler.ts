@@ -43,6 +43,7 @@ import { lerCredencial } from "@/lib/plataformas-de-anuncio/credenciais";
 import { transporteDe } from "@/lib/plataformas-de-anuncio/registry";
 import type { ClienteDoClique, ConversaoOffline, NomeDoEvento } from "@/lib/plataformas-de-anuncio/types";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { esperarPelosDados } from "./dados-do-cliente";
 import { destinoDaConversaoMeta } from "./destino-de-mensageria";
 import { lerAtribuicao } from "./leitura-da-atribuicao";
 import { lerIdentidade } from "./identidade-do-cliente";
@@ -177,6 +178,14 @@ async function handle(row: EventRow): Promise<HandlerResult> {
     credencialDoEnvio = destino.credencial;
   }
 
+  const ocorridoEm = new Date(lead.closed_at ?? row.created_at ?? Date.now());
+  const identidade = await lerIdentidade(admin, row.organization_id, lead.contact_id as string);
+  // Sem e-mail, a compra espera a agente pedir os dados de quem pagou (`lib/conversoes/dados-do-cliente.ts`).
+  const espera = esperarPelosDados(identidade, ocorridoEm);
+  if (espera) {
+    return { consumer_key: CONSUMER_KEY, status: "retry", retry_at: espera.toISOString(), detail: "esperando os dados de quem pagou" };
+  }
+
   const conversao: ConversaoOffline = {
     organizationId: row.organization_id,
     leadId: lead.id,
@@ -186,10 +195,10 @@ async function handle(row: EventRow): Promise<HandlerResult> {
     // existe. O fallback é para a linha antiga de um banco que fechou por outro
     // caminho — e cair em `created_at` do evento é melhor que em `now()`, que
     // fingiria que a venda é de hoje.
-    ocorridoEm: new Date(lead.closed_at ?? row.created_at ?? Date.now()),
+    ocorridoEm,
     cliqueDeOrigem,
     telefone,
-    identidade: await lerIdentidade(admin, row.organization_id, lead.contact_id as string),
+    identidade,
     contaDoWhatsApp,
     pixelDoSite,
     fbc,

@@ -71,6 +71,22 @@ describe("transporteMeta", () => {
     expect(ev.custom_data).toEqual({ value: 130, currency: "BRL" });
   });
 
+  it("⭐ 01/12: os dados de quem pagou vão em hash — e-mail, cidade sem acento, CEP e o estado dito vencendo o do DDD", async () => {
+    const f = vi.fn(async () => Response.json({ events_received: 1 }));
+    vi.stubGlobal("fetch", f);
+    await transporteMeta.enviar(CRED, {
+      ...BASE,
+      pixelDoSite: true,
+      identidade: { idExterno: "c1", email: "ana@exemplo.com", cidade: "São José dos Campos", uf: "sp", cep: "12345678" },
+    });
+    const ud = corpoEnviado(f).data[0]!.user_data as Record<string, unknown>;
+    expect(ud.em).toEqual([sha("ana@exemplo.com")]);
+    expect(ud.ct).toEqual([sha("saojosedoscampos")]);
+    expect(ud.zp).toEqual([sha("12345678")]);
+    // O telefone de BASE é de Rondônia (69); ela disse SP.
+    expect(ud.st).toEqual([sha("sp")]);
+  });
+
   it("⭐ o Lead da página pelo servidor: website, com a página, IP, navegador, fbc e o mesmo id do navegador", async () => {
     const f = vi.fn(async () => Response.json({ events_received: 1 }));
     vi.stubGlobal("fetch", f);

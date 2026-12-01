@@ -34,6 +34,7 @@
  */
 import { createHash } from "node:crypto";
 
+import { cidadeParaAPlataforma } from "@/lib/conversoes/dados-do-cliente";
 import { enviarConversaoPelaZernio } from "@/lib/channels/zernio/conversoes";
 import { VERSAO_PADRAO_DA_GRAPH } from "@/lib/graph-version";
 import { logger } from "@/lib/logger";
@@ -163,7 +164,8 @@ async function enviarUmaVez(
   // País: o do telefone; sem telefone, o que a página declarou ao pixel do navegador (o Lead da landing).
   const pais = conversao.telefone?.startsWith("55") ? "br" : doSite ? conversao.cliente?.pais : null;
   if (pais) userData.country = [hash(pais)];
-  const estado = estadoDoTelefone(conversao.telefone);
+  // O estado que ela disse vence o deduzido do DDD (o número pode ser de outro estado).
+  const estado = conversao.identidade?.uf ?? estadoDoTelefone(conversao.telefone);
   if (estado) userData.st = [hash(estado)];
   // Quem é o cliente, além do telefone: cada campo sobe a nota de correspondência do evento (medido em
   // 29/10/2026: a Compra com só telefone/país/clique/IP/navegador tinha 7,2/10). Todos com hash; nome em
@@ -177,6 +179,9 @@ async function enviarUmaVez(
   if (id?.primeiroNome) userData.fn = [hash(id.primeiroNome)];
   if (id?.sobrenome) userData.ln = [hash(id.sobrenome)];
   if (id?.nascimento && /^\d{4}-\d{2}-\d{2}$/.test(id.nascimento)) userData.db = [hash(id.nascimento.replace(/-/g, ""))];
+  // Cidade e CEP que ela passou depois de pagar (`lib/conversoes/dados-do-cliente.ts`): +13% na nota, cada um.
+  if (id?.cidade && cidadeParaAPlataforma(id.cidade)) userData.ct = [hash(cidadeParaAPlataforma(id.cidade))];
+  if (id?.cep && /^\d{8}$/.test(id.cep)) userData.zp = [hash(id.cep)];
   // Clique, navegador, IP e agente da landing: vão EM CLARO (a plataforma não aceita hash nestes campos).
   if (doSite && conversao.fbc) userData.fbc = conversao.fbc;
   if (doSite && conversao.fbp) userData.fbp = conversao.fbp;

@@ -1,0 +1,52 @@
+import { describe, expect, it } from "vitest";
+
+import {
+  blocoDosDadosDoCliente,
+  cidadeParaAPlataforma,
+  dadosQueFaltam,
+  dadosValidos,
+  ESPERA_PELOS_DADOS_MS,
+  esperarPelosDados,
+  jaPediuOsDados,
+} from "./dados-do-cliente";
+import { emailDaMensagem } from "./identidade-do-cliente";
+
+const HOJE = new Date("2026-12-01T12:00:00Z");
+
+describe("dados de quem pagou (01/12/2026: nota da Compra 5,6/10, e-mail em 0%)", () => {
+  it("valida campo a campo e recusa o que veio fora do formato", () => {
+    expect(dadosValidos({ email: " Ana@Exemplo.com ", nascimento: "29/04/1972", cidade: "São Paulo!", uf: "SP", cep: "01310-100" }, HOJE)).toEqual({
+      dados: { email: "ana@exemplo.com", nascimento: "1972-04-29", cidade: "São Paulo", uf: "sp", cep: "01310100" },
+      recusados: [],
+    });
+    expect(dadosValidos({ email: "ana@", nascimento: "31/02/1980", uf: "XX", cep: "123" }, HOJE)).toEqual({
+      dados: {},
+      recusados: ["email", "nascimento", "uf", "cep"],
+    });
+    expect(dadosValidos("lixo", HOJE)).toEqual({ dados: {}, recusados: [] });
+  });
+
+  it("pede só o que falta, uma vez", () => {
+    expect(dadosQueFaltam({ email: "a@b.co", nascimento: null, cidade: "Rio", cep: null })).toEqual(["nascimento", "cep"]);
+    expect(blocoDosDadosDoCliente([], false)).toBe("");
+    const pedir = blocoDosDadosDoCliente(["email", "cep"], false);
+    expect(pedir).toContain("peça numa mensagem só, uma vez, o que falta: e-mail, CEP");
+    expect(pedir).toContain("registrar_dados_do_cliente");
+    expect(blocoDosDadosDoCliente(["email"], true)).toContain("Não peça de novo");
+    expect(jaPediuOsDados(["Me passa seu e-mail e CEP?"])).toBe(true);
+    expect(jaPediuOsDados(["Pagamento confirmado!"])).toBe(false);
+  });
+
+  it("a compra espera o e-mail até 90 min depois da venda, e não mais", () => {
+    const venda = new Date(HOJE.getTime() - 10 * 60_000);
+    expect(esperarPelosDados({ email: null }, venda, HOJE)?.getTime()).toBe(venda.getTime() + ESPERA_PELOS_DADOS_MS);
+    expect(esperarPelosDados({ email: "a@b.co" }, venda, HOJE)).toBeNull();
+    expect(esperarPelosDados({ email: null }, new Date(HOJE.getTime() - ESPERA_PELOS_DADOS_MS), HOJE)).toBeNull();
+  });
+
+  it("cidade no formato da plataforma e e-mail tirado da mensagem dela", () => {
+    expect(cidadeParaAPlataforma("São José dos Campos")).toBe("saojosedoscampos");
+    expect(emailDaMensagem("meu email é Maria.Silva@gmail.com obrigada")).toBe("maria.silva@gmail.com");
+    expect(emailDaMensagem("não tenho email")).toBeNull();
+  });
+});
