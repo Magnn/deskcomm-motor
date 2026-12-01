@@ -198,24 +198,29 @@ const PAUSA_MS = 24 * 3_600_000;
 export const INSISTIU_DEPOIS_DO_NAO: Detector = {
   id: "insistiu_depois_do_nao",
   titulo: "Cobrou depois do não ou do 'sem dinheiro'",
-  porque: "Ela disse não ou que está sem dinheiro, e dentro de 24 h, sem ela voltar a querer, ouviu valor, chave ou 'Pix ou cartão?' (decisão de 28/11/2026: sem dinheiro pausa a oferta).",
+  porque: "Ela disse não ou que está sem dinheiro, e dentro de 24 h, sem ela voltar a querer, ouviu de novo o valor que recusou, a chave ou 'Pix ou cartão?'. Outra oferta, com outro valor, pode vir (decisão do dono, 01/12/2026: o não tira da mesa só o que ela recusou).",
   dono: "pausa da oferta (lib/preco/pausa-da-oferta.ts) e corte no meio do turno (lib/agent-engine/agent/turno-ja-respondido.ts)",
   gravidade: "alta",
   detectar: (ms) => {
     let recusouEm: number | null = null;
     let recusa = "";
+    /** Os valores que ela já tinha ouvido quando disse não: são esses que não voltam. */
+    let recusados = new Set<number>();
     return rodadas(ms).flatMap((r) => {
       const fala = texto(r.ela);
       if (recusouEm !== null && (VOLTOU.test(fala) || r.ela.some((m) => !m.body?.trim()) || Date.parse(r.em) - recusouEm > PAUSA_MS)) recusouEm = null;
       if (RECUSOU.test(fala)) {
         recusouEm = Date.parse(r.em);
         recusa = RECUSOU.exec(fala)![0];
+        const ate = recusouEm;
+        recusados = new Set(valoresComCifrao(texto(ms.filter((m) => m.direction === "outbound" && Date.parse(m.created_at) < ate))));
       }
       if (recusouEm === null || r.resposta.length === 0) return [];
       const resposta = texto(r.resposta);
+      const repetidos = valoresComCifrao(resposta).filter((v) => recusados.has(v));
       const cobranca = levouMeioDePagamento(r.resposta)
         ? "meio de pagamento"
-        : (COBROU.exec(resposta)?.[0] ?? (valoresComCifrao(resposta).length > 0 ? `R$ ${valoresComCifrao(resposta).join(", R$ ")}` : null));
+        : (COBROU.exec(resposta)?.[0] ?? (repetidos.length > 0 ? `R$ ${repetidos.join(", R$ ")}` : null));
       return cobranca ? [achado("insistiu_depois_do_nao", r, `depois de "${recusa}": ${cobranca}`)] : [];
     });
   },

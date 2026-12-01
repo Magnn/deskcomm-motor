@@ -17,10 +17,11 @@
  * ─── O que ela NÃO toca ───────────────────────────────────────────────────────────────────────────────
  * Conversa fechada ou com dono humano, contato bloqueado ou em atendimento humano, canal fora do ar ou
  * arquivado, contato dentro de um fluxo, turno em andamento, quem falou há menos de `quieto_ha_minutos`
- * (a conversa está viva e é do atendimento), quem pagou nas últimas 24 h, quem recebeu do agente a última
+ * (a conversa está viva e é do atendimento), quem recebeu do agente a última
  * mensagem há menos de 6 h sem responder (insistir em cima de quem não respondeu é o passo antes do
  * bloqueio), quem recebeu oferta proativa e não falou desde então, e quem recebeu oferta há menos de
- * `horas_entre_ofertas` (0 = sem esse relógio). A pausa depois de um não ou de "sem dinheiro" é de `pausaDaOferta`.
+ * `horas_entre_ofertas` (0 = sem esse relógio). Depois de um não, de "sem dinheiro" ou de uma compra nas últimas 24 h,
+ * só as ofertas com `depois_da_resposta_a` (`escolherOferta`).
  */
 import type pg from 'pg';
 
@@ -160,8 +161,6 @@ export const CONSULTA_DE_CANDIDATAS = `
     and not exists (select 1 from cron_jobs j where j.organization_id = v.organization_id and j.contact_id = v.contact_id
                      and j.kind = 'at' and j.job_kind = 'followup_turn' and j.enabled = true and j.cancelled_at is null
                      and j.next_run_at > now())
-    and not exists (select 1 from revenue_ledger l where l.organization_id = v.organization_id
-                     and l.contact_id = v.contact_id and l.created_at > now() - interval '24 hours')
     and not exists (select 1 from messages m where m.organization_id = v.organization_id and m.conversation_id = v.id
                      and m.direction = 'outbound' and m.created_at > greatest(v.last_inbound_at, now() - interval '${SEM_RESPOSTA_HORAS} hours'))
   order by v.last_inbound_at desc

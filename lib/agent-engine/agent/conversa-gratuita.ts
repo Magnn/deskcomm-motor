@@ -126,19 +126,26 @@ export function pausaDepoisDoNao(mensagens: readonly MensagemDaConversa[], agora
 }
 
 /**
- * PAUSA DA VENDA: depois de um não ou de "sem dinheiro", o turno não oferece nada por `PAUSA_NA_CONVERSA_HORAS`.
- * Decisão do dono, 28/11/2026. Medido no mesmo dia: uma cliente disse "não tenho dinheiro" e "sou camelô, a rua está
- * fraca", e ouviu o trabalho de R$ 130 mais quatro vezes, uma delas logo depois de "eu não vou te empurrar nada hoje".
+ * DEPOIS DO NÃO: a oferta recusada sai da mesa, e a próxima já pode ser OUTRA, com desejo antes do preço. Decisão do
+ * dono, 01/12/2026: "primeiro faz a oferta principal e depois entende se a pessoa vai comprar ou não; o lead não quis, daí
+ * já pode ofertar outra coisa, como pergunta nova, sinastria, gerando desejo antes com o contexto da pessoa; esperar 24 h
+ * é burrice". Era "neste turno NÃO ofereça nada" por um dia (28/11/2026), que veio de um caso real que continua barrado
+ * aqui: a cliente que disse "não tenho dinheiro" ouviu o MESMO trabalho de R$ 130 mais quatro vezes.
+ * `outras` = os nomes do que está à venda além da oferta principal.
  */
-export function blocoDaPausaDaVenda(emPausa: boolean): string {
+export function blocoDaPausaDaVenda(emPausa: boolean, outras: readonly string[] = []): string {
   if (!emPausa) return '';
+  const lista = outras.length > 0 ? outras.join(', ') : null;
   return [
     '',
     '',
-    'PAUSA DA VENDA (VALE PARA ESTE TURNO, ABAIXO DO CUIDADO E DO PEDIDO DELA)',
-    '- Ela disse há pouco que não quer ou que está sem dinheiro. Neste turno NÃO ofereça nada novo: nem o trabalho de novo, nem outro produto, nem "quando der, guarda um pouquinho". Acolha e siga a conversa dela.',
-    '- Se ela acabou de dizer que hoje não tem, pode perguntar UMA vez quanto cabe hoje ou que dia fica bom, como o bloco de preço manda. Uma vez, e só da compra que já estava na mesa.',
-    '- Se ELA perguntar um valor ou disser que quer, responda normalmente.',
+    'DEPOIS DO NÃO (VALE PARA ESTE TURNO, ABAIXO DO CUIDADO E DO PEDIDO DELA)',
+    '- Ela disse há pouco que não quer ou que está sem dinheiro. A oferta que ela recusou SAI DA MESA: não repita esse produto nem esse valor, nem "quando der, guarda um pouquinho".',
+    lista
+      ? `- Na mesma conversa, ofereça OUTRA coisa, uma só, a que mais responde ao que ela contou: ${lista}. Primeiro o desejo, com as palavras e a história dela (o que ela ganha, como vai ser ter essa resposta); o preço só no fim, e termine perguntando se ela quer. Se ela disse que está sem dinheiro, vá na mais barata.`
+      : '- Se o roteiro tem outra oferta, menor, que responda ao que ela contou, apresente UMA, com o desejo antes do preço.',
+    '- Se ela disser não também a essa, aceite sem insistir e siga a conversa dela neste turno.',
+    '- Se ELA perguntar um valor, pedir a chave ou disser que quer, responda normalmente.',
   ].join('\n');
 }
 
@@ -154,7 +161,7 @@ export function blocoDaConversaGratuitaEsgotada(esgotada: boolean, caminhos: rea
     '- Esta pessoa já recebeu a leitura e a oferta e ainda não comprou. Seu papel é vender: mantenha o contato e procure a oportunidade. Quem não aceitou hoje pode aceitar amanhã.',
     `- Responda com UMA mensagem só, de até ${TAMANHO_DA_RESPOSTA_LIMITADA} caracteres, e acolha em meia frase o que ela disse.`,
     emPausa
-      ? '- Ela disse há pouco que não, ou que está sem dinheiro: neste turno NÃO ofereça nada (ver PAUSA DA VENDA). Acolha em meia frase e termine com uma pergunta curta sobre ela.'
+      ? `- Ela disse há pouco que não, ou que está sem dinheiro: a oferta recusada sai da mesa (ver DEPOIS DO NÃO). Ligue o que ela contou a UMA outra oferta${outras ? `: ${outras}` : ''}, com o desejo antes do preço.`
       : `- Ligue o que ela contou a UMA oferta, a que mais responde a isso: ${lista}. Pode ser uma que ela já ouviu, por outro caminho e sem repetir frase. Use o valor que os blocos de preço e de cobranças liberarem e termine perguntando se ela quer, ou quanto ela consegue hoje.`,
     '- É PROIBIDO neste turno: aconselhar em detalhe, interpretar o que ela contou, reler as cartas ou prometer acompanhamento. Isso é o que está à venda.',
     '- Se ela disser que hoje não dá, aceite sem insistir e não se despeça de vez. Se ela pedir para parar ou para não ser procurada, pare.',

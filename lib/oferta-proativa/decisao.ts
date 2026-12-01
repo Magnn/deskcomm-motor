@@ -183,10 +183,15 @@ export function escolherOferta(
 ): Escolha {
   if (naoOferecer(cfg, p.falas)) return { oferta: null, porque: "recusou_ou_fragil" };
   const { emPausa, passoMenor } = pausaDaOferta(cfg, p, agora);
-  if (emPausa) return { oferta: null, porque: "em_pausa" };
+  // Depois da resposta à oferta principal — o não, ou a compra de hoje — só segue o que existe para esse momento
+  // (`depois_da_resposta_a`): decisão do dono, 01/12/2026, "vendeu, ou o lead não quis, daí já pode ofertar outra coisa".
+  const comprouHoje = (p.compras ?? []).some((c) => agora.getTime() - c.em.getTime() < DIA_MS);
+  const soDepoisDaResposta = emPausa || comprouHoje;
   const tudoQueOAgenteDisse = p.saidas.map((s) => s.texto);
-  const cabem = [...cfg.ofertas, ...automaticas].filter((o) => cabe(o, p, agora, tudoQueOAgenteDisse));
-  if (cabem.length === 0) return { oferta: null, porque: "nenhuma_cabe" };
+  const cabem = [...cfg.ofertas, ...automaticas].filter(
+    (o) => (!soDepoisDaResposta || o.depois_da_resposta_a !== undefined) && cabe(o, p, agora, tudoQueOAgenteDisse),
+  );
+  if (cabem.length === 0) return { oferta: null, porque: emPausa ? "em_pausa" : "nenhuma_cabe" };
   const novas = pelaMeta(cabem.filter((o) => ultimaVez(o.id, p) === null), produtoDaOferta, meta);
   const d = alavanca?.receita ? alavanca.desempenho : null;
   // sort é estável: no empate de valor, fica a ordem da meta.
@@ -337,8 +342,11 @@ export function motivoDaOferta(
       ? "Ela já ouviu esta oferta antes: não repita frase, imagem nem abertura que você já mandou — parta do que ela contou de novo, como quem lembra dela. "
       : "") +
     "Uma mensagem só, curta, pelo nome. Não mande cobrança nem link nesta mensagem: só depois que a pessoa disser que quer. " +
-    "Sem urgência inventada, sem prazo, sem prometer resultado. Se a conversa mostra que a pessoa pediu para não ser procurada, " +
-    "desconfiou, acabou de recusar ou está em sofrimento grave, não envie nada."
+    "Sem urgência inventada, sem prazo, sem prometer resultado. " +
+    (o.depois_da_resposta_a !== undefined
+      ? "Ela já respondeu à oferta principal (comprou ou disse não): esta é OUTRA oferta, e é a hora dela. Não volte ao que ela recusou nem cobre de novo. " +
+        "Se a conversa mostra que a pessoa pediu para não ser procurada, desconfiou ou está em sofrimento grave, não envie nada."
+      : "Se a conversa mostra que a pessoa pediu para não ser procurada, desconfiou, acabou de recusar ou está em sofrimento grave, não envie nada.")
   );
 }
 

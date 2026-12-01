@@ -38,10 +38,14 @@ describe("sem dinheiro", () => {
     expect(re.test("não tenho filhos com ele")).toBe(false);
     expect(re.test("Moro sozinha")).toBe(false);
   });
-  it("a pausa dura um dia e o turno não oferece nada", () => {
+  it("depois do não, a oferta recusada sai da mesa e OUTRA já pode vir, com desejo antes (01/12/2026)", () => {
     expect(PAUSA_NA_CONVERSA_HORAS).toBe(24);
-    expect(blocoDaPausaDaVenda(true)).toContain("NÃO ofereça nada");
-    expect(blocoDaPausaDaVenda(false)).toBe("");
+    const b = blocoDaPausaDaVenda(true, ["Pergunta nova", "Sinastria Amorosa"]);
+    expect(b).toContain("SAI DA MESA");
+    expect(b).toContain("ofereça OUTRA coisa, uma só");
+    expect(b).toContain("Pergunta nova, Sinastria Amorosa");
+    expect(b).not.toContain("NÃO ofereça nada");
+    expect(blocoDaPausaDaVenda(false, ["Pergunta nova"])).toBe("");
   });
 });
 

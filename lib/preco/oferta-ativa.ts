@@ -24,7 +24,6 @@ import type { Extra, PricingConfig } from "./tipos";
 import { reais } from "./tipos";
 import { valoresDitos } from "./valor-do-extra";
 import { pelaMeta, type MetaDoMes } from "@/lib/venda/meta-do-mes";
-import { emPausaDaOferta } from "./pausa-da-oferta";
 
 export type OfertaAtiva =
   | { tipo: "pequena"; nome: string; cents: number }
@@ -199,10 +198,9 @@ export function oportunidadeDaCliente(
   if (!abriuPorta(mensagens)) return null;
   const falas = mensagens.filter((m) => m.direction === "outbound");
   if (/\bpergunta\b/i.test(falas.at(-1)?.body ?? "")) return null;
-  // Sem relógio (27/11/2026): só não oferece em cima de um valor que a agente acabou de dizer, ou depois de um não ou
-  // de "sem dinheiro" (`emPausaDaOferta`).
+  // Sem relógio (27/11/2026): só não oferece em cima de um valor que a agente acabou de dizer. Depois de um não, a porta
+  // abre do mesmo jeito (decisão do dono, 01/12/2026): o que ela recusou sai da mesa, e a outra oferta vem com desejo.
   if (FALA_DE_VALOR.test(falas.at(-1)?.body ?? "")) return null;
-  if (emPausaDaOferta(mensagens, agora)) return null;
   // Quem já comprou não está escolhendo entre o trabalho e uma cobrança menor: o tema dela vale para TODAS as
   // cobranças, de qualquer valor. Medido em 27/11/2026: com a Sinastria a R$ 67 (acima do menor degrau, R$ 50), o
   // filtro de "pequenas" a tirava da cliente da casa, que é a porta dela. Só o último recurso, sem tema, fica nas pequenas.

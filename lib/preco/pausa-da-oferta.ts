@@ -6,6 +6,8 @@
 import { RECUSA_PADRAO, SEM_DINHEIRO_PADRAO } from "@/lib/oferta-proativa/config";
 import { ehRecusaDaOferta } from "@/lib/opt-out/deteccao";
 
+import { falaPedeAChave } from "./pediu-a-chave";
+
 /** shortcut: fixo no turno; a oferta proativa lê `pausa_apos_recusa_horas` da configuração. Ligar à config quando outra org pedir outro tempo. */
 export const PAUSA_NA_CONVERSA_HORAS = 24;
 
@@ -39,15 +41,19 @@ export function reclamouDoValor(falas: string | null | undefined): boolean {
 export const ehSemDinheiro = (texto: string | null | undefined): boolean => !!texto && RE_SEM_DINHEIRO.test(texto);
 
 /**
- * Ela disse não ou "sem dinheiro" nas últimas `PAUSA_NA_CONVERSA_HORAS`? Fala sem hora conta como agora: na dúvida,
- * dá o tempo.
+ * Ela disse não ou "sem dinheiro" nas últimas `PAUSA_NA_CONVERSA_HORAS` e não pediu, depois disso, para pagar? Fala sem
+ * hora conta como agora: na dúvida, dá o tempo. A pausa só tira da mesa a oferta recusada (ver `blocoDaPausaDaVenda`):
+ * outra oferta pode vir em seguida. E acaba quando ela pede a chave (`falaPedeAChave`).
  */
 export function emPausaDaOferta(mensagens: readonly FalaDatada[], agora: Date = new Date()): boolean {
   const desde = agora.getTime() - PAUSA_NA_CONVERSA_HORAS * 3_600_000;
-  return mensagens.some(
-    (m) =>
-      m.direction === "inbound" &&
-      ehNaoOuSemDinheiro(m.body) &&
-      (!m.sent_at || Number.isNaN(Date.parse(m.sent_at)) || Date.parse(m.sent_at) >= desde),
-  );
+  let emPausa = false;
+  for (const m of mensagens) {
+    if (m.direction !== "inbound") continue;
+    if (falaPedeAChave(m.body)) emPausa = false;
+    else if (ehNaoOuSemDinheiro(m.body) && (!m.sent_at || Number.isNaN(Date.parse(m.sent_at)) || Date.parse(m.sent_at) >= desde)) {
+      emPausa = true;
+    }
+  }
+  return emPausa;
 }

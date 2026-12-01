@@ -57,11 +57,11 @@ describe('blocoDaConversaGratuitaEsgotada', () => {
     expect(bloco).toContain('É PROIBIDO');
   });
 
-  it('⭐ depois de um não, não oferece nada neste turno e nunca se cala (decisão do dono, 28/11)', () => {
+  it('⭐ depois de um não, o recusado sai da mesa e OUTRA oferta vem, com desejo (decisão do dono, 01/12)', () => {
     const bloco = blocoDaConversaGratuitaEsgotada(true, ['o trabalho', 'Pergunta nova'], true);
-    expect(bloco).toContain('NÃO ofereça nada');
-    expect(bloco).not.toContain('UMA destas');
-    expect(bloco).toContain('termine com uma pergunta curta');
+    expect(bloco).not.toContain('NÃO ofereça nada');
+    expect(bloco).toContain('a oferta recusada sai da mesa');
+    expect(bloco).toContain('UMA outra oferta: Pergunta nova, com o desejo antes do preço');
   });
 
   it('sem relógio: valor dito hoje não segura a oferta; só o não ou o sem dinheiro, por 24 h', () => {

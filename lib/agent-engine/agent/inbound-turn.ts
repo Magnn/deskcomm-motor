@@ -94,6 +94,7 @@ import { blocoDaRespostaAtropelada, respostaAtropelada } from './resposta-atrope
 import { blocoDaEntrada, blocoDaEntradaImediata, blocoDaPropostaDeEntrada, blocoDoValorAbaixoDoPiso, blocoDoValorAceito, perguntaAntesDoPixDaEntrada } from '@/lib/preco/bloco-da-entrada';
 import { linkDePagamentoNoCorpo, linksDePagamentoDaConfig } from '@/lib/pagamentos/pix-na-conversa';
 import { blocoDoPrecoInternacional, precoInternacionalDoContato } from '@/lib/preco/preco-internacional';
+import { blocoDoPedidoDaChave, pediuAChave } from '@/lib/preco/pediu-a-chave';
 import { blocoDaChavePix, chaveParaCopiar, chavePrincipal, pixPelaChaveNoLugarDaMarca, temMarcaDeChavePix } from '@/lib/preco/chave-pix';
 import { RECUSA_DA_PERGUNTA_DO_PIX, jaPerguntouDoPix, repetePerguntaDoPix } from '@/lib/preco/pergunta-do-pix';
 import { pedidoRepetido } from '@/lib/preco/pedido-repetido';
@@ -3341,8 +3342,11 @@ async function executarTurnoDoAgente(
     payloadDoJob?.recovery === undefined &&
     payloadDoJob?.oferta_proativa === undefined &&
     payloadDoJob?.source !== 'sequencia_do_catalogo';
+  // Ela pediu a chave: a cobrança sai, acima da pausa e do combinado (`lib/preco/pediu-a-chave.ts`).
+  const pediuAChaveNoTurno = pediuAChave(openingContext.context.messages);
   const trabalhoLiberadoNoTurno =
     !agentConfig?.pricing?.enabled ||
+    pediuAChaveNoTurno ||
     retornoAgendadoNoTurno ||
     internacionalDoTurno !== null ||
     ofertaDoCatalogoNoTurno !== null ||
@@ -3384,8 +3388,13 @@ async function executarTurnoDoAgente(
           ['o trabalho', ...(temaDoTurno ? [temaDoTurno] : extrasDoTurno).map((e) => e.name)],
       pausaDaVendaNoTurno,
     ) +
-    blocoDaPausaDaVenda(pausaDaVendaNoTurno) +
-    blocoDaOportunidade(oportunidadeNoTurno, clienteDaCasaNoTurno);
+    blocoDaPausaDaVenda(
+      pausaDaVendaNoTurno,
+      // O tema dela primeiro: é a outra oferta que mais responde ao que ela contou.
+      [...new Set([...(temaDoTurno ? [temaDoTurno] : []), ...extrasDoTurno].map((e) => e.name))],
+    ) +
+    blocoDaOportunidade(oportunidadeNoTurno, clienteDaCasaNoTurno) +
+    blocoDoPedidoDaChave(pediuAChaveNoTurno);
   if (atropeladaNoTurno) {
     runLog.info('resposta atropelada — este turno responde só ao que a mensagem nova acrescenta', {});
   }
