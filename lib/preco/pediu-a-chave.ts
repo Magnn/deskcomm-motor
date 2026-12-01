@@ -1,0 +1,48 @@
+/**
+ * ELA PEDIU A CHAVE: a cobrança sai NESTE turno, mesmo que a chave já tenha saído antes. Decisão do dono, 01/12/2026:
+ * "a preferência é sempre pela chave Pix celular e enviar sempre que a pessoa pedir mesmo que já tenha enviado".
+ *
+ * Medido em 29/11/2026: uma cliente que tinha dito "hoje não tenho, meu salário sai dia 4" apagou a conversa e pediu a
+ * chave três vezes ("Apaguei nossa conversa, favor mandar a chave do Pix", "Por favor, mandar a chave do pix", "Manda a
+ * chave do pix, por favor"). As duas primeiras respostas foram "o nosso combinado do dia 4 segue de pé" e "a chave pode
+ * ficar com você sem pressa": a pausa depois do "sem dinheiro" segurou o pagamento de quem pedia para pagar. Pura.
+ */
+
+type Fala = { direction: string; body?: string | null };
+
+const semAcento = (s: string): string => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+
+const PEDE = [
+  /\b(?:mandar?|mande|enviar?|envie|passar?|passe|reenviar?|qual|cade|me\s+(?:da|de))\b.{0,25}\b(?:chave|pix)\b/,
+  /\b(?:chave|pix)\b.{0,20}\b(?:de novo|novamente|outra vez)\b/,
+  /\bquero\s+(?:pagar|fazer\s+o\s+pix|fechar)\b/,
+];
+/** "não posso passar pix", "não tenho pix": é o contrário de pedir. */
+const NEGA = /\bnao\s+(?:posso|consigo|tenho|da|vou|quero)\b.{0,20}\b(?:pix|pagar|chave)\b/;
+
+/** Esta fala pede a chave ou pede para pagar. */
+export function falaPedeAChave(texto: string | null | undefined): boolean {
+  if (!texto) return false;
+  const t = semAcento(texto);
+  return !NEGA.test(t) && PEDE.some((r) => r.test(t));
+}
+
+/** As falas dela desde a nossa última mensagem pedem a chave. */
+export function pediuAChave(mensagens: readonly Fala[]): boolean {
+  for (let i = mensagens.length - 1; i >= 0 && mensagens[i]!.direction !== "outbound"; i -= 1) {
+    if (mensagens[i]!.direction === "inbound" && falaPedeAChave(mensagens[i]!.body)) return true;
+  }
+  return false;
+}
+
+export function blocoDoPedidoDaChave(pediu: boolean): string {
+  if (!pediu) return "";
+  return [
+    "",
+    "",
+    "ELA PEDIU A CHAVE PIX NESTA RODADA (VALE ACIMA DA PAUSA DA VENDA E DE QUALQUER COMBINADO DE DATA)",
+    "- Mande a cobrança AGORA, neste envio, do jeito de sempre (o link do produto ou a marca [[PIX: …]]), no valor que está na mesa: o sistema manda a chave Pix (celular) para copiar.",
+    "- Mande mesmo que a chave já tenha saído antes: ela pode ter apagado a conversa ou não ter achado. Nunca diga que já mandou nem peça para ela procurar lá em cima.",
+    "- É PROIBIDO responder só com o combinado, a data ou \"sem pressa\" no lugar da chave. No máximo meia frase de acolhimento, e a cobrança.",
+  ].join("\n");
+}

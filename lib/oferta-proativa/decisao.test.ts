@@ -381,4 +381,47 @@ describe("01/12/2026: a escolha do dono vai na frente, e a oferta menor só depo
     const p = pessoa({ saidas: [...pessoa().saidas, ouviu130] });
     expect(escolherOferta(p, comFrente, AGORA).oferta?.id).toBe("trabalho");
   });
+  // Decisão do dono, 01/12/2026: "o lead não quis, daí já pode ofertar outra coisa; esperar 24 h é burrice".
+  const semFiltro = ofertaProativaSchema.parse({
+    enabled: true,
+    ofertas: [
+      { id: "trabalho", ...base },
+      { id: "sinastria", ...base, na_frente: true, depois_da_resposta_a: "R\\$ ?130" },
+    ],
+  });
+
+  it("disse não há 1 h: a recusada fica fora e a de depois da resposta sai na hora", () => {
+    const p = pessoa({
+      saidas: [...pessoa().saidas, ouviu130],
+      falasDatadas: [{ texto: "agora não, obrigada", em: new Date(AGORA.getTime() - H) }],
+    });
+    expect(escolherOferta(p, semFiltro, AGORA).oferta?.id).toBe("sinastria");
+  });
+
+  it("disse não e já ouviu a de depois da resposta: em pausa, nada mais", () => {
+    const p = pessoa({
+      saidas: [...pessoa().saidas, ouviu130],
+      falasDatadas: [{ texto: "agora não, obrigada", em: new Date(AGORA.getTime() - H) }],
+      ofertasFeitas: [{ id: "sinastria", em: new Date(AGORA.getTime() - 2 * H) }],
+    });
+    expect(escolherOferta(p, semFiltro, AGORA)).toEqual({ oferta: null, porque: "em_pausa" });
+  });
+
+  it("comprou hoje: a principal não volta, a de depois da resposta sai", () => {
+    const p = pessoa({
+      comprou: true,
+      compras: [{ produto: "Abertura do Coração", em: new Date(AGORA.getTime() - 2 * H) }],
+      saidas: [...pessoa().saidas, ouviu130],
+      falasDatadas: [{ texto: "paguei, segue o comprovante", em: new Date(AGORA.getTime() - 3 * H) }],
+    });
+    expect(escolherOferta(p, semFiltro, AGORA).oferta?.id).toBe("sinastria");
+    expect(escolherOferta({ ...p, ofertasFeitas: [{ id: "sinastria", em: new Date(AGORA.getTime() - H) }] }, semFiltro, AGORA).oferta).toBeNull();
+  });
+
+  it("o motivo da oferta de depois da resposta não manda calar quem acabou de recusar", () => {
+    const m = motivoDaOferta(semFiltro.ofertas[1]!);
+    expect(m).toContain("Ela já respondeu à oferta principal");
+    expect(m).not.toContain("acabou de recusar");
+    expect(motivoDaOferta(semFiltro.ofertas[0]!)).toContain("acabou de recusar");
+  });
 });
