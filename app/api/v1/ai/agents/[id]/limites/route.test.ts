@@ -123,7 +123,7 @@ describe("PUT /ai/agents/:id/limites", () => {
     expect(gravado.offer).toEqual({ enabled: true, produtos: [] });
     expect(gravado.objections).toEqual({ enabled: true, objecoes: [] });
     expect(gravado.voice_reply).toEqual({ enabled: false });
-    expect(gravado.limits).toEqual(VALIDO);
+    expect(gravado.limits).toEqual({ ...VALIDO, so_com_pagamento: [] });
   });
 
   it("só admin escreve: manager recebe 403 e nada é gravado", async () => {
@@ -181,7 +181,7 @@ describe("PUT /ai/agents/:id/limites", () => {
 
     const chamada = vi.mocked(audit).mock.calls[0]?.[0];
     expect(chamada?.action).toBe("ai.limits_updated");
-    expect(chamada?.metadata).toEqual({ enabled: true, nunca_diz: 2, evita_assuntos: 1 });
+    expect(chamada?.metadata).toEqual({ enabled: true, nunca_diz: 2, evita_assuntos: 1, so_com_pagamento: 0 });
     const serializado = JSON.stringify(chamada?.metadata);
     expect(serializado).not.toContain("garantia");
     expect(serializado).not.toContain("prazo");
