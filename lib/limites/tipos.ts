@@ -31,6 +31,8 @@ export const MAX_NUNCA_DIZ = 12;
 export const MAX_ASSUNTOS = 8;
 export const TAMANHO_NUNCA_DIZ = 120;
 export const TAMANHO_ASSUNTO = 80;
+export const MAX_SO_COM_PAGAMENTO = 12;
+export const TAMANHO_SO_COM_PAGAMENTO = 60;
 
 /**
  * Um item de lista: sem aspas duplas, ponto e vírgula nem quebra de linha. O compilador junta os itens com
@@ -50,6 +52,12 @@ export const limitesSchema = z.strictObject({
   nunca_diz: z.array(item(TAMANHO_NUNCA_DIZ)).max(MAX_NUNCA_DIZ).default([]),
   /** Assuntos que o agente não discute. */
   evita_assuntos: z.array(item(TAMANHO_ASSUNTO)).max(MAX_ASSUNTOS).default([]),
+  /**
+   * Frases que só se dizem a quem já pagou ("já está feito", "seu pedido foi separado"). Além de irem no
+   * bloco do prompt, são TRAVA no envio (`so-com-pagamento.ts`): balão com uma delas, para quem não pagou,
+   * volta ao agente para reescrever.
+   */
+  so_com_pagamento: z.array(item(TAMANHO_SO_COM_PAGAMENTO)).max(MAX_SO_COM_PAGAMENTO).default([]),
 });
 export type LimitesConfig = z.infer<typeof limitesSchema>;
 

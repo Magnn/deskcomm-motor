@@ -30,10 +30,12 @@ import { blocoDeLimites } from "@/lib/limites/bloco-do-prompt";
 import {
   MAX_ASSUNTOS,
   MAX_NUNCA_DIZ,
+  MAX_SO_COM_PAGAMENTO,
   SUGESTOES_DE_ASSUNTOS,
   SUGESTOES_NUNCA_DIZ,
   TAMANHO_ASSUNTO,
   TAMANHO_NUNCA_DIZ,
+  TAMANHO_SO_COM_PAGAMENTO,
   limitesSchema,
   type LimitesConfig,
 } from "@/lib/limites/tipos";
@@ -49,9 +51,10 @@ interface Formulario {
   enabled: boolean;
   nuncaDiz: string[];
   evitaAssuntos: string[];
+  soComPagamento: string[];
 }
 
-const VAZIO: Formulario = { enabled: false, nuncaDiz: [], evitaAssuntos: [] };
+const VAZIO: Formulario = { enabled: false, nuncaDiz: [], evitaAssuntos: [], soComPagamento: [] };
 
 /** Item de lista que o servidor aceita: sem aspas duplas, ponto e vírgula nem quebra de linha. */
 const PROIBIDOS_NA_LISTA = ['"', ";", "\n"] as const;
@@ -61,12 +64,22 @@ function formularioInicial(config: Props["config"]): Formulario {
   const bruto = (config as { limits?: unknown } | null | undefined)?.limits;
   const r = limitesSchema.safeParse(bruto);
   if (!r.success) return VAZIO;
-  return { enabled: r.data.enabled, nuncaDiz: r.data.nunca_diz, evitaAssuntos: r.data.evita_assuntos };
+  return {
+    enabled: r.data.enabled,
+    nuncaDiz: r.data.nunca_diz,
+    evitaAssuntos: r.data.evita_assuntos,
+    soComPagamento: r.data.so_com_pagamento,
+  };
 }
 
 /** O que o servidor recebe: o resultado passa no MESMO schema do servidor, e o motivo da recusa volta legível. */
 export function paraCorpo(f: Formulario): { corpo: LimitesConfig } | { erro: string } {
-  const r = limitesSchema.safeParse({ enabled: f.enabled, nunca_diz: f.nuncaDiz, evita_assuntos: f.evitaAssuntos });
+  const r = limitesSchema.safeParse({
+    enabled: f.enabled,
+    nunca_diz: f.nuncaDiz,
+    evita_assuntos: f.evitaAssuntos,
+    so_com_pagamento: f.soComPagamento,
+  });
   if (!r.success) return { erro: r.error.issues[0]?.message ?? "Confira os campos." };
   return { corpo: r.data };
 }
@@ -236,6 +249,27 @@ export function LimitesDoAgente({ agentId, config, readOnly }: Props) {
             desabilitado={readOnly}
             max={MAX_ASSUNTOS}
             tamanhoMax={TAMANHO_ASSUNTO}
+            proibidos={PROIBIDOS_NA_LISTA}
+          />
+        </Card>
+
+        <Card className="flex flex-col gap-4 p-4">
+          <h3 className="text-sm font-medium">{t("O que o agente só diz a quem já pagou")}</h3>
+          <p className="text-xs text-text-muted">
+            {t(
+              "Frases que dão o serviço como feito, como “seu pedido já foi separado”. Para quem ainda não pagou, a mensagem com uma delas não sai: volta ao agente para ele reescrever.",
+            )}
+          </p>
+          <ListaDeChips
+            id="limites-so-com-pagamento"
+            rotulo={t("Só depois do pagamento")}
+            dica={t("Uma frase por item. Digite e aperte Enter.")}
+            placeholder={t("ex.: já está feito")}
+            itens={form.soComPagamento}
+            aoMudar={(soComPagamento) => patch({ soComPagamento })}
+            desabilitado={readOnly}
+            max={MAX_SO_COM_PAGAMENTO}
+            tamanhoMax={TAMANHO_SO_COM_PAGAMENTO}
             proibidos={PROIBIDOS_NA_LISTA}
           />
         </Card>

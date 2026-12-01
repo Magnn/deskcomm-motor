@@ -36,6 +36,10 @@ export function blocoDeLimites(limites: LimitesConfig | null): string {
   if (nuncaDiz !== "") linhas.push(`- Nunca diga nem prometa: ${nuncaDiz}.`);
   const assuntos = lista(limites.evita_assuntos);
   if (assuntos !== "") linhas.push(`- Não discuta estes assuntos: ${assuntos}.`);
+  const soComPagamento = lista(limites.so_com_pagamento ?? []);
+  if (soComPagamento !== "") {
+    linhas.push(`- Só para quem já pagou (com quem não pagou, fale do trabalho no futuro): ${soComPagamento}.`);
+  }
 
   if (linhas.length === 0) return "";
   return [

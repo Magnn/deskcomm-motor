@@ -102,7 +102,7 @@ export async function PUT(req: NextRequest, ctx: Ctx): Promise<Response> {
     resourceId: id,
     requestId,
     // Só o formato: quantos itens em cada lista. Nenhum texto que o dono digitou vai para a auditoria.
-    metadata: { enabled: limits.enabled, nunca_diz: limits.nunca_diz.length, evita_assuntos: limits.evita_assuntos.length },
+    metadata: { enabled: limits.enabled, nunca_diz: limits.nunca_diz.length, evita_assuntos: limits.evita_assuntos.length, so_com_pagamento: limits.so_com_pagamento.length },
   });
 
   return ok({ limits }, { requestId });

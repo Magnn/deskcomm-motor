@@ -65,6 +65,7 @@ import {
 import type { ProviderRegistry } from '../edge/llm/providers';
 import { HANDOFF_REASON_ORCAMENTO } from '../edge/llm/orcamento';
 import { abreAvisoDoEspelhoRecusado, mirrorLeadStageToCrm } from '../edge/crm/move-lead-stage';
+import { ensinoDaFraseSoDeQuemPagou, fraseSoDeQuemPagou } from '@/lib/limites/so-com-pagamento';
 import { ERRO_DE_GANHO_SEM_PAGAMENTO, declaraGanho, ganhoSemProvaDePagamento } from './ganho-exige-pagamento';
 import { ERRO_DE_TEXTO_JA_ENVIADO, semBaloesJaEnviados } from './balao-ja-enviado';
 import { linkInternacionalNoLugarDoLink } from './link-internacional-no-envio';
@@ -659,6 +660,7 @@ export const VETOS_DE_CONTEUDO: ReadonlySet<string> = new Set([
   'link_de_cobranca_copiado',
   'oferta_repetida_seguida',
   'fala_em_terceira_pessoa',
+  'fala_so_de_quem_pagou',
   'fala_errada_do_pagamento',
   'pagamento_em_duvida_confirmado',
   'pergunta_antes_do_pix_da_entrada',
@@ -4683,6 +4685,13 @@ async function executarTurnoDoAgente(
           if (narrada) {
             runLog.warn('balão narrando a pessoa em terceira pessoa — envio recusado', {});
             return { ok: false, error: { code: 'fala_em_terceira_pessoa', message: narrada } };
+          }
+          // O TRABALHO "JÁ FEITO" PARA QUEM NÃO PAGOU (`lib/limites/so-com-pagamento.ts`): em 01/12/2026, ~10 de 145
+          // conversas sem pagamento ouviram "eu firmei o seu nome no meu altar", com a regra escrita no roteiro.
+          const soDeQuemPagou = fraseSoDeQuemPagou(body, agentConfig?.limits?.so_com_pagamento ?? [], pagouNoTurno);
+          if (soDeQuemPagou) {
+            runLog.warn('frase só de quem pagou, para quem não pagou — envio recusado', {});
+            return { ok: false, error: { code: 'fala_so_de_quem_pagou', message: ensinoDaFraseSoDeQuemPagou(soDeQuemPagou) } };
           }
         }
         // COBRANÇA AVULSA: a marca `[[PIX: nome]]` vira a instrução e o código do Pix. Marca que o turno não pode
