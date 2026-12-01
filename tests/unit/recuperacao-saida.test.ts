@@ -5,16 +5,15 @@ const MIN = 60_000;
 const HORA = 60 * MIN;
 
 describe("quando a retomada oferece a saída", () => {
-  it("1ª e 2ª chamadas nunca: é onde a venda acontece", () => {
-    expect(ofereceSaida(1, 5, 15 * MIN)).toBe(false);
+  it("a 1ª chamada nunca: é onde a venda acontece", () => {
+    expect(ofereceSaida(1, 3, 15 * MIN)).toBe(false);
     expect(ofereceSaida(1, 5, 9 * HORA)).toBe(false);
-    expect(ofereceSaida(2, 5, 5 * HORA)).toBe(false);
   });
 
-  it("da 3ª em diante, com 3 h de silêncio", () => {
-    expect(ofereceSaida(3, 5, 3 * HORA)).toBe(true);
-    expect(ofereceSaida(4, 5, 6 * HORA)).toBe(true);
-    expect(ofereceSaida(3, 5, 2 * HORA)).toBe(false);
+  it("da 2ª em diante, com 1 h de silêncio", () => {
+    expect(ofereceSaida(2, 3, 60 * MIN)).toBe(true);
+    expect(ofereceSaida(3, 3, 21 * HORA)).toBe(true);
+    expect(ofereceSaida(2, 3, 30 * MIN)).toBe(false);
   });
 
   it("a última, como antes, com 1 h de silêncio", () => {

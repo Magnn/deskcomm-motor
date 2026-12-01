@@ -85,13 +85,14 @@ function duracao(ms: number): string {
 
 /** Silêncio a partir do qual a ÚLTIMA chamada oferece a saída. Antes disso a pessoa ainda está na conversa. */
 const SILENCIO_PARA_OFERECER_SAIDA_MS = 60 * MIN;
-/** A partir desta chamada, com este silêncio, a pessoa já deixou passar duas retomadas: a saída vai junto. */
-const PASSO_DA_SAIDA = 3;
-const SILENCIO_DA_SAIDA_ANTECIPADA_MS = 3 * HORA;
+/** A partir desta chamada, com este silêncio, a pessoa já deixou passar uma retomada: a saída vai junto. */
+const PASSO_DA_SAIDA = 2;
+const SILENCIO_DA_SAIDA_ANTECIPADA_MS = 60 * MIN;
 
 /**
- * A chamada oferece a saída (botões "Quero continuar" / "Parar atendimento")? A última de um silêncio longo, e
- * também da 3ª chamada em diante quando o silêncio já passa de 3 horas.
+ * A chamada oferece a saída (botões "Quero continuar" / "Parar atendimento")? Da 2ª chamada em diante, com 1 hora
+ * de silêncio. Decisão do dono, 01/12/2026, depois de os números caírem por Uso Aceitável em 30/11: quem não
+ * respondeu à 1ª retomada recebe a saída fácil em vez de bloquear. A 1ª chamada, onde está a venda, segue sem.
  *
  * Medido em 28/11/2026 (7 dias, um agente de vendas): depois da 1ª chamada só 13% somem de vez; depois da 3ª,
  * 57%, e da 4ª, 71% — e essas chamadas levam as ofertas de valor. A saída só saía na última, quando quem ia
