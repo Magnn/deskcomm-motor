@@ -124,6 +124,15 @@ export function pausaDaOferta(
   };
 }
 
+/** O agente disse algo que casa com `padrao` e ela falou DEPOIS da última vez. Sem hora nas falas, não dá para saber: não. */
+export function respondeuDepois(padrao: string, p: Pick<PessoaParaOferta, "saidas" | "falasDatadas">): boolean {
+  const re = new RegExp(padrao, "i");
+  const ditas = p.saidas.filter((s) => re.test(s.texto)).map((s) => s.em.getTime());
+  if (ditas.length === 0) return false;
+  const ultima = Math.max(...ditas);
+  return (p.falasDatadas ?? []).some((f) => f.em.getTime() > ultima);
+}
+
 /** A oferta cabe nesta pessoa agora? Todas as condições dela, menos a ordem. */
 function cabe(o: Oferta, p: PessoaParaOferta, agora: Date, tudoQueOAgenteDisse: readonly string[]): boolean {
   if (o.so_quem_comprou === true && !p.comprou) return false;
@@ -132,6 +141,7 @@ function cabe(o: Oferta, p: PessoaParaOferta, agora: Date, tudoQueOAgenteDisse: 
   if (!compraCabe(o, p, agora)) return false;
   if (!casa(o.agente_ja_disse, tudoQueOAgenteDisse)) return false;
   if (!casa(o.cliente_disse, p.falas)) return false;
+  if (o.depois_da_resposta_a !== undefined && !respondeuDepois(o.depois_da_resposta_a, p)) return false;
   const desde = agora.getTime() - o.dias_entre_repeticoes * DIA_MS;
   if (p.ofertasFeitas.some((f) => f.id === o.id && f.em.getTime() > desde)) return false;
   if (
@@ -177,6 +187,9 @@ export function escolherOferta(
   const d = alavanca?.receita ? alavanca.desempenho : null;
   // sort é estável: no empate de valor, fica a ordem da meta.
   const nova = (d ? [...novas].sort((a, b) => valorDaOferta(d, b.id) - valorDaOferta(d, a.id)) : novas)[0];
+  // A escolha do dono (`na_frente`) passa por cima da meta e da alavanca, na ordem da lista.
+  const naFrente = cabem.find((o) => o.na_frente === true && ultimaVez(o.id, p) === null);
+  if (naFrente !== undefined) return { oferta: naFrente, passoMenor };
   if (nova !== undefined) return { oferta: nova, passoMenor };
   return { oferta: cabem.reduce((a, b) => ((ultimaVez(b.id, p) ?? 0) < (ultimaVez(a.id, p) ?? 0) ? b : a)), passoMenor };
 }

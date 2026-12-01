@@ -65,6 +65,17 @@ export const ofertaSchema = z
     angulos: z.array(z.string().min(20).max(600)).min(2).max(6).optional(),
     /** Dias até esta MESMA oferta voltar. `0` = volta sempre que couber (a pausa depois de um não continua valendo). */
     dias_entre_repeticoes: z.number().int().min(0).max(90).default(5),
+    /**
+     * Vai na frente da ordem pela meta e pelo valor, entre as que ela ainda não ouviu. É a escolha do dono por cima da
+     * alavanca: medido em 01/12/2026, a Sinastria cabia e saiu 5 vezes em 7 dias, porque produto sem venda ainda não
+     * tem valor por oferta e a alavanca o punha no fim.
+     */
+    na_frente: z.boolean().optional(),
+    /**
+     * Só depois que a pessoa RESPONDEU a isto: o agente disse algo que casa e ela falou depois. Ex.: a oferta menor só
+     * depois da resposta à oferta principal — uma oferta na mesa por vez, e o silêncio nunca baixa o preço.
+     */
+    depois_da_resposta_a: regex.optional(),
   })
   .strict();
 
