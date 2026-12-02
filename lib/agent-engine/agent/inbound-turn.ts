@@ -3472,7 +3472,26 @@ async function executarTurnoDoAgente(
     runLog.info('recusa da oferta — o turno segue sem repetir a oferta e sem anunciar parada', {});
   }
   // `{{meu_nome}}` no roteiro: o molde literal ("Me chamo …") vence qualquer instrução no fim do prompt (16/11/2026).
-  const blocosDoTurno = {
+  // Dieta de contexto: o tamanho de cada bloco do turno (o de preço aberto nas quatro partes que o compõem).
+  runLog.info('blocos do turno: tamanho (caracteres)', {
+    identidade: blocoDeIdentidadeDoTurno.length,
+    oferta: blocoDeOfertaDoTurno.length,
+    consciencia: blocoDeConscienciaDoTurno.length,
+    objecoes: blocoDeObjecoesDoTurno.length,
+    anuncio: blocoDoAnuncioDoTurno.length,
+    estilo: blocoDeVariacaoDoTurno.length,
+    fluxo: blocoDoFluxoDoTurno.length,
+    leitura: blocoDaLeituraDoTurno.length + blocoDaPortaDoTurno.length,
+    preco_degraus: blocoDePrecoDoTurno.length,
+    preco_entrada: blocoDaEntradaDoTurno.length,
+    preco_extras: blocoDosExtrasDoTurno.length,
+    preco_chave: blocoDaChavePixDoTurno.length,
+    combinado: blocoDoCombinadoDoTurno.length,
+    entrega: blocoDaEntrega.length,
+    atropelo: blocoDoAtropeloDoTurno.length,
+    limites: blocoDeLimitesDoTurno.length,
+  });
+  const systemDoTurno = trocarMeuNome(comporSystemDoTurno(system, {
     identidade: blocoDeIdentidadeDoTurno,
     oferta: blocoDeOfertaDoTurno,
     consciencia: blocoDeConscienciaDoTurno,
@@ -3486,16 +3505,7 @@ async function executarTurnoDoAgente(
     entrega: blocoDaEntrega,
     atropelo: blocoDoAtropeloDoTurno,
     limites: blocoDeLimitesDoTurno,
-  };
-  // Dieta de contexto: quais blocos pesam (o de preço vai aberto nas quatro partes que o compõem).
-  runLog.info('blocos do turno: tamanho (caracteres)', {
-    ...Object.fromEntries(Object.entries(blocosDoTurno).map(([k, v]) => [k, v.length])),
-    preco_degraus: blocoDePrecoDoTurno.length,
-    preco_entrada: blocoDaEntradaDoTurno.length,
-    preco_extras: blocoDosExtrasDoTurno.length,
-    preco_chave: blocoDaChavePixDoTurno.length,
-  });
-  const systemDoTurno = trocarMeuNome(comporSystemDoTurno(system, blocosDoTurno), identidadeDoNumero.nome ?? agentConfig?.agentName ?? '');
+  }), identidadeDoNumero.nome ?? agentConfig?.agentName ?? '');
   const currentInboundText =
     input.inboundMessageId === undefined
       ? null
