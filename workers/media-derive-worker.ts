@@ -509,7 +509,10 @@ function buildDeriveDeps(
       // chave reserva do turno: só falha de conta/saldo/chave troca, nunca com endereço próprio, e a
       // reserva precisa de um modelo que enxergue imagens.
       const motivo = normalizarErro(err).error_code;
-      if (baseUrlDaVisao || !FALHAS_QUE_PEDEM_OUTRA_CHAVE.has(motivo)) throw err;
+      // SOBRECARGA (02/12/2026): o gemini-3.5-flash respondeu "high demand" 3x a um comprovante em PDF e a leitura
+      // morreu na fila, com o modelo leve da mesma família (capacidade própria) ao alcance. Sobrecarga também troca.
+      const sobrecarga = motivo === "provedor_indisponivel";
+      if (baseUrlDaVisao || (!FALHAS_QUE_PEDEM_OUTRA_CHAVE.has(motivo) && !sobrecarga)) throw err;
       const reservas = await listarChavesDeReserva(derivePool(), {
         organizationId: orgId,
         provider: llm.provider,
@@ -545,13 +548,14 @@ function buildDeriveDeps(
         }
       }
       // Cota esgotada no modelo: o modelo leve da mesma família tem cota própria, nas mesmas chaves.
-      if (motivo === "limite_ou_saldo") {
+      if (motivo === "limite_ou_saldo" || sobrecarga) {
         const chaves = [llm.apiKey, ...reservas.filter((r) => r.provider === llm.provider).map((r) => r.apiKey)];
         for (const modelo of modelosLevesDaMesmaFamilia(llm.provider, llm.defaultModel ?? "")) {
           for (const chave of chaves) {
             try {
               const texto = await descrever(factory(chave, modelo));
-              logger.warn("[media-derive] visão pelo modelo leve — o modelo principal esgotou a cota", {
+              logger.warn("[media-derive] visão pelo modelo leve — o modelo principal recusou", {
+                motivo,
                 organization_id: orgId,
                 principal: llm.defaultModel,
                 modelo,
