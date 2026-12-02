@@ -38,3 +38,22 @@ describe("followup_turn em canal arquivado", () => {
     expect(readFileSync("workers/agent-worker/main.ts", "utf8")).toContain("terminal === true");
   });
 });
+
+describe("normalizarErro — erro embrulhado pelas tentativas do AI SDK (02/12/2026)", () => {
+  it("RetryError sem statusCode: o status do lastError vale, e 503 'high demand' é provedor_indisponivel", () => {
+    const ultimo = Object.assign(new Error("This model is currently experiencing high demand."), { statusCode: 503 });
+    const embrulho = Object.assign(new Error("Failed after 3 attempts. Last error: This model is currently experiencing high demand."), { lastError: ultimo });
+    const n = normalizarErro(embrulho);
+    expect(n.error_code).toBe("provedor_indisponivel");
+    expect(n.http_status).toBe(503);
+  });
+
+  it("sem status nenhum, o texto 'high demand' basta", () => {
+    expect(normalizarErro(new Error("Failed after 3 attempts. Last error: high demand")).error_code).toBe("provedor_indisponivel");
+  });
+
+  it("429 embrulhado continua limite_ou_saldo (troca de chave e modelo leve)", () => {
+    const embrulho = Object.assign(new Error("Failed after 3 attempts."), { lastError: Object.assign(new Error("quota"), { statusCode: 429 }) });
+    expect(normalizarErro(embrulho).error_code).toBe("limite_ou_saldo");
+  });
+});
