@@ -101,6 +101,9 @@ const TABELAS = [
   // 0969. Comentou na página do Facebook, recebe Messenger: o aviso chega da Meta SEM sessão e quem grava é o
   // servidor (`lib/channels/messenger/comentarios.ts`), pelo id da página. Deny-all.
   "messenger_comment_replies",
+  // 0971. Teste A/B do roteiro: quem decide e grava é o worker, sem sessão. Deny-all.
+  "agent_experiments",
+  "agent_experiment_contacts",
 ] as const;
 
 function erroSob(papel: string, comando: string): string | null {

@@ -102,6 +102,7 @@ import { runVoiceCallsBridgeLoop } from "@/lib/wacalls/events-bridge";
 import { runSessionWatchdogLoop } from "@/lib/agent-engine/edge/crm/session-reconciler";
 import { runHealthLoop } from "@/lib/agent-engine/health/circuit";
 import { runFlywheelLoop } from "@/lib/agent-engine/flywheel/live";
+import { runExperimentosLoop } from "@/lib/agent-engine/flywheel/experimento";
 import { llmEdgeConfigFromEnv } from "@/lib/agent-engine/edge/llm/run-model-call";
 import { loadEnv, type Env } from "@/lib/agent-engine/env";
 import { createLogger, type Logger } from "@/lib/agent-engine/obs/logger";
@@ -452,6 +453,12 @@ export async function startWorker(
         )
       : Promise.resolve();
 
+  // Teste A/B do roteiro: o estado mora no banco, então reiniciar o worker não perde a rodada.
+  const experimentosLoop =
+    env.EXPERIMENTO_INTERVAL_MS > 0
+      ? runExperimentosLoop(pool, llmEdgeConfigFromEnv(env), { intervalMs: env.EXPERIMENTO_INTERVAL_MS, log }, loopsAbort.signal)
+      : Promise.resolve();
+
   // Cron persistente por contato (follow-up) — só enfileira em job_queue.
   const cronLoop = runCronLoop(
     pool,
@@ -634,6 +641,7 @@ export async function startWorker(
       cronLoop,
       sessionWatchdogLoop,
       flywheelLoop,
+      experimentosLoop,
       voiceCallsBridgeLoop,
     ]);
     await workerLoop;

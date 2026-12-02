@@ -218,6 +218,9 @@ const envSchema = z.object({
   // sempre: proposta nunca vira comportamento sem o dono publicar na tela.
   FLYWHEEL_INTERVAL_MS: z.coerce.number().int().min(0).default(21_600_000),
   FLYWHEEL_BATCH_LIMIT: z.coerce.number().int().positive().default(10),
+  // Teste A/B do roteiro (flywheel/experimento.ts): de quanto em quanto tempo o worker avalia o
+  // experimento rodando ou abre o próximo. Só age em agente com config.aprendizado.automatico. 0 = OFF.
+  EXPERIMENTO_INTERVAL_MS: z.coerce.number().int().min(0).default(1_800_000),
   // Contenção de egress — hosts EXTRA além do Supabase/WAHA (CSV). Fail-closed.
   EGRESS_EXTRA_ALLOWED_HOSTS: z.string().optional(),
   // Elegibilidade da IA (gate opt-in `channel_sessions.metadata.ai_gate=allowlist`):

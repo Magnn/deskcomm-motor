@@ -64,11 +64,13 @@ import { agenteDoFluxoDoContato } from '@/lib/followup/agente-no-fluxo';
 import { agenteDaCampanhaDaConversa } from './agente-da-campanha';
 import { loadActiveRouter, type RouterMember } from './router-config';
 import {
+  loadAgentVersionConfig,
   loadPublishedAgentConfig,
   loadPublishedAgentConfigById,
   type PublishedAgentConfig,
 } from './agent-config';
 import { classifyIntent, type ClassifierContextMessage } from './intent-classifier';
+import { versaoDoExperimento } from '../flywheel/experimento';
 
 /**
  * Janela de contexto passada ao CLASSIFICADOR, não confundir com
@@ -388,11 +390,37 @@ export async function resolveConversationTurn(
     recentMessages = contextRows.reverse();
   }
 
-  return resolveTurnAgent(db, llmCfg, {
+  const resolvido = await resolveTurnAgent(db, llmCfg, {
     ...input,
     signal,
     recentMessages,
     stickyAgentId: rows[0]?.active_ai_agent_id ?? null,
     stickyIntent: rows[0]?.active_intent ?? null,
   }, deps);
+  return comVersaoDoExperimento(db, input.tenantId, input.leadId, resolvido, deps);
+}
+
+/**
+ * Teste A/B do roteiro (`flywheel/experimento.ts`): o contato que caiu no braço da versão desafiante é
+ * atendido por ela. Qualquer falha aqui devolve a versão publicada: o experimento nunca derruba um turno.
+ */
+async function comVersaoDoExperimento(
+  db: pg.Pool,
+  tenantId: string,
+  contactId: string,
+  r: TurnAgentResolution,
+  deps: ResolveTurnAgentDeps,
+): Promise<TurnAgentResolution> {
+  if (r.config === null) return r;
+  try {
+    const versao = await versaoDoExperimento(db, { organizationId: tenantId, agentId: r.config.agentId, contactId });
+    if (versao === null) return r;
+    const desafiante = await loadAgentVersionConfig(db, tenantId, r.config.agentId, versao);
+    return desafiante ? { ...r, config: desafiante } : r;
+  } catch (err) {
+    deps.log.warn('experimento: versão desafiante não carregou — segue a publicada', {
+      error: (err instanceof Error ? err.message : String(err)).slice(0, 200),
+    });
+    return r;
+  }
 }

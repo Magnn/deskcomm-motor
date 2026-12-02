@@ -355,6 +355,22 @@ const PROVA_PROPRIA: readonly Excecao[] = [
       "aviso de comentário da página chega da Meta sem sessão.",
   },
   {
+    tabela: "agent_experiments",
+    razao:
+      "tests/invariants/credencial-de-anuncios-e-server-side.test.ts — mesmo " +
+      "`describe.each` das server-side (0971): privilégio NENHUM para anon e " +
+      "authenticated, RLS ligada, zero policies. Quem lê e grava é o worker " +
+      "(teste A/B do roteiro), sem sessão.",
+  },
+  {
+    tabela: "agent_experiment_contacts",
+    razao:
+      "tests/invariants/credencial-de-anuncios-e-server-side.test.ts — mesmo " +
+      "`describe.each` das server-side (0971): privilégio NENHUM para anon e " +
+      "authenticated, RLS ligada, zero policies. O braço é gravado pelo worker " +
+      "no turno do contato.",
+  },
+  {
     tabela: "conversation_milestones",
     razao:
       "tests/invariants/credencial-de-anuncios-e-server-side.test.ts — mesmo " +
