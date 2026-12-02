@@ -130,6 +130,38 @@ async function findContactByVariants(
   return encontrarContatoPorTelefone(admin as never, orgId, waId);
 }
 
+/**
+ * O corpo de uma reação: `[reação: 👍 à mensagem "trecho"]`. A mensagem marcada é procurada pela `external_id`
+ * na organização; não achou, fica só o emoji. Reação desfeita (emoji vazio) vira `[reação removida]`. Pura no
+ * formato (`textoDaReacao`); a leitura nunca derruba a ingestão.
+ */
+async function corpoDaReacao(
+  admin: Admin,
+  orgId: string,
+  e: Pick<InboundMessageEvent, "text" | "reactedToExternalId">,
+): Promise<{ body: string; replyTo: string | null }> {
+  let alvo: { id: string; body: string | null } | null = null;
+  if (e.reactedToExternalId) {
+    const { data } = await admin
+      .from("messages")
+      .select("id, body")
+      .eq("organization_id", orgId)
+      .eq("external_id", e.reactedToExternalId)
+      .limit(1)
+      .maybeSingle();
+    alvo = (data as { id: string; body: string | null } | null) ?? null;
+  }
+  return { body: textoDaReacao(e.text, alvo?.body ?? null), replyTo: alvo?.id ?? null };
+}
+
+export function textoDaReacao(emoji: string | null | undefined, marcada: string | null): string {
+  const e = (emoji ?? "").trim();
+  if (e === "") return "[reação removida]";
+  const trecho = (marcada ?? "").replace(/\s+/g, " ").trim();
+  if (trecho === "") return `[reação: ${e}]`;
+  return `[reação: ${e} à mensagem "${trecho.length > 80 ? trecho.slice(0, 80) + "…" : trecho}"]`;
+}
+
 /** Prévia curta para a lista de conversas. Mídia vira rótulo, nunca URL. */
 function previewOf(e: Pick<InboundMessageEvent, "type" | "text" | "sharedContact" | "media">): string {
   if (e.type === "text") return (e.text ?? "").slice(0, 120);
@@ -138,6 +170,7 @@ function previewOf(e: Pick<InboundMessageEvent, "type" | "text" | "sharedContact
   if (e.type === "image") return "📷 Imagem";
   if (e.type === "video") return "🎬 Vídeo";
   if (e.type === "document") return "📎 Documento";
+  if (e.type === "reaction") return e.text ? `Reagiu ${e.text}` : "[reação removida]";
   return `[${e.type}]`;
 }
 
@@ -228,6 +261,10 @@ export async function ingestMetaInbound(
     return { status: "failed", reason: `conversa: ${erroConversa?.message ?? "sem id"}` };
   }
 
+  // REAÇÃO: o emoji e a mensagem que ele marcou viram o corpo, no formato que a confirmação curta reconhece
+  // (`confirmacao-curta.ts`): um 👍 em "quer que eu firme?" é um sim, e a agente precisa saber a quê.
+  const reacao = e.type === "reaction" ? await corpoDaReacao(admin, orgId, e) : null;
+
   const { data: inserida, error: erroInsert } = await admin
     .from("messages")
     .insert({
@@ -241,7 +278,8 @@ export async function ingestMetaInbound(
       status: "delivered",
       // A Meta manda `contacts` (plural); o CHECK do banco espera `contact`.
       type: e.type === "text" ? "text" : e.type,
-      body: e.type === "contact" ? (e.sharedContact?.name ?? e.text) : e.text,
+      body: reacao ? reacao.body : e.type === "contact" ? (e.sharedContact?.name ?? e.text) : e.text,
+      ...(reacao?.replyTo ? { reply_to_message_id: reacao.replyTo } : {}),
       external_id: e.externalId,
       // O webhook oficial entrega o media_id, não um arquivo que o browser
       // consiga abrir. Mantemos um ponteiro opaco para o adapter resolver pela

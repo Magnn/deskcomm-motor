@@ -130,6 +130,11 @@ export interface InboundMessageEvent {
    * leitura é de `extrairAtribuicaoMeta`. Opcional porque só a ingestão o lê.
    */
   referral?: unknown;
+  /**
+   * Reação (`type === "reaction"`): o `wamid` da mensagem que recebeu o emoji. O emoji vai em `text`; `""` é
+   * a reação desfeita. Sem os dois a agente recebia uma mensagem vazia (medido 26/11–02/12: 80 de 98 sem resposta).
+   */
+  reactedToExternalId?: string | null;
 }
 
 /** Status de entrega de uma mensagem que ENVIAMOS (sent/delivered/read/failed). */
@@ -445,7 +450,9 @@ export function parseMetaWebhook(envelope: MetaWebhookEnvelope): MetaWebhookEven
               toque ??
               (tipoCrm === "text"
                 ? str((raw.text as Record<string, unknown>)?.body)
-                : tipo === "unsupported"
+                : tipo === "reaction"
+                  ? (typeof corpoMidia?.emoji === "string" ? corpoMidia.emoji : null)
+                  : tipo === "unsupported"
                   ? TEXTO_MENSAGEM_INDISPONIVEL
                   : sharedContact?.name ?? null),
             ...(sharedContact ? { sharedContact } : {}),
@@ -459,6 +466,7 @@ export function parseMetaWebhook(envelope: MetaWebhookEnvelope): MetaWebhookEven
                   }
                 : null,
             referral: raw.referral ?? null,
+            ...(tipo === "reaction" ? { reactedToExternalId: str(corpoMidia?.message_id) } : {}),
           });
         }
         continue;
