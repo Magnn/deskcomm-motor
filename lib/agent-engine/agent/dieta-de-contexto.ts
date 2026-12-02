@@ -24,9 +24,13 @@ export const RECUSA_DA_SEGUNDA_RESPOSTA =
   'Envio recusado: você já respondeu nesta vez, e a resposta inteira vai numa chamada só. Não mande outra mensagem ' +
   'agora: espere ela responder. O que ia acrescentar fica para a próxima resposta. Encerre o turno.';
 
-/** Segunda chamada de send_message no turno: só as fotos de um produto passam. Pura. */
-export function recusaSegundaResposta(jaRespondeu: boolean, produtoCodigo: string | undefined): boolean {
-  return jaRespondeu && produtoCodigo === undefined;
+/**
+ * Segunda chamada de send_message no turno: passam as fotos de um produto e a COBRANÇA. Medido em 02/12/2026: o cliente
+ * pediu "Pix, manda a chave", a agente mandou "o seu trabalho é R$ 130" e a chave, numa segunda chamada, foi recusada;
+ * no turno seguinte ela se perdeu nas recusas e o dono mandou a chave à mão para não perder a venda. Pura.
+ */
+export function recusaSegundaResposta(jaRespondeu: boolean, produtoCodigo: string | undefined, trazACobranca = false): boolean {
+  return jaRespondeu && produtoCodigo === undefined && !trazACobranca;
 }
 
 export interface PartesDoContexto {
