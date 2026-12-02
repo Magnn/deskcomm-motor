@@ -373,7 +373,7 @@ export const AGENT_TOOL_DEFS = {
     description:
       'Envia a resposta de WhatsApp ao lead desta conversa. É o ÚNICO jeito de falar com o lead; texto fora desta tool nunca é enviado. ' +
       'Escreva a resposta INTEIRA numa chamada só: com mensagens divididas ligadas, cada parágrafo (separado por uma linha em branco) vira um balão. ' +
-      'Uma resposta por vez: use as outras ferramentas antes; uma segunda chamada neste turno é recusada (exceto as fotos de um produto).',
+      'Com mensagens divididas, uma resposta por vez: use as outras ferramentas antes; uma segunda chamada neste turno é recusada (exceto as fotos de um produto).',
     inputSchema: z.object({
       body: z.string().min(1).describe('corpo da mensagem, em pt-br, pronto para envio'),
       produto_codigo: z
@@ -4293,7 +4293,8 @@ async function executarTurnoDoAgente(
     send_message: tool({
       ...AGENT_TOOL_DEFS.send_message,
       execute: async ({ body: corpoDoModelo, produto_codigo }) => {
-        if (recusaSegundaResposta(respostaEntregueNoTurno, produto_codigo)) {
+        // Só no modo em que a resposta inteira vai numa chamada (balões ou mensagem única); fora dele vale o teto MAX_SENDS_PER_TURN.
+        if (recusaSegundaResposta(respostaEntregueNoTurno && (dividirEmBolhas || contatoCobradoPorMensagem), produto_codigo)) {
           runLog.warn('send_message: segunda resposta no mesmo turno — recusada', { conversation_id: input.conversationId });
           return { ok: false, error: { code: 'ja_respondeu_no_turno', message: RECUSA_DA_SEGUNDA_RESPOSTA } };
         }
