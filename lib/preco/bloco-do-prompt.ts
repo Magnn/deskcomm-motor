@@ -127,6 +127,9 @@ export function entradaPequena(c: Pick<PricingConfig, "steps" | "min_down_paymen
   return Math.max(100, Math.min(base, Math.floor(combinadoCents / 200) * 100));
 }
 
+// Decisão do dono, 02/12/2026: o trabalho não precisa estar pago para vender outro produto. O silêncio do combinado é
+// para a iniciativa da agente; o que ELA pede se vende na hora. Medido: Angela combinou R$ 130 para sexta, perguntou
+// "fica quanto as 2 [perguntas]?" e ouviu "isso eu só faço depois que o seu trabalho estiver firmado".
 function instrucaoDoCombinado(c: PricingConfig, combinadoCents: number): string {
   const valor = reais(combinadoCents);
   const degrau = c.steps.find((s) => s.price_cents === combinadoCents);
@@ -137,7 +140,7 @@ function instrucaoDoCombinado(c: PricingConfig, combinadoCents: number): string 
           .map((l) => `${l.name}: ${l.url}`)
           .join(" | ")}`
       : "";
-  return `- VALOR COMBINADO: esta pessoa já combinou com você ${valor} e ficou de pagar em outra data. O valor DELA é ${valor}: NÃO volte ao valor de venda, NÃO ofereça menos e NÃO renegocie. Quando ela for pagar, diga só "${valor}, como combinamos" e, pra pagar, ${como}. O molde de dizer o preço pela primeira vez NÃO se aplica a ela.${lista}\n- Até a data, NÃO ofereça outro produto, pergunta nem trabalho: só cuide dela. Se ELA pedir para começar antes da data ("pode fazer hoje?"), diga que sim, com uma entrada pequena hoje: "Começo hoje, sim. Você me manda uma entrada de ${reais(entradaPequena(c, combinadoCents))} agora e o restante fica para o dia combinado." Nunca recuse e nunca diga que o trabalho só começa depois do pagamento todo.`;
+  return `- VALOR COMBINADO: esta pessoa já combinou com você ${valor} e ficou de pagar em outra data. O valor DELA é ${valor}: NÃO volte ao valor de venda, NÃO ofereça menos e NÃO renegocie. Quando ela for pagar, diga só "${valor}, como combinamos" e, pra pagar, ${como}. O molde de dizer o preço pela primeira vez NÃO se aplica a ela.${lista}\n- Até a data, por iniciativa sua, NÃO ofereça outro produto, pergunta nem trabalho: só cuide dela. Mas se ELA pedir uma pergunta, uma leitura, uma simpatia ou o valor de qualquer outro produto, venda NESTE turno, pelo bloco COBRANÇAS À PARTE: o combinado não trava o que ela pede, e nunca diga que isso só vem depois do trabalho pago ou firmado. Se ELA pedir para começar antes da data ("pode fazer hoje?"), diga que sim, com uma entrada pequena hoje: "Começo hoje, sim. Você me manda uma entrada de ${reais(entradaPequena(c, combinadoCents))} agora e o restante fica para o dia combinado." Nunca recuse e nunca diga que o trabalho só começa depois do pagamento todo.`;
 }
 
 /**
