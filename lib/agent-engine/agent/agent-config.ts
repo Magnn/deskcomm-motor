@@ -13,6 +13,7 @@
  *   - sem agente publicado para a sessão ⇒ null (o turno cai no comportamento
  *     de fallback: playbook por ponteiro + settings.llm da org + knobs de env).
  */
+import { semMarcas } from './roteiro-por-etapa';
 import type pg from 'pg';
 
 import { lerConsciencia, type ConscienciaConfig } from '@/lib/consciencia/tipos';
@@ -37,7 +38,10 @@ export interface PublishedAgentConfig {
   agentId: string;
   versionId: string;
   agentName: string;
+  /** O roteiro inteiro, sem as marcas de etapa: para quem não sabe a etapa da conversa (retomada, teste). */
   systemPrompt: string;
+  /** O roteiro como foi escrito, com as marcas de etapa: o turno recorta pela etapa (`roteiro-por-etapa.ts`). */
+  roteiroComEtapas?: string;
   provider: string;
   model: string;
   credentialId: string | null;
@@ -244,7 +248,8 @@ function mapAgentConfigRow(r: Row): PublishedAgentConfig {
     agentId: r.agent_id,
     versionId: r.version_id,
     agentName: r.agent_name,
-    systemPrompt: r.system_prompt,
+    systemPrompt: semMarcas(r.system_prompt),
+    roteiroComEtapas: r.system_prompt,
     provider: r.provider,
     model: r.model,
     credentialId: r.credential_id,
