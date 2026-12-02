@@ -546,6 +546,8 @@ const schema = z.object({
    */
   OPERADOR_RAZAO_SOCIAL: z.string().optional().default(""),
   OPERADOR_CNPJ: z.string().optional().default(""),
+  /** Os terceiros que ESTA instalação usa (IA, hospedagem…), nomeados na política de privacidade. */
+  OPERADOR_SUBOPERADORES: z.string().optional().default(""),
 
   // Google Agenda — opcional, e é a DECISÃO 3.1 em forma de schema. Sem as
   // duas, o módulo de agenda funciona INTEIRO: some o botão "Conectar Google" e
