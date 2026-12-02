@@ -5,6 +5,9 @@
  * Só vale quando o texto traz o ID do Pix e um valor só; o resto (foto, comprovante embolado) segue para a visão.
  */
 import { execFile } from "node:child_process";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 
 import { idDoPix } from "@/lib/pagamentos/comprovante-pix";
 import { valoresDitos } from "@/lib/preco/valor-do-extra";
@@ -28,6 +31,36 @@ export function ocrDaImagem(imagem: Buffer): Promise<string | null> {
       resolve(null);
     }
   });
+}
+
+/**
+ * O texto da 1ª página de um PDF sem camada de texto: pdftoppm (poppler) rasteriza e o Tesseract lê. 02/12/2026: um
+ * comprovante Pix em PDF-imagem ia direto à visão paga, que estava sobrecarregada, e ficou sem leitura. `null` quando
+ * falta binário, dá erro ou passa do tempo. Nunca lança.
+ */
+export async function ocrDoPdf(pdf: Buffer): Promise<string | null> {
+  let pasta: string | null = null;
+  try {
+    pasta = await mkdtemp(join(tmpdir(), "comprovante-"));
+    const entrada = join(pasta, "c.pdf");
+    const saida = join(pasta, "p");
+    await writeFile(entrada, pdf);
+    const ok = await new Promise<boolean>((resolve) => {
+      const filho = execFile(
+        "pdftoppm",
+        ["-png", "-r", "200", "-f", "1", "-l", "1", "-singlefile", entrada, saida],
+        { timeout: TEMPO_MAXIMO_MS },
+        (err) => resolve(!err),
+      );
+      filho.on("error", () => resolve(false));
+    });
+    if (!ok) return null;
+    return await ocrDaImagem(await readFile(`${saida}.png`));
+  } catch {
+    return null;
+  } finally {
+    if (pasta) await rm(pasta, { recursive: true, force: true }).catch(() => {});
+  }
 }
 
 /** O texto que vira `media_derived_text` quando o OCR basta para conferir o Pix; senão `null` (vai para a visão). Pura. */

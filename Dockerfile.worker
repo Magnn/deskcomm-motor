@@ -16,6 +16,8 @@ LABEL org.opencontainers.image.source="https://github.com/melgarafael/DeskcommCR
 RUN apk add --no-cache ffmpeg
 # Tesseract: lê o comprovante de Pix de graça, antes da visão paga (lib/messaging/media/ocr-do-comprovante.ts).
 RUN apk add --no-cache tesseract-ocr tesseract-ocr-data-por
+# poppler (pdftoppm): o comprovante em PDF sem camada de texto vira imagem para o Tesseract (02/12/2026).
+RUN apk add --no-cache poppler-utils
 # pnpm fixado na versão do lockfile do repo (pnpm 10 bloquearia build scripts).
 RUN corepack enable && corepack prepare pnpm@9.15.9 --activate
 
