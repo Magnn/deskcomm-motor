@@ -61,8 +61,8 @@ export function itensDaCobranca(texto: string, marca: MarcaDeCobranca, c: Cobran
   const itens: ItemDeCobranca[] = [];
   if (antes) itens.push({ type: "text", body: antes });
   if (c.pelaChave) {
+    // Decisão do dono, 02/12/2026: a chave Pix de celular é SEMPRE a preferência; o link de cartão só vai a quem pede cartão (`lib/preco/pediu-cartao.ts`).
     for (const body of baloesPelaChave(valor, c.pelaChave.chave, c.pelaChave.titular, c.pelaChave.tipo)) itens.push({ type: "text", body });
-    if (c.urlDoCartao !== null) itens.push({ type: "text", body: linhaDoLinkDePagamento(c.urlDoCartao) });
   } else if (c.copiaECola !== null) {
     itens.push({ type: "text", body: instrucaoDoPixCopiaECola(valor) });
     itens.push({ type: "text", body: c.copiaECola });

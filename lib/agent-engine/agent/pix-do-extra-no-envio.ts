@@ -61,8 +61,9 @@ export async function pixDoExtraNoLugarDaMarca(e: EntradaDoPixDoExtra): Promise<
     const chave = chaveParaCopiar(e.chavePrincipal);
     if (chave === null) return { recusa: SEM_COBRANCA };
     e.log.info('cobrança avulsa pela chave principal', { conversation_id: e.conversationId, extra: slugDoExtra(marca.extra.name), quantidade: marca.quantidade });
-    // O cartão é um extra da mensagem: se não sair, o Pix da chave vai sozinho.
-    const cartao = await (async () => {
+    // Decisão do dono, 02/12/2026: a chave Pix de celular é SEMPRE a preferência; o link de cartão só vai a quem pede cartão (`lib/preco/pediu-cartao.ts`).
+    // Por isso o link de cartão só é criado quando ela pediu cartão; se não sair, a chave vai.
+    const cartao = !e.soCartao ? null : await (async () => {
       try {
         const conexao = await (e.lerConexao ?? lerConexaoStripe)(e.supabase, e.organizationId);
         if (conexao === null) return null;
@@ -91,7 +92,7 @@ export async function pixDoExtraNoLugarDaMarca(e: EntradaDoPixDoExtra): Promise<
     })();
     // Ela pediu cartão: vai só o link. Se o link não saiu, a chave vai, para ela não ficar sem como pagar.
     if (e.soCartao && cartao) return { corpo: corpoComPixDoExtra(e.corpo, marca, null, cartao.url, null) };
-    return { corpo: corpoComPixDoExtra(e.corpo, marca, null, cartao?.url ?? null, { chave, titular: e.chavePrincipal.holder, tipo: tipoDaChave(e.chavePrincipal) }) };
+    return { corpo: corpoComPixDoExtra(e.corpo, marca, null, null, { chave, titular: e.chavePrincipal.holder, tipo: tipoDaChave(e.chavePrincipal) }) };
   }
   try {
     const conexao = await (e.lerConexao ?? lerConexaoStripe)(e.supabase, e.organizationId);

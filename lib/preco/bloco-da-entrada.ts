@@ -24,7 +24,7 @@ export function blocoDaEntrada(
     "",
     "",
     `ENTRADA + RESTANTE (ESTE BLOCO VENCE O BLOCO DE PREÇO E O MOTOR 13 NESTE TURNO)`,
-    `A pessoa propôs pagar uma parte hoje e o restante em uma data. Isso é venda fechada: ACEITE. Não ofereça outro valor e não peça o valor cheio. O link de cartão no valor da entrada vai junto com o Pix, sem você pedir.`,
+    `A pessoa propôs pagar uma parte hoje e o restante em uma data. Isso é venda fechada: ACEITE. Não ofereça outro valor e não peça o valor cheio. A cobrança da entrada sai pela chave Pix; o link de cartão no valor da entrada só vai se ela pedir cartão.`,
     `A entrada é ${e} hoje e o restante é ${r} na data que ela disse. O total não muda.`,
     `Faça, nesta ordem, numa resposta só:`,
     `1. Um balão confirmando, com o restante dito POR ÚLTIMO: "Combinado, [nome]. Você entra com ${e} hoje, e o restante de ${r} fica para o dia [data que ela disse]."`,
@@ -54,7 +54,7 @@ export function blocoDaPropostaDeEntrada(entrada: { entradaCents: number; restan
     `2. "Que dia fica bom pra você mandar o restante?"`,
     `NÃO envie link nem código neste turno: o pagamento da entrada vai quando ela disser o dia.`,
     `Se ela responder que não consegue pagar o restante em dia nenhum, aí sim siga a negociação de valor do bloco de preço.`,
-    `Se ela disser que não tem Pix ou saldo e quer pagar no cartão, diga que a entrada também pode ser no cartão: o link já no valor de ${e} vai junto com o Pix.`,
+    `Se ela disser que não tem Pix ou saldo e quer pagar no cartão, diga que a entrada também pode ser no cartão e cobre de novo: como ela pediu cartão, o sistema manda só o link, já no valor de ${e}.`,
   ].join("\n");
 }
 
