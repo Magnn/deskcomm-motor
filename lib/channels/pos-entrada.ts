@@ -547,7 +547,7 @@ const PASSAGENS_DA_SAIDA: ReadonlySet<string> = new Set(["suspected_optout"]);
  * só é desfeita se a última foi a do pedido de saída: quem foi para o humano por outro motivo (risco, reclamação)
  * continua com o humano.
  */
-async function aplicarVolta(admin: Admin, entrada: EntradaDeMensagem): Promise<void> {
+export async function aplicarVolta(admin: Admin, entrada: EntradaDeMensagem): Promise<void> {
   if (!ehPedidoDeVolta(entrada.texto, PADRAO_DO_REF.test(entrada.texto ?? ""))) return;
   try {
     const { data: contato } = await admin
@@ -578,6 +578,20 @@ async function aplicarVolta(admin: Admin, entrada: EntradaDeMensagem): Promise<v
       .eq("id", entrada.contactId)
       .eq("blocked_reason", "stop_keyword");
     if (error) throw new Error(error.message);
+
+    // O silêncio 'infinity' é o cache do `force_human` na conversa onde a pessoa saiu, e `isLeadInHandoff` lê TODAS as
+    // conversas do contato. Soltar só o contato deixava a pessoa muda noutro número: 01/12/2026,
+    // cliente saiu pelo número da Antaneli, voltou pelo da Esmeralda pedindo a leitura e não teve resposta. Silêncio
+    // com data (posto por alguém) fica.
+    if (soltaDoHumano) {
+      const { error: silencioErr } = await admin
+        .from("conversations")
+        .update({ bot_silenced_until: null })
+        .eq("organization_id", entrada.organizationId)
+        .eq("contact_id", entrada.contactId)
+        .eq("bot_silenced_until", "infinity");
+      if (silencioErr) throw new Error(silencioErr.message);
+    }
 
     await audit({
       action: "contact.unblocked",
