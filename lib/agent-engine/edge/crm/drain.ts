@@ -207,6 +207,20 @@ const TETO_ESPERA_DERIVACAO_MS = 120_000;
 
 type DesfechoEvento = 'processado' | 'adiar';
 
+/**
+ * PAUSA CURTA ADIA, NÃO DESCARTA. Quem responde pela tela silencia a IA por 5 min (`HUMAN_REPLY_SILENCE_MS`,
+ * app/api/v1/messages/_handler.ts), renovados a cada mensagem humana. Medido em 02/12/2026: o dono mandou a chave à
+ * mão às 14:01, o cliente mandou o comprovante às 14:02, o evento foi descartado pela pausa e o cliente pagante
+ * esperou 6 min, até o resgate de "sem resposta". Silêncio que termina em até 15 min (a pausa curta, nunca o
+ * `infinity` do handoff) adia o evento; depois de 1 h de pausas renovadas o humano está no comando, e o evento cai. Pura.
+ */
+export function adiaPeloSilencioCurto(ate: unknown, agora: Date, eventoCriadoEm: Date): boolean {
+  // O pg devolve 'infinity' (o handoff) como número, não Date.
+  if (!(ate instanceof Date) || !Number.isFinite(ate.getTime())) return false;
+  const falta = ate.getTime() - agora.getTime();
+  return falta > 0 && falta <= 15 * 60_000 && agora.getTime() - eventoCriadoEm.getTime() < 60 * 60_000;
+}
+
 async function processEvent(
   pool: pg.Pool,
   event: EventRow,
@@ -411,6 +425,19 @@ async function processEvent(
       agora: new Date(),
       ttlMs: knobs.allowlistTtlMs ?? ALLOWLIST_TTL_MS_PADRAO,
     });
+    if (!canAssist && elegib !== null && !elegib.permite && elegib.motivo === 'conversa_silenciada') {
+      const { rows: sil } = await pool.query<{ ate: unknown }>(
+        `select bot_silenced_until as ate from conversations where organization_id = $1 and id = $2`,
+        [event.organization_id, p.conversation_id],
+      );
+      if (adiaPeloSilencioCurto(sil[0]?.ate ?? null, new Date(), new Date(event.created_at))) {
+        log.info('drain: IA em pausa curta (humano respondeu) — turno adiado para o fim da pausa', {
+          event_id: event.id,
+          conversation_id: p.conversation_id,
+        });
+        return 'adiar';
+      }
+    }
     if (!canAssist && elegib !== null && !elegib.permite) {
       log.info('drain: conversa não elegível para IA — turno pulado (sem gasto)', {
         event_id: event.id,
