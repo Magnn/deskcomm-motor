@@ -24,15 +24,16 @@ const DIA_MS = 24 * HORA_MS;
 const JANELA_MS = 6.5 * DIA_MS;
 /**
  * Os caminhos normais têm este tempo para enviar antes de a conciliação se meter: a espera pelos dados de quem pagou
- * (`ESPERA_PELOS_DADOS_MS`) e mais meia hora. Com menos, a conciliação mandaria uma compra avulsa enquanto o fechamento
+ * (`ESPERA_PELOS_DADOS_MS`) e mais 15 minutos. Com menos, a conciliação mandaria uma compra avulsa enquanto o fechamento
  * do negócio ainda espera, e a mesma venda iria duas vezes.
  */
-const CARENCIA_MS = ESPERA_PELOS_DADOS_MS + 30 * MIN_MS;
+// 02/12/2026: +15 min (era +30) e rodada a cada 10 min (era 30): a venda avulsa ia à plataforma 1h30 a 2h depois.
+const CARENCIA_MS = ESPERA_PELOS_DADOS_MS + 15 * MIN_MS;
 /** O envio do fechamento do negócio (`<negócio>:Purchase`) é o desta venda se saiu nesta faixa em volta dela. */
 const ANTES_MS = 2 * HORA_MS;
 const DEPOIS_MS = 2 * DIA_MS;
 const POR_RODADA = 3;
-export const INTERVALO_DA_CONCILIACAO_MS = 30 * MIN_MS;
+export const INTERVALO_DA_CONCILIACAO_MS = 10 * MIN_MS;
 
 export interface EnvioDeCompra {
   event_id: string | null;

@@ -12,7 +12,15 @@
 import { identidadeDaResposta } from "./identidade-do-cliente";
 
 /** Quanto a compra espera pelo e-mail antes de ir sem ele. A plataforma aceita até 7 dias; a otimização prefere cedo. */
-export const ESPERA_PELOS_DADOS_MS = 90 * 60 * 1000;
+// 02/12/2026: eram 90 min, e a compra só era conferida de novo no FIM da espera — dados que chegavam no minuto 5
+// esperavam até o 90. O dono: "tá muito leso". Agora 30 min, conferindo de 5 em 5 (`proximaConferenciaDosDados`).
+export const ESPERA_PELOS_DADOS_MS = 30 * 60 * 1000;
+const CONFERENCIA_DOS_DADOS_MS = 5 * 60 * 1000;
+
+/** Quando conferir de novo se os dados chegaram: daqui a 5 min, sem passar do fim da espera. Pura. */
+export function proximaConferenciaDosDados(fimDaEspera: Date, agora: Date = new Date()): Date {
+  return new Date(Math.min(fimDaEspera.getTime(), agora.getTime() + CONFERENCIA_DOS_DADOS_MS));
+}
 
 /** Até quantos dias depois do pagamento a agente ainda pede os dados. */
 export const DIAS_PARA_PEDIR = 3;
