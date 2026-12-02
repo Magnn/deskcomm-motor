@@ -295,6 +295,7 @@ import { loadChannelKnobs, loadPacingState } from '../pacing/store';
 import { avisarJanelaFechada, resolverAvisoDeJanela } from '../pacing/aviso-de-janela';
 import { resolveConversationTurn, type TurnAgentResolution } from './resolve-turn-agent';
 import { INSTRUCAO_DE_BALOES, medirContextoDoTurno } from './dieta-de-contexto';
+import { etapaDaConversa, roteiroDaEtapa } from './roteiro-por-etapa';
 import {
   hasOpenCaseForContact,
   getCaseAwaitingLead,
@@ -2569,49 +2570,6 @@ async function executarTurnoDoAgente(
         }
       : contextKnobs;
 
-  // Ritual de abertura: playbook por ponteiro + checkpoint + contexto curado.
-  // Com agente publicado, o system_prompt DELE é a camada tenant (platform de
-  // compliance continua à frente, sempre).
-  const prospectingContext = !preview && input.conversationId ? await prospectingConversationContext(pool, tenantId, input.conversationId) : "";
-  const playbook = await loadPlaybook(
-    pool,
-    tenantId,
-    agentConfig !== null ? { agentLayer: agentConfig.systemPrompt + prospectingContext } : undefined,
-  );
-  // Skills situacionais (F3-09): índice (name+description) SEMPRE residente — vai junto do
-  // system do playbook, no prefixo estável org-wide (disclosure progressivo; cacheável F2-17).
-  // O CORPO só carrega no match, no sufixo por-lead (mais abaixo). loadSkills resolve os
-  // ponteiros a cada run: trocar/rollback de skill = mover o ponteiro, sem restart.
-  // Com a negociação de preço ligada (aba Preço), o bloco de preço manda no "tá caro": a skill de
-  // plataforma de objeção de preço pediria o contrário do molde dele (ver semObjecaoDePrecoQuandoHaBloco).
-  const skills = semObjecaoDePrecoQuandoHaBloco(await loadSkills(pool, tenantId), agentConfig?.pricing);
-  const skillIndex = renderSkillIndex(skills);
-  // Fase 1 (harness): memória geral da org — prefixo estável, resolvida a cada
-  // turno como o playbook (publicar ⇒ próximo turno vale). composeSystemPrompt já
-  // encaixa playbook + memória + índice de skills no prefixo cacheável.
-  const orgMemory = await loadOrgMemory(pool, tenantId);
-  const systemWithMemory = composeSystemPrompt({
-    playbookPrompt: playbook.prompt,
-    orgMemoryBlock: renderOrgMemory(orgMemory),
-    skillIndex,
-  });
-  // Spec 15 §5.2: bloco das tools de caso SEMPRE residente (não invalida o prefixo
-  // cacheável — mesmo espírito do índice de skills) quando a tela habilita. O bloco da
-  // Agenda segue o mesmo padrão, condicionado a `crm_book_appointment` estar entre as
-  // tools publicadas — ver comentário de `agendaSystemBlock`. `TRANSPARENCIA_SYSTEM_BLOCK`
-  // não depende de nenhuma feature — todo agente publicado o recebe.
-  const blocosResidentes = [systemWithMemory, TRANSPARENCIA_SYSTEM_BLOCK];
-  if (agentConfig !== null && agentConfig.casesEnabled) blocosResidentes.push(CASES_SYSTEM_BLOCK);
-  // Spec 15 §5.2 / doutrina da Agenda: a régua é o que o agente TEM — ver
-  // `blocosDeAgendaResidentes`, que decidiu isto num lugar só para poder ser
-  // testada (o bloco da cadeia nomeia `crm_list_event_types`, e nomear
-  // ferramenta ausente faz o modelo tentar chamá-la).
-  if (agentConfig !== null) blocosResidentes.push(...blocosDeAgendaResidentes(agentConfig.toolIds));
-  if (preview)
-    blocosResidentes.push(
-      'MODO PRÉVIA: proponha a resposta com send_message. Operações são propostas separadas; nunca diga que executou uma proposta. Nenhum envio real acontece.',
-    );
-  const system = blocosResidentes.join('\n\n');
   const previous = preview
     ? (preview.previous ?? null)
     : await latestCheckpoint(pool, tenantId, leadId);
@@ -2676,6 +2634,63 @@ async function executarTurnoDoAgente(
   let ofertaDoCatalogoNoTurno: ReturnType<typeof ofertaDaVez> = null;
   let entregaNaConversaNoTurno: ReturnType<typeof entregaNaConversaEmAberto> = null;
   const tagsDoContato = openingContext.context.contact.tags ?? [];
+  // O ROTEIRO POR ETAPA (`roteiro-por-etapa.ts`): o capítulo da etapa da conversa inteiro, os outros em uma linha.
+  // Prévia (painel de Teste) lê o roteiro inteiro: quem testa precisa ver tudo o que o agente sabe.
+  const etapaDoRoteiro = preview
+    ? null
+    : etapaDaConversa({ comprou: tagsDoContato.includes('pago'), mensagens: openingContext.context.messages });
+  const roteiroDoTurno =
+    agentConfig !== null ? roteiroDaEtapa(agentConfig.roteiroComEtapas ?? agentConfig.systemPrompt, etapaDoRoteiro) : '';
+  if (agentConfig !== null && roteiroDoTurno.length !== agentConfig.systemPrompt.length) {
+    runLog.info('roteiro por etapa', {
+      etapa: etapaDoRoteiro,
+      roteiro_chars: roteiroDoTurno.length,
+      inteiro_chars: agentConfig.systemPrompt.length,
+    });
+  }
+  // Ritual de abertura: playbook por ponteiro + checkpoint + contexto curado.
+  // Com agente publicado, o system_prompt DELE é a camada tenant (platform de
+  // compliance continua à frente, sempre).
+  const prospectingContext = !preview && input.conversationId ? await prospectingConversationContext(pool, tenantId, input.conversationId) : "";
+  const playbook = await loadPlaybook(
+    pool,
+    tenantId,
+    agentConfig !== null ? { agentLayer: roteiroDoTurno + prospectingContext } : undefined,
+  );
+  // Skills situacionais (F3-09): índice (name+description) SEMPRE residente — vai junto do
+  // system do playbook, no prefixo estável org-wide (disclosure progressivo; cacheável F2-17).
+  // O CORPO só carrega no match, no sufixo por-lead (mais abaixo). loadSkills resolve os
+  // ponteiros a cada run: trocar/rollback de skill = mover o ponteiro, sem restart.
+  // Com a negociação de preço ligada (aba Preço), o bloco de preço manda no "tá caro": a skill de
+  // plataforma de objeção de preço pediria o contrário do molde dele (ver semObjecaoDePrecoQuandoHaBloco).
+  const skills = semObjecaoDePrecoQuandoHaBloco(await loadSkills(pool, tenantId), agentConfig?.pricing);
+  const skillIndex = renderSkillIndex(skills);
+  // Fase 1 (harness): memória geral da org — prefixo estável, resolvida a cada
+  // turno como o playbook (publicar ⇒ próximo turno vale). composeSystemPrompt já
+  // encaixa playbook + memória + índice de skills no prefixo cacheável.
+  const orgMemory = await loadOrgMemory(pool, tenantId);
+  const systemWithMemory = composeSystemPrompt({
+    playbookPrompt: playbook.prompt,
+    orgMemoryBlock: renderOrgMemory(orgMemory),
+    skillIndex,
+  });
+  // Spec 15 §5.2: bloco das tools de caso SEMPRE residente (não invalida o prefixo
+  // cacheável — mesmo espírito do índice de skills) quando a tela habilita. O bloco da
+  // Agenda segue o mesmo padrão, condicionado a `crm_book_appointment` estar entre as
+  // tools publicadas — ver comentário de `agendaSystemBlock`. `TRANSPARENCIA_SYSTEM_BLOCK`
+  // não depende de nenhuma feature — todo agente publicado o recebe.
+  const blocosResidentes = [systemWithMemory, TRANSPARENCIA_SYSTEM_BLOCK];
+  if (agentConfig !== null && agentConfig.casesEnabled) blocosResidentes.push(CASES_SYSTEM_BLOCK);
+  // Spec 15 §5.2 / doutrina da Agenda: a régua é o que o agente TEM — ver
+  // `blocosDeAgendaResidentes`, que decidiu isto num lugar só para poder ser
+  // testada (o bloco da cadeia nomeia `crm_list_event_types`, e nomear
+  // ferramenta ausente faz o modelo tentar chamá-la).
+  if (agentConfig !== null) blocosResidentes.push(...blocosDeAgendaResidentes(agentConfig.toolIds));
+  if (preview)
+    blocosResidentes.push(
+      'MODO PRÉVIA: proponha a resposta com send_message. Operações são propostas separadas; nunca diga que executou uma proposta. Nenhum envio real acontece.',
+    );
+  const system = blocosResidentes.join('\n\n');
   const catalogoDoAgente = agentConfig?.catalog ?? null;
   const temPosVenda = catalogoDoAgente !== null || (agentConfig?.pricing?.post_sale?.enabled ?? false);
   // Quem pediu para parar o acompanhamento (`consent.marketing.declined_at`, gravado pela marca de
@@ -3457,6 +3472,25 @@ async function executarTurnoDoAgente(
     runLog.info('recusa da oferta — o turno segue sem repetir a oferta e sem anunciar parada', {});
   }
   // `{{meu_nome}}` no roteiro: o molde literal ("Me chamo …") vence qualquer instrução no fim do prompt (16/11/2026).
+  // Dieta de contexto: o tamanho de cada bloco do turno (o de preço aberto nas quatro partes que o compõem).
+  runLog.info('blocos do turno: tamanho (caracteres)', {
+    identidade: blocoDeIdentidadeDoTurno.length,
+    oferta: blocoDeOfertaDoTurno.length,
+    consciencia: blocoDeConscienciaDoTurno.length,
+    objecoes: blocoDeObjecoesDoTurno.length,
+    anuncio: blocoDoAnuncioDoTurno.length,
+    estilo: blocoDeVariacaoDoTurno.length,
+    fluxo: blocoDoFluxoDoTurno.length,
+    leitura: blocoDaLeituraDoTurno.length + blocoDaPortaDoTurno.length,
+    preco_degraus: blocoDePrecoDoTurno.length,
+    preco_entrada: blocoDaEntradaDoTurno.length,
+    preco_extras: blocoDosExtrasDoTurno.length,
+    preco_chave: blocoDaChavePixDoTurno.length,
+    combinado: blocoDoCombinadoDoTurno.length,
+    entrega: blocoDaEntrega.length,
+    atropelo: blocoDoAtropeloDoTurno.length,
+    limites: blocoDeLimitesDoTurno.length,
+  });
   const systemDoTurno = trocarMeuNome(comporSystemDoTurno(system, {
     identidade: blocoDeIdentidadeDoTurno,
     oferta: blocoDeOfertaDoTurno,

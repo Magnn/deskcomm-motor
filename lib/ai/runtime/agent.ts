@@ -22,6 +22,7 @@
  *   - Dry-run path bypasses concurrency unique guard, channel dispatch, outbound row.
  *   - Plaintext API keys are never logged.
  */
+import { semMarcas } from "@/lib/agent-engine/agent/roteiro-por-etapa";
 import { createAnthropic } from "@ai-sdk/anthropic";
 import { createGoogleGenerativeAI } from "@ai-sdk/google";
 import { createOpenAI } from "@ai-sdk/openai";
@@ -540,7 +541,7 @@ export async function runAgent(input: RunAgentInput): Promise<RunAgentResult> {
 
     const result = await generateText({
       model,
-      system: version.system_prompt,
+      system: semMarcas(version.system_prompt),
       messages,
       tools,
       stopWhen: [stepCountIs(version.max_steps), budgetGuard],
