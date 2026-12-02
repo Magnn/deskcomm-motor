@@ -34,7 +34,7 @@ export const REGRA_DE_VENDAS = {
   horasParaContarComoPerdida: 36,
   minimoDeGanhas: 5,
   minimoDePerdidas: 5,
-  amostraPorLado: 6,
+  amostraPorLado: 10,
   mensagensPorConversa: 30,
   caracteresPorMensagem: 280,
   apoioMinimoEmGanhas: 3,
@@ -202,8 +202,11 @@ async function rodarParaAOrganizacao(
   const { rows: fila } = await pool.query<{ n: string }>(
     `select count(*) as n from flywheel_distiller_proposals
      where organization_id = $1 and applied_at is null and dismissed_at is null
-       and evidence->>'dimension' = $2`,
-    [orgId, DIMENSAO_DE_VENDAS],
+       and evidence->>'dimension' = $2
+       -- Proposta mais velha que a janela fala de conversas que já saíram da comparação: não segura a
+       -- rodada. Sem isto, 4 propostas de 11/10 que ninguém leu calaram o aprendizado por 7 semanas.
+       and proposed_at > now() - make_interval(days => $3)`,
+    [orgId, DIMENSAO_DE_VENDAS, r.janelaDias],
   );
   if (Number(fila[0]?.n ?? 0) >= r.pendentesQueSeguramARodada) {
     return { organization_id: orgId, ganhas: 0, perdidas: 0, propostas: 0, motivo: 'fila_cheia' };
@@ -298,6 +301,29 @@ async function rodarParaAOrganizacao(
     propostas: licoes.length,
     ...(licoes.length === 0 ? { motivo: 'sem_padrao' as const } : {}),
   };
+}
+
+/**
+ * Para o teste A/B (`experimento.ts`): roda a comparação desta organização e devolve as lições de
+ * venda pendentes recentes (até 2 dias) que ainda não entraram em experimento nenhum.
+ */
+export async function aprenderComVendas(
+  pool: pg.Pool,
+  llmCfg: LlmEdgeConfig,
+  orgId: string,
+  log: Logger,
+): Promise<{ id: string; conteudo: string }[]> {
+  const rodada = await rodarParaAOrganizacao(pool, llmCfg, orgId, crypto.randomUUID(), log);
+  log.info('flywheel: aprendizado com vendas (experimento)', { ...rodada });
+  const { rows } = await pool.query<{ id: string; conteudo: string }>(
+    `select p.id, p.content as conteudo from flywheel_distiller_proposals p
+      where p.organization_id = $1 and p.applied_at is null and p.dismissed_at is null
+        and p.evidence->>'dimension' = $2 and p.proposed_at > now() - interval '2 days'
+        and not exists (select 1 from agent_experiments e where e.organization_id = p.organization_id and p.id = any(e.proposal_ids))
+      order by p.proposed_at desc limit $3`,
+    [orgId, DIMENSAO_DE_VENDAS, REGRA_DE_VENDAS.maximoDeLicoes],
+  );
+  return rows;
 }
 
 /**
