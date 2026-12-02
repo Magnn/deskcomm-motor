@@ -80,6 +80,13 @@ describe("o bloco de preço na data — semanas depois, com a contagem zerada", 
     expect(Math.min(precoPermitidoAgora(cfg, 0), 10_000)).toBe(10_000);
   });
 
+  it("⭐ o combinado cala a iniciativa da agente, não o pedido dela (decisão do dono 02/12)", () => {
+    const b = blocoDePreco(cfg, { reclamacoes: 0, combinadoCents: 10_000 });
+    expect(b).toContain("por iniciativa sua, NÃO ofereça outro produto");
+    expect(b).toContain("se ELA pedir uma pergunta");
+    expect(b).toContain("nunca diga que isso só vem depois do trabalho pago ou firmado");
+  });
+
   it("sem valor combinado, nada muda: a escada conta como sempre", () => {
     expect(blocoDePreco(cfg, { reclamacoes: 0 })).toBe(blocoDePreco(cfg, { reclamacoes: 0, combinadoCents: null }));
     expect(blocoDePreco(cfg, { reclamacoes: 0 })).not.toContain("VALOR COMBINADO");
