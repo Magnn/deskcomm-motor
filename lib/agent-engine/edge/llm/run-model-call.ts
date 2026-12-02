@@ -953,9 +953,15 @@ export function normalizarErro(err: unknown): {
   http_status: number | null;
 } {
   const bruto = err instanceof Error ? err.message : String(err);
+  // O AI SDK embrulha as tentativas num RetryError ("Failed after 3 attempts. Last error: …") SEM statusCode: o status
+  // mora no `lastError`. 02/12/2026: um 503 "high demand" do Gemini chegava assim, virava erro_desconhecido e a visão
+  // não ia para o modelo leve.
+  const ultimo = (err as { lastError?: { statusCode?: number; status?: number } })?.lastError;
   const status =
     (err as { statusCode?: number; status?: number })?.statusCode ??
     (err as { statusCode?: number; status?: number })?.status ??
+    ultimo?.statusCode ??
+    ultimo?.status ??
     null;
 
   // O único erro deste seam que NÃO vem do provedor: a recusa é NOSSA, e é
@@ -990,7 +996,7 @@ export function normalizarErro(err: unknown): {
     /rate.?limit|quota|insufficient.*(credit|balance|funds)|payment required|billing/i.test(bruto)
   ) {
     codigo = 'limite_ou_saldo';
-  } else if ((status !== null && status >= 500) || /timeout|ECONNREFUSED|fetch failed|network/i.test(bruto)) {
+  } else if ((status !== null && status >= 500) || /timeout|ECONNREFUSED|fetch failed|network|high demand|overloaded|temporarily unavailable/i.test(bruto)) {
     codigo = 'provedor_indisponivel';
   } else if (/tool|function.?call/i.test(bruto)) {
     codigo = 'modelo_sem_ferramentas';
