@@ -110,6 +110,11 @@ export default async function PrivacyPage() {
             "Conforme o provedor que o operador contratou, esses terceiros podem estar fora do Brasil; cada um recebe só o necessário para prestar o serviço.",
           )}
         </p>
+        {op.suboperadores ? (
+          <p>
+            {t("Nesta instalação, esses terceiros são:")} {op.suboperadores}
+          </p>
+        ) : null}
         <p>{t("Os dados não são vendidos nem cedidos para publicidade de terceiros.")}</p>
       </section>
 

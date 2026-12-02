@@ -28,6 +28,8 @@ export interface Operador {
   cnpj: string | null;
   /** Contato do encarregado de dados (LGPD). */
   dpoEmail: string | null;
+  /** Os terceiros que recebem dados nesta instalação, como o operador os escreveu. */
+  suboperadores: string | null;
   /** Política própria do operador, já checada — nunca o valor cru do banco. */
   politicaPropria: string | null;
   /**
@@ -70,6 +72,10 @@ export function urlDePoliticaSegura(valor: unknown): string | null {
  * `resolverOperador`, que já era assíncrona — o alcance foi medido antes de
  * mudar a assinatura.
  */
+async function suboperadoresDaInstalacao(): Promise<string | null> {
+  return (await valorDaInstalacao("OPERADOR_SUBOPERADORES")).valor?.trim() || null;
+}
+
 const SEM_SESSAO = async (): Promise<Operador> => ({
   sistema: branding().name,
   nome: null,
@@ -78,6 +84,7 @@ const SEM_SESSAO = async (): Promise<Operador> => ({
   razaoSocial: (await valorDaInstalacao("OPERADOR_RAZAO_SOCIAL")).valor?.trim() || null,
   cnpj: (await valorDaInstalacao("OPERADOR_CNPJ")).valor?.trim() || null,
   dpoEmail: (await valorDaInstalacao("LGPD_DPO_EMAIL")).valor?.trim() || null,
+  suboperadores: await suboperadoresDaInstalacao(),
   politicaPropria: null,
   resolvido: false,
 });
@@ -129,6 +136,8 @@ export async function resolverOperador(): Promise<Operador> {
       org.dpo_email?.trim() ||
       (await valorDaInstalacao("LGPD_DPO_EMAIL")).valor?.trim() ||
       null,
+    // É da instalação, não da org: quem contrata IA e hospedagem é o operador.
+    suboperadores: await suboperadoresDaInstalacao(),
     politicaPropria: urlDePoliticaSegura(org.privacy_policy_url),
     resolvido: true,
   };

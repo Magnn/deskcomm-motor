@@ -7957,6 +7957,7 @@ export const DICIONARIO: Traducoes = {
   "Conforme o provedor que o operador contratou, esses terceiros podem estar fora do Brasil; cada um recebe só o necessário para prestar o serviço.": {
     es: "Según el proveedor que contrató el operador, estos terceros pueden estar fuera de Brasil; cada uno recibe solo lo necesario para prestar el servicio.",
   },
+  "Nesta instalação, esses terceiros são:": { es: "En esta instalación, estos terceros son:" },
   "Como pedir a exclusão dos seus dados": { es: "Cómo pedir la eliminación de tus datos" },
   "5. Por quanto tempo": { es: "5. Por cuánto tiempo" },
   "Conversas e registros de negócio são mantidos enquanto houver relação com o cliente ou obrigação legal de guarda. Arquivos de mídia têm prazo próprio, configurado pelo operador. Registros de auditoria são mantidos por período mais longo, por serem prova de quem fez o quê.": {

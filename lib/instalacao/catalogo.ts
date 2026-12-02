@@ -183,6 +183,15 @@ export const CATALOGO_DA_INSTALACAO: readonly ChaveDaInstalacao[] = [
     natureza: "texto",
     controle: "edita",
   },
+  {
+    chave: "OPERADOR_SUBOPERADORES",
+    rotulo: "Terceiros que recebem dados nesta instalação",
+    explicacao:
+      "Quem você contratou e recebe dados para o sistema funcionar, com o país: provedores de IA, hospedagem etc. A política de privacidade nomeia esta lista — e ela precisa bater com o que você declarou na análise do app da Meta.",
+    grupo: "seguranca",
+    natureza: "texto",
+    controle: "edita",
+  },
 
   // ── DIAGNÓSTICO: de partida ───────────────────────────────────────────────
   {
