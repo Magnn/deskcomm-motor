@@ -2453,7 +2453,8 @@ async function executarTurnoDoAgente(
       ? {
           organizationId: tenantId,
           agentId: agentConfig.agentId,
-          versionId: agentConfig.versionId,
+          // braço desafiante do teste A/B: a trava confere a publicada, que é o que a operação mudaria
+          versionId: agentConfig.publishedVersionId ?? agentConfig.versionId,
           revision: agentConfig.operationRevision,
         }
       : undefined;

@@ -416,7 +416,7 @@ async function comVersaoDoExperimento(
     const versao = await versaoDoExperimento(db, { organizationId: tenantId, agentId: r.config.agentId, contactId });
     if (versao === null) return r;
     const desafiante = await loadAgentVersionConfig(db, tenantId, r.config.agentId, versao);
-    return desafiante ? { ...r, config: desafiante } : r;
+    return desafiante ? { ...r, config: { ...desafiante, publishedVersionId: r.config.versionId } } : r;
   } catch (err) {
     deps.log.warn('experimento: versão desafiante não carregou — segue a publicada', {
       error: (err instanceof Error ? err.message : String(err)).slice(0, 200),
