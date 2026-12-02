@@ -92,9 +92,20 @@ export function dadosQueFaltam(c: { email?: string | null; nascimento?: string |
 
 /** A agente já pediu os dados nesta conversa (alguma fala nossa com "e-mail" ou "CEP"). */
 export const jaPediuOsDados = (saidas: readonly (string | null | undefined)[]): boolean =>
-  saidas.some((s) => /\be-?mail\b|\bcep\b/i.test(s ?? ""));
+  saidas.some((s) => /\be-?mail\b|\bcep\b|cadastro completo/i.test(s ?? ""));
 
-/** O bloco do turno: pedir o que falta, uma vez, depois do pagamento confirmado. '' quando não é a hora. */
+/**
+ * O PEDIDO SAI PELO CÓDIGO, não pelo juízo do modelo. Medido em 02/12/2026: de 29 vendas desde #680, a agente pediu os
+ * dados em ZERO — a instrução "depois de seguir a entrega" nunca chegava, porque a entrega não acaba. Agora o parágrafo
+ * vai anexado ao fim da primeira resposta depois da compra que não cobra nada (mesmo desenho do link da área). Puro.
+ */
+export function paragrafoDoPedidoDosDados(falta: readonly DadoQueFalta[]): string {
+  const lista = falta.map((f) => ROTULO[f]);
+  const itens = lista.length > 1 ? `${lista.slice(0, -1).join(", ")} e ${lista[lista.length - 1]}` : lista[0];
+  return `Pra deixar o seu cadastro completo e te mandar o registro do que você comprou, me passa aqui, por favor: ${itens}.`;
+}
+
+/** O bloco do turno: o que fazer com os dados, depois do pagamento confirmado. '' quando não é a hora. */
 export function blocoDosDadosDoCliente(falta: readonly DadoQueFalta[], jaPediu: boolean): string {
   if (falta.length === 0) return "";
   const lista = falta.map((f) => ROTULO[f]).join(", ");
@@ -104,7 +115,7 @@ export function blocoDosDadosDoCliente(falta: readonly DadoQueFalta[], jaPediu: 
     "DADOS DE QUEM PAGOU (VALE ABAIXO DO CUIDADO E DA ENTREGA)",
     jaPediu
       ? `- Você já pediu os dados dela. Se ela mandou agora algum (${lista}), chame registrar_dados_do_cliente com o que ela escreveu, sem comentar. Não peça de novo.`
-      : `- Ela já pagou. Depois de confirmar o pagamento e seguir a entrega, peça numa mensagem só, uma vez, o que falta: ${lista}. Diga que é para deixar o cadastro dela completo e mandar o registro do que ela comprou. Se ela não quiser passar, tudo bem: não insista.`,
+      : `- Ela já pagou. O pedido do que falta (${lista}) vai anexado pelo sistema no fim da sua resposta: NÃO peça você, nem repita. Se ela não quiser passar, tudo bem: não insista.`,
     "- Quando ela mandar, chame registrar_dados_do_cliente com exatamente o que ela escreveu (nada inventado, nada completado por você) e siga a conversa.",
   ].join("\n");
 }

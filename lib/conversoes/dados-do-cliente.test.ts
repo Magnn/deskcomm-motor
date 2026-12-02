@@ -8,6 +8,7 @@ import {
   ESPERA_PELOS_DADOS_MS,
   esperarPelosDados,
   jaPediuOsDados,
+  paragrafoDoPedidoDosDados,
 } from "./dados-do-cliente";
 import { emailDaMensagem } from "./identidade-do-cliente";
 
@@ -30,7 +31,12 @@ describe("dados de quem pagou (01/12/2026: nota da Compra 5,6/10, e-mail em 0%)"
     expect(dadosQueFaltam({ email: "a@b.co", nascimento: null, cidade: "Rio", cep: null })).toEqual(["nascimento", "cep"]);
     expect(blocoDosDadosDoCliente([], false)).toBe("");
     const pedir = blocoDosDadosDoCliente(["email", "cep"], false);
-    expect(pedir).toContain("peça numa mensagem só, uma vez, o que falta: e-mail, CEP");
+    expect(pedir).toContain("vai anexado pelo sistema");
+    // O pedido sai pelo código (02/12: 0 de 29 vendas tinham ouvido o pedido quando dependia do modelo).
+    expect(paragrafoDoPedidoDosDados(["email", "nascimento", "cidade", "cep"])).toContain("e-mail, data de nascimento, cidade e estado e CEP.");
+    expect(paragrafoDoPedidoDosDados(["cep"])).toContain("por favor: CEP.");
+    expect(jaPediuOsDados([paragrafoDoPedidoDosDados(["email"])])).toBe(true);
+    expect(jaPediuOsDados([paragrafoDoPedidoDosDados(["nascimento"])])).toBe(true);
     expect(pedir).toContain("registrar_dados_do_cliente");
     expect(blocoDosDadosDoCliente(["email"], true)).toContain("Não peça de novo");
     expect(jaPediuOsDados(["Me passa seu e-mail e CEP?"])).toBe(true);

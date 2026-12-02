@@ -95,7 +95,7 @@ import { blocoDaEntrada, blocoDaEntradaImediata, blocoDaPropostaDeEntrada, bloco
 import { linkDePagamentoNoCorpo, linksDePagamentoDaConfig } from '@/lib/pagamentos/pix-na-conversa';
 import { blocoDoPrecoInternacional, precoInternacionalDoContato } from '@/lib/preco/preco-internacional';
 import { blocoDoPedidoDaChave, pediuAChave } from '@/lib/preco/pediu-a-chave';
-import { blocoDosDadosDoCliente, dadosQueFaltam, dadosValidos, DIAS_PARA_PEDIR, jaPediuOsDados, type DadoQueFalta } from '@/lib/conversoes/dados-do-cliente';
+import { blocoDosDadosDoCliente, dadosQueFaltam, dadosValidos, DIAS_PARA_PEDIR, jaPediuOsDados, paragrafoDoPedidoDosDados, type DadoQueFalta } from '@/lib/conversoes/dados-do-cliente';
 import { blocoDaChavePix, chaveParaCopiar, chavePrincipal, pixPelaChaveNoLugarDaMarca, temMarcaDeChavePix } from '@/lib/preco/chave-pix';
 import { RECUSA_DA_PERGUNTA_DO_PIX, jaPerguntouDoPix, repetePerguntaDoPix } from '@/lib/preco/pergunta-do-pix';
 import { pedidoRepetido } from '@/lib/preco/pedido-repetido';
@@ -3206,6 +3206,10 @@ async function executarTurnoDoAgente(
       contactId: leadId,
       tags: openingContext.context.contact.tags ?? [],
     }));
+  // DADOS DE QUEM PAGOU: o pedido vai anexado pelo código à primeira resposta que não cobra (`paragrafoDoPedidoDosDados`).
+  let pedidoDosDadosPendente =
+    dadosQueFaltamNoTurno.length > 0 &&
+    !jaPediuOsDados(openingContext.context.messages.filter((m) => m.direction === 'outbound').map((m) => m.body));
   // Leitura de tarot: a pessoa escolheu 3 números do baralho fechado (achado no histórico, DEPOIS de a
   // agente oferecê-lo) → o código sorteia de verdade (nunca o modelo) e revela uma carta por turno;
   // depois das 3, a causa raiz. Sem escolha na janela, ou com a causa raiz já dita, `passoDaLeitura`
@@ -4656,6 +4660,12 @@ async function executarTurnoDoAgente(
           } else {
             runLog.warn('link da área do cliente não anexado', { motivo: comArea.recusa.slice(0, 120) });
           }
+        }
+        // DADOS DE QUEM PAGOU: na primeira resposta sem cobrança, e não junto com o link da área (um pedido por vez).
+        else if (pedidoDosDadosPendente && respostaAceitaOLinkDaArea(body)) {
+          pedidoDosDadosPendente = false;
+          body = `${body}\n\n${paragrafoDoPedidoDosDados(dadosQueFaltamNoTurno)}`;
+          runLog.info('pedido dos dados de quem pagou anexado à resposta', { faltam: dadosQueFaltamNoTurno });
         }
         if (!preview && temMarcaDaArea(body)) {
           const comArea = await linkDaAreaNoLugarDaMarca({
