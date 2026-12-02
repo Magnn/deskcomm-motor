@@ -37,6 +37,11 @@ export interface PublishedAgentConfig {
   operationRevision?: string;
   agentId: string;
   versionId: string;
+  /**
+   * A versão PUBLICADA, quando o turno roda outra (braço desafiante do teste A/B, `resolve-turn-agent.ts`).
+   * A trava de operação compara com ela: o desafiante não é "versão trocada", é o teste em curso.
+   */
+  publishedVersionId?: string;
   agentName: string;
   /** O roteiro inteiro, sem as marcas de etapa: para quem não sabe a etapa da conversa (retomada, teste). */
   systemPrompt: string;
