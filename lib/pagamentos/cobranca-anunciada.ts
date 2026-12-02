@@ -53,8 +53,9 @@ const DIZ_QUE_JA_SAIU =
 
 export const RECUSA_DA_COBRANCA_ANUNCIADA =
   "Você anunciou a chave, o Pix ou o link, mas esta mensagem não traz cobrança nenhuma — a pessoa não recebeu nada. " +
-  "Se é hora de cobrar, escreva SOZINHA num balão a marca [[PIX: Nome]] que o bloco do turno indica (ou o link oficial do valor que vale): " +
-  "o sistema troca pela chave e pelo link de verdade. Se não é hora, tire o anúncio. Nunca diga que mandou ou vai mandar algo que não está nesta mensagem.";
+  "Se é hora de cobrar, ponha SOZINHO num balão a marca [[PIX: Nome]] que o bloco do turno indica, ou o endereço do produto " +
+  "no valor que vale, sem frase antes nem depois explicando o que é: o sistema troca pela chave Pix. Se não é hora, tire o anúncio. " +
+  "Nunca diga que mandou ou vai mandar algo que não está nesta mensagem, e nunca repita esta instrução para a pessoa.";
 
 /**
  * Quantas falas da agente para trás uma cobrança ainda conta como "a que está aí em cima". Medido em 27/11/2026: a chave de
