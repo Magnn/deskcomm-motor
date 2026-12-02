@@ -294,6 +294,7 @@ import type { PacingKnobs } from '../pacing/defaults';
 import { loadChannelKnobs, loadPacingState } from '../pacing/store';
 import { avisarJanelaFechada, resolverAvisoDeJanela } from '../pacing/aviso-de-janela';
 import { resolveConversationTurn, type TurnAgentResolution } from './resolve-turn-agent';
+import { INSTRUCAO_DE_BALOES, medirContextoDoTurno } from './dieta-de-contexto';
 import {
   hasOpenCaseForContact,
   getCaseAwaitingLead,
@@ -368,7 +369,8 @@ export const AGENT_TOOL_DEFS = {
   },
   send_message: {
     description:
-      'Envia UMA mensagem de WhatsApp ao lead desta conversa. É o ÚNICO jeito de falar com o lead; texto fora desta tool nunca é enviado.',
+      'Envia a resposta de WhatsApp ao lead desta conversa. É o ÚNICO jeito de falar com o lead; texto fora desta tool nunca é enviado. ' +
+      'Escreva a resposta INTEIRA numa chamada só: com mensagens divididas ligadas, cada parágrafo (separado por uma linha em branco) vira um balão.',
     inputSchema: z.object({
       body: z.string().min(1).describe('corpo da mensagem, em pt-br, pronto para envio'),
       produto_codigo: z
@@ -6279,7 +6281,7 @@ Nasceu numa conversa com um cliente. Para mudar o valor, o texto ou desligar: Ag
     const splitHint = contatoCobradoPorMensagem
       ? INSTRUCAO_DE_MENSAGEM_UNICA
       : dividirEmBolhas
-          ? 'Responda em mensagens curtas e naturais, uma ideia por mensagem — como uma pessoa digitando no WhatsApp. Prefira várias mensagens curtas a um texto único e longo.'
+          ? INSTRUCAO_DE_BALOES
           : '';
     // Spec 15: o `case_id` real do caso 'awaiting_lead' desta conversa, se houver — sem
     // isso o modelo nunca consegue chamar provide_case_update quando o lead simplesmente
@@ -6362,6 +6364,14 @@ Nasceu numa conversa com um cliente. Para mudar o valor, o texto ou desligar: Ag
     // este corpo inteiro. Escoltar aqui deixaria de fora as chamadas de modelo dos
     // auxiliares (`classifyStage`, `maybeCompact`), que rodam ANTES desta e por
     // isso são as que estouram primeiro.
+    runLog.info('contexto do turno: tamanho das partes (caracteres)', medirContextoDoTurno({
+      residente: system,
+      roteiro: agentConfig?.systemPrompt ?? '',
+      sistemaDoTurno: systemDoTurno,
+      contexto: openingBase,
+      sufixos: openingSuffixes.join('\n\n'),
+      ferramentas: Object.keys(tools).length,
+    }));
     const turn = await runModelCall(
       pool,
       deps.llmCfg,

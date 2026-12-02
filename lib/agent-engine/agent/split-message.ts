@@ -261,6 +261,12 @@ const TETO_DA_BOLHA = 4000;
  * Só um corpo maior que `MAXIMO_DE_BOLHAS × TETO_DA_BOLHA` ainda passa do teto. Pura.
  */
 function limitarBolhas(body: string, maxChars: number): string[] {
+  // OS BALÕES QUE A AGENTE ESCREVEU: de 2 a `MAXIMO_DE_BOLHAS` parágrafos viram um balão cada, mesmo curtos. Desde
+  // 02/12/2026 ela escreve a resposta inteira numa chamada (`dieta-de-contexto.ts`); antes, cada balão era uma
+  // chamada da ferramenta, e juntar parágrafos curtos aqui mudaria o ritmo da conversa.
+  const paragrafos = body.split(/\n{2,}/).map((p) => p.trim()).filter((p) => p !== "");
+  if (paragrafos.length >= 2 && paragrafos.length <= MAXIMO_DE_BOLHAS && paragrafos.every((p) => p.length <= maxChars))
+    return paragrafos;
   let tamanho = maxChars;
   let bolhas = splitIntoBubbles(body, tamanho);
   while (bolhas.length > MAXIMO_DE_BOLHAS && tamanho < TETO_DA_BOLHA) {
