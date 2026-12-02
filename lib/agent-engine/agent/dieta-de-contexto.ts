@@ -15,8 +15,19 @@
 export const INSTRUCAO_DE_BALOES =
   'Responda como uma pessoa digitando no WhatsApp: frases curtas e naturais, uma ideia por balão. ' +
   'Escreva a resposta INTEIRA numa única chamada de send_message, com cada balão num parágrafo separado por uma ' +
-  'linha em branco (até 3 balões); o sistema divide e envia no ritmo certo. Chame send_message de novo só para ' +
-  'outra coisa: as fotos de um produto, ou depois de usar outra ferramenta.';
+  'linha em branco (até 3 balões); o sistema divide e envia no ritmo certo. Use as outras ferramentas ANTES de ' +
+  'responder: depois do envio, outra mensagem neste turno é recusada (só as fotos de um produto, com produto_codigo, ' +
+  'podem ir numa segunda chamada).';
+
+/** A recusa da segunda resposta no mesmo turno (`inbound-turn.ts`, send_message). */
+export const RECUSA_DA_SEGUNDA_RESPOSTA =
+  'Envio recusado: você já respondeu nesta vez, e a resposta inteira vai numa chamada só. Não mande outra mensagem ' +
+  'agora: espere ela responder. O que ia acrescentar fica para a próxima resposta. Encerre o turno.';
+
+/** Segunda chamada de send_message no turno: só as fotos de um produto passam. Pura. */
+export function recusaSegundaResposta(jaRespondeu: boolean, produtoCodigo: string | undefined): boolean {
+  return jaRespondeu && produtoCodigo === undefined;
+}
 
 export interface PartesDoContexto {
   /** O prefixo estável: plataforma + roteiro + memória da organização + índice de skills. */
