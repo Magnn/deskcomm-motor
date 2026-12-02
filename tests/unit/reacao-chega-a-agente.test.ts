@@ -48,5 +48,7 @@ describe("reação", () => {
 
   it("a reação curta continua sendo confirmação (não repetir; um sim leva à cobrança)", () => {
     expect(ehConfirmacaoCurta("[reação: 👍]")).toBe(true);
+    // com o trecho da mensagem marcada passa de 40 caracteres e continua sendo confirmação
+    expect(ehConfirmacaoCurta(textoDaReacao("👍", "Quer que eu firme o seu nome no altar hoje, com a vela branca acesa?"))).toBe(true);
   });
 });
