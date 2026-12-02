@@ -28,7 +28,7 @@ import { env } from "@/lib/env";
 import type { EventRow, HandlerResult } from "@/lib/event-log/dispatcher";
 import { deriveMediaText, type DeriveDeps } from "@/lib/messaging/media/derive";
 import { TIPOS_DERIVAVEIS } from "@/lib/messaging/media/derivable";
-import { ocrDaImagem, textoDoComprovantePorOcr } from "@/lib/messaging/media/ocr-do-comprovante";
+import { ocrDaImagem, ocrDoPdf, textoDoComprovantePorOcr } from "@/lib/messaging/media/ocr-do-comprovante";
 import { deriveVideoText } from "@/lib/messaging/media/video-derive";
 import {
   apiTranscriptionProvider,
@@ -402,6 +402,14 @@ function buildDeriveDeps(
     return data?.supports_vision ?? null;
   };
   const describeImage: DeriveDeps["describeImage"] = async (buffer, mime) => {
+    // PDF sem camada de texto (só chega aqui assim — `derive.ts`): o leitor próprio tenta antes da visão paga.
+    if (mime.split(";")[0]!.trim().toLowerCase() === "application/pdf") {
+      const doOcr = textoDoComprovantePorOcr(await ocrDoPdf(buffer));
+      if (doOcr) {
+        logger.info("[media-derive] comprovante em PDF lido pelo OCR local, sem a visão", { organization_id: orgId });
+        return doOcr;
+      }
+    }
     // ⚠️ A resposta é resolvida AQUI, não na montagem das deps, porque num
     // roteador ela depende do catálogo e a consulta é assíncrona. Antes disto
     // a pergunta ia direto ao registro, que num roteador responde pelo prefixo

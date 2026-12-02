@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { conferirComprovante } from "@/lib/pagamentos/comprovante-pix";
-import { textoDoComprovantePorOcr } from "./ocr-do-comprovante";
+import { ocrDoPdf, textoDoComprovantePorOcr } from "./ocr-do-comprovante";
 
 // Texto como o Tesseract devolve de um comprovante do Nubank (30/11/2026, Cris: R$ 130).
 const OCR = `Comprovante de transferência
@@ -41,5 +41,11 @@ describe("textoDoComprovantePorOcr", () => {
     expect(textoDoComprovantePorOcr(`${OCR}\nTarifa R$ 2,50`)).toBeNull();
     expect(textoDoComprovantePorOcr(null)).toBeNull();
     expect(textoDoComprovantePorOcr("")).toBeNull();
+  });
+});
+
+describe("ocrDoPdf", () => {
+  it("arquivo que não é PDF (ou sem o poppler instalado) devolve null, nunca lança — a visão segue", async () => {
+    expect(await ocrDoPdf(Buffer.from("não sou um pdf"))).toBeNull();
   });
 });
