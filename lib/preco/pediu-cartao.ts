@@ -18,6 +18,14 @@ const PEDE_CARTAO = [
   /\bparcel\w*/,
   /\bnao\s+(?:tenho|consigo|da|posso|faco)\s+(?:\S+\s+){0,3}(?:no|o|de|pelo|por)\s+pix\b/,
   /\bpix\s+(?:nao|n)\b/,
+  // 02/12/2026: a chave é a preferência e o link de cartão só vai a quem precisa. Quem precisa também responde
+  // "Cartão" à pergunta "Pix ou cartão?", pergunta se aceita cartão, diz que o Pix não foi ou que está sem saldo.
+  /^\W*(?:(?:no|o|em|pelo|de)\s+)?cartao\b/,
+  /\bcartao\s+de\s+credito\b/,
+  /\b(?:aceita|aceitam|pode\s+ser|da\s+pra\s+ser|posso\s+usar|tem)\s+(?:no\s+|em\s+|o\s+)?cartao\b/,
+  /\b(?:nao\s+(?:consegui|consigo|foi|vai|deu)|deu\s+erro)\b[^.!?\n]{0,30}\bpix\b/,
+  /\bpix\b[^.!?\n]{0,20}\b(?:nao\s+(?:foi|vai|deu|funciona|passa|entra)|deu\s+erro|recusad\w*)/,
+  /\b(?:sem|nao\s+tenho|to\s+sem|estou\s+sem)\s+saldo\b/,
 ];
 /** "sem crédito no cartão", "não tenho cartão", "cartão estourado": cartão é o que ela NÃO tem. */
 const SEM_CARTAO = /\b(?:sem|nao\s+tenho|nao\s+uso)\s+(?:\S+\s+){0,3}cartao\b|\bcartao\s+(?:\S+\s+){0,2}(?:estourad|bloquead|sem\s+limite|sem\s+credito|negad|recusad)\w*/;

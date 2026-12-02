@@ -17,16 +17,16 @@ const COBRANCA = "Assim que fizer, me manda o comprovante aqui. Se preferir paga
 
 describe("quem pede cartão", () => {
   it("⭐ as falas do caso pedem cartão; sem crédito no cartão, não", () => {
-    for (const f of ["Precisa ser pelo link", "Não tenho como pagar no pix.", "Não consigo fazer no Pix, não tenho saldo na conta", "Posso pagar no cartão?", "dá pra parcelar?"]) {
+    for (const f of ["Precisa ser pelo link", "Não tenho como pagar no pix.", "Não consigo fazer no Pix, não tenho saldo na conta", "Posso pagar no cartão?", "dá pra parcelar?", "Cartão", "no cartão", "Aceita cartão?", "pode ser cartão de crédito", "não consegui fazer o pix", "o pix não foi", "to sem saldo"]) {
       expect(falaPedeCartao(f), f).toBe(true);
     }
-    for (const f of ["Estou sem limite no cartão, não dá agora", "não tenho cartão", "o cartão está bloqueado", "Eu acredito que ela vai embora", "vou fazer o pix agora"]) {
+    for (const f of ["Estou sem limite no cartão, não dá agora", "não tenho cartão", "o cartão está bloqueado", "Eu acredito que ela vai embora", "vou fazer o pix agora", "fiz o pix", "cartão estourado", "o pix já foi"]) {
       expect(falaPedeCartao(f), f).toBe(false);
     }
   });
 
   it("vale para a cobrança logo depois do pedido e para a seguinte, não para sempre", () => {
-    const conversa = [sai(COBRANCA), ent("Precisa ser pelo link"), sai(COBRANCA), ent("não tenho saldo na conta")];
+    const conversa = [sai(COBRANCA), ent("Precisa ser pelo link"), sai(COBRANCA), ent("vou ver com meu marido")];
     expect(pediuCartao(conversa)).toBe(true);
     expect(pediuCartao([...conversa, sai(COBRANCA), ent("e sobre a outra pessoa?")])).toBe(false);
     expect(pediuCartao([sai(COBRANCA), ent("vou ver aqui")])).toBe(false);
