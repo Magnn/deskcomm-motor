@@ -343,8 +343,8 @@ export function blocoDosExtras(extras: readonly Extra[], pagos: readonly ExtraPa
   }
   linhas.push(
     `- VÁRIAS DE UMA VEZ: se ela tem mais de uma pergunta (ou quer mais de uma unidade da mesma cobrança), ANOTE todas, confirme a lista com ela em um balão e cobre TUDO num Pix só, escrevendo a quantidade na marca: ${marcaDoExtraEmLote("nome", 3)} (até ${MAXIMO_DE_UNIDADES}). O valor é o total da tabela acima. Nunca cobre uma, responda, e cobre a próxima.`,
-    "- COMO COBRAR, numa resposta só: 1º um balão curto dizendo o que é e o valor; 2º a marca sozinha no balão seguinte (o sistema troca a marca pelo código do Pix e pelo link de cartão de crédito); 3º um balão final: \"Conseguiu fazer o Pix?\"",
-    "- Se ela disser que não tem Pix, que só tem cartão ou pedir o link do cartão: o link de cartão vai junto com o Pix. Mande a marca de novo, sozinha no balão, e diga que o link do cartão está logo abaixo do código. NUNCA peça nem aceite foto ou número de cartão na conversa: os dados do cartão são digitados só na página do pagamento.",
+    "- COMO COBRAR, numa resposta só: 1º um balão curto dizendo o que é e o valor; 2º a marca sozinha no balão seguinte (o sistema troca a marca pela chave do Pix); 3º um balão final: \"Conseguiu fazer o Pix?\"",
+    "- Se ela disser que não tem Pix, que só tem cartão ou pedir o link do cartão: mande a marca de novo, sozinha no balão: como ela pediu cartão, o sistema manda só o link do cartão. NUNCA peça nem aceite foto ou número de cartão na conversa: os dados do cartão são digitados só na página do pagamento.",
     "- NÃO chame atendimento humano para cobrar isto, NÃO peça comprovante e NÃO entregue antes de o pagamento aparecer neste bloco como PAGAMENTO CONFIRMADO.",
     "- Foto ou comprovante enviado pela pessoa NÃO é pagamento confirmado: NUNCA diga que o pagamento caiu nem cite um valor de comprovante. Diga que está conferindo e que abre assim que o sistema confirmar.",
     "- Dúvida sobre o trabalho principal, sobre o pagamento ou sobre o que você já leu para ela NÃO é cobrança à parte: responda normalmente.",
