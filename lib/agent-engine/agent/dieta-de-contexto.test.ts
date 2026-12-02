@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { INSTRUCAO_DE_BALOES, medirContextoDoTurno } from './dieta-de-contexto';
+import { INSTRUCAO_DE_BALOES, medirContextoDoTurno, recusaSegundaResposta } from './dieta-de-contexto';
 import { splitForSend } from './split-message';
 
 describe('dieta de contexto', () => {
@@ -35,5 +35,13 @@ describe('dieta de contexto', () => {
       contexto_chars: 300,
       sufixos_chars: 50,
     });
+  });
+});
+
+describe('uma resposta por turno', () => {
+  it('a segunda resposta do turno é recusada; as fotos de um produto passam', () => {
+    expect(recusaSegundaResposta(false, undefined)).toBe(false);
+    expect(recusaSegundaResposta(true, undefined)).toBe(true);
+    expect(recusaSegundaResposta(true, 'kit-vela')).toBe(false);
   });
 });

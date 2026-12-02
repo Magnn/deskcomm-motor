@@ -295,7 +295,7 @@ import type { PacingKnobs } from '../pacing/defaults';
 import { loadChannelKnobs, loadPacingState } from '../pacing/store';
 import { avisarJanelaFechada, resolverAvisoDeJanela } from '../pacing/aviso-de-janela';
 import { resolveConversationTurn, type TurnAgentResolution } from './resolve-turn-agent';
-import { INSTRUCAO_DE_BALOES, medirContextoDoTurno } from './dieta-de-contexto';
+import { INSTRUCAO_DE_BALOES, medirContextoDoTurno, RECUSA_DA_SEGUNDA_RESPOSTA, recusaSegundaResposta } from './dieta-de-contexto';
 import { etapaDaConversa, roteiroDaEtapa } from './roteiro-por-etapa';
 import {
   hasOpenCaseForContact,
@@ -372,7 +372,8 @@ export const AGENT_TOOL_DEFS = {
   send_message: {
     description:
       'Envia a resposta de WhatsApp ao lead desta conversa. É o ÚNICO jeito de falar com o lead; texto fora desta tool nunca é enviado. ' +
-      'Escreva a resposta INTEIRA numa chamada só: com mensagens divididas ligadas, cada parágrafo (separado por uma linha em branco) vira um balão.',
+      'Escreva a resposta INTEIRA numa chamada só: com mensagens divididas ligadas, cada parágrafo (separado por uma linha em branco) vira um balão. ' +
+      'Uma resposta por vez: use as outras ferramentas antes; uma segunda chamada neste turno é recusada (exceto as fotos de um produto).',
     inputSchema: z.object({
       body: z.string().min(1).describe('corpo da mensagem, em pt-br, pronto para envio'),
       produto_codigo: z
@@ -3873,6 +3874,10 @@ async function executarTurnoDoAgente(
   // O que o modelo de fato mandou neste turno (depois da cadeia). A trava "a
   // pergunta saiu?" do roteiro de atendimento lê daqui.
   const corposEnviados: string[] = [];
+  // UMA RESPOSTA POR TURNO (`dieta-de-contexto.ts`, #684): depois de um send_message entregue, outro é recusado. Medido
+  // 02/12/2026: 16% dos turnos mandavam 2+; no segundo a agente se contradizia (aceitava "quinta, dia 10" e no mesmo
+  // turno oferecia R$ 100 com a chave) ou repetia ("De nada, Carol" duas vezes). Envio vetado no meio não conta.
+  let respostaEntregueNoTurno = false;
   // Depoimentos de clientes saem uma vez por conversa, depois da mensagem que diz o preço (`lib/preco/prova-social.ts`).
   let provasEnviadasNoTurno = false;
   // O relatório sob medida gerado neste turno (`relatorio-no-envio.ts`): sai como arquivo depois do texto.
@@ -4288,6 +4293,10 @@ async function executarTurnoDoAgente(
     send_message: tool({
       ...AGENT_TOOL_DEFS.send_message,
       execute: async ({ body: corpoDoModelo, produto_codigo }) => {
+        if (recusaSegundaResposta(respostaEntregueNoTurno, produto_codigo)) {
+          runLog.warn('send_message: segunda resposta no mesmo turno — recusada', { conversation_id: input.conversationId });
+          return { ok: false, error: { code: 'ja_respondeu_no_turno', message: RECUSA_DA_SEGUNDA_RESPOSTA } };
+        }
         // O modelo às vezes ESCREVE a quebra de linha em vez de quebrar; ver `quebrasDeVerdade`.
         let body = quebrasDeVerdade(corpoDoModelo);
         // BOTÕES (`[[BOTOES: Pix | Cartão]]`): a marca sai do texto antes de toda trava; os botões vão na última bolha.
@@ -5414,6 +5423,7 @@ async function executarTurnoDoAgente(
           switch (outcome.kind) {
             case 'sent':
             case 'already_sent':
+              respostaEntregueNoTurno = true;
               return {
                 ok: true,
                 status: 'enviada',
@@ -5426,6 +5436,7 @@ async function executarTurnoDoAgente(
                   : {}),
               };
             case 'queued':
+              respostaEntregueNoTurno = true;
               return {
                 ok: true,
                 status: 'aceita_aguardando_canal',
