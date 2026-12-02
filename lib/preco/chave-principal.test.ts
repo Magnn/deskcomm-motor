@@ -56,7 +56,7 @@ describe("chave Pix como forma principal", () => {
       list_product_links: [{ name: "Abertura", url: "https://pay.exemplo.com/abc" }],
   }) as unknown as PricingConfig;
 
-  it("o Pix sai pela chave e o cartão por um link só de cartão do provedor", async () => {
+  it("o Pix sai só pela chave, sem link de cartão (a chave é a preferência, 02/12/2026)", async () => {
     const criarLink = vi.fn(async () => ({ id: "plink", url: "https://buy.exemplo.com/cartao" }));
     const saida = await cobrancaPeloProvedorNoLugarDoLink({
       ...base,
@@ -72,20 +72,19 @@ describe("chave Pix como forma principal", () => {
     // O balão da chave vai sem o +55 (02/11/2026): é como os bancos pedem a chave de celular.
     expect(saida.corpo).toContain("\n\n69900000000\n\n");
     expect(saida.corpo).toContain("escolha *Celular*");
-    expect(saida.corpo).toContain("https://buy.exemplo.com/cartao");
+    expect(saida.corpo).not.toContain("https://buy.exemplo.com/cartao");
     expect(saida.corpo).not.toContain("pay.exemplo.com");
-    expect(criarLink).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ soCartao: true, valorCentavos: 6000 }));
+    expect(criarLink).not.toHaveBeenCalled();
   });
 
-  it("sem o link do provedor, o cartão vai pelo link cadastrado (Cakto) e o Pix continua pela chave", async () => {
+  it("sem pedido de cartão, nem o link cadastrado vai: só a chave", async () => {
     const saida = await cobrancaPeloProvedorNoLugarDoLink({ ...base, pricing: pricingComLink(), corpo: "Segue:\n\nhttps://pay.exemplo.com/abc" });
     expect("corpo" in saida).toBe(true);
     if (!("corpo" in saida)) return;
     expect(saida.corpo).toContain("Fulano de Tal");
     expect(saida.corpo).toContain("Pagar com chave");
     expect(saida.corpo).toContain("comprovante");
-    expect(saida.corpo).toContain("cartão, é por este link: https://pay.exemplo.com/abc");
-    expect(saida.corpo.indexOf("+5569900000000")).toBeLessThan(saida.corpo.indexOf("https://pay.exemplo.com/abc"));
+    expect(saida.corpo).not.toContain("https://pay.exemplo.com/abc");
   });
 
   it("entrada, restante e avulsa saem pela chave", async () => {
