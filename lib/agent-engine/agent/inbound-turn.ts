@@ -110,6 +110,7 @@ import {
   entregaPendente,
   perguntaPagaRecente,
   conversaFalouDeExtra,
+  elaPediuPerguntaNova,
   extrasDaConfig,
   totaisDoExtra,
   janelaDeLeituraDosExtras,
@@ -2993,7 +2994,9 @@ async function executarTurnoDoAgente(
     (tagsDoContato.includes('pago') ||
       openingContext.context.messages.some((m) => m.direction === 'outbound' && PRECO_DITO.test(m.body ?? '')) ||
       // A conversa já ofereceu a cobrança avulsa pelo nome (oferta proativa, ou a pessoa pediu outra pergunta).
-      conversaFalouDeExtra(openingContext.context.messages, extrasDaConfig(agentConfig?.pricing)))
+      conversaFalouDeExtra(openingContext.context.messages, extrasDaConfig(agentConfig?.pricing)) ||
+      // ELA pediu o valor de uma pergunta (ou outra pergunta): vende-se na hora, antes do trabalho.
+      elaPediuPerguntaNova(openingContext.context.messages))
       ? extrasDaConfig(agentConfig?.pricing)
       : // PORTA DE ENTRADA: a Leitura Completa se vende já no começo; antes da oferta, só ela entre as cobranças à parte.
         !semBlocosDePreco && internacionalDoTurno === null

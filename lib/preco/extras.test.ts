@@ -14,7 +14,7 @@ import { decidePromise } from "@/lib/agent-engine/guardrails/promise/engine";
 import { ErroDaStripe } from "@/lib/pagamentos/stripe";
 
 import { tabelaDoTurno } from "./estado-da-negociacao";
-import { blocoDoQueJaComprou, blocoDosExtras, corpoComPixDoExtra, extrasDaConfig, marcaDeExtraNoCorpo, referenciaDoExtra, slugDoExtra } from "./extras";
+import { blocoDoQueJaComprou, elaPediuPerguntaNova, blocoDosExtras, corpoComPixDoExtra, extrasDaConfig, marcaDeExtraNoCorpo, referenciaDoExtra, slugDoExtra } from "./extras";
 import { pricingSchema } from "./tipos";
 
 const PERGUNTA = { name: "Pergunta nova", price_cents: 1500, when: "a pessoa pede outra pergunta depois da leitura gratuita." };
@@ -265,5 +265,21 @@ describe("o que ela já comprou (Fran, 20/11/2026)", () => {
   it("sem compra, ou só de cobrança que não está mais na config, não escreve nada", () => {
     expect(blocoDoQueJaComprou([PERGUNTA], [])).toBe("");
     expect(blocoDoQueJaComprou([PERGUNTA], [{ slug: "corte-de-lacos", dia: "01/11", vezes: 1 }])).toBe("");
+  });
+});
+
+describe("elaPediuPerguntaNova", () => {
+  const de = (body: string) => [{ direction: "inbound", body }];
+  it("quem pergunta o valor de uma pergunta, ou quer outra, pediu a Pergunta", () => {
+    expect(elaPediuPerguntaNova(de("amiga, qual o valor pra fazer mais pergunta?"))).toBe(true);
+    expect(elaPediuPerguntaNova(de("Quanto custa uma pergunta?"))).toBe(true);
+    expect(elaPediuPerguntaNova(de("queria fazer outra pergunta"))).toBe(true);
+    expect(elaPediuPerguntaNova(de("a pergunta é quanto?"))).toBe(true);
+  });
+  it("conversa sobre pergunta que não é pedido não conta", () => {
+    expect(elaPediuPerguntaNova(de("Posso fazer uma pergunta"))).toBe(false);
+    expect(elaPediuPerguntaNova(de("No momento não mais perguntas só agradeço"))).toBe(false);
+    expect(elaPediuPerguntaNova(de("Sempre pula minha pergunta"))).toBe(false);
+    expect(elaPediuPerguntaNova([{ direction: "outbound", body: "Quer fazer outra pergunta?" }])).toBe(false);
   });
 });

@@ -51,6 +51,23 @@ export function conversaFalouDeExtra(
 }
 
 /**
+ * ELA PEDIU OUTRA PERGUNTA (decisão do dono, 02/12/2026): quem pergunta o valor de uma pergunta, ou diz que quer fazer
+ * outra, já tem o desejo — vende-se a Pergunta na hora, antes do trabalho. Medido no mesmo dia: "amiga, qual o valor pra
+ * fazer mais pergunta?" ficou sem resposta, ouviu R$ 130 e foi "analisar". "Posso fazer uma pergunta?" sozinho não conta.
+ */
+export function elaPediuPerguntaNova(mensagens: readonly { direction: string; body?: string | null }[]): boolean {
+  const preco = "(valor|preco|quanto|custa|cobra)";
+  const pedido = new RegExp(
+    `${preco}[^.?!]{0,40}pergunt|pergunt[^.?!]{0,40}${preco}|(outra|mais uma|mais|nova|segunda) pergunta`,
+  );
+  const recusa = /\bnao\b[^.?!]{0,20}pergunt/; // "no momento não mais perguntas"
+  return mensagens.some((m) => {
+    const fala = semAcentoMinusculo(m.body ?? "");
+    return m.direction === "inbound" && pedido.test(fala) && !recusa.test(fala);
+  });
+}
+
+/**
  * COMO A CONVERSA CHAMA A COBRANÇA: o nome e o título que ela leva na capa. Medido em 01/11/2026: a "Sinastria Amorosa" é
  * oferecida como "Código da Conexão", e nada ligava os dois nomes. Sem preço dito, o bloco das cobranças não entrava e a
  * agente disse R$ 130 por um produto de R$ 37; nem a trava do valor reconhecia a frase. Em minúsculas e sem acento.
