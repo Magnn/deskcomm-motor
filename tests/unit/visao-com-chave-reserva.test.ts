@@ -102,8 +102,17 @@ describe("visão com chave reserva — 11/11/2026", () => {
     expect(generateTextMock).toHaveBeenCalledTimes(1);
   });
 
-  it("falha que outra chave não resolve (5xx) não troca de chave", async () => {
-    generateTextMock.mockRejectedValueOnce(Object.assign(new Error("boom"), { statusCode: 500 }));
+  it("⭐ sobrecarga do modelo (503 'high demand', 02/12/2026): o modelo leve da mesma família lê o comprovante", async () => {
+    BINDING.provider = "google"; BINDING.model_id = "gemini-3.5-flash";
+    cfg.provider = "google"; cfg.defaultModel = "gemini-3.5-flash";
+    const cheio = Object.assign(new Error("This model is currently experiencing high demand."), { statusCode: 503 });
+    generateTextMock.mockRejectedValueOnce(cheio).mockRejectedValueOnce(cheio).mockResolvedValueOnce({ text: "Pix R$ 27,00" });
+    expect(await descrever()).toBe("Pix R$ 27,00");
+    expect(factoryMock).toHaveBeenLastCalledWith("chave-xai", "gemini-3.5-flash-lite");
+  });
+
+  it("falha que nem chave nem modelo resolvem (erro desconhecido) não troca", async () => {
+    generateTextMock.mockRejectedValueOnce(new Error("boom"));
     await expect(descrever()).rejects.toThrow("boom");
     expect(listarMock).not.toHaveBeenCalled();
   });
