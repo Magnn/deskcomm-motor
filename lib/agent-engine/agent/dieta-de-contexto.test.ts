@@ -45,3 +45,10 @@ describe('uma resposta por turno', () => {
     expect(recusaSegundaResposta(true, 'kit-vela')).toBe(false);
   });
 });
+
+describe('a cobrança nunca é barrada pela resposta única (02/12/2026)', () => {
+  it('segunda chamada com a cobrança passa; sem cobrança segue recusada', () => {
+    expect(recusaSegundaResposta(true, undefined, true)).toBe(false);
+    expect(recusaSegundaResposta(true, undefined, false)).toBe(true);
+  });
+});
