@@ -40,8 +40,9 @@ const LETRAS = /[\p{L}\p{N}]/u;
 /** Uma mensagem que só confirma: palavra de concordância, emoji sozinho, figurinha ou reação. Pura. */
 export function ehConfirmacaoCurta(corpo: string | null | undefined): boolean {
   const texto = (corpo ?? '').trim();
-  if (texto === '' || texto.length > 40) return false;
+  // A reação traz o trecho da mensagem marcada ([reação: 👍 à mensagem "…"]): o marcador vale antes do limite.
   if (MARCADOR_DE_MIDIA_CURTA.test(texto)) return true;
+  if (texto === '' || texto.length > 40) return false;
   if (/[?\d]/.test(texto)) return false;
   // Só emoji e pontuação: 👍, 🙏🏻, ❤️.
   if (!LETRAS.test(texto)) return true;
