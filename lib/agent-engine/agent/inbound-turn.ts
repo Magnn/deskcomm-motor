@@ -123,6 +123,7 @@ import { recusaDeQuemJaPagou } from '@/lib/preco/pago-mas-cobrando';
 import { comprovanteDoTurno, depsReaisDoComprovante } from '@/lib/pagamentos/comprovante-no-turno';
 import { comprovanteSemRegistro, confirmaPagamentoEmDuvida, confirmaPagamentoSemRegistro } from '@/lib/pagamentos/comprovante-pix';
 import { pediuCartao } from '@/lib/preco/pediu-cartao';
+import { ecoaInstrucaoInterna, RECUSA_DO_ECO_DA_INSTRUCAO } from './eco-da-instrucao';
 import { falasDesdeAUltimaCobranca, quantidadeMenorQueACombinada, trabalhoNoValorDeExtra, valorErradoDeExtra } from '@/lib/preco/valor-do-extra';
 import { blocoDaOfertaAtiva, comOfertasDoPosVenda, ofertaAtivaDaConversa, ofertaEmConflito, pediuOTrabalho, blocoDaOportunidade, oportunidadeDaCliente, oportunidadeDeOferta } from '@/lib/preco/oferta-ativa';
 import { falaErradaDoPagamento } from '@/lib/preco/fala-do-pagamento';
@@ -4325,6 +4326,10 @@ async function executarTurnoDoAgente(
               message: 'Envio recusado: a mensagem copiou o molde do roteiro ("CARTA N", "[Nome]", "[X]"). Escreva com o número e o nome de verdade da carta, sem aspas, ex.: CARTA 1: *O Mago* (carta número 3 da mesa).',
             },
           };
+        }
+        if (ecoaInstrucaoInterna(body)) {
+          runLog.warn('send_message: instrução interna na fala ao cliente — recusada', { conversation_id: input.conversationId });
+          return { ok: false, error: { code: 'eco_da_instrucao', message: RECUSA_DO_ECO_DA_INSTRUCAO } };
         }
         if (
           anunciaCobrancaSemCobranca(body, [

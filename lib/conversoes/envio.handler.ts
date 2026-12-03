@@ -43,7 +43,7 @@ import { lerCredencial } from "@/lib/plataformas-de-anuncio/credenciais";
 import { transporteDe } from "@/lib/plataformas-de-anuncio/registry";
 import type { ClienteDoClique, ConversaoOffline, NomeDoEvento } from "@/lib/plataformas-de-anuncio/types";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { esperarPelosDados } from "./dados-do-cliente";
+import { esperarPelosDados, proximaConferenciaDosDados } from "./dados-do-cliente";
 import { destinoDaConversaoMeta } from "./destino-de-mensageria";
 import { lerAtribuicao } from "./leitura-da-atribuicao";
 import { lerIdentidade } from "./identidade-do-cliente";
@@ -183,7 +183,7 @@ async function handle(row: EventRow): Promise<HandlerResult> {
   // Sem e-mail, a compra espera a agente pedir os dados de quem pagou (`lib/conversoes/dados-do-cliente.ts`).
   const espera = esperarPelosDados(identidade, ocorridoEm);
   if (espera) {
-    return { consumer_key: CONSUMER_KEY, status: "retry", retry_at: espera.toISOString(), detail: "esperando os dados de quem pagou" };
+    return { consumer_key: CONSUMER_KEY, status: "retry", retry_at: proximaConferenciaDosDados(espera).toISOString(), detail: "esperando os dados de quem pagou" };
   }
 
   const conversao: ConversaoOffline = {

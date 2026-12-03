@@ -135,7 +135,8 @@ export async function cobrancaPeloProvedorNoLugarDoLink(e: EntradaDaCobrancaPelo
       return { corpo: corpoComCobranca(e.corpo, link, [linhaSoDoCartao(reais(link.valorCentavos), await cartaoAoLadoDaChave(e, link))]) };
     }
     e.log.info('cobrança pela chave principal no lugar do link', { conversation_id: e.conversationId, valor_centavos: link.valorCentavos });
-    const baloes = [...baloesPelaChave(reais(link.valorCentavos), chave, principal.holder, tipoDaChave(principal)), linhaDoLinkDePagamento(await cartaoAoLadoDaChave(e, link))];
+    // Decisão do dono, 02/12/2026: a chave Pix de celular é SEMPRE a preferência; o link de cartão só vai a quem pede cartão (`lib/preco/pediu-cartao.ts`).
+    const baloes = baloesPelaChave(reais(link.valorCentavos), chave, principal.holder, tipoDaChave(principal));
     return { corpo: corpoComCobranca(e.corpo, link, baloes) };
   }
 

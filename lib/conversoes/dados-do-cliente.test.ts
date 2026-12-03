@@ -56,3 +56,12 @@ describe("dados de quem pagou (01/12/2026: nota da Compra 5,6/10, e-mail em 0%)"
     expect(emailDaMensagem("não tenho email")).toBeNull();
   });
 });
+
+describe("a compra confere os dados de 5 em 5 minutos (02/12/2026)", () => {
+  it("volta em 5 min, sem passar do fim da espera", async () => {
+    const { proximaConferenciaDosDados } = await import("./dados-do-cliente");
+    const agora = new Date("2026-12-02T17:00:00Z");
+    expect(proximaConferenciaDosDados(new Date("2026-12-02T17:30:00Z"), agora).toISOString()).toBe("2026-12-02T17:05:00.000Z");
+    expect(proximaConferenciaDosDados(new Date("2026-12-02T17:02:00Z"), agora).toISOString()).toBe("2026-12-02T17:02:00.000Z");
+  });
+});
