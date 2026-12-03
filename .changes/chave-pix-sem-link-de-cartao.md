@@ -1,6 +1,6 @@
 ---
 impacto: nada_mudou
-secao: mudou
+secao: alterado
 titulo: Com chave Pix principal, a cobrança vai só pela chave
 ---
 

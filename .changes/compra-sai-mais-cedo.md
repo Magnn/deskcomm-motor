@@ -1,6 +1,6 @@
 ---
 impacto: nada_mudou
-secao: mudou
+secao: alterado
 titulo: A compra vai para a plataforma de anúncios mais cedo
 ---
 
