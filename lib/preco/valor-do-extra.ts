@@ -125,7 +125,9 @@ export function valorErradoDeExtra(
     // Mas se a frase diz o NOME INTEIRO de uma cobrança ("pergunta nova"), só essa conta.
     const citadas = extras
       .map((extra) => ({ extra, palavras: palavrasDoExtra(extra.name).filter((p) => !palavrasDoPrincipal.has(p)) }))
-      .filter(({ palavras }) => palavras.length > 0 && palavras.some((p) => new RegExp(`\\b${p}`).test(normalizada)));
+      // "o MEU acompanhamento todos os dias" descreve o trabalho, não cita o Acompanhamento do mês (03/12/2026: a oferta
+      // de R$ 130 era recusada e a agente reescrevia com R$ 360).
+      .filter(({ palavras }) => palavras.length > 0 && palavras.some((p) => new RegExp(`(?<!\\b(?:meu|minha|nosso|nossa) )\\b${p}`).test(normalizada)));
     const peloNome = citadas.filter(({ extra }) => normalizada.includes(semAcento(extra.name)));
     let primeiroErro: string | null = null;
     let algumaAceita = false;

@@ -51,6 +51,28 @@ export function conversaFalouDeExtra(
 }
 
 /**
+ * COBRANÇA DO QUE NINGUÉM OFERECEU (03/12/2026): a cliente combinou a entrada da *Abertura da Prosperidade* (R$ 130) e
+ * recebeu a chave "R$ 297 (Prosperidade Completa)" — o modelo trocou o produto pelo extra de nome parecido, e todas as
+ * travas conferiam só o valor DO extra. A marca só passa se a conversa (dos dois lados), os balões deste turno ou a
+ * própria resposta já disseram o nome do extra, ou se ela pediu outra pergunta. O motivo volta ao modelo. Pura.
+ */
+export function cobrancaDeExtraNaoOfertado(
+  corpo: string,
+  extras: readonly Extra[],
+  mensagens: readonly { direction: string; body?: string | null }[],
+): string | null {
+  const marca = marcaDeExtraNoCorpo(corpo, extras);
+  if (marca.tipo !== "uma") return null;
+  const falas = [...mensagens.map((m) => m.body ?? ""), corpo.replace(marca.texto, "")].map(semAcentoMinusculo);
+  if (nomesDoExtra(marca.extra).some((n) => falas.some((f) => f.includes(n)))) return null;
+  if (/pergunta/.test(semAcentoMinusculo(marca.extra.name)) && elaPediuPerguntaNova(mensagens)) return null;
+  return (
+    `A conversa nunca ofereceu *${marca.extra.name}*: não cobre isso. Cobre o que foi combinado com ela ` +
+    `(confira o produto e o valor nas mensagens acima) e, se for o trabalho principal, use a cobrança dele, não a marca [[PIX: …]].`
+  );
+}
+
+/**
  * ELA PEDIU OUTRA PERGUNTA (decisão do dono, 02/12/2026): quem pergunta o valor de uma pergunta, ou diz que quer fazer
  * outra, já tem o desejo — vende-se a Pergunta na hora, antes do trabalho. Medido no mesmo dia: "amiga, qual o valor pra
  * fazer mais pergunta?" ficou sem resposta, ouviu R$ 130 e foi "analisar". "Posso fazer uma pergunta?" sozinho não conta.

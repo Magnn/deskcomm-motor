@@ -14,8 +14,8 @@ import { decidePromise } from "@/lib/agent-engine/guardrails/promise/engine";
 import { ErroDaStripe } from "@/lib/pagamentos/stripe";
 
 import { tabelaDoTurno } from "./estado-da-negociacao";
-import { blocoDoQueJaComprou, elaPediuPerguntaNova, blocoDosExtras, corpoComPixDoExtra, extrasDaConfig, marcaDeExtraNoCorpo, referenciaDoExtra, slugDoExtra } from "./extras";
-import { pricingSchema } from "./tipos";
+import { blocoDoQueJaComprou, cobrancaDeExtraNaoOfertado, elaPediuPerguntaNova, blocoDosExtras, corpoComPixDoExtra, extrasDaConfig, marcaDeExtraNoCorpo, referenciaDoExtra, slugDoExtra } from "./extras";
+import { pricingSchema, type Extra } from "./tipos";
 
 const PERGUNTA = { name: "Pergunta nova", price_cents: 1500, when: "a pessoa pede outra pergunta depois da leitura gratuita." };
 const ACOMPANHAMENTO = { name: "Acompanhamento próximo", price_cents: 2900, when: "a pessoa quer falar todos os dias sem ter comprado." };
@@ -281,5 +281,24 @@ describe("elaPediuPerguntaNova", () => {
     expect(elaPediuPerguntaNova(de("No momento não mais perguntas só agradeço"))).toBe(false);
     expect(elaPediuPerguntaNova(de("Sempre pula minha pergunta"))).toBe(false);
     expect(elaPediuPerguntaNova([{ direction: "outbound", body: "Quer fazer outra pergunta?" }])).toBe(false);
+  });
+});
+
+describe("cobrança de extra que a conversa não ofereceu (03/12/2026)", () => {
+  const extras = [
+    { name: "Prosperidade Completa", when: "x", price_cents: 29700 },
+    { name: "Pergunta nova", when: "x", price_cents: 2700 },
+  ] as unknown as Extra[];
+  const nos = (body: string) => ({ direction: "outbound", body });
+  const ela = (body: string) => ({ direction: "inbound", body });
+
+  it("⭐ a entrada da Abertura da Prosperidade não vira o extra Prosperidade Completa", () => {
+    const conversa = [nos("Aqui o seu trabalho completo, a *Abertura da Prosperidade*, é *R$ 130*."), ela("qual o pix p eu te mandar?")];
+    expect(cobrancaDeExtraNaoOfertado("Claro, Ângela.\n[[PIX: Prosperidade Completa]]", extras, conversa)).toContain("nunca ofereceu");
+  });
+  it("passa quando o extra foi oferecido, ou quando ela pediu outra pergunta", () => {
+    expect(cobrancaDeExtraNaoOfertado("[[PIX: Prosperidade Completa]]", extras, [nos("A *Prosperidade Completa* fica em R$ 297."), ela("quero")])).toBeNull();
+    expect(cobrancaDeExtraNaoOfertado("[[PIX: Pergunta nova]]", extras, [ela("quanto é pra fazer outra pergunta?")])).toBeNull();
+    expect(cobrancaDeExtraNaoOfertado("Sem marca nenhuma.", extras, [])).toBeNull();
   });
 });
