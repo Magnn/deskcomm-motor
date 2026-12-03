@@ -34,6 +34,7 @@ interface Candidata {
   contact_id: string;
   conversation_id: string;
   extra: string;
+  quantidade: number;
   pago_em: string;
   minutos: number;
   acordada: boolean;
@@ -45,6 +46,7 @@ interface Candidata {
 export const CONSULTA_DE_CANDIDATAS = `
   select r.id as pagamento_id, r.organization_id, r.contact_id, v.id as conversation_id,
          r.metadata->>'extra' as extra, r.occurred_at::text as pago_em,
+         case when r.metadata->>'quantidade' ~ '^[0-9]{1,2}$' then (r.metadata->>'quantidade')::int else 1 end as quantidade,
          floor(extract(epoch from (now() - r.occurred_at)) / 60)::int as minutos,
          exists (select 1 from job_queue j where j.organization_id = r.organization_id and j.contact_id = r.contact_id
                   and j.payload->>'${CHAVE_DA_ENTREGA}' = r.id::text) as acordada,
@@ -67,11 +69,12 @@ export const CONSULTA_DE_CANDIDATAS = `
   limit ${LOTE}`;
 
 /** O que fazer com um pagamento. Pura: `null` = não é relatório ou o PDF já saiu. */
-export function decidirEntrega(c: Pick<Candidata, 'extra' | 'acordada' | 'config' | 'legendas'>): { acao: 'acordar' | 'avisar'; nome: string } | null {
+export function decidirEntrega(c: Pick<Candidata, 'extra' | 'acordada' | 'config' | 'legendas'> & { quantidade?: number }): { acao: 'acordar' | 'avisar'; nome: string } | null {
   const extra = extrasDaConfig(lerPricing(c.config)).find((e) => slugDoExtra(e.name) === c.extra);
   if (!extra?.report) return null;
   const legenda = legendaDoRelatorio(extra);
-  if ((c.legendas ?? []).some((b) => b.trim().startsWith(legenda))) return null;
+  // Um PDF por unidade paga.
+  if ((c.legendas ?? []).filter((b) => b.trim().startsWith(legenda)).length >= (c.quantidade ?? 1)) return null;
   return { acao: c.acordada ? 'avisar' : 'acordar', nome: extra.name };
 }
 

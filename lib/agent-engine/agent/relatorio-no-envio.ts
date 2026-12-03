@@ -6,13 +6,12 @@
  * a instrução para o agente — a marca crua nunca chega à pessoa e um relatório pela metade não sai.
  */
 import { createAdminClient } from '@/lib/supabase/admin';
-import { slugDoExtra, type ExtraPago } from '@/lib/preco/extras';
+import { relatorioJaSaiu, slugDoExtra, type ExtraPago } from '@/lib/preco/extras';
 import {
   corpoSemAMarcaDeRelatorio,
   legendaDoRelatorio,
   marcaDeRelatorioNoCorpo,
   pedidoDaMarca,
-  relatorioJaEntregue,
 } from '@/lib/preco/relatorio-pronto';
 import type { Extra } from '@/lib/preco/tipos';
 import { gerarRelatorio, type PedidoDeRelatorio, type RelatorioGerado } from '@/lib/relatorio/gerar';
@@ -32,7 +31,7 @@ export interface EntradaDoRelatorioNoEnvio {
   corpo: string;
   extras: readonly Extra[];
   pagos: readonly ExtraPago[];
-  mensagens: readonly { direction: string; body?: string | null }[];
+  mensagens: readonly { direction: string; body?: string | null; sent_at?: string | null }[];
   assinatura: string;
   organizationId: string;
   conversationId: string;
@@ -70,11 +69,13 @@ export async function relatorioNoLugarDaMarca(e: EntradaDoRelatorioNoEnvio): Pro
     return { recusa: 'A marca [[RELATORIO: …]] traz um produto que não tem relatório cadastrado. Tire a marca e responda normalmente.' };
   }
   const slug = slugDoExtra(marca.extra.name);
-  const pago = e.pagos.some((p) => p.slug === slug && (p.diasAtras ?? 0) < (marca.extra.valid_days ?? 1));
+  // O pagamento mais recente deste relatório (a leitura do livro vem do mais novo para o mais velho).
+  const pago = e.pagos.find((p) => p.slug === slug && (p.diasAtras ?? 0) < (marca.extra.valid_days ?? 1));
   if (!pago) {
     return { recusa: `"${marca.extra.name}" ainda não foi pago: o relatório só é gerado depois do pagamento. Tire a marca; se ela quer o produto, cobre primeiro.` };
   }
-  if (relatorioJaEntregue(e.mensagens, marca.extra)) {
+  // Um PDF por unidade paga, contado desde ESTE pagamento: quem compra de novo (outra pessoa) recebe o novo.
+  if (relatorioJaSaiu(marca.extra, pago, e.mensagens, new Date())) {
     return { recusa: `O relatório "${marca.extra.name}" já foi enviado nesta conversa. Não gere de novo: tire a marca e responda o que ela perguntou sobre o que leu.` };
   }
   const pedido = pedidoDaMarca(marca, e.assinatura, contextoDaConversa(e.mensagens));

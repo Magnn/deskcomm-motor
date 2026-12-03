@@ -342,19 +342,21 @@ export function janelaDeLeituraDosExtras(extras: readonly Extra[]): number {
  * O relatório pago já saiu? O PDF vai como documento com a legenda "📜 <título>" (`legendaDoRelatorio`). Medido em
  * 03/12/2026: a Marlene pagou o Código da Conexão às 9h54, a agente disse "já está sendo montado" e a frase dela mesma
  * a convenceu de que tinha entregado — às 18h46 a cliente perguntou "cadê?". A fala da agente não é prova; o arquivo é.
- * Sem `minutosAtras` (pagamento de outro dia) vale qualquer envio desde o início das mensagens.
+ * Sem `minutosAtras` (pagamento de outro dia) vale qualquer envio desde o início das mensagens. Um PDF por unidade
+ * paga (`quantidade`): duas sinastrias pagas juntas são dois PDFs, e um PDF de uma compra anterior não conta.
  */
 export function relatorioJaSaiu(
   extra: Extra,
-  pago: Pick<ExtraPago, "minutosAtras">,
+  pago: Pick<ExtraPago, "minutosAtras" | "quantidade">,
   mensagens: ReadonlyArray<{ direction: string; body?: string | null; sent_at?: string | null }>,
   agora: Date,
 ): boolean {
   const legenda = legendaDoRelatorio(extra);
   const desde = pago.minutosAtras === undefined ? 0 : agora.getTime() - (pago.minutosAtras + 1) * 60_000;
-  return mensagens.some(
+  const enviados = mensagens.filter(
     (m) => m.direction === "outbound" && (m.body ?? "").trim().startsWith(legenda) && (!m.sent_at || new Date(m.sent_at).getTime() >= desde),
-  );
+  ).length;
+  return enviados >= (pago.quantidade ?? 1);
 }
 
 export function blocoDosExtras(
