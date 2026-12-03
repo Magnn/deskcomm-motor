@@ -28,9 +28,11 @@ export const RECUSA_DA_SEGUNDA_RESPOSTA =
  * Segunda chamada de send_message no turno: passam as fotos de um produto e a COBRANÇA. Medido em 02/12/2026: o cliente
  * pediu "Pix, manda a chave", a agente mandou "o seu trabalho é R$ 130" e a chave, numa segunda chamada, foi recusada;
  * no turno seguinte ela se perdeu nas recusas e o dono mandou a chave à mão para não perder a venda. Pura.
+ * A ENTREGA paga também passa (03/12/2026): a Marlene pagou o Código da Conexão, perguntou "cadê?", a agente disse
+ * "me dá um minutinho que eu mando o arquivo" e o relatório, na segunda chamada, foi recusado — ficou sem entrega.
  */
-export function recusaSegundaResposta(jaRespondeu: boolean, produtoCodigo: string | undefined, trazACobranca = false): boolean {
-  return jaRespondeu && produtoCodigo === undefined && !trazACobranca;
+export function recusaSegundaResposta(jaRespondeu: boolean, produtoCodigo: string | undefined, cobrancaOuEntrega = false): boolean {
+  return jaRespondeu && produtoCodigo === undefined && !cobrancaOuEntrega;
 }
 
 export interface PartesDoContexto {

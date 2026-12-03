@@ -3060,7 +3060,7 @@ async function executarTurnoDoAgente(
     }
   }
   const blocoDosExtrasDoTurno =
-    blocoDosExtras(extrasDoTurno, extrasPagosNoTurno) +
+    blocoDosExtras(extrasDoTurno, extrasPagosNoTurno, openingContext.context.messages, new Date()) +
     blocoDoQueJaComprou(extrasDoTurno, extrasJaCompradosNoTurno) +
     blocoDoComprovante +
     blocoDoAcompanhamentoIncluso({ comprou: tagsDoContato.includes('pago'), diasDesdeACompra, extras: extrasDoTurno, pagos: extrasPagosNoTurno });
@@ -4300,7 +4300,7 @@ async function executarTurnoDoAgente(
       ...AGENT_TOOL_DEFS.send_message,
       execute: async ({ body: corpoDoModelo, produto_codigo }) => {
         // Só no modo em que a resposta inteira vai numa chamada (balões ou mensagem única); fora dele vale o teto MAX_SENDS_PER_TURN.
-        if (recusaSegundaResposta(respostaEntregueNoTurno && (dividirEmBolhas || contatoCobradoPorMensagem), produto_codigo, trazCobranca(corpoDoModelo))) {
+        if (recusaSegundaResposta(respostaEntregueNoTurno && (dividirEmBolhas || contatoCobradoPorMensagem), produto_codigo, trazCobranca(corpoDoModelo) || temMarcaDeRelatorio(corpoDoModelo))) {
           runLog.warn('send_message: segunda resposta no mesmo turno — recusada', { conversation_id: input.conversationId });
           return { ok: false, error: { code: 'ja_respondeu_no_turno', message: RECUSA_DA_SEGUNDA_RESPOSTA } };
         }
