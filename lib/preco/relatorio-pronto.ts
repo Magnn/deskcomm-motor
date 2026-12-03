@@ -91,12 +91,6 @@ export function corpoSemAMarcaDeRelatorio(corpo: string, bruto: string): string 
 
 export const legendaDoRelatorio = (extra: Extra): string => `${LEGENDA_DO_RELATORIO} ${extra.report?.title ?? extra.name}`;
 
-/** O relatório deste extra já saiu nesta conversa (pela legenda do arquivo)? */
-export function relatorioJaEntregue(mensagens: readonly { direction: string; body?: string | null }[], extra: Extra): boolean {
-  const legenda = legendaDoRelatorio(extra);
-  return mensagens.some((m) => m.direction === "outbound" && (m.body ?? "").startsWith(legenda));
-}
-
 /** O "como entregar" de um extra cuja entrega é um relatório gerado: o que pedir e a marca a escrever. */
 export function comoEntregarRelatorio(extra: Extra): string {
   if (!extra.report) return "";

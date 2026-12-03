@@ -91,3 +91,20 @@ describe('o relatório pago só conta como entregue quando o PDF saiu (03/12/202
     expect(blocoDosExtras([SINASTRIA], pago, [antigo], agora)).toContain('AINDA NÃO SAIU');
   });
 });
+
+describe('um PDF por unidade paga (03/12/2026)', () => {
+  const pdf = (quando: string) => ({ direction: 'outbound', body: `${LEGENDA_DO_RELATORIO} O Código da Conexão`, sent_at: quando });
+  const ha = (min: number) => new Date(Date.now() - min * 60_000).toISOString();
+
+  it('comprou de novo (outra pessoa): o PDF da compra anterior não barra o novo', async () => {
+    const r = await relatorioNoLugarDaMarca({ ...base, mensagens: [pdf(ha(60 * 24 * 10))] });
+    expect('recusa' in r).toBe(false);
+  });
+
+  it('pagamento de 2 unidades: o segundo PDF sai, o terceiro não', async () => {
+    const pagos = [{ slug: 'sinastria-amorosa', hora: '09:54', minutosAtras: 600, quantidade: 2 }];
+    expect('recusa' in (await relatorioNoLugarDaMarca({ ...base, pagos, mensagens: [pdf(ha(500))] }))).toBe(false);
+    const r = await relatorioNoLugarDaMarca({ ...base, pagos, mensagens: [pdf(ha(500)), pdf(ha(10))] });
+    expect('recusa' in r && r.recusa).toContain('já foi enviado');
+  });
+});
