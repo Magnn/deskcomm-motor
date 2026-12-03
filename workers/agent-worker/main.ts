@@ -93,6 +93,7 @@ import {
 } from "@/lib/instalacao/comportamento-sql";
 import { runDrainLoop } from "@/lib/agent-engine/edge/crm/drain";
 import { resgatarLeadsSemResposta } from "@/lib/agent-engine/edge/crm/resgate-de-lead-sem-resposta";
+import { entregarRelatoriosPagos } from "@/lib/agent-engine/edge/crm/entrega-de-relatorio-pago";
 import { recuperarSilenciosos } from "@/lib/agent-engine/edge/crm/recuperacao-por-silencio";
 import { oferecerAQuemCabe } from "@/lib/agent-engine/edge/crm/oferta-proativa";
 import { runEventLogDrainLoop, prontidaoDoLacoDeEventLog } from "@/lib/event-log/drain-loop";
@@ -328,6 +329,13 @@ export async function startWorker(
         if (r.resgatadas + r.avisadas > 0) log.warn("resgate de leads sem resposta", { ...r });
       })
       .catch((err: unknown) => log.error("resgate de leads sem resposta falhou", { error: errMsg(err) }));
+    // A rede da entrega: relatório pago (ex.: o Código da Conexão) sem o PDF na conversa acorda a agente uma vez
+    // para entregar, e vira aviso na Central se continuar sem sair.
+    entregarRelatoriosPagos(pool, log)
+      .then((r) => {
+        if (r.acordadas + r.avisadas > 0) log.warn("entrega de relatório pago", { ...r });
+      })
+      .catch((err: unknown) => log.error("entrega de relatório pago falhou", { error: errMsg(err) }));
     // O sinal trocado do resgate: o agente falou por último e o cliente sumiu. Com a recuperação ligada
     // no agente, cada passo de silêncio vencido acorda o agente uma vez (lib/recuperacao).
     recuperarSilenciosos(pool, log)
