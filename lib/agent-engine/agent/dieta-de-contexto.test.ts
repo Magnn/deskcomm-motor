@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { INSTRUCAO_DE_BALOES, medirContextoDoTurno, recusaSegundaResposta } from './dieta-de-contexto';
 import { splitForSend } from './split-message';
+import { temMarcaDeRelatorio } from '@/lib/preco/relatorio-pronto';
 
 describe('dieta de contexto', () => {
   it('pede a resposta inteira numa chamada só, com balões em parágrafos', () => {
@@ -50,5 +51,14 @@ describe('a cobrança nunca é barrada pela resposta única (02/12/2026)', () =>
   it('segunda chamada com a cobrança passa; sem cobrança segue recusada', () => {
     expect(recusaSegundaResposta(true, undefined, true)).toBe(false);
     expect(recusaSegundaResposta(true, undefined, false)).toBe(true);
+  });
+});
+
+describe('a entrega do relatório pago nunca é barrada pela resposta única (03/12/2026)', () => {
+  it('a marca do relatório conta como entrega e passa', () => {
+    const corpo = 'Aqui está o seu Código da Conexão. [[RELATORIO: Sinastria Amorosa | Marlene | 25/10/1975 | Bruno | 09/02/1981]]';
+    expect(temMarcaDeRelatorio(corpo)).toBe(true);
+    expect(recusaSegundaResposta(true, undefined, temMarcaDeRelatorio(corpo))).toBe(false);
+    expect(recusaSegundaResposta(true, undefined, temMarcaDeRelatorio('Me dá um minutinho.'))).toBe(true);
   });
 });

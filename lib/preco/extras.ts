@@ -21,7 +21,7 @@
  */
 import type { Extra, PricingConfig } from "./tipos";
 import { reais } from "./tipos";
-import { comoEntregarRelatorio } from "./relatorio-pronto";
+import { comoEntregarRelatorio, legendaDoRelatorio } from "./relatorio-pronto";
 import { baloesPelaChave, instrucaoDoPixCopiaECola, linhaDoLinkDePagamento } from "@/lib/pagamentos/como-pagar-pix";
 import { pelaMeta, type MetaDoMes } from "@/lib/venda/meta-do-mes";
 
@@ -338,7 +338,32 @@ export function janelaDeLeituraDosExtras(extras: readonly Extra[]): number {
  * O bloco das cobranças avulsas. Só entra depois que a oferta principal foi apresentada (ou para quem já
  * comprou): antes disso, cobrar uma pergunta atropelaria a venda do produto principal.
  */
-export function blocoDosExtras(extras: readonly Extra[], pagos: readonly ExtraPago[] = []): string {
+/**
+ * O relatório pago já saiu? O PDF vai como documento com a legenda "📜 <título>" (`legendaDoRelatorio`). Medido em
+ * 03/12/2026: a Marlene pagou o Código da Conexão às 9h54, a agente disse "já está sendo montado" e a frase dela mesma
+ * a convenceu de que tinha entregado — às 18h46 a cliente perguntou "cadê?". A fala da agente não é prova; o arquivo é.
+ * Sem `minutosAtras` (pagamento de outro dia) vale qualquer envio desde o início das mensagens.
+ */
+export function relatorioJaSaiu(
+  extra: Extra,
+  pago: Pick<ExtraPago, "minutosAtras">,
+  mensagens: ReadonlyArray<{ direction: string; body?: string | null; sent_at?: string | null }>,
+  agora: Date,
+): boolean {
+  const legenda = legendaDoRelatorio(extra);
+  const desde = pago.minutosAtras === undefined ? 0 : agora.getTime() - (pago.minutosAtras + 1) * 60_000;
+  return mensagens.some(
+    (m) => m.direction === "outbound" && (m.body ?? "").trim().startsWith(legenda) && (!m.sent_at || new Date(m.sent_at).getTime() >= desde),
+  );
+}
+
+export function blocoDosExtras(
+  extras: readonly Extra[],
+  pagos: readonly ExtraPago[] = [],
+  /** As mensagens do turno: é delas que sai se o relatório pago já foi enviado (`relatorioJaSaiu`). */
+  mensagens: ReadonlyArray<{ direction: string; body?: string | null; sent_at?: string | null }> = [],
+  agora: Date = new Date(),
+): string {
   if (extras.length === 0) return "";
   const linhas = [
     "",
@@ -388,7 +413,11 @@ export function blocoDosExtras(extras: readonly Extra[], pagos: readonly ExtraPa
     linhas.push(
       `- PAGAMENTO CONFIRMADO PELO SISTEMA: ela pagou *${descricaoDaCobranca(extra, q)}* ${ha}.${q > 1 ? ` São ${q}: entregue as ${q} (as que ela listou antes de pagar), e só depois das ${q} uma nova é cobrança nova.` : ""} O sistema viu o dinheiro cair; isto NÃO depende de comprovante. É PROIBIDO dizer que vai conferir ou que pediu para conferirem, pedir ou comentar comprovante, perguntar se ela pagou ou por qual meio, e cobrar de novo por isto.`,
       `  COMO ENTREGAR *${extra.name}*: ${extra.report ? comoEntregarRelatorio(extra) : (extra.delivery ?? "entregue o que ela pagou, completo, nesta resposta.")}`,
-      `  Se depois do pagamento você ainda NÃO entregou (confira as suas falas acima), comece a entrega AGORA, dizendo primeiro em meia frase que o pagamento caiu. Se já entregou, esse pagamento foi usado: um pedido NOVO é uma cobrança nova.`,
+      extra.report
+        ? relatorioJaSaiu(extra, p, mensagens, agora)
+          ? `  O SISTEMA CONFERIU: o PDF de *${extra.name}* já foi enviado depois deste pagamento. Esse pagamento foi usado: não gere outro; um pedido NOVO é uma cobrança nova.`
+          : `  O SISTEMA CONFERIU: o PDF de *${extra.name}* AINDA NÃO SAIU depois deste pagamento. Dizer que está preparando, que já está pronto ou que manda daqui a pouco NÃO é entregar, e ela fica esperando. Com os dados na mão, escreva a marca do relatório NESTA resposta; se falta um dado, peça só ele.`
+        : `  Se depois do pagamento você ainda NÃO entregou (confira as suas falas acima), comece a entrega AGORA, dizendo primeiro em meia frase que o pagamento caiu. Se já entregou, esse pagamento foi usado: um pedido NOVO é uma cobrança nova.`,
     );
   }
   return linhas.join("\n");

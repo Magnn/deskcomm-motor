@@ -70,3 +70,24 @@ describe('o relatório sob medida no envio', () => {
     expect(bloco).toContain('o SISTEMA gera e envia');
   });
 });
+
+describe('o relatório pago só conta como entregue quando o PDF saiu (03/12/2026)', () => {
+  const agora = new Date('2026-12-03T21:47:00Z');
+  const pago = [{ slug: 'sinastria-amorosa', hora: '09:54', minutosAtras: 533 }];
+  const falou = { direction: 'outbound', body: 'O seu Código da Conexão já está sendo montado.', sent_at: '2026-12-03T13:05:41Z' };
+
+  it('"está sendo montado" não é entrega: o bloco manda escrever a marca agora', () => {
+    const bloco = blocoDosExtras([SINASTRIA], pago, [falou], agora);
+    expect(bloco).toContain('AINDA NÃO SAIU');
+  });
+
+  it('com o PDF enviado depois do pagamento, o bloco diz que já foi entregue', () => {
+    const pdf = { direction: 'outbound', body: `${LEGENDA_DO_RELATORIO} O Código da Conexão`, sent_at: '2026-12-03T14:00:00Z' };
+    expect(blocoDosExtras([SINASTRIA], pago, [falou, pdf], agora)).toContain('já foi enviado depois deste pagamento');
+  });
+
+  it('PDF de uma compra anterior não conta como entrega desta', () => {
+    const antigo = { direction: 'outbound', body: `${LEGENDA_DO_RELATORIO} O Código da Conexão`, sent_at: '2026-11-23T13:45:00Z' };
+    expect(blocoDosExtras([SINASTRIA], pago, [antigo], agora)).toContain('AINDA NÃO SAIU');
+  });
+});
