@@ -205,6 +205,53 @@ function extraDaCobranca(cobranca: CobrancaEnviada, extras: readonly Extra[]): E
   return mesmas.length === 1 ? mesmas[0]! : null;
 }
 
+/** Letras que a leitura da imagem põe no lugar de dígitos ("R$15T00" = R$ 157,00, Ailos, 03/12/2026). */
+const DIGITO_TROCADO: Record<string, string> = { T: "7", O: "0", o: "0", D: "0", Q: "0", l: "1", I: "1", i: "1", S: "5", s: "5", B: "8", Z: "2", z: "2", g: "9", G: "6" };
+
+/** Os valores que este comprovante pode ter: as cobranças, o principal, os outros produtos, as entradas e trabalho + avulsa. */
+export function valoresEsperados(
+  cobrancas: readonly { valorCents: number }[],
+  extras: readonly Extra[],
+  principal: readonly number[],
+  outros: ReadonlyArray<{ valor_cents: number }>,
+  entradas: readonly number[],
+): Set<number> {
+  const avulsas = extras.flatMap((x) => totaisDoExtra(x));
+  return new Set([
+    ...cobrancas.map((c) => c.valorCents),
+    ...avulsas,
+    ...principal,
+    ...outros.map((o) => o.valor_cents),
+    ...entradas,
+    // "Pode fazer um Pix só, 130 com os 27?" — a agente junta o trabalho e uma avulsa num Pix (Roseli, 03/12/2026).
+    ...principal.flatMap((p) => avulsas.map((a) => p + a)),
+  ]);
+}
+
+/**
+ * O VALOR do comprovante. Número colado em letra é leitura ruim, não valor: "R$15T00" virava R$ 15, a agente disse à
+ * cliente que o Pix veio a menos e a venda de R$ 157 entrou como R$ 15 (03/12/2026). Esse número só vale consertado
+ * (letra trocada por dígito; sem vírgula, os dois últimos são centavos) e só se der um valor esperado nesta conversa;
+ * senão não há valor lido, e a conferência para e chama a equipe. Pura.
+ */
+export function valoresDoComprovante(texto: string, esperados: ReadonlySet<number>): number[] {
+  const valores: number[] = [];
+  for (const m of texto.matchAll(/R\$\s*(\d[0-9A-Za-z.,]*)/g)) {
+    const bruto = m[1]!.replace(/[.,]+$/, "");
+    if (!/[A-Za-z]/.test(bruto)) {
+      valores.push(...valoresDitos(`R$ ${bruto}`));
+      continue;
+    }
+    const consertado = [...bruto].map((c) => DIGITO_TROCADO[c] ?? c).join("");
+    if (/[A-Za-z]/.test(consertado)) continue;
+    const candidatos = /[.,]/.test(consertado) ? valoresDitos(`R$ ${consertado}`) : [Number(consertado), Math.round(Number(consertado) * 100)];
+    const certo = candidatos.find((v) => esperados.has(v));
+    if (certo !== undefined) valores.push(certo);
+  }
+  for (const m of texto.matchAll(/\b(\d+(?:,\d{1,2})?)\s*reais\b/gi)) valores.push(...valoresDitos(`${m[1]} reais`));
+  return valores.filter((v) => Number.isFinite(v) && v > 0);
+}
+
 export function conferirComprovante(e: {
   texto: string;
   chave: ChavePixDaEmpresa;
@@ -223,7 +270,8 @@ export function conferirComprovante(e: {
 }): Conferencia {
   if (e.texto.trim() === "" || !pareceComprovante(e.texto)) return { tipo: "nenhum" };
   if (e.cobrancas.length === 0) return { tipo: "nao_confere", motivo: "não há cobrança pela chave nesta conversa" };
-  const valores = [...new Set(valoresDitos(e.texto))];
+  const esperados = valoresEsperados(e.cobrancas, e.extras, e.valoresDoPrincipal, e.outrosProdutos ?? [], e.entradas ?? []);
+  const valores = [...new Set(valoresDoComprovante(e.texto, esperados))];
   if (valores.length > 1) return { tipo: "nao_confere", motivo: "o comprovante mostra mais de um valor" };
   if (valores.length === 0) {
     // Sem valor e sem ID não é comprovante: a descrição de uma foto comum diz "não se trata de um comprovante" (04/11/2026).
