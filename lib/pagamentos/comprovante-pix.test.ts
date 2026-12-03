@@ -6,7 +6,7 @@ import type { Extra } from "@/lib/preco/tipos";
 
 import { comprovanteDoTurno, PRODUTO_DO_VALOR_SOLTO, type DepsDoComprovante } from "./comprovante-no-turno";
 import { corpoDaMensagem } from "@/lib/agent-engine/edge/crm/get-lead-context";
-import { cobrancasEnviadas, entradasCombinadas, confirmaPagamentoEmDuvida, confirmaPagamentoSemRegistro, conferirComprovante, dataImpressa, produtoCitado, textoDaMidia, type FalaDaConversa } from "./comprovante-pix";
+import { cobrancasEnviadas, entradasCombinadas, confirmaPagamentoEmDuvida, confirmaPagamentoSemRegistro, conferirComprovante, dataImpressa, produtoCitado, textoDaMidia, type FalaDaConversa, valoresDoComprovante, valoresEsperados } from "./comprovante-pix";
 
 describe("comprovante em dúvida no envio", () => {
   it("⭐ 06/11: comprovante sem ID não vira 'está certinho' nem entrega", () => {
@@ -465,5 +465,21 @@ describe("chave escrita pela agente fora do balão padrão", () => {
 
   it("fala com a chave e mais de um valor vira cobrança sem valor", () => {
     expect(cobrancasEnviadas([fala("Chave (69) 9 0000-1234: R$ 50 agora e R$ 80 depois.")], CHAVE)[0]).toMatchObject({ valorCents: 0 });
+  });
+});
+
+describe("valor do comprovante com letra no lugar de dígito", () => {
+  const esperados = new Set([13000, 2700, 15700]);
+  it("lê R$15T00 como R$ 157 quando é o valor esperado (Ailos, 03/12/2026)", () => {
+    expect(valoresDoComprovante("Valor — R$15T00 DADOS DO PAGADOR", esperados)).toEqual([15700]);
+  });
+  it("não inventa valor quando o conserto não bate com nada esperado", () => {
+    expect(valoresDoComprovante("Valor — R$15T00", new Set([13000]))).toEqual([]);
+  });
+  it("número limpo continua como era", () => {
+    expect(valoresDoComprovante("Valor R$ 157,00", esperados)).toEqual([15700]);
+  });
+  it("trabalho + avulsa entram nos esperados", () => {
+    expect(valoresEsperados([], [{ name: "Pergunta nova", price_cents: 2700 } as never], [13000], [], []).has(15700)).toBe(true);
   });
 });
