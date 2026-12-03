@@ -233,3 +233,18 @@ describe("trabalhoNoValorDeExtra — o trabalho não sai pelo valor do Acompanha
     expect(trabalhoNoValorDeExtra("Você entra com R$ 60 no seu Desbloqueio dos Caminhos.", [acompanhamento], principais, 13000, [13000, 6000])).toBeNull();
   });
 });
+
+describe("'o meu acompanhamento' é parte do trabalho, não o Acompanhamento do mês (03/12/2026)", () => {
+  it("⭐ a oferta do trabalho com 'o meu acompanhamento todos os dias' passa com R$ 130", () => {
+    // Recusada em produção: a agente reescreveu com o preço do Acompanhamento do mês (R$ 360) para quem ainda não tinha pago nada.
+    expect(
+      valorErradoDeExtra(
+        "Aqui o seu completo é *R$ 130*, uma vez só, sem mensalidade: o passo a passo aqui na conversa, a minha parte feita daqui e o meu acompanhamento todos os dias.",
+        EXTRAS,
+      ),
+    ).toBeNull();
+  });
+  it("o Acompanhamento citado como produto continua conferido", () => {
+    expect(valorErradoDeExtra("O acompanhamento é R$ 99 por mês.", EXTRAS)).toContain("R$ 60");
+  });
+});

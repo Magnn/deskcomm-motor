@@ -109,6 +109,7 @@ import {
   type ExtraJaComprado,
   entregaPendente,
   perguntaPagaRecente,
+  cobrancaDeExtraNaoOfertado,
   conversaFalouDeExtra,
   elaPediuPerguntaNova,
   extrasDaConfig,
@@ -4821,6 +4822,14 @@ async function executarTurnoDoAgente(
         // COBRANÇA AVULSA: a marca `[[PIX: nome]]` vira a instrução e o código do Pix. Marca que o turno não pode
         // cobrar, ou cobrança que não saiu, recusa o envio: marca crua não chega à pessoa.
         if (!preview) {
+          const naoOfertado = cobrancaDeExtraNaoOfertado(body, extrasDoTurno, [
+            ...openingContext.context.messages,
+            ...corposEnviados.map((b) => ({ direction: 'outbound' as const, body: b })),
+          ]);
+          if (naoOfertado) {
+            runLog.warn('cobrança avulsa de extra que a conversa não ofereceu — envio recusado', {});
+            return { ok: false, error: { code: 'extra_nao_ofertado', message: naoOfertado } };
+          }
           const comExtra = await pixDoExtraNoLugarDaMarca({
             soCartao: pediuCartaoNoTurno,
             chavePrincipal: chavePrincipal(agentConfig?.pricing),
