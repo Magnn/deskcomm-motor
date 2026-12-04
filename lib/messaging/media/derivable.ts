@@ -13,6 +13,9 @@ export const TIPOS_DERIVAVEIS: ReadonlySet<string> = new Set([
   "image",
   "document",
   "video",
+  // Figurinha é imagem (.webp): lida pela mesma visão. Antes a agente recebia só "[sticker]" — medido 27/11–04/12,
+  // 131 figurinhas no número oficial sem que ela soubesse se era um coração, uma risada ou um "obrigada" (04/12/2026).
+  "sticker",
 ]);
 
 /** Estados finais de `messages.media_derived_status` — não há o que esperar. */

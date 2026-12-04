@@ -104,7 +104,7 @@ export async function deriveMessageMedia(row: EventRow): Promise<HandlerResult> 
 
   /** O que o operador chama de "isto" — o aviso não pode falar em `msg.type`. */
   const rotuloDoTipo =
-    ({ image: "imagem", audio: "áudio", document: "documento", video: "vídeo" } as Record<
+    ({ image: "imagem", audio: "áudio", document: "documento", video: "vídeo", sticker: "figurinha" } as Record<
       string,
       string
     >)[msg.type] ?? "mídia";
