@@ -164,3 +164,26 @@ describe("a barreira está no caminho do envio, não numa função de ninguém",
     expect(veto).toBeLessThan(teto);
   });
 });
+
+describe("resposta citando um balão (04/12/2026)", () => {
+  const contexto = (respondendo_a?: string): LeadContext => ({
+    lead_id: "11111111-1111-4111-8111-111111111111",
+    contact: { name: "Ana", phone: null, email: null, tags: [], is_blocked: false },
+    conversation_id: "22222222-2222-4222-8222-222222222222",
+    last_human_decision: null,
+    messages: [
+      { direction: "outbound", body: "Quer falar com um atendente ou seguir comigo?", sent_at: "2026-12-04T10:00:00-03:00" },
+      { direction: "inbound", body: "sim", sent_at: "2026-12-04T10:01:00-03:00", ...(respondendo_a ? { respondendo_a } : {}) },
+    ],
+  });
+
+  it("o modelo vê a QUAL balão ela respondeu, à parte do texto dela", () => {
+    const abertura = buildOpeningMessage(null, null, contexto("Quer falar com um atendente ou seguir comigo?"), "sem notas", false, [], "", "sim");
+    expect(abertura).toContain('{"texto":"sim","respondendo_a":"Quer falar com um atendente ou seguir comigo?"}');
+  });
+
+  it("sem citação, o bloco fica como sempre", () => {
+    const abertura = buildOpeningMessage(null, null, contexto(), "sem notas", false, [], "", "sim");
+    expect(abertura).toContain('{"texto":"sim"}');
+  });
+});

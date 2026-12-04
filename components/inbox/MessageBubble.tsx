@@ -14,6 +14,7 @@ import { TranscricaoDoAudio } from "@/components/inbox/media/TranscricaoDoAudio"
 import { ContactCard } from "@/components/inbox/media/ContactCard";
 import { LocationCard } from "@/components/inbox/media/LocationCard";
 import { localizacaoDaMensagem } from "@/lib/messaging/localizacao";
+import { emojiDaReacao } from "@/lib/inbox/reacoes";
 import {
   extractCitations,
   isAiGeneratedMessage,
@@ -26,6 +27,8 @@ interface Props {
   onResponder?: (m: Message) => void;
   /** A mensagem citada por ESTA, quando houver — desenha o fio. */
   citada?: Message | null;
+  /** Emojis com que reagiram a ESTE balão (um por lado), pendurados no canto como no WhatsApp. */
+  reacoes?: string[];
   /**
    * QUEM está lendo a conversa. É o que separa "Você" de "Atendente": a coluna
    * `sent_via='user'` só diz *"um humano digitou no CRM"*, nunca QUAL humano.
@@ -67,6 +70,7 @@ export function MessageBubble({
   debugCitations,
   onResponder,
   citada,
+  reacoes,
   viewerUserId,
 }: Props) {
   const localeDaData = useLocaleDeData();
@@ -76,6 +80,8 @@ export function MessageBubble({
   const isFailed = message.status === "failed";
   const hasMedia = Boolean(message.media_url || message.media_storage_path);
   const isContact = message.type === "contact";
+  // Reação cujo balão não está na tela: só o emoji, nunca o texto da mensagem reagida repetido.
+  const reacaoSolta = message.type === "reaction";
   // Pino com coordenadas: o cartão substitui o corpo, que é só o mesmo link em texto.
   const localizacao = localizacaoDaMensagem(message);
   // Figurinha sem caption: sem moldura de bolha (padrão WhatsApp).
@@ -185,8 +191,21 @@ export function MessageBubble({
                   : "rounded-bl-sm bg-muted text-foreground",
               ),
           isFailed && "border border-destructive",
+          reacoes && reacoes.length > 0 && "relative mb-3",
         )}
       >
+        {reacoes && reacoes.length > 0 && (
+          <span
+            data-testid="reacao-do-balao"
+            aria-label={`${t("Reação:")} ${reacoes.join(" ")}`}
+            className={cn(
+              "absolute -bottom-3 rounded-full border border-border bg-background px-1.5 py-0.5 text-xs leading-none text-foreground shadow-sm",
+              isOutbound ? "left-2" : "right-2",
+            )}
+          >
+            {reacoes.join(" ")}
+          </span>
+        )}
         {/*
           A CITAÇÃO, dentro da bolha e acima do texto — o fio.
 
@@ -255,7 +274,11 @@ export function MessageBubble({
 
             {localizacao && <LocationCard localizacao={localizacao} />}
 
-            {message.body && !isContact && !localizacao && (
+            {reacaoSolta ? (
+              <p className="leading-snug">
+                {emojiDaReacao(message.body) ? `${t("Reagiu")} ${emojiDaReacao(message.body)}` : t("Reação removida")}
+              </p>
+            ) : message.body && !isContact && !localizacao && (
               <p className="whitespace-pre-wrap wrap-anywhere leading-snug">{message.body}</p>
             )}
           </>

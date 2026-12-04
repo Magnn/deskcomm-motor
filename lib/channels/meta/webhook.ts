@@ -135,6 +135,11 @@ export interface InboundMessageEvent {
    * a reação desfeita. Sem os dois a agente recebia uma mensagem vazia (medido 26/11–02/12: 80 de 98 sem resposta).
    */
   reactedToExternalId?: string | null;
+  /**
+   * A cliente respondeu a um balão (`messages[].context.id`): o `wamid` dele. Sem isto a citação se perdia na
+   * entrada — medido 27/11–04/12: nenhuma das mensagens recebidas no número oficial chegou com o fio.
+   */
+  repliedToExternalId?: string | null;
 }
 
 /** Status de entrega de uma mensagem que ENVIAMOS (sent/delivered/read/failed). */
@@ -467,6 +472,9 @@ export function parseMetaWebhook(envelope: MetaWebhookEnvelope): MetaWebhookEven
                 : null,
             referral: raw.referral ?? null,
             ...(tipo === "reaction" ? { reactedToExternalId: str(corpoMidia?.message_id) } : {}),
+            ...(tipo !== "reaction" && str((raw.context as Record<string, unknown> | undefined)?.id)
+              ? { repliedToExternalId: str((raw.context as Record<string, unknown>).id) }
+              : {}),
           });
         }
         continue;
