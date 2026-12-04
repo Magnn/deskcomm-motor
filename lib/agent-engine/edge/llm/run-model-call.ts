@@ -226,6 +226,8 @@ export interface RunModelCallInput {
    * agente), nunca constante.
    */
   maxSteps?: number;
+  /** Encerra o laço antes do teto, quando quem chama sabe que o resto é só releitura (ex.: `turnoJaTerminou`). */
+  pararQuando?: (passos: ReadonlyArray<unknown>) => boolean;
   /** Teto por chamada auxiliar; nunca aumenta o limite configurado pela organização. */
   maxOutputTokens?: number;
   /** Temperatura DESTA chamada (ex.: o nó GPT do construtor); sem ela, vale a da organização. */
@@ -704,7 +706,12 @@ export async function runModelCall(db: pg.Pool, cfg: LlmEdgeConfig, input: RunMo
       timeout: { stepMs: deps.limiteDoPassoMs ?? LIMITE_DO_PASSO_MS },
       tools: input.toolChoice === 'none' ? semExecutar(prefix.tools) : guardServiceTools(prefix.tools),
       ...(input.toolChoice ? { toolChoice: input.toolChoice } : {}),
-      stopWhen: input.maxSteps === undefined ? undefined : stepCountIs(input.maxSteps),
+      stopWhen:
+        input.maxSteps === undefined
+          ? undefined
+          : input.pararQuando === undefined
+            ? stepCountIs(input.maxSteps)
+            : [stepCountIs(input.maxSteps), ({ steps }) => input.pararQuando!(steps)],
       temperature: input.temperature ?? temperature,
       topP,
       topK,
