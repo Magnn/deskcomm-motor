@@ -128,7 +128,8 @@ import { ecoaInstrucaoInterna, RECUSA_DO_ECO_DA_INSTRUCAO } from './eco-da-instr
 import { falasDesdeAUltimaCobranca, quantidadeMenorQueACombinada, trabalhoNoValorDeExtra, valorErradoDeExtra } from '@/lib/preco/valor-do-extra';
 import { blocoDaOfertaAtiva, comOfertasDoPosVenda, ofertaAtivaDaConversa, ofertaEmConflito, pediuOTrabalho, blocoDaOportunidade, oportunidadeDaCliente, oportunidadeDeOferta } from '@/lib/preco/oferta-ativa';
 import { falaErradaDoPagamento } from '@/lib/preco/fala-do-pagamento';
-import { destinoDaProva, legendaDaProva, provasParaEnviar } from '@/lib/preco/prova-social';
+import { destinoDaProva, legendaDaProva, provasDaConfig, provasParaEnviar } from '@/lib/preco/prova-social';
+import { blocoDaFicha, lerFichaDaCliente, temaQueCabeNaFicha, type FichaDaCliente } from '@/lib/contexto/ficha-da-cliente';
 import { classificarPerdaDoAtendimento } from '@/lib/resultado/motivo-da-perda-do-agente';
 import { insertInboxItem } from '../db/repository';
 import { createAdminClient } from '@/lib/supabase/admin';
@@ -2592,6 +2593,23 @@ async function executarTurnoDoAgente(
     // sumiu) — ambos re-tentam pela fila e morrem em 'dead' se persistirem.
     throw new Error(`abertura do turno falhou em get_lead_context (${openingContext.error.code})`);
   }
+  // A ficha da cliente (`lib/contexto/ficha-da-cliente.ts`): lida em paralelo com o resto da abertura e esperada só
+  // onde decide (o tema, o bloco e os depoimentos). Sem pricing ou no painel de Teste, não há ficha.
+  const fichaPromessa: Promise<FichaDaCliente | null> =
+    preview || !agentConfig?.pricing?.enabled
+      ? Promise.resolve(null)
+      : lerFichaDaCliente(
+          pool,
+          deps.llmCfg,
+          { tenantId, leadId: leadId || null, jobId: job?.id },
+          {
+            mensagens: openingContext.context.messages,
+            produtos: (agentConfig.pricing.list_product_links ?? []).map((l) => l.name),
+            depoimentos: provasDaConfig(agentConfig.pricing).map((pv) => pv.descricao),
+            ...argsAux(deps.knobs.stageClassifier?.model),
+          },
+          { registry: deps.registry, log: runLog },
+        );
   // Preço e negociação (`config.pricing`): o bloco depende de ONDE a conversa está — quantas vezes a
   // pessoa reclamou do valor depois do preço dito — e isso é contado aqui, em código, sobre as
   // mensagens do contexto (o painel de Teste incluso). Vai no FIM do system: o prefixo estável e
@@ -3445,10 +3463,15 @@ async function executarTurnoDoAgente(
       )
     : null;
   const ofertaPequenaDePe = ofertaAtivaNoTurno?.tipo === 'pequena' && !trabalhoLiberadoNoTurno ? ofertaAtivaNoTurno : null;
-  const temaDoTurno = cobrancaDoTema(extrasDoTurno, openingContext.context.messages, metaDoMes);
+  const fichaDoTurno = await fichaPromessa;
+  if (fichaDoTurno !== null) {
+    runLog.info('ficha da cliente', { assunto: fichaDoTurno.assunto, luto: fichaDoTurno.luto, trabalho: fichaDoTurno.trabalho });
+  }
+  const temaDoTurno = temaQueCabeNaFicha(cobrancaDoTema(extrasDoTurno, openingContext.context.messages, metaDoMes), fichaDoTurno);
   if (temaDoTurno !== null) runLog.info('cobrança do tema dela', { cobranca: temaDoTurno.name });
   const pausaDaVendaNoTurno = pausaDepoisDoNao(openingContext.context.messages);
   const blocoDoAtropeloDoTurno =
+    blocoDaFicha(fichaDoTurno) +
     blocoDaOfertaAtiva(ofertaAtivaNoTurno, trabalhoLiberadoNoTurno) +
     blocoDaEntregaPendente(entregaPendenteDoTurno) +
     blocoDaRespostaAtropelada(atropeladaNoTurno) +
@@ -5285,7 +5308,7 @@ async function executarTurnoDoAgente(
               // ou ao enviar um áudio não muda o desfecho da mensagem de texto, que já saiu.
               const provas = provasEnviadasNoTurno
                 ? []
-                : provasParaEnviar(agentConfig?.pricing, finalBody, openingContext.context.messages);
+                : provasParaEnviar(agentConfig?.pricing, finalBody, openingContext.context.messages, fichaDoTurno?.depoimentos);
               if (provas.length > 0) provasEnviadasNoTurno = true;
               const comDepoimentos = async (desfecho: ChannelSendResult): Promise<ChannelSendResult> => {
                 if (provas.length === 0 || !OK_KINDS.has(desfecho.kind)) return desfecho;

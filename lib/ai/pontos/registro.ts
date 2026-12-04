@@ -281,6 +281,20 @@ export const PONTOS_DE_IA: readonly PontoDeIa[] = [
     registraEm: "llm_calls",
   },
   {
+    id: "ficha_da_cliente",
+    rotulo: "Entender o assunto da cliente",
+    oQueFaz:
+      "Lê o que a cliente escreveu e diz do que ela está falando (amor, trabalho, dinheiro, luto), qual trabalho serve " +
+      "a esse assunto e quais depoimentos combinam com ela.",
+    papel: "entender",
+    exige: {},
+    emissor: "lib/contexto/ficha-da-cliente.ts",
+    sintomaDeFalha:
+      "O agente volta a escolher trabalho e depoimento por palavra solta: oferece trabalho de amor a quem fala de " +
+      "emprego e manda depoimento de \"ele voltou\" a quem perdeu a pessoa.",
+    registraEm: "llm_calls",
+  },
+  {
     id: "case_chat",
     rotulo: "Conversar sobre o caso com a equipe",
     oQueFaz:

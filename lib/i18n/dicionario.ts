@@ -3860,6 +3860,15 @@ export const DICIONARIO: Traducoes = {
   "A conversa cai sempre no mesmo agente, ou em nenhum — como se os roteadores que você configurou não existissem.": {
     es: "La conversación cae siempre en el mismo agente, o en ninguno — como si los enrutadores que configuraste no existieran.",
   },
+  "Entender o assunto da cliente": {
+    es: "Entender el tema de la clienta",
+  },
+  "Lê o que a cliente escreveu e diz do que ela está falando (amor, trabalho, dinheiro, luto), qual trabalho serve a esse assunto e quais depoimentos combinam com ela.": {
+    es: "Lee lo que escribió la clienta y dice de qué está hablando (amor, trabajo, dinero, duelo), qué trabajo sirve a ese tema y qué testimonios coinciden con ella.",
+  },
+  'O agente volta a escolher trabalho e depoimento por palavra solta: oferece trabalho de amor a quem fala de emprego e manda depoimento de "ele voltou" a quem perdeu a pessoa.': {
+    es: 'El agente vuelve a elegir trabajo y testimonio por palabra suelta: ofrece trabajo de amor a quien habla de empleo y manda testimonio de "él volvió" a quien perdió a la persona.',
+  },
   "Identificar a etapa do lead": {
     es: "Identificar la etapa del lead",
   },
