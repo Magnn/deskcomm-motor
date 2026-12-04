@@ -323,6 +323,10 @@ const schema = z.object({
   VERCEL_AI_GATEWAY_URL: z.string().optional().default(""),
   ANTHROPIC_API_KEY: z.string().optional().default(""),
   OPENAI_API_KEY: z.string().optional().default(""),
+  // Servidor de embedding na própria máquina (text-embeddings-inference). Vazio = embedding pela OpenAI, como sempre.
+  // Ligado, vale para a instalação inteira e o material precisa ser reindexado (`lib/ai/embeddings/chave.ts`).
+  EMBEDDING_LOCAL_URL: z.string().url().optional().or(z.literal("")).default(""),
+  EMBEDDING_LOCAL_MODEL: z.string().optional().default("Alibaba-NLP/gte-Qwen2-1.5B-instruct"),
   // Transcrição de áudio num serviço COMPATÍVEL com o da OpenAI (Groq, um
   // Whisper próprio): a chave vale só para `/audio/transcriptions` — a conversa
   // com o cliente e a leitura de imagem continuam no provedor do ponto.

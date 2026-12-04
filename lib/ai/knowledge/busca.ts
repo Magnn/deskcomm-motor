@@ -16,7 +16,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { embedText } from "@/lib/ai/embed";
-import { MODELO_DE_EMBEDDING } from "@/lib/ai/embeddings/chave";
+import { modeloDeEmbedding } from "@/lib/ai/embeddings/chave";
 
 export interface TrechoEncontrado {
   chunk_id: string;
@@ -84,7 +84,7 @@ export async function buscarConhecimento(
     p_embedding: `[${embedding.join(",")}]`,
     p_k: p.topK,
     p_threshold: PISO,
-    p_embedding_model: MODELO_DE_EMBEDDING,
+    p_embedding_model: modeloDeEmbedding(),
   });
 
   if (error) {

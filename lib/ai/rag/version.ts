@@ -15,7 +15,7 @@
  */
 
 import { createAdminClient } from "@/lib/supabase/admin";
-import { MODELO_DE_EMBEDDING, DIMENSOES_DO_EMBEDDING } from "@/lib/ai/embeddings/chave";
+import { modeloDeEmbedding, DIMENSOES_DO_EMBEDDING } from "@/lib/ai/embeddings/chave";
 
 export interface CreateVersionParams {
   organizationId: string;
@@ -70,7 +70,7 @@ export async function createKnowledgeVersion(
       is_active: false,
       // Proveniência: sem ela, "indexado com um modelo e consultado com outro"
       // é a falha que responde com trecho errado e nota alta.
-      embedding_model: MODELO_DE_EMBEDDING,
+      embedding_model: modeloDeEmbedding(),
       embedding_dims: DIMENSOES_DO_EMBEDDING,
     })
     .select("id, version_number")
