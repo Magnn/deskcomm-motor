@@ -175,6 +175,28 @@ export async function buscaRestanteCombinado(
   });
 }
 
+/**
+ * Nossas falas desde que o retorno em vigor foi marcado (até `VALIDADE_DO_VALOR_COMBINADO_DIAS`), para ler o valor combinado
+ * quando o retorno não o guardou. 04/12/2026: o Nelson combinou R$ 60 para o dia 4, a agente repetiu "R$ 60 segue de pé"
+ * por dias, mas o retorno não guardou o valor e, no dia, o turno (que só vê a ponta da conversa) cobrou R$ 130.
+ */
+export async function falasDesdeORetorno(db: pg.Pool, orgId: string, contactId: string): Promise<Array<{ direction: "outbound"; body: string }>> {
+  const { rows } = await db.query<{ body: string | null }>(
+    `select m.body
+       from messages m
+       join conversations c on c.id = m.conversation_id and c.organization_id = m.organization_id
+      where m.organization_id = $1 and c.contact_id = $2 and m.direction = 'outbound'
+        and m.created_at >= (select min(j.created_at) from cron_jobs j
+                              where j.organization_id = $1 and j.contact_id = $2
+                                and j.kind = 'at' and j.job_kind = 'followup_turn' and j.cancelled_at is null
+                                and j.next_run_at > now() - make_interval(days => $3))
+      order by m.created_at
+      limit 500`,
+    [orgId, contactId, VALIDADE_DO_VALOR_COMBINADO_DIAS],
+  );
+  return rows.map((r) => ({ direction: "outbound" as const, body: r.body ?? "" }));
+}
+
 export async function buscaValorCombinado(db: pg.Pool, orgId: string, contactId: string): Promise<number | null> {
   const { rows } = await db.query<{ valor: string | number | null }>(
     `select payload->>'agreed_price_cents' as valor

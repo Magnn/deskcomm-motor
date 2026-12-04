@@ -196,7 +196,7 @@ import {
 import { reais, type Extra } from '@/lib/preco/tipos';
 import { blocoDoCombinado } from '@/lib/followup/bloco-do-combinado';
 import { PAUSA_ANTES_DA_PRIMEIRA, RITMO_PADRAO, pausaEntreBolhas, sinalizaDigitandoEntreBolhas, type Ritmo } from '@/lib/ritmo/tipos';
-import { buscaRestanteCombinado, buscaValorCombinado, criaRetornoDbPg } from '@/lib/followup/retorno-pg';
+import { buscaRestanteCombinado, buscaValorCombinado, criaRetornoDbPg, falasDesdeORetorno } from '@/lib/followup/retorno-pg';
 import { anunciaCobrancaSemCobranca, RECUSA_DA_COBRANCA_ANUNCIADA, RECUSA_DA_COBRANCA_NO_TOQUE, trazCobranca } from '@/lib/pagamentos/cobranca-anunciada';
 import { lerRaizesDitas, registrarRaizDita, semAMarcaDaRaiz, temMarcaDaRaiz } from '@/lib/leitura/raiz-registrada';
 import { MARCA_DO_RESTANTE, blocoDoRestante, temMarcaDoRestante } from '@/lib/preco/restante';
@@ -2846,7 +2846,10 @@ async function executarTurnoDoAgente(
   let valorGuardadoDoCombinado: number | null = null;
   if (!semBlocosDePreco && agentConfig?.pricing?.enabled && agentConfig.pricing.steps.length > 0) {
     try {
-      valorGuardadoDoCombinado = await buscaValorCombinado(pool, tenantId, leadId);
+      valorGuardadoDoCombinado =
+        (await buscaValorCombinado(pool, tenantId, leadId)) ??
+        // Retorno sem o valor guardado: o último degrau que a agente disse desde que o marcou (`falasDesdeORetorno`).
+        valorCombinadoNaConversa(agentConfig.pricing, await falasDesdeORetorno(pool, tenantId, leadId));
       combinadoDoTurno = combinadoEmVigor(agentConfig.pricing, valorGuardadoDoCombinado);
     } catch {
       combinadoDoTurno = null;
