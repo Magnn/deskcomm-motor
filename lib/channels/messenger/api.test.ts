@@ -110,3 +110,21 @@ describe("avisosLigados", () => {
     await expect(avisosLigados("p1", "tp", "nosso", buscar as unknown as typeof fetch)).resolves.toBe(false);
   });
 });
+
+describe("nome de quem escreveu quando o perfil é recusado (04/12/2026)", () => {
+  const recusa = () => new Response(JSON.stringify({ error: { message: "Unsupported get request", code: 100, error_subcode: 33 } }), { status: 400 });
+  const conversa = () =>
+    new Response(JSON.stringify({ data: [{ participants: { data: [{ id: "psid1", name: "Vilma Caldeira" }, { id: "pag", name: "Esmeralda" }] } }] }), { status: 200 });
+
+  it("perfil recusado: o nome sai dos participantes da conversa, sem foto", async () => {
+    const buscar = vi.fn(async (url: string) => (String(url).includes("/conversations") ? conversa() : recusa()));
+    const { lerPerfil } = await import("./api");
+    expect(await lerPerfil("psid1", "tok", buscar as never, "pag")).toEqual({ nome: "Vilma Caldeira", fotoUrl: null });
+  });
+
+  it("sem a página, o erro do perfil sobe como antes", async () => {
+    const buscar = vi.fn(async () => recusa());
+    const { lerPerfil } = await import("./api");
+    await expect(lerPerfil("psid1", "tok", buscar as never)).rejects.toThrow();
+  });
+});

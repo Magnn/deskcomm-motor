@@ -46,7 +46,7 @@ describe("ingerirEvento — mensagem", () => {
     const [evento] = entrada();
     const r = await ingerirEvento(b.cliente as unknown as SupabaseClient, SESSAO, evento!);
     expect(r).toEqual({ status: "ingested", conversationId: "c1" });
-    expect(lerPerfil).toHaveBeenCalledWith(PESSOA, "token-da-pagina");
+    expect(lerPerfil).toHaveBeenCalledWith(PESSOA, "token-da-pagina", fetch, expect.any(String));
     const chamada = vi.mocked(ingestZernioInbound).mock.calls[0]?.[1];
     expect(chamada?.organizationId).toBe("org-1");
     expect(chamada?.channelSessionId).toBe("s1");
