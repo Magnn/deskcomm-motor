@@ -22,6 +22,8 @@ export const TRABALHOS_DA_ENTREGA: Readonly<Record<string, string>> = {
   "abertura-da-prosperidade": "Abertura da Prosperidade",
   "limpeza-e-protecao": "Limpeza e Proteção",
   "desbloqueio-dos-caminhos": "Desbloqueio dos Caminhos",
+  // Para quem perdeu alguém (03/12/2026): a ficha da cliente lê o luto, e nenhum dos quatro servia.
+  "travessia-do-luto": "Travessia do Luto",
 };
 
 export interface TrabalhoPago {
