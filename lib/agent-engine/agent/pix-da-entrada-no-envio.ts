@@ -119,10 +119,12 @@ export async function pixDoRestanteNoLugarDaMarca(
     if (chave === null) return { recusa: SEM_COBRANCA_DO_RESTANTE };
     e.log.info('pix do restante pela chave principal', { conversation_id: e.conversationId, restante_cents: e.restanteCents });
     const marca = { extra: { name: MARCA_DO_RESTANTE, price_cents: e.restanteCents, when: '' }, texto: achada[0] };
-    const cartao = await cartaoNoValor(e, cobranca);
-    // Ela pediu cartão: vai só o link. Se o link não saiu, a chave vai, para ela não ficar sem como pagar.
-    if (e.soCartao && cartao !== null) return { corpo: corpoComPixDoExtra(e.corpo, marca, null, cartao, null) };
-    return { corpo: corpoComPixDoExtra(e.corpo, marca, null, cartao, { chave, titular: e.chavePrincipal.holder, tipo: tipoDaChave(e.chavePrincipal) }) };
+    // Decisão do dono (02/12 e 03/12/2026): a chave Pix de celular é SEMPRE a preferência; o link de cartão só vai a
+    // quem pediu link ou cartão. Medido em 03/12: a Tânia combinou R$ 60 de entrada e recebeu o link da Stripe sem
+    // ter pedido. Ela pediu cartão: vai só o link; se o link não saiu, a chave vai, para ela não ficar sem como pagar.
+    const cartao = e.soCartao ? await cartaoNoValor(e, cobranca) : null;
+    if (cartao !== null) return { corpo: corpoComPixDoExtra(e.corpo, marca, null, cartao, null) };
+    return { corpo: corpoComPixDoExtra(e.corpo, marca, null, null, { chave, titular: e.chavePrincipal.holder, tipo: tipoDaChave(e.chavePrincipal) }) };
   }
   try {
     const conexao = await (e.lerConexao ?? lerConexaoStripe)(e.supabase, e.organizationId);
@@ -172,10 +174,12 @@ export async function pixDaEntradaNoLugarDaMarca(e: EntradaDoPixDaEntrada): Prom
     if (chave === null) return { recusa: SEM_COBRANCA };
     e.log.info('pix da entrada pela chave principal', { conversation_id: e.conversationId, entrada_cents: e.entrada.entradaCents });
     const marca = { extra: { name: MARCA_DA_ENTRADA, price_cents: e.entrada.entradaCents, when: '' }, texto: achada[0] };
-    const cartao = await cartaoNoValor(e, cobranca);
-    // Ela pediu cartão: vai só o link. Se o link não saiu, a chave vai, para ela não ficar sem como pagar.
-    if (e.soCartao && cartao !== null) return { corpo: corpoComPixDoExtra(e.corpo, marca, null, cartao, null) };
-    return { corpo: corpoComPixDoExtra(e.corpo, marca, null, cartao, { chave, titular: e.chavePrincipal.holder, tipo: tipoDaChave(e.chavePrincipal) }) };
+    // Decisão do dono (02/12 e 03/12/2026): a chave Pix de celular é SEMPRE a preferência; o link de cartão só vai a
+    // quem pediu link ou cartão. Medido em 03/12: a Tânia combinou R$ 60 de entrada e recebeu o link da Stripe sem
+    // ter pedido. Ela pediu cartão: vai só o link; se o link não saiu, a chave vai, para ela não ficar sem como pagar.
+    const cartao = e.soCartao ? await cartaoNoValor(e, cobranca) : null;
+    if (cartao !== null) return { corpo: corpoComPixDoExtra(e.corpo, marca, null, cartao, null) };
+    return { corpo: corpoComPixDoExtra(e.corpo, marca, null, null, { chave, titular: e.chavePrincipal.holder, tipo: tipoDaChave(e.chavePrincipal) }) };
   }
   try {
     const conexao = await (e.lerConexao ?? lerConexaoStripe)(e.supabase, e.organizationId);
