@@ -284,9 +284,12 @@ export const pricingSchema = z
               mime: z.string().trim().regex(/^audio\//),
               /** O que o áudio diz, em uma linha: vai para o histórico, para o agente saber o que a pessoa ouviu. */
               descricao: z.string().trim().min(3).max(240),
+              /** O assunto do depoimento, quando coletado na conversa (`lib/contexto/depoimento-coletado.ts`). */
+              assunto: z.string().trim().max(20).optional(),
             }),
           )
-          .max(6),
+          // Os cadastrados à mão mais os coletados das clientes (teto em `MAX_DEPOIMENTOS`).
+          .max(30),
       })
       .optional(),
     /** O modelo que escreve os relatórios sob medida. Ausente = o modelo do agente. */
