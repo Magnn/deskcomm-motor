@@ -169,6 +169,10 @@ describe("adapter meta_cloud — configuração", () => {
   });
 });
 
+/** O pedido de envio (`/messages`) entre as chamadas de rede — antes dele vêm o download e a subida da mídia. */
+const envioDe = (spy: { mock: { calls: unknown[][] } }): RequestInit =>
+  (spy.mock.calls.find((c) => String(c[0]).endsWith("/messages")) as [string, RequestInit])[1];
+
 describe("adapter meta_cloud — envio", () => {
   it("texto vai como type:text e o phone_number_id entra na URL, não no corpo", async () => {
     configurar();
@@ -190,7 +194,8 @@ describe("adapter meta_cloud — envio", () => {
       organizationId: ORG, sessionRef: "x", to: "5531998966398", kind: "audio",
       media: { url: "https://x/a.ogg", mime: "audio/ogg" },
     });
-    const corpo = JSON.parse(spy.mock.calls[0]![1].body as string) as {
+    // A 1ª chamada agora é a subida do arquivo (`subirMidiaNaMeta`); o envio é a de `/messages`.
+    const corpo = JSON.parse(envioDe(spy).body as string) as {
       type: string; audio: { link: string; voice: boolean };
     };
     expect(corpo.type).toBe("audio");
@@ -204,7 +209,7 @@ describe("adapter meta_cloud — envio", () => {
       organizationId: ORG, sessionRef: "x", to: "5531", kind: "image",
       media: { url: "https://x/a.jpg", mime: "image/jpeg", caption: "olha" },
     });
-    expect(JSON.parse(spy.mock.calls[0]![1].body as string).image).toEqual({
+    expect(JSON.parse(envioDe(spy).body as string).image).toEqual({
       link: "https://x/a.jpg", caption: "olha",
     });
 
@@ -213,7 +218,7 @@ describe("adapter meta_cloud — envio", () => {
       organizationId: ORG, sessionRef: "x", to: "5531", kind: "document",
       media: { url: "https://x/a.pdf", mime: "application/pdf", filename: "contrato.pdf" },
     });
-    expect(JSON.parse(spy2.mock.calls[0]![1].body as string).document).toMatchObject({
+    expect(JSON.parse(envioDe(spy2).body as string).document).toMatchObject({
       filename: "contrato.pdf",
     });
   });
