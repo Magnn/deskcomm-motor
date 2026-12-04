@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { escolherOferta, ofertasDoCatalogo } from "@/lib/oferta-proativa/decisao";
 import { lerOfertaProativa } from "@/lib/oferta-proativa/config";
 import { cobrancaDaVez, cobrancaDoTema } from "@/lib/preco/extras";
-import { chaveDoProduto, faltaParaAMeta, lerMetaDoMes, pelaMeta, progressoDaMeta, vendidosPorProduto, type MetaDoMes } from "./meta-do-mes";
+import { chaveDoProduto, faltaParaAMeta, fracaoDoMesAteHoje, lerMetaDoMes, pelaMeta, progressoDaMeta, vendidosPorProduto, type MetaDoMes } from "./meta-do-mes";
 
 const meta = (vendidos: Record<string, number>, geral = 150, porProduto: Record<string, number> = {}): MetaDoMes => ({
   meta: geral,
@@ -103,5 +103,30 @@ describe("meta do mês por produto", () => {
     expect(linhas.find((l) => l.produto === "Círculo")).toEqual({ produto: "Círculo", vendidos: 1, meta: 100, ritmo: 3 });
     expect(linhas.find((l) => l.produto === "Pergunta nova")).toMatchObject({ vendidos: 2, meta: 150, ritmo: 6 });
     expect(progressoDaMeta(["x"], [], {}, 1, 30)).toBeNull();
+  });
+});
+
+describe("meta do dia por produto (04/12)", () => {
+  it("o aviso para a equipe entre parênteses não muda o produto", () => {
+    expect(chaveDoProduto("Abertura do Coração (ver o que liberar)")).toBe("abertura do coracao");
+  });
+
+  it("a parte do mês até hoje segue os pesos do dia da semana", () => {
+    expect(fracaoDoMesAteHoje("2026-12-31", [1, 1, 1, 1, 1, 1, 1])).toBeCloseTo(1);
+    expect(fracaoDoMesAteHoje("2026-12-04", [1, 1, 1, 1, 1, 1, 1])).toBeCloseTo(4 / 31);
+    // Sexta (04/12/2026) pesando o dobro: o previsto até hoje sobe.
+    expect(fracaoDoMesAteHoje("2026-12-04", [1, 1, 1, 1, 1, 2, 1])).toBeGreaterThan(4 / 31);
+  });
+
+  it("vai primeiro o mais atrasado HOJE, não o de meta maior", () => {
+    const m: MetaDoMes = {
+      meta: 5,
+      porProduto: new Map([["abertura do coracao", 227], ["pergunta nova", 117]]),
+      vendidos: new Map([["abertura do coracao", 30], ["pergunta nova", 2]]),
+      fracaoAteHoje: 4 / 31,
+    };
+    // Abertura: previsto 29,3, vendeu 30 → em dia. Pergunta: previsto 15,1, vendeu 2 → 13 atrás.
+    expect(faltaParaAMeta("Abertura do Coração", m)).toBe(0);
+    expect(pelaMeta(["Abertura do Coração", "Pergunta nova"], (x) => x, m)).toEqual(["Pergunta nova", "Abertura do Coração"]);
   });
 });

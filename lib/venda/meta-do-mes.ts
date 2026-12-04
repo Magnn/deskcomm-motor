@@ -9,6 +9,8 @@
  */
 import type pg from "pg";
 
+import { diasEntre, metaDoDia, pesosPorDiaDaSemana, somarDias } from "./meta-de-receita";
+
 export interface MetaDoMes {
   /** Vendas que cada produto deve fazer no mês. */
   meta: number;
@@ -16,12 +18,20 @@ export interface MetaDoMes {
   porProduto?: ReadonlyMap<string, number>;
   /** Vendas do mês até agora, pela chave do produto (`chaveDoProduto`). */
   vendidos: ReadonlyMap<string, number>;
+  /**
+   * A META DO DIA: que parte do mês já devia estar vendida ao fim de hoje (0–1), pelos pesos de cada dia da semana.
+   * Com ela, a ordem é pelo atraso de HOJE (o previsto até hoje menos o vendido), não pelo que falta no mês: sem ela,
+   * o produto de meta maior ficava sempre na frente, mesmo adiantado. Ausente = o mês inteiro (como antes).
+   */
+  fracaoAteHoje?: number;
 }
 
 /** O mesmo produto escrito de jeitos diferentes ("2× Pergunta nova", "pergunta_nova") cai na mesma chave. Pura. */
 export function chaveDoProduto(nome: string): string {
   return nome
     .replace(/^\s*\d+\s*[×x]\s*/i, "")
+    // "Abertura do Coração (ver o que liberar)": o aviso entre parênteses é para a equipe, a venda é do produto.
+    .replace(/\s*\([^)]*\)\s*$/, "")
     .normalize("NFD")
     .replace(/[̀-ͯ]/g, "")
     .toLowerCase()
@@ -33,7 +43,13 @@ export function chaveDoProduto(nome: string): string {
 /** Quanto falta para o produto bater a meta do mês (0 quando já bateu). Pura. */
 export function faltaParaAMeta(nome: string, m: MetaDoMes): number {
   const k = chaveDoProduto(nome);
-  return Math.max(0, (m.porProduto?.get(k) ?? m.meta) - (m.vendidos.get(k) ?? 0));
+  return Math.max(0, (m.porProduto?.get(k) ?? m.meta) * (m.fracaoAteHoje ?? 1) - (m.vendidos.get(k) ?? 0));
+}
+
+/** Que parte do mês de `hoje` (YYYY-MM-DD) já passou ao fim de hoje, pelos pesos de cada dia da semana. Pura. */
+export function fracaoDoMesAteHoje(hoje: string, pesos: readonly number[]): number {
+  const dias = diasEntre(`${hoje.slice(0, 8)}01`, hoje);
+  return Math.min(1, dias.reduce((s, d) => s + metaDoDia(d, 1, pesos), 0));
 }
 
 /**
@@ -59,7 +75,7 @@ export function vendidosPorProduto(linhas: readonly { produto: string | null; n:
 }
 
 const CACHE_MS = 10 * 60 * 1000;
-const cache = new Map<string, { em: number; vendidos: Map<string, number> }>();
+const cache = new Map<string, { em: number; vendidos: Map<string, number>; fracaoAteHoje: number }>();
 
 /**
  * Lê as vendas do mês corrente (sem estornadas) e devolve a meta pronta, ou `null` sem meta configurada ou se a
@@ -77,7 +93,7 @@ export async function lerMetaDoMes(
   if (!meta) return null;
   const porProduto = new Map(Object.entries(config?.metas_por_produto ?? {}).map(([n, v]) => [chaveDoProduto(n), v] as const));
   const guardado = cache.get(organizationId);
-  if (guardado && agora.getTime() - guardado.em < CACHE_MS) return { meta, porProduto, vendidos: guardado.vendidos };
+  if (guardado && agora.getTime() - guardado.em < CACHE_MS) return { meta, porProduto, vendidos: guardado.vendidos, fracaoAteHoje: guardado.fracaoAteHoje };
   try {
     const { rows } = await pool.query<{ produto: string | null; n: number }>(
       `select nullif(l.metadata->>'produto', '') as produto, count(*)::int as n
@@ -95,8 +111,20 @@ export async function lerMetaDoMes(
       [organizationId, agora.toISOString(), fuso],
     );
     const vendidos = vendidosPorProduto(rows);
-    cache.set(organizationId, { em: agora.getTime(), vendidos });
-    return { meta, porProduto, vendidos };
+    // Os pesos do dia da semana saem das últimas 8 semanas de receita, como no relatório da meta.
+    const { rows: porDia } = await pool.query<{ dia: string; receita: number }>(
+      `select to_char((l.occurred_at at time zone $3)::date, 'YYYY-MM-DD') as dia, sum(l.amount_cents)::float8 as receita
+         from revenue_ledger l
+        where l.organization_id = $1 and l.event_type = 'charge' and l.amount_cents > 0
+          and l.occurred_at >= $2::timestamptz - interval '57 days' and l.occurred_at < $2::timestamptz
+        group by 1`,
+      [organizationId, agora.toISOString(), fuso],
+    );
+    const hoje = new Intl.DateTimeFormat("en-CA", { timeZone: fuso }).format(agora);
+    const pesos = pesosPorDiaDaSemana(new Map(porDia.map((r) => [r.dia, Number(r.receita)])), diasEntre(somarDias(hoje, -56), somarDias(hoje, -1)));
+    const fracaoAteHoje = fracaoDoMesAteHoje(hoje, pesos);
+    cache.set(organizationId, { em: agora.getTime(), vendidos, fracaoAteHoje });
+    return { meta, porProduto, vendidos, fracaoAteHoje };
   } catch {
     return null;
   }
