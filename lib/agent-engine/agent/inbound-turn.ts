@@ -3120,6 +3120,9 @@ async function executarTurnoDoAgente(
           ...(valorAceitoDoTurno !== null ? [valorAceitoDoTurno] : []),
           ...(restanteDoTurno !== null ? [restanteDoTurno] : []),
           ...extrasDoTurno.flatMap((e) => totaisDoExtra(e)),
+          // Os produtos ligados do catálogo (Oração dos Sonhos, Sons Vocálicos…): em 04/12/2026 o Aroldo pediu a chave para
+          // pagar a Oração dos Sonhos (R$ 35), a marca foi recusada ("R$ 35 não está liberado") cinco vezes e a chave não saiu.
+          ...(catalogoDoAgente?.enabled ? catalogoDoAgente.produtos.filter((p) => p.ativo).map((p) => p.preco_cents) : []),
         ];
   const valoresDaChavePix = agentConfig?.pricing?.pix_key ? valoresCobraveisNoTurno : [];
   // O que é do produto principal neste turno (o resto dos valores cobráveis são cobranças à parte), e o produto
@@ -4548,6 +4551,7 @@ async function executarTurnoDoAgente(
             ),
           });
           if ('recusa' in comChave) {
+            runLog.warn('marca da chave Pix recusada — envio recusado', { motivo: comChave.recusa.slice(0, 160) });
             return { ok: false, error: { code: 'chave_pix_indisponivel', message: comChave.recusa } };
           }
           runLog.info('pix pela chave da empresa enviado', { conversation_id: input.conversationId });

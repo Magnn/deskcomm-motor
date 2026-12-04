@@ -111,6 +111,26 @@ export function dataImpressa(texto: string): Date | null {
   return null;
 }
 
+/**
+ * Todas as datas e horas impressas, na ordem do texto. O Bradesco imprime no alto a hora em que o comprovante foi GERADO
+ * e só embaixo a "Data do débito": em 04/12/2026 um Pix de R$ 60 pago às 13:08 e enviado às 18:28 foi comparado com a
+ * hora errada e ficou fora do faturamento.
+ */
+export function datasImpressas(texto: string): Date[] {
+  const out: Date[] = [];
+  for (const n of texto.matchAll(/\b(\d{2})\/(\d{2})\/(\d{4})\D{1,30}(?:(\d{2})[:h](\d{2})|(\d{2})(\d{2})\d{2}(?!\d))/g)) {
+    const d = emUtc(Number(n[3]), Number(n[2]), Number(n[1]), n[4] ?? n[6], n[5] ?? n[7]);
+    if (d) out.push(d);
+  }
+  for (const n of semAcento(texto).matchAll(
+    /\b(\d{1,2})(?:\s+(?:de\s+)?|\/)(jan|fev|mar|abr|mai|jun|jul|ago|set|out|nov|dez)[a-z]*\.?(?:\s+(?:de\s+)?|\/)(\d{4})\D{1,30}(?:(\d{2})[:h](\d{2})|(\d{2})(\d{2})\d{2}(?!\d))/g,
+  )) {
+    const d = emUtc(Number(n[3]), MESES[n[2]!]!, Number(n[1]), n[4] ?? n[6], n[5] ?? n[7]);
+    if (d) out.push(d);
+  }
+  return out;
+}
+
 function emUtc(ano: number, mes: number, dia: number, hora: string | undefined, minuto: string | undefined): Date | null {
   const h = Number(hora);
   const m = Number(minuto);
@@ -323,8 +343,8 @@ export function conferirComprovante(e: {
   }
   if (id) {
     if (impressa === null) return { tipo: "nao_confere", motivo: "não dá para ler a data e a hora do pagamento" };
-    const diferenca = instante - impressa.getTime();
-    if (diferenca < -FOLGA_MS || diferenca > MAIOR_FUSO_MS + FOLGA_MS) {
+    const cabeNoId = (d: Date) => instante - d.getTime() >= -FOLGA_MS && instante - d.getTime() <= MAIOR_FUSO_MS + FOLGA_MS;
+    if (!datasImpressas(e.texto).some(cabeNoId)) {
       return { tipo: "nao_confere", motivo: "a hora impressa não combina com o ID da transação" };
     }
   } else if (cobranca === null && !e.entradas?.includes(valor)) {
