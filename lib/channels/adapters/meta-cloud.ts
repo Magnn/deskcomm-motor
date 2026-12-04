@@ -296,6 +296,29 @@ export const metaCloudAdapter: ChannelAdapter = {
     }
   },
 
+  async react(input): Promise<{ externalId: string | null }> {
+    const creds = await resolveMetaCreds(createAdminClient(), {
+      organizationId: input.organizationId,
+      phoneNumberId: input.sessionRef,
+    });
+    if (!creds) throw new Error("meta_not_configured: nenhuma credencial para esta sessão.");
+    const res = await fetch(`https://graph.facebook.com/${creds.graphVersion}/${creds.phoneNumberId}/messages`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${creds.token}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        messaging_product: "whatsapp",
+        recipient_type: "individual",
+        to: input.recipient,
+        type: "reaction",
+        reaction: { message_id: input.messageExternalId, emoji: input.emoji },
+      }),
+      signal: AbortSignal.timeout(TETO_DO_ENVIO_MS),
+    });
+    const body = (await res.json().catch(() => ({}))) as { messages?: { id?: string }[]; error?: { code?: number; message?: string } };
+    if (!res.ok || body.error) throw new Error(`meta_${body.error?.code ?? res.status}: ${body.error?.message ?? "reacao_recusada"}`);
+    return { externalId: body.messages?.[0]?.id ?? null };
+  },
+
   codes: {
     notConfigured: "meta_not_configured",
     sendFailed: "meta_error",

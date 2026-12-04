@@ -22,6 +22,7 @@ import type {
 } from '../../channel-adapter';
 
 import { sinalizarDigitando } from '@/lib/messaging/presenca';
+import { reagir } from '@/lib/messaging/reacao';
 
 import { CrmTransportError, type CrmEdgeConfig } from '../crm/mcp-client';
 import { sendTurnMessage, SendToolError } from '../crm/send-message';
@@ -87,6 +88,17 @@ export class WahaChannelAdapter implements ChannelAdapter {
       organizationId: input.tenantId,
       conversationId: input.conversationId,
     });
+  }
+
+  async react(input: { tenantId: string; conversationId: string; messageId: string; emoji: string }): Promise<void> {
+    const r = await reagir(this.crmCfg.supabase, {
+      organizationId: input.tenantId,
+      conversationId: input.conversationId,
+      messageId: input.messageId,
+      emoji: input.emoji,
+      sentVia: 'ai',
+    });
+    if (!r.ok) throw new Error(`reacao_nao_enviada: ${r.motivo}`);
   }
 
   async sessionHealth(channelSessionId: string): Promise<ChannelSessionHealth> {

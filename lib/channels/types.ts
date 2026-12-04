@@ -314,6 +314,17 @@ export interface ChannelAdapter {
      */
     providerConversationId?: string | null;
   }): Promise<void>;
+  /**
+   * Reage com um emoji a uma mensagem da conversa (o 👍/🙏 do WhatsApp). OPCIONAL: só o canal que sabe reagir
+   * declara; quem chama testa a presença do método. Devolve o id da reação no canal (ou `null`). Lança se recusa.
+   */
+  react?(input: ChannelTenantScope & {
+    sessionRef: string;
+    recipient: string;
+    /** `external_id` da mensagem reagida (o `wamid` no canal oficial). */
+    messageExternalId: string;
+    emoji: string;
+  }): Promise<{ externalId: string | null }>;
 
   /**
    * A conexão está de pé AGORA? Pergunta feita ao transporte, não ao banco.
