@@ -131,10 +131,12 @@ describe("applyProposal — guards e fluxo publish-por-ponteiro", () => {
     });
     const r = await applyProposal(admin, { orgId: ORG, agentId: AGENT, proposalId: PROPOSAL, userId: USER });
     expect(r).toEqual({ ok: true, versionId: NEW_VERSION, versionNumber: 4 });
+    // Publica só por cima da versão de onde a nova foi copiada: outra publicada no meio recusa.
     expect(publishAgentVersion).toHaveBeenCalledWith(admin, {
       orgId: ORG,
       agentId: AGENT,
       versionId: NEW_VERSION,
+      expectedPublishedVersionId: PUB_VERSION,
     });
   });
 

@@ -244,6 +244,8 @@ async function avaliarRodando(db: pg.Pool, ag: AgenteAutomatico, e: ExperimentoR
     orgId: ag.organization_id,
     agentId: ag.agent_id,
     versionId: e.challenger_version_id,
+    // A campeã tem de seguir no ar: uma publicação à mão no meio recusa a promoção em vez de apagá-la.
+    expectedPublishedVersionId: ag.published_version_id,
   });
   if (!publicado.ok) {
     await encerrar(db, e.id, 'discarded', { ...a, motivo: 'publicacao_vetada', publicacao: publicado.code });

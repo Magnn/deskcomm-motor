@@ -34,7 +34,17 @@ interface PublishRow {
 
 export async function publishAgentVersion(
   admin: SupabaseClient,
-  params: { orgId: string; agentId: string; versionId: string; expectedProvenance?: "onboarding" | "legacy_reconciliation" },
+  params: {
+    orgId: string;
+    agentId: string;
+    versionId: string;
+    expectedProvenance?: "onboarding" | "legacy_reconciliation";
+    /**
+     * A versão que quem publica viu no ar (`null` = nenhuma). Com ela, a publicação é recusada com
+     * `published_version_changed` se outra versão entrou no meio — ninguém publica por cima sem ver.
+     */
+    expectedPublishedVersionId?: string | null;
+  },
 ): Promise<PublishResult> {
   const { data: version, error: readError } = await admin
     .from("ai_agent_versions")
@@ -48,7 +58,15 @@ export async function publishAgentVersion(
   const platform = version.credential_id === null;
   if (platform && !chaveDePlataforma(version.provider))
     return { ok: false, code: "credential_missing", message: "credential_missing" };
-  const { data, error } = await admin.rpc("fn_publish_ai_agent_version", {
+  const { data, error } = params.expectedPublishedVersionId !== undefined && !params.expectedProvenance
+    ? await admin.rpc("fn_publish_ai_agent_version_se_no_ar", {
+        p_org_id: params.orgId,
+        p_agent_id: params.agentId,
+        p_version_id: params.versionId,
+        p_expected_published_version_id: params.expectedPublishedVersionId,
+        p_platform_credential_verified: platform,
+      })
+    : await admin.rpc("fn_publish_ai_agent_version", {
     p_org_id: params.orgId,
     p_agent_id: params.agentId,
     p_version_id: params.versionId,

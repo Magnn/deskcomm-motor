@@ -89,6 +89,9 @@ export async function POST(req: NextRequest, ctx: Ctx): Promise<Response> {
     orgId: activeOrg.orgId,
     agentId: id,
     versionId: parsed.data.version_id,
+    ...(parsed.data.expected_published_version_id !== undefined
+      ? { expectedPublishedVersionId: parsed.data.expected_published_version_id }
+      : {}),
   });
 
   if (!result.ok) {
