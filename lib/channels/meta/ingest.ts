@@ -140,18 +140,24 @@ async function corpoDaReacao(
   orgId: string,
   e: Pick<InboundMessageEvent, "text" | "reactedToExternalId">,
 ): Promise<{ body: string; replyTo: string | null }> {
-  let alvo: { id: string; body: string | null } | null = null;
-  if (e.reactedToExternalId) {
-    const { data } = await admin
-      .from("messages")
-      .select("id, body")
-      .eq("organization_id", orgId)
-      .eq("external_id", e.reactedToExternalId)
-      .limit(1)
-      .maybeSingle();
-    alvo = (data as { id: string; body: string | null } | null) ?? null;
-  }
+  const alvo = e.reactedToExternalId ? await mensagemPeloExternalId(admin, orgId, e.reactedToExternalId) : null;
   return { body: textoDaReacao(e.text, alvo?.body ?? null), replyTo: alvo?.id ?? null };
+}
+
+/** A mensagem da organização com este `wamid`; a leitura nunca derruba a ingestão (falhou = sem fio). */
+async function mensagemPeloExternalId(
+  admin: Admin,
+  orgId: string,
+  externalId: string,
+): Promise<{ id: string; body: string | null } | null> {
+  const { data } = await admin
+    .from("messages")
+    .select("id, body")
+    .eq("organization_id", orgId)
+    .eq("external_id", externalId)
+    .limit(1)
+    .maybeSingle();
+  return (data as { id: string; body: string | null } | null) ?? null;
 }
 
 export function textoDaReacao(emoji: string | null | undefined, marcada: string | null): string {
@@ -264,6 +270,8 @@ export async function ingestMetaInbound(
   // REAÇÃO: o emoji e a mensagem que ele marcou viram o corpo, no formato que a confirmação curta reconhece
   // (`confirmacao-curta.ts`): um 👍 em "quer que eu firme?" é um sim, e a agente precisa saber a quê.
   const reacao = e.type === "reaction" ? await corpoDaReacao(admin, orgId, e) : null;
+  // Resposta a um balão: o fio aponta para a mensagem citada (a mesma coluna que a Central usa para desenhá-lo).
+  const citada = e.repliedToExternalId ? await mensagemPeloExternalId(admin, orgId, e.repliedToExternalId) : null;
 
   const { data: inserida, error: erroInsert } = await admin
     .from("messages")
@@ -279,7 +287,7 @@ export async function ingestMetaInbound(
       // A Meta manda `contacts` (plural); o CHECK do banco espera `contact`.
       type: e.type === "text" ? "text" : e.type,
       body: reacao ? reacao.body : e.type === "contact" ? (e.sharedContact?.name ?? e.text) : e.text,
-      ...(reacao?.replyTo ? { reply_to_message_id: reacao.replyTo } : {}),
+      ...(reacao?.replyTo ? { reply_to_message_id: reacao.replyTo } : citada ? { reply_to_message_id: citada.id } : {}),
       external_id: e.externalId,
       // O webhook oficial entrega o media_id, não um arquivo que o browser
       // consiga abrir. Mantemos um ponteiro opaco para o adapter resolver pela

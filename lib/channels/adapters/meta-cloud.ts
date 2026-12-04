@@ -407,6 +407,8 @@ export const metaCloudAdapter: ChannelAdapter = {
       recipient_type: "individual",
       to: envelope.to,
       ...corpo,
+      // Resposta a um balão: o celular da cliente mostra a citação (sem isto a Central citava e o WhatsApp não).
+      ...(envelope.replyToExternalId ? { context: { message_id: envelope.replyToExternalId } } : {}),
     });
 
     for (let tentativa = 0; ; tentativa += 1) {

@@ -22,6 +22,7 @@ import { useActiveOrg, useUser } from "@/hooks/auth/AuthProvider";
 import { ROLE_RANK } from "@/lib/auth/types";
 import { montarCartoesDaPassagem, type CartaoDaPassagem } from "@/lib/escalacao/cartao-da-passagem";
 import type { Message, Note } from "@/lib/types/messaging";
+import { separarReacoes } from "@/lib/inbox/reacoes";
 
 interface Props {
   conversationId: string | null;
@@ -128,9 +129,12 @@ export function ChatThread({ conversationId, onResponder, dono, contatoId }: Pro
     [passagens, currentUser.id, dono?.userId, dono?.nome],
   );
 
+  // A reação não é balão: o emoji vai para o canto do balão reagido (lib/inbox/reacoes.ts).
+  const { fio, reacoes } = useMemo(() => separarReacoes(messages), [messages]);
+
   const items: ThreadItem[] = useMemo(
-    () => mergeThreadItems(messages, notes, cartoes),
-    [messages, notes, cartoes],
+    () => mergeThreadItems(fio, notes, cartoes),
+    [fio, notes, cartoes],
   );
 
   const paginas = q.data?.pages.length ?? 0;
@@ -348,7 +352,8 @@ export function ChatThread({ conversationId, onResponder, dono, contatoId }: Pro
                   // por cada citação faria uma consulta por bolha. Quando a
                   // citada é antiga demais e ficou fora da página, o fio some —
                   // que é melhor que segurar a conversa esperando.
-                  citada={porId.get(item.data.reply_to_message_id ?? "") ?? null}
+                  citada={item.data.type === "reaction" ? null : (porId.get(item.data.reply_to_message_id ?? "") ?? null)}
+                  reacoes={reacoes.get(item.data.id)}
                   // Sem isto o balão diz "Você" em toda mensagem digitada no
                   // CRM — inclusive nas do colega, porque `sent_via='user'` só
                   // registra que um humano digitou, nunca qual.

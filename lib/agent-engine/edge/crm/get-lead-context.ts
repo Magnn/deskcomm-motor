@@ -41,6 +41,11 @@ export interface LeadContextMessage {
   /** Corpo textual; mídia usa o derivado (transcrição/visão/pdf) ou marcador [tipo]. */
   body: string;
   /**
+   * Trecho do balão que a pessoa citou ao responder ("sim" a QUAL pergunta). Campo à parte, e não no `body`:
+   * handoff, opt-out e palavras-chave leem o `body`, e o texto citado costuma ser NOSSO.
+   */
+  respondendo_a?: string;
+  /**
    * ISO 8601 no FUSO DA ORGANIZAÇÃO, com o offset real daquele instante
    * (`2026-09-02T15:45:38-03:00`) — nunca UTC cru. Um agente instruído a ler o
    * horário de cada mensagem para decidir se a loja está aberta precisa da hora
@@ -173,6 +178,8 @@ interface HistoryRow {
   media_storage_path: string | null;
   media_mime: string | null;
   media_derived_text: string | null;
+  /** `left(body)` da mensagem de `reply_to_message_id` (nulo sem citação). */
+  citado?: string | null;
   sent_at: Date;
 }
 
@@ -231,7 +238,9 @@ export async function getLeadContext(
     ? (
         await db.query<HistoryRow>(
           `select direction, type, body, media_url, media_storage_path, media_mime,
-                  media_derived_text, sent_at
+                  media_derived_text, sent_at,
+                  (select left(c.body, 160) from messages c
+                    where c.id = messages.reply_to_message_id and c.organization_id = messages.organization_id) as citado
            from messages
            where organization_id = $1 and conversation_id = $2
              and direction in ('inbound', 'outbound')
@@ -358,9 +367,12 @@ function fitToBudget(
     // job passa pela mesma função. Duas receitas para a mesma linha foi o defeito
     // da #617 — o histórico mostrava o texto do áudio e a abertura dizia vazio.
     const body = corpoDaMensagem(m);
+    // A reação já traz o alvo no próprio corpo (`textoDaReacao`).
+    const citado = m.type === 'reaction' ? '' : (m.citado ?? '').replace(/\s+/g, ' ').trim();
     return {
       direction: m.direction,
       body,
+      ...(citado ? { respondendo_a: citado.length > 140 ? `${citado.slice(0, 140)}…` : citado } : {}),
       // Hora de PAREDE do tenant, não UTC cru — ver o comentário de `sent_at` na
       // interface acima e o cabeçalho de `isoLocalComOffset`.
       sent_at: isoLocalComOffset(m.sent_at, fuso),
