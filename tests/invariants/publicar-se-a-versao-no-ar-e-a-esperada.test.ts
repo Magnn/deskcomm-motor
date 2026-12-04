@@ -8,9 +8,12 @@ import {replyFixture} from '../support/autonomia-fixture';
 const pool=new pg.Pool({connectionString:`postgresql://postgres:postgres@127.0.0.1:${process.env.TEST_DB_PORT??54329}/postgres`,max:5});
 beforeAll(()=>seedGov());afterAll(()=>pool.end());
 const noAr=async(agent:string)=>(await pool.query('select published_version_id from ai_agents where id=$1',[agent])).rows[0].published_version_id as string|null;
+// A publicação confere o modelo no catálogo e o número conectado: o rascunho usa um modelo vivo do catálogo.
 async function rascunho(f:{org:string;agent:string;channel:string},n:number){
  const id=randomUUID();
- await pool.query("insert into ai_agent_versions(id,organization_id,agent_id,version_number,system_prompt,provider,model,channel_session_id) values($1,$2,$3,$4,'Rascunho','anthropic','test-model',$5)",[id,f.org,f.agent,n,f.channel]);
+ const {rows:[m]}=await pool.query("select provider,model_id from ai_models where deprecated_at is null order by provider,model_id limit 1");
+ await pool.query("update channel_sessions set status='WORKING' where id=$1",[f.channel]);
+ await pool.query("insert into ai_agent_versions(id,organization_id,agent_id,version_number,system_prompt,provider,model,channel_session_id) values($1,$2,$3,$4,'Rascunho',$5,$6,$7)",[id,f.org,f.agent,n,m.provider,m.model_id,f.channel]);
  return id;
 }
 const publicar=(f:{org:string;agent:string},versao:string,esperada:string|null)=>
