@@ -202,6 +202,15 @@ describe("comprovante no turno", () => {
     expect(deps.registrar).toHaveBeenCalledWith("c1", expect.objectContaining({ chave: `comprovante-${ID}`, valor_cents: 700, extra: "pergunta-nova", iniciar_entrega: false, confirmar_repetido: true }));
   });
 
+  it("⭐ produto do catálogo pago pela chave começa a entrega (04/12: Oração dos Sonhos nunca saiu)", async () => {
+    const deps = dublês();
+    deps.registrar.mockResolvedValue({ resultado: "registrado", negocio: "fechado", entrega: "iniciada" });
+    const config = { catalog: { enabled: true, produtos: [{ nome: "Oração dos Sonhos", preco_cents: 3500, link: "https://x.co/o", entrega: "material", pede: [], espera_horas: 0, ativo: true }] } };
+    const bloco = await comprovanteDoTurno(deps, { contactId: "c1", conversationId: "v", pricing, config, mensagens: [cobranca("R$ 35"), imagem("R$ 35,00")], agora: AGORA, log });
+    expect(deps.registrar).toHaveBeenCalledWith("c1", expect.objectContaining({ produto: "Oração dos Sonhos", valor_cents: 3500, iniciar_entrega: true }));
+    expect(bloco).toContain("a entrega já começa");
+  });
+
   it("⭐ cobrança fora da janela do contexto vem do banco (30/11: Cris pagou 2 dias depois da chave)", async () => {
     const falasDesde = vi.fn(async () => [cobranca("R$ 7")]);
     const deps = { ...dublês(), falasDesde };
