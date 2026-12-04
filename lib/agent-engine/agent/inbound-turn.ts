@@ -221,7 +221,7 @@ import { valorErradoDeProduto } from '@/lib/catalogo/valor-do-produto';
 import { blocoDoPixQueNaoColou } from '@/lib/pagamentos/pix-que-nao-colou';
 import { comMarcaDePago, entregaNaConversaEmAberto, ofertaDaVez, pagouAlgo, produtoDaUltimaCompra } from '@/lib/catalogo/oferta-da-vez';
 import { estadoDoPosVenda, horaDoPagamento } from '@/lib/preco/pos-venda';
-import { deveResponderEmAudio, pediuAudio } from '@/lib/voz/decisao';
+import { deveResponderEmAudio, levaCobranca, pediuAudio } from '@/lib/voz/decisao';
 import { enqueueJob, rescheduleJob, type JobRow, type Queryable } from '../queue/queue';
 import {
   applyLeadStateUpdate,
@@ -5298,7 +5298,7 @@ async function executarTurnoDoAgente(
               // pessoa nunca fica sem resposta por causa da voz.
               const comoVoz = async (texto: string): Promise<ChannelSendResult> => {
                 // Pergunta com botões vai escrita: nota de voz não leva botão.
-                if (botoesDoEnvio || !voiceReply || !deveResponderEmAudio(voiceReply, { pessoaMandouAudio, texto, audiosDesdeOPedido: audiosDesdeOPedidoNoTurno })) {
+                if (botoesDoEnvio || !voiceReply || levaCobranca(texto) || !deveResponderEmAudio(voiceReply, { pessoaMandouAudio, texto, audiosDesdeOPedido: audiosDesdeOPedidoNoTurno })) {
                   return comoTexto(texto);
                 }
                 const preparadas = await prepararNotasDeVoz(dependenciasReaisDeNota(runLog), {

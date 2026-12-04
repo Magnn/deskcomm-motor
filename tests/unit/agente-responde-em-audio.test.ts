@@ -323,3 +323,13 @@ describe("voiceReplySchema: modos", () => {
     expect(voiceReplySchema.safeParse({ ...base, mode: "sempre" }).success).toBe(false);
   });
 });
+
+describe("cobrança nunca vira áudio (03/12: a chave da Tânia saiu falada)", () => {
+  it("passo a passo do Pix, link, copia e cola e chave vão escritos", async () => {
+    const { levaCobranca } = await import("@/lib/voz/decisao");
+    expect(levaCobranca("Fechado, Tania. Pra pagar no Pix (R$ 60,00): 1. Toque e segure na chave")).toBe(true);
+    expect(levaCobranca("https://buy.stripe.com/abc")).toBe(true);
+    expect(levaCobranca("00020126580014br.gov.bcb.pix")).toBe(true);
+    expect(levaCobranca("A Abertura do Coração são três noites com o seu nome no altar.")).toBe(false);
+  });
+});

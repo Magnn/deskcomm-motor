@@ -25,6 +25,15 @@ export interface EntradaDaDecisao {
 export const AUDIOS_POR_PEDIDO = 3;
 
 /**
+ * A mensagem leva cobrança (a chave, o código copia e cola, o link de pagamento ou o passo a passo do Pix): vai
+ * ESCRITA, nunca em voz. Medido em 03/12/2026: a Tânia pediu explicação em áudio, a cobrança da entrada virou nota de
+ * voz com a chave falada dentro, só o link de cartão saiu escrito, e a equipe teve de mandar a chave à mão. Pura.
+ */
+export function levaCobranca(texto: string): boolean {
+  return /pra\s+pagar\s+no\s+pix|buy\.stripe\.com|checkout\.stripe\.com|\b000201|chave\s+(?:do\s+)?pix|copia\s+e\s+cola/i.test(texto);
+}
+
+/**
  * A pessoa PEDIU para ser respondida em áudio. Vale para a mensagem escrita e para a transcrição do áudio dela.
  * Mandar um áudio não é pedir um: muita gente fala por preguiça de digitar e lê a resposta sem problema.
  */

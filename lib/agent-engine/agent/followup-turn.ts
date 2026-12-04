@@ -1437,27 +1437,9 @@ async function sendConteudoSequence(
       const chave = chaveParaCopiar(principal);
       if (chave === null) throw new Error('cobranca_sem_conexao: a chave Pix principal não é uma chave válida');
       runLog.info('cobrança por pessoa pela chave principal', { valor_centavos: valorCentavos });
-      // O cartão é um extra da mensagem: se não sair, o Pix da chave vai sozinho.
-      const conexaoDoCartao = await lerConexaoStripe(createAdminClient(), tenantId).catch(() => null);
-      const pc = job.payload as { followup_enrollment_id?: string; node_id?: string };
-      const descricaoDoCartao = produto ?? 'Pagamento';
-      const cartao = conexaoDoCartao === null
-        ? null
-        : await criarClienteStripe(conexaoDoCartao)
-            .criarLinkDePagamento({
-              valorCentavos,
-              moeda: 'BRL',
-              descricao: descricaoDoCartao,
-              referencia: `fluxo-${pc.followup_enrollment_id ?? job.id}-${pc.node_id ?? 'conteudo'}-${ordem}-${valorCentavos}-so-cartao`,
-              metadados: { organization_id: tenantId, contact_id: leadId, conversation_id: conversationId, produto: descricaoDoCartao },
-              mensagemDepoisDePagar: 'Pagamento recebido. Pode voltar à conversa: a entrega continua por lá.',
-              soCartao: true,
-            })
-            .catch((err: unknown) => {
-              runLog.warn('cobrança do fluxo: o link de cartão não saiu', { error: (err instanceof Error ? err.message : String(err)).slice(0, 160) });
-              return null;
-            });
-      return { copiaECola: null, qrCodeUrl: null, urlDoCartao: cartao?.url ?? null, pelaChave: { chave, titular: principal.holder, tipo: tipoDaChave(principal) } };
+      // Decisão do dono (02/12 e 03/12/2026): com a chave principal, a cobrança do fluxo vai só pela chave. O link de
+      // cartão é para quem pede, e quem pede é respondido no atendimento, não pelo conteúdo do fluxo.
+      return { copiaECola: null, qrCodeUrl: null, urlDoCartao: null, pelaChave: { chave, titular: principal.holder, tipo: tipoDaChave(principal) } };
     }
     const conexao = await lerConexaoStripe(createAdminClient(), tenantId);
     if (conexao === null) throw new Error('cobranca_sem_conexao: nenhum provedor de pagamento conectado para a marca [[COBRAR]]');
