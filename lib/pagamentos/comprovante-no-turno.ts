@@ -281,8 +281,10 @@ export async function comprovanteDoTurno(
       return blocoDaConferencia(conferencia, chave);
     }
     if (conferencia.tipo === "confere_produto") {
-      await deps.registrar(e.contactId, { ...base, produto: conferencia.produto, iniciar_entrega: false } as PagamentoRecebido);
-      return blocoDaConferencia(conferencia, chave, { produto: conferencia.produto, entregaSozinha: false });
+      // Produto do catálogo pago pela chave começa a entrega pelo fluxo dele, como a compra pelo link. 04/12/2026: o Aroldo
+      // pagou a Oração dos Sonhos (R$ 35), ouviu "ela é sua" e a imagem da oração nunca saiu.
+      const r = await deps.registrar(e.contactId, { ...base, produto: conferencia.produto, iniciar_entrega: true } as PagamentoRecebido);
+      return blocoDaConferencia(conferencia, chave, { produto: conferencia.produto, entregaSozinha: r.resultado === "registrado" && r.entrega === "iniciada" });
     }
     const produto = produtoCitado(e.mensagens, (e.pricing.list_product_links ?? []).map((l) => l.name)) ?? "Trabalho espiritual";
     const r = await deps.registrar(e.contactId, { ...base, produto, iniciar_entrega: true } as PagamentoRecebido);
