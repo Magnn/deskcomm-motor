@@ -1,72 +1,74 @@
-import {
-  Bricolage_Grotesque,
-  Plus_Jakarta_Sans,
-  Fraunces,
-  Manrope,
-  Atkinson_Hyperlegible,
-  Source_Serif_4,
-  IBM_Plex_Sans,
-  IBM_Plex_Mono,
-  JetBrains_Mono,
-} from "next/font/google";
+import localFont from "next/font/local";
+
+// As fontes moram em app/fontes (latin, .woff2 do Google Fonts): o build não as busca na rede. Em 04/12/2026 a
+// busca no Google falhou na construção da imagem várias vezes e segurou o deploy.
 
 // Note: next/font requires module-level constants; we expose all 4 pair vars
 // at once. CSS swaps via --font-display / --font-body / --font-mono picker.
 
-export const bricolage = Bricolage_Grotesque({
-  subsets: ["latin"],
+export const bricolage = localFont({
+  src: "../../fontes/bricolage.woff2",
+  weight: "200 800",
   display: "swap",
   variable: "--font-bricolage",
 });
 
-export const jakarta = Plus_Jakarta_Sans({
-  subsets: ["latin"],
+export const jakarta = localFont({
+  src: "../../fontes/jakarta.woff2",
+  weight: "200 800",
   display: "swap",
   variable: "--font-jakarta",
 });
 
-export const fraunces = Fraunces({
-  subsets: ["latin"],
+export const fraunces = localFont({
+  src: "../../fontes/fraunces.woff2",
+  weight: "100 900",
   display: "swap",
   variable: "--font-fraunces",
-  axes: ["SOFT", "WONK", "opsz"],
 });
 
-export const manrope = Manrope({
-  subsets: ["latin"],
+export const manrope = localFont({
+  src: "../../fontes/manrope.woff2",
+  weight: "200 800",
   display: "swap",
   variable: "--font-manrope",
 });
 
-export const atkinson = Atkinson_Hyperlegible({
-  subsets: ["latin"],
-  weight: ["400", "700"],
+export const atkinson = localFont({
+  src: [
+    { path: "../../fontes/atkinson-normal-400.woff2", weight: "400", style: "normal" },
+    { path: "../../fontes/atkinson-normal-700.woff2", weight: "700", style: "normal" },
+  ],
   display: "swap",
   variable: "--font-atkinson",
 });
 
-export const sourceSerif = Source_Serif_4({
-  subsets: ["latin"],
+export const sourceSerif = localFont({
+  src: "../../fontes/source-serif.woff2",
+  weight: "200 900",
   display: "swap",
   variable: "--font-source-serif",
 });
 
-export const plexSans = IBM_Plex_Sans({
-  subsets: ["latin"],
-  weight: ["300", "400", "500", "600", "700"],
+export const plexSans = localFont({
+  src: "../../fontes/plex-sans.woff2",
+  weight: "300 700",
   display: "swap",
   variable: "--font-plex-sans",
 });
 
-export const plexMono = IBM_Plex_Mono({
-  subsets: ["latin"],
-  weight: ["400", "500"],
+export const plexMono = localFont({
+  src: [
+    { path: "../../fontes/plex-mono-normal-400.woff2", weight: "400", style: "normal" },
+    { path: "../../fontes/plex-mono-normal-500.woff2", weight: "500", style: "normal" },
+  ],
   display: "swap",
   variable: "--font-plex-mono",
 });
 
-export const jetbrains = JetBrains_Mono({
-  subsets: ["latin"],
+export const jetbrains = localFont({
+  src: "../../fontes/jetbrains.woff2",
+  weight: "100 800",
   display: "swap",
   variable: "--font-jetbrains",
 });
