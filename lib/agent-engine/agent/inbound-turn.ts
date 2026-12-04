@@ -254,6 +254,7 @@ import {
   type CompactionKnobs,
 } from './compaction';
 import { pruneToolResults, type PruneToolResultsKnobs } from './prune-tool-results';
+import { turnoJaTerminou, type PassoDoTurno } from './fim-do-turno';
 import {
   classifyStage,
   recordStageDivergenceCandidate,
@@ -6502,6 +6503,7 @@ Nasceu numa conversa com um cliente. Para mudar o valor, o texto ou desligar: Ag
         messages: openingMessages,
         tools,
         maxSteps,
+        pararQuando: (passos) => turnoJaTerminou(passos as PassoDoTurno[], Object.keys(tools)),
         ...(agentConfig !== null
           ? {
               model: agentConfig.model,
