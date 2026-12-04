@@ -160,6 +160,7 @@ export async function applyProposal(
     orgId,
     agentId,
     versionId: criada.id,
+    expectedPublishedVersionId: versaoNoAr,
   });
   if (!published.ok) {
     // Versão draft órfã fica como rastro inofensivo (draft nunca roda) — o
@@ -320,7 +321,7 @@ export async function revertProposal(
   }
   if (!criada.ok) return { ok: false, code: "internal_error", message: criada.message };
 
-  const published = await publishAgentVersion(admin, { orgId, agentId, versionId: criada.id });
+  const published = await publishAgentVersion(admin, { orgId, agentId, versionId: criada.id, expectedPublishedVersionId: noAr });
   if (!published.ok) {
     return { ok: false, code: "publish_failed", message: `Publicação vetada: ${published.code}. Nada foi desfeito.` };
   }

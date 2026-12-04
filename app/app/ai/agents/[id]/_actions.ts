@@ -372,8 +372,14 @@ export async function saveAgentDraftAction(
 export async function publishAgentAction(
   agentId: string,
   versionId: string,
+  /** A versão que a tela mostrava no ar (`null` = nenhuma): outra publicada no meio recusa esta. */
+  expectedPublishedVersionId?: string | null,
 ): Promise<ActionResult<{ version_id: string; previous_version_id: string | null }>> {
-  if (!UUID_RX.test(agentId) || !UUID_RX.test(versionId)) {
+  if (
+    !UUID_RX.test(agentId) ||
+    !UUID_RX.test(versionId) ||
+    (typeof expectedPublishedVersionId === "string" && !UUID_RX.test(expectedPublishedVersionId))
+  ) {
     return { ok: false, error: "invalid_request" };
   }
   const guard = await ensureAdmin();
@@ -404,6 +410,7 @@ export async function publishAgentAction(
     orgId: activeOrg.orgId,
     agentId,
     versionId,
+    ...(expectedPublishedVersionId !== undefined ? { expectedPublishedVersionId } : {}),
   });
 
   if (!result.ok) {
@@ -485,7 +492,7 @@ export async function revertToVersionAction(
 
   const { data: agent } = await admin
     .from("ai_agents")
-    .select("id, archived_at")
+    .select("id, archived_at, published_version_id")
     .eq("id", agentId)
     .eq("organization_id", activeOrg.orgId)
     .maybeSingle();
@@ -610,6 +617,7 @@ export async function revertToVersionAction(
     orgId: activeOrg.orgId,
     agentId,
     versionId: createdId,
+    expectedPublishedVersionId: (agent as { published_version_id: string | null }).published_version_id,
   });
   if (!result.ok) {
     // Rollback: remove draft órfã para não deixar lixo (a draft só existe

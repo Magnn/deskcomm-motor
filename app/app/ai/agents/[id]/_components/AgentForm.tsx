@@ -552,9 +552,13 @@ export function AgentForm(props: Props) {
     if (!isEdit || !props.draft) return;
     setPublishing(true);
     try {
-      const res = await publishAgentAction(props.agent.id, props.draft.id);
+      const res = await publishAgentAction(props.agent.id, props.draft.id, props.published?.id ?? null);
       if (!res.ok) {
-        toast.error(`${t("Falha ao publicar:")} ${res.error}`);
+        toast.error(
+          res.error === "published_version_changed"
+            ? t("Outra versão foi publicada enquanto você editava. Recarregue a página para ver a que está no ar.")
+            : `${t("Falha ao publicar:")} ${res.error}`,
+        );
         return;
       }
       toast.success(`v${props.draft.version_number} ${t("publicada e ativa.")}`);

@@ -269,7 +269,13 @@ export const agentMcpPatchSchema = z
   })
   .strict();
 
-export const publishSchema = z.object({ version_id: UUID }).strict();
+export const publishSchema = z
+  .object({
+    version_id: UUID,
+    /** A versão que quem publica viu no ar (`null` = nenhuma). Com ela, publicar por cima de outra é recusado. */
+    expected_published_version_id: UUID.nullable().optional(),
+  })
+  .strict();
 
 export const testRunSchema = z
   .object({
@@ -307,7 +313,8 @@ export type PublishErrorCode =
   | "channel_session_not_found"
   | "channel_session_offline"
   | "model_not_found"
-  | "tool_id_invalid";
+  | "tool_id_invalid"
+  | "published_version_changed";
 
 export const PUBLISH_ERROR_CODES: ReadonlySet<string> = new Set<PublishErrorCode>([
   "agent_not_found",
@@ -324,4 +331,5 @@ export const PUBLISH_ERROR_CODES: ReadonlySet<string> = new Set<PublishErrorCode
   "channel_session_offline",
   "model_not_found",
   "tool_id_invalid",
+  "published_version_changed",
 ]);

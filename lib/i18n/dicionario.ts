@@ -1922,6 +1922,9 @@ export const DICIONARIO: Traducoes = {
   "Validação falhou.": { es: "La validación falló." },
   "Agent criado.": { es: "Agente creado." },
   "Falha ao publicar:": { es: "Error al publicar:" },
+  "Outra versão foi publicada enquanto você editava. Recarregue a página para ver a que está no ar.": {
+    es: "Se publicó otra versión mientras editabas. Recarga la página para ver la que está activa.",
+  },
   "publicada e ativa.": { es: "publicada y activa." },
   Novo: { es: "Nuevo" },
   "O rascunho v": { es: "El borrador v" },

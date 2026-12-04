@@ -10045,6 +10045,21 @@ export type Database = {
         }
         Returns: string
       }
+      fn_publish_ai_agent_version_se_no_ar: {
+        Args: {
+          p_agent_id: string
+          p_expected_published_version_id: string | null
+          p_org_id: string
+          p_platform_credential_verified?: boolean
+          p_version_id: string
+        }
+        Returns: {
+          agent_id: string
+          previous_version_id: string
+          published_at: string
+          version_id: string
+        }[]
+      }
       fn_role_at_least: {
         Args: { p_min: string; p_org: string }
         Returns: boolean
