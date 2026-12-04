@@ -14,8 +14,9 @@ import { embed } from "ai";
 
 import {
   DIMENSOES_DO_EMBEDDING,
-  MODELO_DE_EMBEDDING,
+  modeloDeEmbedding,
   resolverChaveDeEmbedding,
+  textoParaOModelo,
   type ChaveDeEmbedding,
   type PontoDeEmbedding,
 } from "@/lib/ai/embeddings/chave";
@@ -66,7 +67,7 @@ export async function embedText(
     throw new SemChaveDeEmbeddingError(opts.organizationId);
   }
 
-  const modelId = String(opts.model ?? MODELO_DE_EMBEDDING);
+  const modelId = String(opts.model ?? modeloDeEmbedding());
 
   // COM gateway: a string `openai/text-embedding-3-small` é roteada por ele, que
   // lê `AI_GATEWAY_API_KEY` do process.env. Headers vão junto p/ observabilidade
@@ -81,11 +82,11 @@ export async function embedText(
     : createOpenAI({
         apiKey: chave.apiKey ?? "",
         ...(chave.baseUrl ? { baseURL: chave.baseUrl } : {}),
-      }).textEmbeddingModel(modelId.replace(/^openai\//, ""));
+      }).textEmbeddingModel(modelId.replace(/^(openai|local)\//, ""));
 
   const result = await embed({
     model: resolvido,
-    value: content,
+    value: textoParaOModelo(content, modelId, opts.ponto ?? "embedding_indexar"),
     headers: chave.viaGateway
       ? gatewayHeaders({ organizationId: opts.organizationId })
       : undefined,

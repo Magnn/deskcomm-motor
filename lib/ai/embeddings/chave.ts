@@ -58,13 +58,37 @@ export type PontoDeEmbedding = "embedding_indexar" | "embedding_consultar";
 export const MODELO_DE_EMBEDDING = "openai/text-embedding-3-small";
 export const DIMENSOES_DO_EMBEDDING = 1536;
 
+/**
+ * O modelo em uso NESTA instalação: o local, quando `EMBEDDING_LOCAL_URL` aponta para um servidor de embedding na
+ * própria máquina (text-embeddings-inference, com um modelo aberto de 1536 dimensões); senão, o da OpenAI. É o nome
+ * que a versão do índice grava e que a busca exige: trocar de modelo esconde o material indexado pelo outro até a
+ * reindexação, em vez de devolver trecho errado com nota alta.
+ *
+ * Por que existe (03/12/2026): o crédito da OpenAI acabou e o material novo parou de indexar. Um modelo aberto na VPS
+ * não tem crédito para acabar, e o texto das clientes não sai do servidor.
+ */
+export function modeloDeEmbedding(): string {
+  return env.EMBEDDING_LOCAL_URL ? `local/${env.EMBEDDING_LOCAL_MODEL}` : MODELO_DE_EMBEDDING;
+}
+
+/**
+ * Os modelos da família gte-Qwen2 recuperam melhor quando a PERGUNTA vem com a instrução; o trecho indexado vai cru.
+ * Só a consulta leva o prefixo. Pura.
+ */
+export function textoParaOModelo(texto: string, modelo: string, ponto: PontoDeEmbedding): string {
+  if (ponto !== "embedding_consultar" || !/^local\/.*qwen/i.test(modelo)) return texto;
+  return `Instruct: Given a question, retrieve passages that answer the question\nQuery: ${texto}`;
+}
+
 export type OrigemDaChave =
+  | "modelo_local"
   | "binding_do_ponto"
   | "credencial_da_organizacao"
   | "gateway_da_instalacao"
   | "chave_da_instalacao";
 
 export const EXPLICACAO_DA_ORIGEM: Record<OrigemDaChave, string> = {
+  modelo_local: "Usando o modelo aberto que roda na própria instalação, sem chave e sem custo.",
   binding_do_ponto: "Escolhida por você no painel de Provedores.",
   credencial_da_organizacao: "Usando a chave OpenAI cadastrada em Credenciais.",
   gateway_da_instalacao: "Usando o gateway de IA configurado nesta instalação.",
@@ -97,6 +121,19 @@ export async function resolverChaveDeEmbedding(
   ponto: PontoDeEmbedding = "embedding_indexar",
 ): Promise<ChaveDeEmbedding | null> {
   const avisos: string[] = [];
+
+  // 0 · O modelo local vale para a instalação inteira e vence a escada: índice e busca precisam do MESMO modelo, e
+  // uma chave da organização acima dele faria cada lado usar um.
+  if (env.EMBEDDING_LOCAL_URL) {
+    return {
+      apiKey: "local",
+      baseUrl: `${env.EMBEDDING_LOCAL_URL.replace(/\/+$/, "")}/v1`,
+      viaGateway: false,
+      origem: "modelo_local",
+      rotulo: env.EMBEDDING_LOCAL_MODEL,
+      avisos,
+    };
+  }
 
   // 1 · A escolha explícita do painel.
   const binding = await lerBindingDeEmbedding(ponto, organizationId);
