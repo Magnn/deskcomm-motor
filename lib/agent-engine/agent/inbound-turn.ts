@@ -130,6 +130,7 @@ import { blocoDaOfertaAtiva, comOfertasDoPosVenda, ofertaAtivaDaConversa, oferta
 import { falaErradaDoPagamento } from '@/lib/preco/fala-do-pagamento';
 import { destinoDaProva, legendaDaProva, provasDaConfig, provasParaEnviar } from '@/lib/preco/prova-social';
 import { blocoDaFicha, lerFichaDaCliente, temaQueCabeNaFicha, type FichaDaCliente } from '@/lib/contexto/ficha-da-cliente';
+import { guardarDepoimentoDaConversa, marcaDeDepoimento, semAMarcaDeDepoimento } from '@/lib/contexto/depoimento-coletado';
 import { classificarPerdaDoAtendimento } from '@/lib/resultado/motivo-da-perda-do-agente';
 import { insertInboxItem } from '../db/repository';
 import { createAdminClient } from '@/lib/supabase/admin';
@@ -4648,6 +4649,21 @@ async function executarTurnoDoAgente(
           }
           body = comRelatorio.corpo;
           documentoDoTurno = comRelatorio.documento;
+        }
+        // DEPOIMENTO: a marca sai do texto sempre; com o áudio dela e a autorização na conversa, o áudio entra na lista de
+        // provas do agente com o assunto (`lib/contexto/depoimento-coletado.ts`). Falha não trava a mensagem.
+        const marcaDoDepoimento = marcaDeDepoimento(body);
+        if (/\[\[\s*DEPOIMENTO/i.test(body)) body = semAMarcaDeDepoimento(body);
+        if (!preview && marcaDoDepoimento !== null && agentConfig?.agentId) {
+          const depoimento = await guardarDepoimentoDaConversa(pool, {
+            organizationId: tenantId,
+            agentId: agentConfig.agentId,
+            conversationId: input.conversationId,
+            marca: marcaDoDepoimento,
+            copiar: copiarProvaNoStorage(runLog),
+            agora: new Date(),
+          });
+          runLog.info('depoimento da cliente', { assunto: marcaDoDepoimento.assunto, gravado: depoimento.gravado, motivo: depoimento.motivo });
         }
         // RAIZ DITA: a marca sai do texto sempre; só no turno da raiz, e só depois do envio CONFIRMADO (`sent`, mais
         // abaixo), ela vira registro. Resposta que só esclarece dúvida sai sem a marca e a etapa segue pendente.
