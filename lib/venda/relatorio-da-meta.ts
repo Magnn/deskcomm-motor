@@ -43,7 +43,8 @@ export function linhasPorProduto(
       const metaOntem = Math.round(metaDoDia(ontem, meta, pesos) * 10) / 10;
       const dias = diasEntre(plano.semana.inicio, plano.semana.fim);
       const metaSemana = Math.round(dias.reduce((s, d) => s + metaDoDia(d, meta, pesos), 0));
-      return `• ${produto}: ontem ${conta(k, ontem, ontem)} de ${qtd(metaOntem)} · semana ${conta(k, plano.semana.inicio, ontem)} de ${metaSemana} · mês ${conta(k, plano.mes.inicio, ontem)} de ${meta} · trimestre ${conta(k, plano.trimestre.inicio, ontem)} de ${meta * 3}`;
+      const metaHoje = Math.round(metaDoDia(painel.hoje, meta, pesos) * 10) / 10;
+      return `• ${produto}: hoje ${qtd(metaHoje)} · ontem ${conta(k, ontem, ontem)} de ${qtd(metaOntem)} · semana ${conta(k, plano.semana.inicio, ontem)} de ${metaSemana} · mês ${conta(k, plano.mes.inicio, ontem)} de ${meta} · trimestre ${conta(k, plano.trimestre.inicio, ontem)} de ${meta * 3}`;
     });
 }
 
