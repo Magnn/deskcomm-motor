@@ -4,8 +4,12 @@
 #   bash ops/vps/deploy.sh                 # o topo da main do motor
 #   bash ops/vps/deploy.sh 3f2a9c1         # um commit da main
 #   bash ops/vps/deploy.sh --voltar        # a versão que estava antes do último deploy
+#   bash ops/vps/deploy.sh <commit> --forcar  # aceita commit fora da main ou mais velho que o do ar
 #
 # O que ele faz, em ordem:
+#   0. recusa commit fora da main ou que NÃO contém o que está no ar: duas sessões fazendo deploy
+#      ao mesmo tempo não desfazem o trabalho uma da outra (04/12/2026: o ar estava em 5f3148e e o
+#      checkout em 2e82778, porque um deploy por fora trocou só as imagens);
 #   1. resolve o commit e confere que as TRÊS imagens desse commit existem no
 #      GHCR (`sha-<7>`, publicadas pelo CI) — nada é construído aqui;
 #   2. recusa se o commit traz migration nova: schema vai ANTES, à parte, com
@@ -77,12 +81,13 @@ subir() { # recria os serviços um a um com o que está no .env e no checkout
 }
 
 # ── argumentos ───────────────────────────────────────────────────────────────
-ALVO="origin/main"; VOLTAR=0; MIGRACOES_OK=0
+ALVO="origin/main"; VOLTAR=0; MIGRACOES_OK=0; FORCAR=0
 for a in "$@"; do
   case "$a" in
     --voltar) VOLTAR=1 ;;
     --migrations-aplicadas) MIGRACOES_OK=1 ;;
-    -h|--help) sed -n '2,18p' "$0"; exit 0 ;;
+    --forcar) FORCAR=1 ;;
+    -h|--help) sed -n '2,22p' "$0"; exit 0 ;;
     -*) morre "opção desconhecida: $a" ;;
     *) ALVO="$a" ;;
   esac
@@ -92,6 +97,8 @@ done
 [ -z "$(git status --porcelain --untracked-files=no)" ] || morre "o checkout tem arquivo editado à mão — esta pasta só pode ter o que está no repositório (git status)"
 
 ATUAL="$(git rev-parse HEAD)"
+# O que está NO AR é a imagem do .env, não o checkout: vale ela quando o commit dela é conhecido.
+NO_AR="$(valor_no_env APP_IMAGE | sed -n 's/.*:sha-//p')"
 
 if [ "$VOLTAR" = 1 ]; then
   [ -f "$ESTADO/anterior" ] || morre "não há deploy anterior registrado"
@@ -100,7 +107,14 @@ if [ "$VOLTAR" = 1 ]; then
 fi
 
 git fetch -q origin
+[ -z "$NO_AR" ] || ATUAL="$(git rev-parse --verify -q "${NO_AR}^{commit}" || echo "$ATUAL")"
 SHA="$(git rev-parse --verify -q "${ALVO}^{commit}")" || morre "não achei o commit $ALVO"
+
+# 0. só para a frente, e só o que está na main
+if [ "$VOLTAR" = 0 ] && [ "$FORCAR" = 0 ]; then
+  git merge-base --is-ancestor "$SHA" origin/main || morre "o commit ${SHA:0:7} não está na main — merge primeiro (ou --forcar)"
+  git merge-base --is-ancestor "$ATUAL" "$SHA" || morre "o commit ${SHA:0:7} não contém o que está no ar (${ATUAL:0:7}): subir ele desfaria um deploy mais novo. Use o topo da main (ou --forcar)"
+fi
 CURTO="${SHA:0:7}"
 log "deploy de $CURTO (em uso: ${ATUAL:0:7})"
 

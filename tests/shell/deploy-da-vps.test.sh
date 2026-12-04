@@ -122,4 +122,21 @@ novo_checkout
 echo "# à mão" >> "$T/vps/docker-compose.prod.yml"
 if roda "${B:0:7}"; then erro "subiu com arquivo editado"; else ok "recusa checkout editado à mão"; fi
 
+# 6. só para a frente: com B no ar, subir A desfaria o deploy mais novo (04/12/2026)
+novo_checkout
+sed -i "s#^APP_IMAGE=.*#APP_IMAGE=ghcr.io/magnn/deskcommcrm:sha-${B:0:7}#" "$T/vps/.env"
+if roda "${A:0:7}"; then erro "subiu versão mais velha que a do ar"; else ok "recusa versão que não contém a do ar"; fi
+grep -q "não contém o que está no ar" "$T/saida" && ok "diz por quê" || erro "motivo: $(tail -2 "$T/saida")"
+if roda "${A:0:7}" --forcar; then ok "com --forcar, sobe"; else erro "não subiu com --forcar: $(tail -2 "$T/saida")"; fi
+
+# 7. commit fora da main → recusa
+novo_checkout
+(
+  cd "$T/origem"
+  git checkout -q -b lateral "$A"; echo "# lateral" >> docker-compose.prod.yml; git commit -qam L; git checkout -q main
+)
+L="$(git -C "$T/origem" rev-parse lateral)"
+git -C "$T/vps" fetch -q origin lateral
+if roda "${L:0:7}"; then erro "subiu commit fora da main"; else ok "recusa commit fora da main"; fi
+
 [ "$falhas" = 0 ] && echo "deploy da VPS: tudo verde" || { echo "deploy da VPS: $falhas falha(s)"; exit 1; }
