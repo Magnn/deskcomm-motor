@@ -100,6 +100,7 @@ import { blocoDaChavePix, chaveParaCopiar, chavePrincipal, pixPelaChaveNoLugarDa
 import { RECUSA_DA_PERGUNTA_DO_PIX, jaPerguntouDoPix, repetePerguntaDoPix } from '@/lib/preco/pergunta-do-pix';
 import { pedidoRepetido } from '@/lib/preco/pedido-repetido';
 import { separarBotoesDaMarca } from '@/lib/channels/botoes-de-resposta';
+import { separarReacaoDaMarca } from '@/lib/messaging/reacao';
 import { blocoDoBoletoPronto, temMarcaDeBoleto, valoresDoBoleto } from '@/lib/preco/boleto-pronto';
 import {
   blocoDaEntregaPendente,
@@ -378,7 +379,8 @@ export const AGENT_TOOL_DEFS = {
     description:
       'Envia a resposta de WhatsApp ao lead desta conversa. É o ÚNICO jeito de falar com o lead; texto fora desta tool nunca é enviado. ' +
       'Escreva a resposta INTEIRA numa chamada só: com mensagens divididas ligadas, cada parágrafo (separado por uma linha em branco) vira um balão. ' +
-      'Com mensagens divididas, uma resposta por vez: use as outras ferramentas antes; uma segunda chamada neste turno é recusada (exceto as fotos de um produto).',
+      'Com mensagens divididas, uma resposta por vez: use as outras ferramentas antes; uma segunda chamada neste turno é recusada (exceto as fotos de um produto). ' +
+      'Opcional: [[REAGIR: 🙏]] no texto põe esse emoji na mensagem que a pessoa acabou de mandar, como no WhatsApp (um emoji só; use com naturalidade, não em toda resposta).',
     inputSchema: z.object({
       body: z.string().min(1).describe('corpo da mensagem, em pt-br, pronto para envio'),
       produto_codigo: z
@@ -3916,6 +3918,8 @@ async function executarTurnoDoAgente(
   // 02/12/2026: 16% dos turnos mandavam 2+; no segundo a agente se contradizia (aceitava "quinta, dia 10" e no mesmo
   // turno oferecia R$ 100 com a chave) ou repetia ("De nada, Carol" duas vezes). Envio vetado no meio não conta.
   let respostaEntregueNoTurno = false;
+  /** Uma reação por turno (`[[REAGIR: 🙏]]`): a segunda marca só sai do texto. */
+  let reagiuNoTurno = false;
   // Depoimentos de clientes saem uma vez por conversa, depois da mensagem que diz o preço (`lib/preco/prova-social.ts`).
   let provasEnviadasNoTurno = false;
   // O relatório sob medida gerado neste turno (`relatorio-no-envio.ts`): sai como arquivo depois do texto.
@@ -4342,6 +4346,24 @@ async function executarTurnoDoAgente(
         const marcaDosBotoes = separarBotoesDaMarca(body);
         body = marcaDosBotoes.texto;
         const botoesDoEnvio = marcaDosBotoes.botoes;
+        // REAÇÃO (`[[REAGIR: 🙏]]`): o emoji vai no balão da pessoa ANTES da resposta, como quem lê, reage e responde.
+        // Decoração: canal sem reação, falha ou prévia só tiram a marca do texto; a resposta segue sempre.
+        const marcaDaReacao = separarReacaoDaMarca(body);
+        body = marcaDaReacao.texto;
+        if (marcaDaReacao.emoji && !reagiuNoTurno && !preview && input.inboundMessageId) {
+          reagiuNoTurno = true;
+          const canalDaReacao = liveChannel();
+          if (canalDaReacao.react) {
+            try {
+              await canalDaReacao.react({ tenantId, conversationId: input.conversationId, messageId: input.inboundMessageId, emoji: marcaDaReacao.emoji });
+            } catch (err) {
+              runLog.warn('send_message: reação não enviada', { conversation_id: input.conversationId, erro: err instanceof Error ? err.message.slice(0, 160) : String(err) });
+            }
+          }
+        }
+        if (body.trim() === '' && marcaDaReacao.emoji) {
+          return { ok: false, error: { code: 'so_reacao', message: 'A reação já foi. Escreva também a resposta em texto, sem repetir a marca [[REAGIR]].' } };
+        }
         // O TEXTO QUE A AGENTE ESCREVEU, antes de o sistema trocar as marcas pela chave e pelo link de cartão novo. As
         // travas que julgam a FALA dela leem este, não `body`: em 25/11/2026 o Pix da entrada (R$ 30) trocou a marca por
         // chave + link de cartão recém-criado, a trava de link copiado viu o link do próprio sistema como cópia, e a

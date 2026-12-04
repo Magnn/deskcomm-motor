@@ -15,6 +15,7 @@ import { ContactCard } from "@/components/inbox/media/ContactCard";
 import { LocationCard } from "@/components/inbox/media/LocationCard";
 import { localizacaoDaMensagem } from "@/lib/messaging/localizacao";
 import { emojiDaReacao } from "@/lib/inbox/reacoes";
+import { ReagirBotao } from "@/components/inbox/ReagirBotao";
 import {
   extractCitations,
   isAiGeneratedMessage,
@@ -357,6 +358,10 @@ export function MessageBubble({
         >
           <ArrowBendUpLeft size={14} />
         </button>
+      )}
+      {/* Reagir ao que ela mandou, como no WhatsApp. Canal sem reação responde com o aviso do próprio pedido. */}
+      {onResponder && !isOutbound && message.type !== "reaction" && message.external_id && (
+        <ReagirBotao messageId={message.id} conversationId={message.conversation_id} />
       )}
     </div>
   );

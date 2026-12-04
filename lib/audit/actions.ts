@@ -151,6 +151,7 @@ export const AUDIT_ACTIONS = [
   // Alguém pediu de novo a transcrição de um áudio que tinha falhado (POST /messages/:id/retranscrever).
   // Reabre trabalho pago do serviço de transcrição: "quem pediu, e de qual mensagem" fica registrado.
   "message.transcription_retried",
+  "message.reaction_sent",
   "contact.blocked",
   // Quem tinha escrito "Sair" voltou pedindo atendimento e foi desbloqueado (lib/channels/pos-entrada.ts).
   "contact.unblocked",

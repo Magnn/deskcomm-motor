@@ -136,6 +136,11 @@ export interface ChannelAdapter {
    * Um canal sem presença ainda recebe o conserto inteiro menos o indicador.
    */
   signalTyping?(input: { tenantId: string; conversationId: string }): Promise<void>;
+  /**
+   * Reage com um emoji à mensagem da pessoa (`[[REAGIR: 🙏]]` na fala da agente). Opcional pelos mesmos motivos do
+   * `signalTyping`; é decoração — quem chama engole a falha e a resposta segue.
+   */
+  react?(input: { tenantId: string; conversationId: string; messageId: string; emoji: string }): Promise<void>;
   /** o que o canal suporta agora (estático por canal na v1). */
   capabilities(): ChannelCapabilities;
   /** custo por mensagem do canal. */
