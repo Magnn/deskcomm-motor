@@ -116,33 +116,37 @@ export function buttonsPayload(env: OutboundEnvelope): Record<string, unknown> |
   };
 }
 
-export function mediaPayload(env: OutboundEnvelope): Record<string, unknown> | null {
+/**
+ * `mediaId` = o arquivo já subido para a Meta (`subirMidiaNaMeta`): ela não precisa vir buscá-lo. Sem ele, `link`
+ * (o caminho do canal parceiro, que fala o mesmo dialeto).
+ */
+export function mediaPayload(env: OutboundEnvelope, mediaId?: string | null): Record<string, unknown> | null {
   if (!env.media) return null;
-  const link = env.media.url;
+  const ref: Record<string, string> = mediaId ? { id: mediaId } : { link: env.media.url };
   const caption = env.media.caption ?? undefined;
 
   switch (env.kind) {
     case "image":
-      return { type: "image", image: { link, ...(caption ? { caption } : {}) } };
+      return { type: "image", image: { ...ref, ...(caption ? { caption } : {}) } };
     case "video":
-      return { type: "video", video: { link, ...(caption ? { caption } : {}) } };
+      return { type: "video", video: { ...ref, ...(caption ? { caption } : {}) } };
     case "audio":
       // `voice: true` é o que faz virar BOLHA DE VOZ. Sem ele, anexo de música.
       // Exige ogg/opus — a Meta não converte, diferente do outro canal.
       // Sem `voice`, a Cloud API entrega como ARQUIVO de áudio (o "enviar como
       // áudio gravado?" desligado do construtor de fluxo).
-      if (env.media.asFile) return { type: "audio", audio: { link } };
-      return { type: "audio", audio: { link, voice: true } };
+      if (env.media.asFile) return { type: "audio", audio: { ...ref } };
+      return { type: "audio", audio: { ...ref, voice: true } };
     case "sticker":
       // Figurinha de verdade na Cloud API: só `link` (.webp), sem legenda — o
       // objeto `sticker` não tem `caption`. Sem este caso ela caía no `default`
       // e chegava como DOCUMENTO anexado.
-      return { type: "sticker", sticker: { link } };
+      return { type: "sticker", sticker: { ...ref } };
     default:
       return {
         type: "document",
         document: {
-          link,
+          ...ref,
           ...(env.media.filename ? { filename: env.media.filename } : {}),
           ...(caption ? { caption } : {}),
         },
@@ -396,7 +400,7 @@ export const metaCloudAdapter: ChannelAdapter = {
 
     const corpo =
       contactPayload(envelope) ??
-      mediaPayload(envelope) ??
+      mediaPayload(envelope, envelope.media ? await subirMidiaNaMeta(creds, envelope.media) : null) ??
       buttonsPayload(envelope) ??
       { type: "text", text: { body: envelope.body ?? "" } };
 
@@ -453,6 +457,45 @@ export const metaCloudAdapter: ChannelAdapter = {
     }
   },
 };
+
+/** Teto da subida do arquivo para a Meta; estourou, o envio segue pelo link. */
+const TETO_DA_SUBIDA_MS = 20_000;
+
+/**
+ * Sobe o arquivo para a Meta (`POST /{phone_number_id}/media`) e devolve o `id` com que ela o envia.
+ *
+ * Por quê: com `link`, é a Meta que vem buscar o arquivo no nosso storage, e às vezes o pedido dela nem chega —
+ * medido 28/11–04/12: 57 envios da agente recusados com `131053 Media upload error`, e o storage não registrou
+ * pedido algum para eles (o mesmo arquivo, reenviado minutos depois, foi buscado em ~1 min). Subindo daqui, a
+ * Meta não depende de alcançar o nosso domínio.
+ *
+ * Falhou (download, subida, resposta sem id): `null`, e o envio segue pelo `link` como antes — nunca pior que hoje.
+ * shortcut: sobe a cada envio (o mesmo arquivo pode subir várias vezes); guardar o id (vale 30 dias) se o volume pesar.
+ */
+export async function subirMidiaNaMeta(
+  creds: { phoneNumberId: string; token: string; graphVersion: string },
+  media: NonNullable<OutboundEnvelope["media"]>,
+): Promise<string | null> {
+  try {
+    const arquivo = await fetch(media.url, { signal: AbortSignal.timeout(TETO_DA_SUBIDA_MS) });
+    if (!arquivo.ok) return null;
+    const tipo = (media.mime || arquivo.headers.get("content-type") || "application/octet-stream").split(";")[0]!.trim();
+    const form = new FormData();
+    form.append("messaging_product", "whatsapp");
+    form.append("type", tipo);
+    form.append("file", new Blob([await arquivo.arrayBuffer()], { type: tipo }), media.filename ?? "arquivo");
+    const res = await fetch(`https://graph.facebook.com/${creds.graphVersion}/${creds.phoneNumberId}/media`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${creds.token}` },
+      body: form,
+      signal: AbortSignal.timeout(TETO_DA_SUBIDA_MS),
+    });
+    const corpo = (await res.json().catch(() => ({}))) as { id?: string };
+    return res.ok && typeof corpo.id === "string" && corpo.id ? corpo.id : null;
+  } catch {
+    return null;
+  }
+}
 
 /** O que a Graph diz do número (`GET /{phone_number_id}?fields=quality_rating,status,health_status`). */
 export interface NumeroNaMeta {
