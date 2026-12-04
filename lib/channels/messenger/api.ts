@@ -408,13 +408,45 @@ export async function lerPerfilDoInstagram(igsid: string, tokenDaPagina: string,
  * Nome e foto de quem escreveu. O aviso do Messenger NÃO traz nome — sem esta
  * leitura todo contato novo apareceria como um número opaco.
  */
-export async function lerPerfil(psid: string, tokenDaPagina: string, buscar: Buscar = fetch): Promise<PerfilDoContato> {
-  const r = await chamar<{ first_name?: string; last_name?: string; name?: string; profile_pic?: string }>(
+export async function lerPerfil(
+  psid: string,
+  tokenDaPagina: string,
+  buscar: Buscar = fetch,
+  /** A página da conversa: com ela, o nome sai da conversa quando o perfil é recusado. */
+  paginaId?: string,
+): Promise<PerfilDoContato> {
+  try {
+    const r = await chamar<{ first_name?: string; last_name?: string; name?: string; profile_pic?: string }>(
+      buscar,
+      "perfil",
+      `${GRAPH}/${v()}/${encodeURIComponent(psid)}?fields=first_name,last_name,profile_pic`,
+      { headers: comToken(tokenDaPagina) },
+    );
+    const nome = [r.first_name, r.last_name].filter((s): s is string => !!s && s.trim() !== "").join(" ").trim();
+    return { nome: nome !== "" ? nome : (r.name ?? null), fotoUrl: r.profile_pic ?? null };
+  } catch (err) {
+    // A leitura do perfil exige um acesso que o app nem sempre tem (medido 04/12: erro 100/33 e 10 de 11 conversas
+    // "Sem nome"). Os participantes da conversa da página só pedem a permissão de mensagens e trazem o nome; foto, não.
+    if (!paginaId) throw err;
+    const nome = await lerNomePelaConversa(paginaId, psid, tokenDaPagina, buscar);
+    if (!nome) throw err;
+    return { nome, fotoUrl: null };
+  }
+}
+
+/** O nome de quem escreveu, pelos participantes da conversa com a página (`GET /{página}/conversations?user_id=`). */
+export async function lerNomePelaConversa(
+  paginaId: string,
+  psid: string,
+  tokenDaPagina: string,
+  buscar: Buscar = fetch,
+): Promise<string | null> {
+  const r = await chamar<{ data?: { participants?: { data?: { id?: string; name?: string }[] } }[] }>(
     buscar,
     "perfil",
-    `${GRAPH}/${v()}/${encodeURIComponent(psid)}?fields=first_name,last_name,profile_pic`,
+    `${GRAPH}/${v()}/${encodeURIComponent(paginaId)}/conversations?platform=messenger&user_id=${encodeURIComponent(psid)}&fields=participants`,
     { headers: comToken(tokenDaPagina) },
   );
-  const nome = [r.first_name, r.last_name].filter((s): s is string => !!s && s.trim() !== "").join(" ").trim();
-  return { nome: nome !== "" ? nome : (r.name ?? null), fotoUrl: r.profile_pic ?? null };
+  const pessoa = r.data?.[0]?.participants?.data?.find((p) => p.id === psid);
+  return pessoa?.name?.trim() || null;
 }

@@ -102,7 +102,7 @@ export async function ingerirEvento(
         const perfil =
           mensagem.platform === "instagram"
             ? await lerPerfilDoInstagram(mensagem.participantId, token)
-            : await lerPerfil(mensagem.participantId, token);
+            : await lerPerfil(mensagem.participantId, token, fetch, evento.pageId);
         mensagem.identity.displayName = perfil.nome;
       } catch (err) {
         // Sem nome o contato nasce mesmo assim (o atendimento não pode esperar o
