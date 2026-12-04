@@ -151,8 +151,8 @@ describe("deriveMessageMedia", () => {
     expect(deriveMediaText).not.toHaveBeenCalled();
   });
 
-  it("tipo sem derivado (sticker) → skipped sem baixar", async () => {
-    messageRow.type = "sticker";
+  it("tipo sem derivado (location) → skipped sem baixar", async () => {
+    messageRow.type = "location";
     const r = await deriveMessageMedia(eventRow());
     expect(r.status).toBe("skipped");
     expect(downloadMock).not.toHaveBeenCalled();
