@@ -56,8 +56,11 @@ export function provasParaEnviar(
   pricing: PricingConfig | null | undefined,
   corpo: string,
   mensagens: readonly Mensagem[],
+  /** Os índices que a ficha da cliente escolheu (`lib/contexto/ficha-da-cliente.ts`); sem ficha, todos. */
+  queCombinam?: readonly number[],
 ): ProvaSocial[] {
-  const provas = provasDaConfig(pricing);
+  const todas = provasDaConfig(pricing);
+  const provas = queCombinam === undefined ? todas : todas.filter((_, i) => queCombinam.includes(i));
   if (!pricing || provas.length === 0) return [];
   if (!corpoDizOPreco(corpo, pricing)) return [];
   if (provasJaEnviadas(mensagens)) return [];
