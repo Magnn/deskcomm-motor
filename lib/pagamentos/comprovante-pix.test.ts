@@ -352,6 +352,29 @@ describe("comprovante no turno", () => {
   });
 });
 
+describe("hora em que o comprovante foi gerado (Bradesco, 04/12/2026)", () => {
+  it("⭐ vale a Data do débito que combina com o ID, não a hora do alto", () => {
+    const texto =
+      `Comprovante de transferência Pix
+01/11/2026 - 17:20:52
+Valor: R$ 7,00
+Nome: FULANO DE TAL SILVA
+Chave Pix: ${CHAVE.key}
+` +
+      `Data do débito: 01/11/2026 - 12:10:28
+Número de Controle: ${ID}`;
+    expect(conferir(texto).tipo).not.toBe("nao_confere");
+  });
+  it("nenhuma hora impressa combina com o ID: segue em dúvida", () => {
+    const texto = `Comprovante de transferência Pix
+01/11/2026 - 17:20:52
+Valor: R$ 7,00
+Nome: FULANO DE TAL SILVA
+Número de Controle: ${ID}`;
+    expect(conferir(texto)).toMatchObject({ tipo: "nao_confere", motivo: "a hora impressa não combina com o ID da transação" });
+  });
+});
+
 describe("produto de pós-venda ou catálogo", () => {
   const conferePorValor = (outrosProdutos: Array<{ produto: string; valor_cents: number }>) =>
     conferirComprovante({
