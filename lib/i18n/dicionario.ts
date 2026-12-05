@@ -6698,6 +6698,8 @@ export const DICIONARIO: Traducoes = {
   "Leitura Completa (nome de uma cobrança à parte)": { es: "Lectura Completa (nombre de un cobro aparte)" },
   "A leitura maior, vendida já no começo para quem pergunta o valor. Na cobrança, escreva cartas: 5 para dizer quantas cartas ela abre.": { es: "La lectura mayor, vendida desde el inicio a quien pregunta el valor. En el cobro, escriba cartas: 5 para decir cuántas cartas abre." },
   "Quem vem por indicação ouve o trabalho direto": { es: "Quien viene por recomendación escucha el trabajo directo" },
+  "Testar o passo menor no lugar do desconto": { es: "Probar el paso menor en lugar del descuento" },
+  "Metade das pessoas, por sorteio, não ouve os degraus: onde o desconto viria, a agente guarda o trabalho no valor de venda e oferece uma cobrança à parte do assunto dela. A outra metade segue na escada, para comparar a receita.": { es: "La mitad de las personas, por sorteo, no escucha los escalones: donde vendría el descuento, la agente guarda el trabajo al precio de venta y ofrece un cobro aparte de su tema. La otra mitad sigue en la escalera, para comparar los ingresos." },
   "Quando a pessoa diz que foi indicada, a agente apresenta o trabalho sem abrir as cartas antes. A leitura grátis continua se ela pedir.": { es: "Cuando la persona dice que fue recomendada, la agente presenta el trabajo sin abrir las cartas antes. La lectura gratis sigue si ella la pide." },
   "As cartas da leitura de uma cobrança vão de 3 a 7: cartas: 5": { es: "Las cartas de la lectura de un cobro van de 3 a 7: cartas: 5" },
   "A Leitura Completa das portas de entrada precisa ser o nome de uma cobrança à parte.": { es: "La Lectura Completa de las puertas de entrada debe ser el nombre de un cobro aparte." },

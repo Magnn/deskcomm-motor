@@ -247,6 +247,13 @@ export const pricingSchema = z
      * primeiro o produto mais atrás da meta; o tema que a pessoa trouxe continua vencendo. Ausente = ordem da lista.
      */
     meta_mensal_por_produto: z.number().int().min(1).max(100_000).optional(),
+    /**
+     * TESTE DO PASSO MENOR (`lib/preco/bloco-do-prompt.ts`): metade das pessoas, por sorteio fixo com este nome
+     * (`bracoDoContato`), não ouve os degraus de desconto. Onde a escada baixaria o trabalho, a agente guarda o trabalho
+     * no valor de venda e oferece UMA cobrança à parte do assunto dela. Medido em 05/12/2026: mais da metade das
+     * Aberturas do Coração saiu com desconto (R$ 20 a R$ 100). Ausente = todos ouvem a escada.
+     */
+    teste_passo_menor: z.string().trim().min(1).max(60).optional(),
     /** Meta própria de um produto (nome como o pagamento registra → vendas no mês); vence a meta geral. */
     metas_por_produto: z.record(z.string().min(1).max(120), z.number().int().min(1).max(100_000)).optional(),
     /**

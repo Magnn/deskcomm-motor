@@ -87,6 +87,8 @@ interface Formulario {
   portaSoPrimeira: boolean;
   portaCompleta: string;
   portaIndicacao: boolean;
+  /** Nome do teste do passo menor; vazio = desligado. Ligar cria um nome novo (novo sorteio); o mesmo nome mantém o sorteio. */
+  testePassoMenor: string;
   /** Campos da configuração que esta tela não mostra: vão e voltam como vieram. */
   cidadeDaChavePix?: string | undefined;
   /** A chave é a forma principal de receber Pix: nada passa pelo provedor. */
@@ -121,7 +123,7 @@ function formularioInicial(config: Props["config"]): Formulario {
   // Tolerante como o atendimento: um extra inválido não pode apagar a configuração inteira da tela.
   const lido = pricingTolerante(bruto);
   if (lido === null) {
-    return { enabled: false, venda: "", referencia: "", referenciaReal: false, degraus: [], posVenda: POS_VENDA_VAZIO, linksDaVenda: "", euro: "", dolar: "", extras: "", respostasGratuitas: "", metaDoMes: "", metasPorProduto: "", chavePix: "", nomeDaChavePix: "", portaSoPrimeira: false, portaCompleta: "", portaIndicacao: false };
+    return { enabled: false, venda: "", referencia: "", referenciaReal: false, degraus: [], posVenda: POS_VENDA_VAZIO, linksDaVenda: "", euro: "", dolar: "", extras: "", respostasGratuitas: "", metaDoMes: "", metasPorProduto: "", chavePix: "", nomeDaChavePix: "", portaSoPrimeira: false, portaCompleta: "", portaIndicacao: false, testePassoMenor: "" };
   }
   const c = lido.pricing;
   return {
@@ -155,6 +157,7 @@ function formularioInicial(config: Props["config"]): Formulario {
     portaSoPrimeira: c.portas_de_entrada?.leitura_gratis_so_primeira === true,
     portaCompleta: c.portas_de_entrada?.leitura_completa ?? "",
     portaIndicacao: c.portas_de_entrada?.indicacao_trabalho_direto === true,
+    testePassoMenor: c.teste_passo_menor ?? "",
     ...(c.pix_key?.city ? { cidadeDaChavePix: c.pix_key.city } : {}),
     chavePixPrincipal: c.pix_key?.primary === true,
     ...(c.min_down_payment_cents !== undefined ? { entradaMinima: c.min_down_payment_cents } : {}),
@@ -315,6 +318,7 @@ function paraCorpo(f: Formulario): { corpo: PricingConfig } | { erro: string } {
     ...(f.entradaMinima !== undefined ? { min_down_payment_cents: f.entradaMinima } : {}),
     ...(f.modeloDoRelatorio !== undefined ? { report_model: f.modeloDoRelatorio } : {}),
     ...(f.soPeloProvedor !== undefined ? { provider_only_checkout: f.soPeloProvedor } : {}),
+    ...(f.testePassoMenor.trim() !== "" ? { teste_passo_menor: f.testePassoMenor.trim() } : {}),
     ...(f.provas ? { social_proof: f.provas } : {}),
     ...(f.portaSoPrimeira || f.portaIndicacao || f.portaCompleta.trim() !== ""
       ? {
@@ -541,6 +545,21 @@ export function PrecoDoAgente({ agentId, config, readOnly }: Props) {
             </Button>
           </div>
         ) : null}
+
+        <div className="flex items-start gap-3">
+          <Switch
+            id="preco-teste-passo-menor"
+            checked={form.testePassoMenor !== ""}
+            onCheckedChange={(v) => patch({ testePassoMenor: v ? `passo-menor-${new Date().toISOString().slice(0, 10)}` : "" })}
+            disabled={readOnly || form.degraus.length === 0}
+          />
+          <div className="space-y-0.5">
+            <Label htmlFor="preco-teste-passo-menor">{t("Testar o passo menor no lugar do desconto")}</Label>
+            <p className="max-w-2xl text-sm text-muted-foreground">
+              {t("Metade das pessoas, por sorteio, não ouve os degraus: onde o desconto viria, a agente guarda o trabalho no valor de venda e oferece uma cobrança à parte do assunto dela. A outra metade segue na escada, para comparar a receita.")}
+            </p>
+          </div>
+        </div>
 
         <p className="text-sm" data-testid="resumo-do-preco">
           {piso !== null
