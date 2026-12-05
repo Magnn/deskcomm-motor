@@ -95,6 +95,13 @@ export interface CobrancaEnviada {
   enviadaEm: Date;
 }
 
+/**
+ * O dia da data por extenso como a leitura da imagem o entrega. Ela troca dígito por letra parecida: em 05/12/2026 o
+ * "05 DEZ 2026" do Nubank virou "0S DEZ 2026", a data ficou ilegível e um Pix de R$ 30 verdadeiro ficou fora do
+ * faturamento. O padrão exige um dígito de verdade ao lado da letra, então palavra solta não vira dia.
+ */
+const diaLido = (s: string): number => Number(s.replace(/o/g, "0").replace(/s/g, "5").replace(/[il]/g, "1"));
+
 /** A data e a hora impressas, lidas como se fossem UTC: "01/11/2026 às 12:10" ou "01 NOV 2026 - 12:10:05". */
 export function dataImpressa(texto: string): Date | null {
   // Até 30 sinais sem número entre data e hora: a transcrição põe "Data: … / - **Hora:** …" em linhas separadas
@@ -105,9 +112,9 @@ export function dataImpressa(texto: string): Date | null {
   if (numerica) return emUtc(Number(numerica[3]), Number(numerica[2]), Number(numerica[1]), numerica[4] ?? numerica[6], numerica[5] ?? numerica[7]);
   // "1 de novembro de 2026", "01 NOV 2026" e o "22/novembro/2026" do Mercado Pago (4 vendas paradas em 22/11/2026).
   const escrita = semAcento(texto).match(
-    /\b(\d{1,2})(?:\s+(?:de\s+)?|\/)(jan|fev|mar|abr|mai|jun|jul|ago|set|out|nov|dez)[a-z]*\.?(?:\s+(?:de\s+)?|\/)(\d{4})\D{1,30}(?:(\d{2})[:h](\d{2})|(\d{2})(\d{2})\d{2}(?!\d))/,
+    /\b(\d[\dosil]?|[osil]\d)(?:\s+(?:de\s+)?|\/)(jan|fev|mar|abr|mai|jun|jul|ago|set|out|nov|dez)[a-z]*\.?(?:\s+(?:de\s+)?|\/)(\d{4})\D{1,30}(?:(\d{2})[:h](\d{2})|(\d{2})(\d{2})\d{2}(?!\d))/,
   );
-  if (escrita) return emUtc(Number(escrita[3]), MESES[escrita[2]!]!, Number(escrita[1]), escrita[4] ?? escrita[6], escrita[5] ?? escrita[7]);
+  if (escrita) return emUtc(Number(escrita[3]), MESES[escrita[2]!]!, diaLido(escrita[1]!), escrita[4] ?? escrita[6], escrita[5] ?? escrita[7]);
   return null;
 }
 
@@ -123,9 +130,9 @@ export function datasImpressas(texto: string): Date[] {
     if (d) out.push(d);
   }
   for (const n of semAcento(texto).matchAll(
-    /\b(\d{1,2})(?:\s+(?:de\s+)?|\/)(jan|fev|mar|abr|mai|jun|jul|ago|set|out|nov|dez)[a-z]*\.?(?:\s+(?:de\s+)?|\/)(\d{4})\D{1,30}(?:(\d{2})[:h](\d{2})|(\d{2})(\d{2})\d{2}(?!\d))/g,
+    /\b(\d[\dosil]?|[osil]\d)(?:\s+(?:de\s+)?|\/)(jan|fev|mar|abr|mai|jun|jul|ago|set|out|nov|dez)[a-z]*\.?(?:\s+(?:de\s+)?|\/)(\d{4})\D{1,30}(?:(\d{2})[:h](\d{2})|(\d{2})(\d{2})\d{2}(?!\d))/g,
   )) {
-    const d = emUtc(Number(n[3]), MESES[n[2]!]!, Number(n[1]), n[4] ?? n[6], n[5] ?? n[7]);
+    const d = emUtc(Number(n[3]), MESES[n[2]!]!, diaLido(n[1]!), n[4] ?? n[6], n[5] ?? n[7]);
     if (d) out.push(d);
   }
   return out;

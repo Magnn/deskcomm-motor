@@ -384,6 +384,22 @@ Número de Controle: ${ID}`;
   });
 });
 
+describe("dia lido com letra no lugar do dígito (Nubank, 05/12/2026)", () => {
+  const nubank = (dia: string) => `Comprovante de pagamento ${dia} NOV 2026 - 12:10:28
+Valor R$ 7,00
+Destino Nome FULANO DE TAL SILVA
+ID da transação: ${ID}`;
+  it("⭐ '0S NOV 2026' é o dia 05 que a leitura trocou: confere", () => {
+    expect(dataImpressa("0S NOV 2026 - 12:10:28")?.toISOString()).toBe("2026-11-05T12:10:00.000Z");
+    expect(dataImpressa("0l nov 2026 - 12:10")?.getUTCDate()).toBe(1);
+    expect(conferir(nubank("0l")).tipo).not.toBe("nao_confere");
+  });
+  it("letra sem dígito nenhum não vira dia", () => {
+    expect(dataImpressa("OS NOV 2026 - 12:10:28")).toBeNull();
+    expect(conferir(nubank("OS"))).toMatchObject({ tipo: "nao_confere", motivo: "não dá para ler a data e a hora do pagamento" });
+  });
+});
+
 describe("produto de pós-venda ou catálogo", () => {
   const conferePorValor = (outrosProdutos: Array<{ produto: string; valor_cents: number }>) =>
     conferirComprovante({
