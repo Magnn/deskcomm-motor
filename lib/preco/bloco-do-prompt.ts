@@ -43,6 +43,11 @@ function comoPagar(d: {
 export interface EstadoDoBloco {
   /** Quantas vezes a pessoa reclamou do valor depois do preço dito. `null` = preço ainda não dito. */
   reclamacoes: number | null;
+  /**
+   * A pessoa caiu no braço do PASSO MENOR do teste (`teste_passo_menor`): nenhum degrau de desconto é dito. Onde a
+   * escada baixaria o trabalho, ela ouve UMA cobrança à parte do assunto dela, e o trabalho fica no valor de venda.
+   */
+  passoMenor?: boolean;
   /** A pessoa já comprou e a segunda oferta está liberada (`pos-venda.ts`). Ausente/`null` = primeira venda. */
   posVenda?: EstadoDoPosVenda | null;
   /**
@@ -197,15 +202,44 @@ export function opcoesDeEntrada(c: PricingConfig): string {
 const QUER_MAS_NAO_TEM =
   "- QUER MAS NÃO TEM NADA HOJE: se ela disser que quer (\"quero demais\", \"queria muito\") mas não tem nem a entrada, NÃO encerre com \"fica pra outro dia\": ofereça UMA cobrança à parte do assunto dela (a de A OFERTA DE HOJE, ou a da PORTA ABERTA, quando o bloco trouxer), pelo nome e pelo valor da lista, como um passo pequeno hoje, e diga que o trabalho fica de pé para quando ela puder.";
 
+/**
+ * O braço do PASSO MENOR: o trabalho nunca baixa. Na 1ª rodada em que a escada daria um degrau, ela ouve UMA cobrança à
+ * parte do assunto dela; depois disso, a porta fica aberta no valor de venda. Pura.
+ */
+function instrucaoDoPassoMenor(c: PricingConfig, rodada: number, reclamouAgora: boolean): string {
+  const venda = reais(c.list_price_cents);
+  if (!reclamouAgora) {
+    return `- NEGOCIAÇÃO: ela reclamou do valor antes, mas AGORA fala de outra coisa. NÃO ofereça desconto, NÃO fale de valor menor do trabalho e NÃO volte ao assunto do preço por conta própria: responda o que ela disse. O trabalho é ${venda}; se você já ofereceu uma cobrança à parte e ELA quiser pagar, cobre essa pelo valor da lista.`;
+  }
+  if (rodada === 0) {
+    return [
+      `- NEGOCIAÇÃO: ela disse de novo que o valor não cabe. NÃO baixe o trabalho e NÃO cite nenhum valor menor para ele: o trabalho fica em ${venda}, guardado para quando ela puder. Ofereça AGORA UM passo menor: UMA cobrança à parte da sua lista, a que é do assunto dela, pelo nome e pelo valor da lista — uma só. Molde, em UM balão: "Não quero que o valor te impeça de começar, [nome]. O seu trabalho fica guardado em ${venda} pra quando você puder. Hoje dá pra começar com [nome da cobrança], [valor da lista]. Quer que eu faça?" Se ela quiser, cobre essa cobrança do jeito de sempre.`,
+      "- Se ela disser que falta para o essencial (comida, remédio, aluguel, conta atrasada), NÃO insista em valor nenhum nem use o molde: acolha, e diga que a porta fica aberta quando ela puder.",
+    ].join("\n");
+  }
+  return [
+    `- NEGOCIAÇÃO: você já ofereceu um passo menor e ela disse de novo que não cabe. Nesta resposta NÃO cite valor nenhum, NÃO ofereça desconto nem outra cobrança. Responda com ESTE molde e nenhum outro, em UM balão só: "Eu entendo, [nome], e não vou insistir hoje. O seu trabalho fica guardado em ${venda}. Me diz o dia em que o dinheiro entra, que eu te chamo nesse dia." Se ela disser uma data, combine a data com ${venda}.`,
+    "- Se ela disser que falta para o essencial (comida, remédio, aluguel, conta atrasada), NÃO pergunte data nem valor: acolha, e diga que a porta fica aberta quando ela puder.",
+  ].join("\n");
+}
+
 function instrucaoDeNegociacao(
   c: PricingConfig,
   reclamacoes: number | null,
   valorQueTemCents: number | null,
   reclamouAgora: boolean,
   entradaJaPerguntada = false,
+  passoMenor = false,
 ): string {
   const venda = reais(c.list_price_cents);
   const piso = pisoEmCentavos(c);
+  // O braço do passo menor troca SÓ as rodadas em que a escada baixaria o trabalho; a defesa e a entrada continuam.
+  if (passoMenor && reclamacoes !== null && reclamacoes > 0) {
+    const i = degrauDoTurno(c, reclamacoes, valorQueTemCents);
+    const entradaRecusada = c.min_down_payment_cents !== undefined && entradaJaPerguntada && reclamacoes >= 2 && valorQueTemCents === null;
+    if (c.steps[i] !== undefined || reclamacoes > c.steps.length + 1) return instrucaoDoPassoMenor(c, i, reclamouAgora);
+    if (entradaRecusada) return instrucaoDoPassoMenor(c, 0, reclamouAgora);
+  }
 
   if (reclamacoes === null) {
     return "- NEGOCIAÇÃO: você ainda não disse o preço. NÃO fale de desconto nem de valor menor.";
@@ -349,7 +383,7 @@ export function blocoDePreco(
         ? instrucaoDoCombinado(c, combinado)
         : fechaAData
           ? instrucaoDeFecharADataCombinada(dataPara, estado.ofertaDeHoje ?? null)
-          : instrucaoDeNegociacao(c, estado.reclamacoes, estado.valorQueTemCents ?? null, estado.reclamouAgora ?? true, estado.entradaJaPerguntada ?? false),
+          : instrucaoDeNegociacao(c, estado.reclamacoes, estado.valorQueTemCents ?? null, estado.reclamouAgora ?? true, estado.entradaJaPerguntada ?? false, estado.passoMenor === true),
     );
     // Medido em produção: o prompt escrito pelo operador mandava chamar a equipe para enviar
     // o link do valor negociado, e a agente obedecia — a negociação morria numa fila de
@@ -362,7 +396,9 @@ export function blocoDePreco(
   if (estado.jaPerguntouDoPix === true) linhas.push(LINHA_DA_PERGUNTA_DO_PIX);
   if (estado.pediuCartao === true && estado.faltaParaOEssencial !== true) linhas.push(LINHA_DO_CARTAO);
   linhas.push(
-    `- NUNCA cite valor abaixo de ${reais(piso)} e NUNCA repita o valor que ela propuser: diga só o seu. Nunca invente cupom, prazo, vaga ou promoção que não esteja escrito aqui.`,
+    estado.passoMenor === true && c.steps.length > 0
+      ? `- O trabalho NUNCA sai por menos de ${venda}: não existe desconto para ele. Valor menor, só o de uma cobrança à parte da sua lista. NUNCA repita o valor que ela propuser: diga só o seu. Nunca invente cupom, prazo, vaga ou promoção que não esteja escrito aqui.`
+      : `- NUNCA cite valor abaixo de ${reais(piso)} e NUNCA repita o valor que ela propuser: diga só o seu. Nunca invente cupom, prazo, vaga ou promoção que não esteja escrito aqui.`,
   );
   return linhas.join("\n");
 }

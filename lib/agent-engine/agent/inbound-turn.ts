@@ -362,6 +362,7 @@ import { ofertaRepetidaSeguida } from '@/lib/preco/oferta-repetida';
 import { falaEmTerceiraPessoa } from '@/lib/preco/fala-em-terceira-pessoa';
 import { comRecusaDoEnvioMarcada } from './veto-da-ferramenta-de-envio';
 import { lerMetaDoMes } from '@/lib/venda/meta-do-mes';
+import { bracoDoContato } from '../flywheel/experimento';
 
 /**
  * Superfície ESTÁTICA das tools do agente (description + inputSchema) — parte do
@@ -2878,12 +2879,23 @@ async function executarTurnoDoAgente(
     typeof idDaOfertaProativa === 'string' &&
     ofertaDoCatalogoNoTurno !== null &&
     idDaOfertaProativa !== idDaOfertaDoCatalogo(ofertaDoCatalogoNoTurno.produto.nome);
+  // TESTE DO PASSO MENOR (`pricing.teste_passo_menor`): metade das pessoas, por sorteio fixo, não ouve degrau de desconto.
+  // Quem já ouviu um degrau segue na escada: trocar no meio desdiria o valor que ela ouviu.
+  const testePassoMenor = agentConfig?.pricing?.teste_passo_menor;
+  const passoMenorNoTurno =
+    testePassoMenor !== undefined &&
+    agentConfig?.pricing != null &&
+    bracoDoContato(testePassoMenor, leadId) === 'challenger' &&
+    combinadoDoTurno === null &&
+    valorCombinadoNaConversa(agentConfig.pricing, openingContext.context.messages) === null;
+  if (testePassoMenor !== undefined) runLog.info('teste do passo menor', { teste: testePassoMenor, braco: passoMenorNoTurno ? 'passo_menor' : 'escada' });
   const blocoDePrecoDoTurno = ofertaDoCatalogoNoTurno !== null
     ? blocoDaOfertaDoCatalogo(ofertaDoCatalogoNoTurno, outraOfertaNoTurno)
     : internacionalDoTurno !== null
     ? blocoDoPrecoInternacional(agentConfig?.pricing, internacionalDoTurno)
     : blocoDePreco(agentConfig?.pricing, {
     reclamacoes: reclamacoesDeValorNoTurno,
+    passoMenor: passoMenorNoTurno,
     valorQueTemCents: valorQueTemNoTurno,
     // A oferta de degrau é do turno em que ela reclama — não de toda resposta depois da reclamação.
     reclamouAgora: negociacaoDoTurno.reclamouAgora,
@@ -3109,7 +3121,10 @@ async function executarTurnoDoAgente(
       ? posVendaDoTurno !== null
         ? posVendaDoTurno.priceCents
         : Math.min(
-            precoPermitidoAgora(agentConfig.pricing, reclamacoesDeValorNoTurno, valorQueTemNoTurno),
+            // No braço do passo menor o trabalho não baixa: um degrau dito por conta própria é vetado.
+            passoMenorNoTurno
+              ? agentConfig.pricing.list_price_cents
+              : precoPermitidoAgora(agentConfig.pricing, reclamacoesDeValorNoTurno, valorQueTemNoTurno),
             combinadoDoTurno ?? Number.POSITIVE_INFINITY,
           )
       : undefined;
