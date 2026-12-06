@@ -396,7 +396,13 @@ ID da transação: ${ID}`;
   });
   it("letra sem dígito nenhum não vira dia", () => {
     expect(dataImpressa("OS NOV 2026 - 12:10:28")).toBeNull();
-    expect(conferir(nubank("OS"))).toMatchObject({ tipo: "nao_confere", motivo: "não dá para ler a data e a hora do pagamento" });
+  });
+  it("⭐ dia ilegível ('OS5 DEZ', Nubank 05/12/2026): o dia sai do ID e a hora impressa ainda tem de caber nele", () => {
+    expect(conferir(nubank("OS5")).tipo).not.toBe("nao_confere");
+    expect(conferir(nubank("OS"))).not.toMatchObject({ tipo: "nao_confere" });
+    // Hora que não combina com o ID continua recusada, e mês errado não vira o dia do ID.
+    expect(conferir(nubank("OS5").replace("12:10:28", "03:40:00"))).toMatchObject({ motivo: "a hora impressa não combina com o ID da transação" });
+    expect(conferir(nubank("OS5").replace("NOV", "MAR"))).toMatchObject({ motivo: "não dá para ler a data e a hora do pagamento" });
   });
 });
 
