@@ -2055,6 +2055,41 @@ export async function avisarEntregaDaEquipe(
 }
 
 /**
+ * O aviso de que um comprovante ficou em dúvida. A agente diz à cliente que está conferindo e não pode dizer que caiu;
+ * sem este aviso ninguém conferia, e em 05/12/2026 dois Pix verdadeiros (R$ 30 e R$ 130) ficaram fora do faturamento
+ * com a cliente esperando. Um por conversa aberta (`kind_e_ref`); best-effort, como os outros avisos deste arquivo.
+ */
+export async function avisarComprovanteEmDuvida(
+  db: pg.Pool,
+  tenantId: string,
+  conversationId: string,
+  motivo: string,
+  log: Logger,
+): Promise<void> {
+  try {
+    await insertInboxItem(
+      db,
+      tenantId,
+      {
+        kind: 'promise_unfulfilled',
+        severity: 'critical',
+        title: 'Comprovante em dúvida — a cliente espera a confirmação',
+        body:
+          `A cliente mandou um comprovante que a conferência automática não confirmou (${motivo}). Confira o Pix no banco ` +
+          'e, se entrou, registre o pagamento pela conversa: a agente não diz que caiu enquanto ele não for registrado.',
+        refKind: 'conversation',
+        refId: conversationId,
+      },
+      'kind_e_ref',
+    );
+  } catch (err) {
+    log.warn('aviso de comprovante em dúvida não foi gravado', {
+      error: (err instanceof Error ? err.message : String(err)).slice(0, 120),
+    });
+  }
+}
+
+/**
  * O NÚCLEO DO TURNO, SEMPRE SOB A ESCOLTA DO ORÇAMENTO.
  *
  * Esta função é o único ponto do produto por onde os três kinds de turno de
@@ -2957,8 +2992,9 @@ async function executarTurnoDoAgente(
         aoConfirmar: () => {
           comprovanteConfirmado = true;
         },
-        aoDuvidar: () => {
+        aoDuvidar: (motivo) => {
           comprovanteEmDuvida = true;
+          void avisarComprovanteEmDuvida(pool, tenantId, input.conversationId, motivo, runLog);
         },
         agora: new Date(),
         log: runLog,

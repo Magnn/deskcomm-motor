@@ -184,8 +184,11 @@ export async function comprovanteDoTurno(
     entradaDoTurnoCents?: number | null;
     /** Chamado quando este comprovante está registrado (agora ou pela mesma imagem há pouco): o turno não cobra de novo. */
     aoConfirmar?: () => void;
-    /** Chamado quando o comprovante ficou em dúvida: o envio recusa dizer que caiu (`confirmaPagamentoEmDuvida`). */
-    aoDuvidar?: () => void;
+    /**
+     * Chamado quando o comprovante ficou em dúvida: o envio recusa dizer que caiu (`confirmaPagamentoEmDuvida`) e a equipe
+     * é avisada na Central, para a venda não morrer em silêncio.
+     */
+    aoDuvidar?: (motivo: string) => void;
     agora: Date;
     log: Log;
   },
@@ -237,7 +240,7 @@ export async function comprovanteDoTurno(
       ...(conferencia.tipo === "nao_confere" ? { motivo: conferencia.motivo } : { valor_cents: conferencia.valorCents }),
     });
     if (conferencia.tipo === "nao_confere") {
-      e.aoDuvidar?.();
+      e.aoDuvidar?.(conferencia.motivo);
       return blocoDaConferencia(conferencia, chave);
     }
     e.aoConfirmar?.();

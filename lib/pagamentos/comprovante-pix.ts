@@ -138,26 +138,6 @@ export function datasImpressas(texto: string): Date[] {
   return out;
 }
 
-/**
- * Mês, ano e hora impressos com o dia ilegível: "05 DEZ 2026" do Nubank virou "OS5 DEZ 2026" e um Pix de R$ 130
- * verdadeiro ficou fora do faturamento (05/12/2026). Só vale com o ID da transação: o dia sai dele (o mesmo dia UTC ou o
- * anterior, pelo fuso do banco) e a hora impressa ainda tem de caber no ID.
- */
-function datasComODiaDoId(texto: string, doId: Date): Date[] {
-  const out: Date[] = [];
-  for (const n of semAcento(texto).matchAll(
-    /\b[\dosil]{1,3}\s+(jan|fev|mar|abr|mai|jun|jul|ago|set|out|nov|dez)[a-z]*\.?\s+(\d{4})\D{1,30}(\d{2})[:h](\d{2})/g,
-  )) {
-    for (const voltaDias of [0, 1]) {
-      const dia = new Date(doId.getTime() - voltaDias * 24 * 60 * 60 * 1000);
-      if (dia.getUTCFullYear() !== Number(n[2]) || dia.getUTCMonth() + 1 !== MESES[n[1]!]) continue;
-      const d = emUtc(Number(n[2]), MESES[n[1]!]!, dia.getUTCDate(), n[3], n[4]);
-      if (d) out.push(d);
-    }
-  }
-  return out;
-}
-
 function emUtc(ano: number, mes: number, dia: number, hora: string | undefined, minuto: string | undefined): Date | null {
   const h = Number(hora);
   const m = Number(minuto);
@@ -369,10 +349,12 @@ export function conferirComprovante(e: {
     return { tipo: "nao_confere", motivo: "a data do pagamento não combina com a data da cobrança" };
   }
   if (id) {
-    const datas = impressa === null ? datasComODiaDoId(e.texto, pagoEm) : datasImpressas(e.texto);
-    if (datas.length === 0) return { tipo: "nao_confere", motivo: "não dá para ler a data e a hora do pagamento" };
+    // Data impressa ilegível não é sinal contra: o ID já traz a data e a hora do Pix, e o ID só vale uma vez. Cada letra
+    // nova que a leitura punha no dia ("0S", "OS5", 05/12/2026) deixava um Pix verdadeiro fora do faturamento. Lida, a
+    // data impressa ainda tem de combinar com o ID.
+    const datas = datasImpressas(e.texto);
     const cabeNoId = (d: Date) => instante - d.getTime() >= -FOLGA_MS && instante - d.getTime() <= MAIOR_FUSO_MS + FOLGA_MS;
-    if (!datas.some(cabeNoId)) {
+    if (datas.length > 0 && !datas.some(cabeNoId)) {
       return { tipo: "nao_confere", motivo: "a hora impressa não combina com o ID da transação" };
     }
   } else if (cobranca === null && !e.entradas?.includes(valor)) {
