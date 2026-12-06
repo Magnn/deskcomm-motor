@@ -1,6 +1,6 @@
 ---
 impacto: nada_mudou
 secao: corrigido
-titulo: Comprovante com o dia ilegível é conferido pelo dia do ID do Pix
+titulo: Comprovante com a data ilegível é conferido pelo ID do Pix, e toda dúvida avisa a equipe
 ---
-Quando a leitura da imagem estraga o dia ("OS5 DEZ 2026"), o dia sai do ID da transação, e o mês, o ano e a hora impressos ainda têm de combinar com ele. Um Pix de R$ 130 verdadeiro tinha ficado fora do faturamento.
+Com o ID da transação válido, a data ilegível na imagem deixa de recusar o comprovante: vale a data do ID, que só pode ser usado uma vez. A data impressa que foi lida ainda tem de combinar com ele. E todo comprovante que fica em dúvida abre um aviso crítico na Central, para a equipe conferir enquanto a cliente espera.

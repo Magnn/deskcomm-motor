@@ -91,7 +91,6 @@ describe("conferência do comprovante Pix", () => {
     ["ID ilegível e sem a hora impressa", `Comprovante. R$ 7,00. Fulano de Tal Silva. ID da transação ilegível`, "ID da transação"],
     ["pago antes da cobrança", comprovante("R$ 7,00", undefined, "E12345678202610201510abcDEF12345"), "data"],
     ["data impossível", comprovante("R$ 7,00", undefined, "E12345678202613451510abcDEF12345"), "válido"],
-    ["sem a hora impressa", comprovante("R$ 7,00", undefined, ID, "hoje"), "data e a hora"],
     ["hora impressa de outro dia", comprovante("R$ 7,00", undefined, ID, "28/10/2026 às 12:10"), "hora impressa"],
   ])("dúvida: %s", (_nome, texto, trecho) => {
     const r = conferir(texto);
@@ -397,12 +396,13 @@ ID da transação: ${ID}`;
   it("letra sem dígito nenhum não vira dia", () => {
     expect(dataImpressa("OS NOV 2026 - 12:10:28")).toBeNull();
   });
-  it("⭐ dia ilegível ('OS5 DEZ', Nubank 05/12/2026): o dia sai do ID e a hora impressa ainda tem de caber nele", () => {
-    expect(conferir(nubank("OS5")).tipo).not.toBe("nao_confere");
-    expect(conferir(nubank("OS"))).not.toMatchObject({ tipo: "nao_confere" });
-    // Hora que não combina com o ID continua recusada, e mês errado não vira o dia do ID.
-    expect(conferir(nubank("OS5").replace("12:10:28", "03:40:00"))).toMatchObject({ motivo: "a hora impressa não combina com o ID da transação" });
-    expect(conferir(nubank("OS5").replace("NOV", "MAR"))).toMatchObject({ motivo: "não dá para ler a data e a hora do pagamento" });
+  it("⭐ data ilegível ('OS5 DEZ', Nubank 05/12/2026) com ID válido: vale a data do ID", () => {
+    for (const dia of ["OS5", "OS", "O$", "?"]) expect(conferir(nubank(dia)).tipo).not.toBe("nao_confere");
+    expect(conferir(nubank("OS5").replace(/NOV 2026 - 12:10:28/, "N?V 2O26 - l2:lO"))).not.toMatchObject({ tipo: "nao_confere" });
+  });
+  it("data impressa LIDA que não combina com o ID continua recusada", () => {
+    expect(conferir(nubank("01").replace("12:10:28", "03:40:00"))).toMatchObject({ motivo: "a hora impressa não combina com o ID da transação" });
+    expect(conferir(nubank("01").replace("NOV", "MAR"))).toMatchObject({ motivo: "a hora impressa não combina com o ID da transação" });
   });
 });
 
