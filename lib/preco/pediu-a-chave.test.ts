@@ -69,3 +69,16 @@ describe("a chave sai mesmo quando o modelo não a manda (07/12/2026)", () => {
     expect(complementoDaChave({ ...BASE, chave: null })).toBeNull();
   });
 });
+
+describe("link de cartão sozinho não é a chave que ela pediu (07/12/2026)", () => {
+  const BASE = { pediu: true, cobrancaJaSaiuNoTurno: false, restante: false, entrada: false, chave: { chave: "69993677810", titular: "Fulana" } };
+  const SO_LINK = "Pra pagar no cartão de crédito, valor *R$ 27*, é por este link: https://buy.stripe.com/abc";
+
+  it("pediu a chave e veio só o link: o sistema acrescenta a chave", () => {
+    expect(complementoDaChave({ ...BASE, corpo: SO_LINK })).toContain("69993677810");
+  });
+
+  it("pediu cartão: o link basta", () => {
+    expect(complementoDaChave({ ...BASE, corpo: SO_LINK, pediuCartao: true })).toBeNull();
+  });
+});
