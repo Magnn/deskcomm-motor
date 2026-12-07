@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { emPausaDaOferta } from "./pausa-da-oferta";
-import { blocoDoPedidoDaChave, falaPedeAChave, pediuAChave } from "./pediu-a-chave";
+import { blocoDoPedidoDaChave, complementoDaChave, falaPedeAChave, pediuAChave } from "./pediu-a-chave";
 
 describe("ela pediu a chave: a cobrança sai, mesmo que já tenha saído (01/12/2026)", () => {
   it("lê os pedidos reais de 29/11 e 30/11", () => {
@@ -41,5 +41,31 @@ describe("ela pediu a chave: a cobrança sai, mesmo que já tenha saído (01/12/
     const b = blocoDoPedidoDaChave(true);
     expect(b).toContain("VALE ACIMA DA PAUSA DA VENDA E DE QUALQUER COMBINADO");
     expect(b).toContain("mesmo que a chave já tenha saído antes");
+  });
+});
+
+describe("a chave sai mesmo quando o modelo não a manda (07/12/2026)", () => {
+  const BASE = { pediu: true, corpo: "Selma, tô aqui. Deixa eu conferir aqui o seu restante e já te mando.", cobrancaJaSaiuNoTurno: false, restante: false, entrada: false, chave: { chave: "69993677810", titular: "Fulana" } };
+
+  it("restante combinado: a marca do restante, que vira a chave com o valor", () => {
+    expect(complementoDaChave({ ...BASE, restante: true })).toBe("[[PIX: Restante]]");
+  });
+
+  it("entrada no valor dela: a marca da entrada", () => {
+    expect(complementoDaChave({ ...BASE, entrada: true })).toBe("[[PIX: Entrada]]");
+  });
+
+  it("fora disso: a chave sozinha num balão, com o titular", () => {
+    const c = complementoDaChave(BASE)!;
+    expect(c.split("\n\n")).toContain("69993677810");
+    expect(c).toContain("Fulana");
+  });
+
+  it("não acrescenta quando ela não pediu, a resposta já cobra ou a cobrança já saiu no turno", () => {
+    expect(complementoDaChave({ ...BASE, pediu: false })).toBeNull();
+    expect(complementoDaChave({ ...BASE, corpo: "Aqui está:\n\n[[PIX: Restante]]", restante: true })).toBeNull();
+    expect(complementoDaChave({ ...BASE, corpo: "Copia:\n\n69993677810\n\nNo nome de Fulana" })).toBeNull();
+    expect(complementoDaChave({ ...BASE, cobrancaJaSaiuNoTurno: true })).toBeNull();
+    expect(complementoDaChave({ ...BASE, chave: null })).toBeNull();
   });
 });
