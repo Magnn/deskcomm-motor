@@ -78,7 +78,9 @@ export async function PUT(req: NextRequest): Promise<Response> {
   const settings = ((atual as { settings: Record<string, unknown> | null } | null)?.settings ?? {}) as Record<string, unknown>;
   const { error } = await admin
     .from("organizations")
-    .update({ settings: { ...settings, area: lido.data } })
+    // Os depoimentos são da aba Depoimentos (`/api/v1/area/depoimentos`): o formulário desta tela nunca os apaga nem
+    // os volta a uma lista antiga que ficou aberta no navegador.
+    .update({ settings: { ...settings, area: { ...lido.data, depoimentos: (settings.area as { depoimentos?: unknown } | undefined)?.depoimentos } } })
     .eq("id", authz.org.orgId);
   if (error) return fail("internal_error", error.message, 500, { requestId });
 

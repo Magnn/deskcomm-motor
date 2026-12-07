@@ -198,6 +198,7 @@ export function PaginaFinal(props: {
             {props.depoimentos.map((d) => (
               <figure key={`${d.nome}-${d.texto.slice(0, 20)}`} className="rounded-2xl border border-[#c9a54e]/15 bg-[#120d22] p-4">
                 {d.video ? <VideoDaGuia url={d.video} /> : null}
+                {d.audio ? <audio controls preload="none" src={d.audio} className="mb-3 w-full" /> : null}
                 <blockquote className="text-[15px] leading-relaxed text-[#f6f0e4]">“{d.texto}”</blockquote>
                 <figcaption className="mt-2 text-[13px] text-[#9d94b2]">
                   — {d.nome}

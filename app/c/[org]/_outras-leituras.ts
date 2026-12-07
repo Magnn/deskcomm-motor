@@ -6,6 +6,7 @@
  * - `depoimentosDoQuiz`: os depoimentos cadastrados (reais, com autorização) que valem para este quiz.
  */
 import type { ConfigDaArea } from "@/lib/area-do-cliente/config";
+import { NOME_NA_PAGINA } from "@/lib/area-do-cliente/depoimentos";
 import { urlDaMidiaDaArea } from "@/lib/area-do-cliente/midia";
 
 import type { Depoimento, OutraLeitura } from "./_quiz-pecas";
@@ -24,8 +25,9 @@ export function outrasLeituras(config: ConfigDaArea, slug: string, atual: QuizDa
   return todas.filter((o) => o.ativo && o.id !== atual).map(({ titulo, chamada, href }) => ({ titulo, chamada, href }));
 }
 
-export function depoimentosDoQuiz(config: ConfigDaArea, atual: QuizDaArea, base: string): Depoimento[] {
+export function depoimentosDoQuiz(config: ConfigDaArea, atual: QuizDaArea, base: string, t: (texto: string) => string = (x) => x): Depoimento[] {
   return (config.depoimentos ?? [])
     .filter((d) => !d.quiz || d.quiz === atual)
-    .map((d) => ({ nome: d.nome, texto: d.texto, cidade: d.cidade, video: urlDaMidiaDaArea(d.video, base) }));
+    // O nome "Cliente" dos depoimentos publicados pela aba é traduzido; o nome de quem foi cadastrado à mão, não.
+    .map((d) => ({ nome: d.nome === NOME_NA_PAGINA ? t(NOME_NA_PAGINA) : d.nome, texto: d.texto, cidade: d.cidade, video: urlDaMidiaDaArea(d.video, base), audio: urlDaMidiaDaArea(d.audio, base) }));
 }

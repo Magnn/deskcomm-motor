@@ -40788,6 +40788,10 @@ comment on column public.campaign_recipients.recipient_address is
 
 notify pgrst, 'reload schema';
 
+-- ---- a mídia da área aceita áudio: depoimentos na página (migration 0974) ----
+update storage.buckets
+   set allowed_mime_types = array['image/jpeg', 'image/png', 'image/webp', 'video/mp4', 'audio/*']
+ where id = 'area-midia';
 -- ---- o calendário de posts (migration 0976) ----
 create table if not exists public.publicacoes (
   id uuid primary key default gen_random_uuid(),

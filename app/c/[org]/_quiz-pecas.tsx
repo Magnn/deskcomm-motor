@@ -48,6 +48,8 @@ export interface Depoimento {
   texto: string;
   cidade?: string;
   video: string | null;
+  /** O áudio que a cliente gravou e autorizou (aba Depoimentos da área). */
+  audio: string | null;
 }
 
 /** Outro quiz ativo da mesma área, para quem acabou de comprar continuar (o "upsell" dos funis que escalam). */
