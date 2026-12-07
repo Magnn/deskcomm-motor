@@ -38,13 +38,23 @@ export interface TextosDaCarteira {
   extrato: string;
   semMovimento: string;
   voltar: string;
-  motivos: Record<"pacote" | "circulo" | "leitura" | "devolucao" | "ajuste" | "boas_vindas", string>;
+  motivos: Record<"pacote" | "circulo" | "leitura" | "devolucao" | "ajuste" | "boas_vindas" | "indicacao", string>;
+  indicacaoTitulo: string;
+  /** Com `{creditos}`. */
+  indicacaoTexto: string;
+  indicacaoMandar: string;
+  /** A mensagem que vai para a amiga, antes do link. */
+  indicacaoMensagem: string;
+  copiarLink: string;
+  linkCopiado: string;
 }
 
 export interface CarteiraInicial {
   saldo: number;
   pacotes: Array<{ indice: number; creditos: number; preco: string; bonus: number; destaque: boolean }>;
   extrato: Array<{ delta: number; motivo: keyof TextosDaCarteira["motivos"]; quando: string }>;
+  /** O link pessoal de indicação (`lib/area-do-cliente/indicacao.ts`); `null` com a indicação desligada. */
+  indicacao?: { link: string; creditos: number } | null;
 }
 
 const EVENTO = "area-saldo";
@@ -235,6 +245,8 @@ export function CarteiraDeCreditos({
         </>
       )}
 
+      {inicial.indicacao ? <Indicacao tc={tc} link={inicial.indicacao.link} creditos={inicial.indicacao.creditos} /> : null}
+
       <button type="button" onClick={() => setVerExtrato((v) => !v)} className="mt-4 text-sm text-[#b7aecb] underline underline-offset-4">
         {tc.extrato}
       </button>
@@ -255,5 +267,37 @@ export function CarteiraDeCreditos({
         </ul>
       ) : null}
     </section>
+  );
+}
+
+/** Indique uma amiga: o link pessoal, para mandar pelo WhatsApp dela ou copiar. */
+function Indicacao({ tc, link, creditos }: { tc: TextosDaCarteira; link: string; creditos: number }) {
+  const [copiado, setCopiado] = React.useState(false);
+  const mensagem = `${tc.indicacaoMensagem} ${link}`;
+  return (
+    <div className="mt-5 rounded-2xl border border-[#c9a54e]/35 bg-white/[0.04] p-4" data-testid="area-indicacao">
+      <p className={`${SERIF} text-lg text-[#fdf6e3]`}>{tc.indicacaoTitulo}</p>
+      <p className="mt-1 text-sm text-[#c3bad3]">{tc.indicacaoTexto.replace("{creditos}", String(creditos))}</p>
+      <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+        <a
+          href={`https://wa.me/?text=${encodeURIComponent(mensagem)}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={`${BOTAO} w-full sm:flex-1`}
+          style={{ background: "#c9a54e", color: "#1b1433" }}
+          data-testid="area-indicacao-mandar"
+        >
+          {tc.indicacaoMandar}
+        </a>
+        <button
+          type="button"
+          onClick={async () => setCopiado(await copyToClipboard(link))}
+          className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-full border border-[#c9a54e]/60 px-6 text-[15px] font-semibold text-[#f0dca8] transition hover:bg-white/5 sm:flex-1"
+        >
+          {copiado ? <Check className="size-4" aria-hidden /> : <Copy className="size-4" aria-hidden />}
+          {copiado ? tc.linkCopiado : tc.copiarLink}
+        </button>
+      </div>
+    </div>
   );
 }

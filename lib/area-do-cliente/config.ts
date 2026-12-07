@@ -279,6 +279,16 @@ export const configDaAreaSchema = z.strictObject({
     })
     .optional(),
   /**
+   * A indicação (`lib/area-do-cliente/indicacao.ts`, migration 0975): a cliente ganha `creditos` na carteira quando a
+   * amiga que chegou pelo link dela paga a primeira vez. Precisa dos créditos ligados. Desligada por padrão.
+   */
+  indicacao: z
+    .strictObject({
+      ativo: z.boolean().default(false),
+      creditos: z.number().int().min(1).max(1000).default(30),
+    })
+    .optional(),
+  /**
    * O aviso diário no celular (`lib/area-do-cliente/avisos.ts`): quem instalar a área e permitir recebe UM
    * aviso por dia, na `hora` do relógio da empresa. Desligado por padrão.
    */

@@ -1419,4 +1419,10 @@ export const AREA_DE: Record<string, string> = {
   "Tristeza": "Kummer",
   "Orgulho": "Stolz",
   "Cliente": "Kundin",
+  "Indicação de uma amiga": "Empfehlung einer Freundin",
+  "Indique uma amiga": "Empfiehl eine Freundin",
+  "Mande o seu link para quem precisa. Quando ela fizer o primeiro trabalho, você ganha {creditos} créditos aqui.": "Schick deinen Link an jemanden, der ihn braucht. Wenn sie ihre erste Arbeit macht, bekommst du hier {creditos} Guthaben.",
+  "Quero te indicar um atendimento que me ajudou muito. Toca no link e manda a mensagem:": "Ich möchte dir eine Beratung empfehlen, die mir sehr geholfen hat. Tipp auf den Link und schick die Nachricht:",
+  "Copiar meu link": "Meinen Link kopieren",
+  "Link copiado": "Link kopiert",
 };
