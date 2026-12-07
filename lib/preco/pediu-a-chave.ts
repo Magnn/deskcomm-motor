@@ -69,10 +69,21 @@ export function complementoDaChave(e: {
   restante: boolean;
   entrada: boolean;
   chave: { chave: string; titular: string } | null;
+  /** Ela pediu cartão: aí o link basta. Sem isso, link de cartão sozinho não é a chave que ela pediu (07/12/2026). */
+  pediuCartao?: boolean;
 }): string | null {
-  if (!e.pediu || e.cobrancaJaSaiuNoTurno || trazCobranca(e.corpo)) return null;
+  if (!e.pediu || e.cobrancaJaSaiuNoTurno || trazPix(e.corpo)) return null;
+  if (e.pediuCartao && trazCobranca(e.corpo)) return null;
   if (e.restante) return `[[PIX: ${MARCA_DO_RESTANTE}]]`;
   if (e.entrada) return `[[PIX: ${MARCA_DA_ENTRADA}]]`;
   if (e.chave === null) return null;
   return ["Minha chave Pix vai na próxima mensagem, é só copiar:", e.chave.chave, `No nome de *${e.chave.titular}*`, PEDIDO_DO_COMPROVANTE].join("\n\n");
+}
+
+/** A resposta já traz o Pix (marca, código copia e cola ou a chave num balão)? Link de cartão não conta. */
+const PIX_NO_CORPO =
+  /\[\[\s*(?:PIX|CHAVE PIX)\b[^\]]*\]\]|(?:^|\n)\s*000201|(?:^|\n)\s*(?:\d{10,11}|\d{14}|[^\s@]+@[^\s@]+\.[^\s@]+|[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})\s*(?:\n|$)/i;
+
+export function trazPix(corpo: string): boolean {
+  return PIX_NO_CORPO.test(corpo);
 }

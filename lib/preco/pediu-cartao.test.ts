@@ -91,3 +91,22 @@ describe("a cobrança de quem pediu cartão sai só como link", () => {
     expect("corpo" in semLink && semLink.corpo).toContain("11999990000");
   });
 });
+
+describe("quem escolhe o Pix não pediu cartão (07/12/2026)", () => {
+  it("'no Pix não cartão' não é pedido de cartão", () => {
+    expect(falaPedeCartao("Pode abrir vou mandar agora. Vai ser no Pix não cartão. Vou pagar a vista.")).toBe(false);
+    expect(falaPedeCartao("pix não, só cartão")).toBe(true);
+    expect(falaPedeCartao("o pix não foi")).toBe(true);
+  });
+
+  it("Pix escolhido na mesma rajada vence o 'manda o link'", () => {
+    expect(
+      pediuCartao([
+        { direction: "outbound", body: "São *R$ 27*. Quer que eu abra?" },
+        { direction: "inbound", body: "Pode abrir vou mandar agora. Vai ser no Pix não cartão. Vou pagar a vista." },
+        { direction: "inbound", body: "Manda o link" },
+      ]),
+    ).toBe(false);
+    expect(pediuCartao([{ direction: "inbound", body: "Manda o link" }])).toBe(true);
+  });
+});

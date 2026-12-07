@@ -94,7 +94,7 @@ import { blocoDaRespostaAtropelada, respostaAtropelada } from './resposta-atrope
 import { blocoDaEntrada, blocoDaEntradaImediata, blocoDaPropostaDeEntrada, blocoDoValorAbaixoDoPiso, blocoDoValorAceito, perguntaAntesDoPixDaEntrada } from '@/lib/preco/bloco-da-entrada';
 import { linkDePagamentoNoCorpo, linksDePagamentoDaConfig } from '@/lib/pagamentos/pix-na-conversa';
 import { blocoDoPrecoInternacional, precoInternacionalDoContato } from '@/lib/preco/preco-internacional';
-import { blocoDoPedidoDaChave, complementoDaChave, pediuAChave } from '@/lib/preco/pediu-a-chave';
+import { blocoDoPedidoDaChave, complementoDaChave, pediuAChave, trazPix } from '@/lib/preco/pediu-a-chave';
 import { blocoDosDadosDoCliente, dadosQueFaltam, dadosValidos, DIAS_PARA_PEDIR, jaPediuOsDados, paragrafoDoPedidoDosDados, type DadoQueFalta } from '@/lib/conversoes/dados-do-cliente';
 import { blocoDaChavePix, chaveParaCopiar, chavePrincipal, pixPelaChaveNoLugarDaMarca, temMarcaDeChavePix } from '@/lib/preco/chave-pix';
 import { RECUSA_DA_PERGUNTA_DO_PIX, jaPerguntouDoPix, repetePerguntaDoPix } from '@/lib/preco/pergunta-do-pix';
@@ -200,6 +200,7 @@ import { blocoDoCombinado } from '@/lib/followup/bloco-do-combinado';
 import { PAUSA_ANTES_DA_PRIMEIRA, RITMO_PADRAO, pausaEntreBolhas, sinalizaDigitandoEntreBolhas, type Ritmo } from '@/lib/ritmo/tipos';
 import { buscaRestanteCombinado, buscaValorCombinado, criaRetornoDbPg, falasDesdeORetorno } from '@/lib/followup/retorno-pg';
 import { anunciaCobrancaSemCobranca, RECUSA_DA_COBRANCA_ANUNCIADA, RECUSA_DA_COBRANCA_NO_TOQUE, trazCobranca } from '@/lib/pagamentos/cobranca-anunciada';
+import { anunciaPagamentoRecebido, pagamentoNaoConfere, RECUSA_DO_PAGAMENTO_ANUNCIADO, ultimaCobrancaOuOferta } from '@/lib/pagamentos/pagamento-anunciado';
 import { lerRaizesDitas, registrarRaizDita, semAMarcaDaRaiz, temMarcaDaRaiz } from '@/lib/leitura/raiz-registrada';
 import { MARCA_DO_RESTANTE, blocoDoRestante, temMarcaDoRestante } from '@/lib/preco/restante';
 import { blocoDaEntregaNaConversa, blocoDaOfertaDoCatalogo } from '@/lib/catalogo/bloco-do-prompt';
@@ -3018,6 +3019,26 @@ async function executarTurnoDoAgente(
       });
     }
   }
+  // "CAIU" SÓ COM PAGAMENTO NOVO (`lib/pagamentos/pagamento-anunciado.ts`): sem pagamento depois da última cobrança ou
+  // oferta, e sem comprovante conferido agora, a fala que diz que caiu é recusada. Falha ao ler o registro não liga a trava.
+  let pagamentoNaoConfereNoTurno = false;
+  if (!semBlocosDePreco && !comprovanteConfirmado && agentConfig?.pricing?.enabled) {
+    try {
+      const { rows } = await pool.query<{ em: Date | null }>(
+        `select max(occurred_at) as em from revenue_ledger where organization_id = $1 and contact_id = $2 and event_type = 'charge'`,
+        [tenantId, leadId],
+      );
+      pagamentoNaoConfereNoTurno = pagamentoNaoConfere({
+        ultimoPagamento: rows[0]?.em ? new Date(rows[0].em) : null,
+        ultimaCobranca: ultimaCobrancaOuOferta(openingContext.context.messages),
+        comprovanteConfirmado,
+      });
+    } catch (err) {
+      runLog.warn('registro de pagamento não lido — a trava do "caiu" sem pagamento novo fica de fora', {
+        error: (err instanceof Error ? err.message : String(err)).slice(0, 160),
+      });
+    }
+  }
   if (entradaImediataDoTurno !== null) {
     runLog.info('entrada no valor que a pessoa disse — Pix neste turno', {
       entrada_cents: entradaImediataDoTurno.entradaCents,
@@ -4461,10 +4482,11 @@ async function executarTurnoDoAgente(
           const complemento = complementoDaChave({
             pediu: true,
             corpo: body,
-            cobrancaJaSaiuNoTurno: corposEnviados.some((b) => trazCobranca(b)),
+            cobrancaJaSaiuNoTurno: corposEnviados.some((b) => (pediuCartaoNoTurno ? trazCobranca(b) : trazPix(b))),
             restante: restanteDoTurno !== null,
             entrada: entradaImediataDoTurno !== null,
             chave: principal && copiavel ? { chave: copiavel, titular: principal.holder } : null,
+            pediuCartao: pediuCartaoNoTurno,
           });
           if (complemento !== null) {
             body = `${body}\n\n${complemento}`;
@@ -4963,6 +4985,10 @@ async function executarTurnoDoAgente(
           if (caiuSemConferir) {
             runLog.warn('comprovante em dúvida, mas a mensagem diz que caiu — envio recusado', {});
             return { ok: false, error: { code: 'pagamento_em_duvida_confirmado', message: caiuSemConferir } };
+          }
+          if (pagamentoNaoConfereNoTurno && !comprovanteConfirmado && anunciaPagamentoRecebido(corpoDaAgente)) {
+            runLog.warn('a mensagem diz que o pagamento caiu, sem pagamento novo — envio recusado', {});
+            return { ok: false, error: { code: 'pagamento_anunciado_sem_pagamento', message: RECUSA_DO_PAGAMENTO_ANUNCIADO } };
           }
           const perguntaAntesDoPix = preview ? null : perguntaAntesDoPixDaEntrada(body, entradaImediataDoTurno, corposEnviados);
           if (perguntaAntesDoPix) {
