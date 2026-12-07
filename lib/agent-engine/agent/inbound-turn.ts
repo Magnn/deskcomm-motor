@@ -132,6 +132,7 @@ import { falaErradaDoPagamento } from '@/lib/preco/fala-do-pagamento';
 import { destinoDaProva, legendaDaProva, provasDaConfig, provasParaEnviar } from '@/lib/preco/prova-social';
 import { blocoDaFicha, lerFichaDaCliente, temaQueCabeNaFicha, type FichaDaCliente } from '@/lib/contexto/ficha-da-cliente';
 import { guardarDepoimentoDaConversa, marcaDeDepoimento, semAMarcaDeDepoimento } from '@/lib/contexto/depoimento-coletado';
+import { blocoDoPedidoDeDepoimento, devePedirDepoimento, respostaPediuDepoimento } from '@/lib/contexto/pedido-de-depoimento';
 import { classificarPerdaDoAtendimento } from '@/lib/resultado/motivo-da-perda-do-agente';
 import { insertInboxItem } from '../db/repository';
 import { createAdminClient } from '@/lib/supabase/admin';
@@ -3532,8 +3533,40 @@ async function executarTurnoDoAgente(
   const temaDoTurno = temaQueCabeNaFicha(cobrancaDoTema(extrasDoTurno, openingContext.context.messages, metaDoMes), fichaDoTurno);
   if (temaDoTurno !== null) runLog.info('cobrança do tema dela', { cobranca: temaDoTurno.name });
   const pausaDaVendaNoTurno = pausaDepoisDoNao(openingContext.context.messages);
+  // PEDIDO DE DEPOIMENTO (`lib/contexto/pedido-de-depoimento.ts`): o código escolhe o turno; o roteiro sozinho não pedia.
+  let pedidoDeDepoimentoNoTurno = false;
+  if (!preview && job?.kind === 'inbound_turn' && tagsDoContato.includes('pago') && diasDesdeACompra !== null) {
+    const turnoOcupado =
+      entregaPendenteDoTurno !== null || oportunidadeNoTurno !== null || ofertaPequenaDePe !== null || posVendaDoTurno !== null ||
+      ofertaDoCatalogoNoTurno !== null || dadosQueFaltamNoTurno.length > 0 || pediuAChaveNoTurno || recusouNaRodada ||
+      atropeladaNoTurno || soConfirmouNoTurno || blocoDaLeituraDoTurno !== '' || pagoRecenteDoTurno !== null;
+    const sensivel =
+      fichaDoTurno?.luto === true || openingContext.context.messages.some((m) => m.direction === 'inbound' && ehRiscoDeVida(m.body));
+    if (!turnoOcupado && !sensivel) {
+      try {
+        const { rows } = await pool.query<{ em: string | null }>(
+          `select custom_fields->>'depoimento_pedido_em' as em from contacts where organization_id = $1 and id = $2`,
+          [tenantId, leadId],
+        );
+        pedidoDeDepoimentoNoTurno = devePedirDepoimento({
+          comprou: true,
+          diasDesdeACompra,
+          jaPediuEm: rows[0]?.em ?? null,
+          turnoDela: true,
+          sensivel,
+          falasDela: inboundsNaoRespondidos(openingContext.context.messages),
+          turnoOcupado,
+        });
+      } catch (err) {
+        // Sem a leitura, não pede: o pedido nunca é motivo para o turno falhar.
+        runLog.warn('pedido de depoimento: leitura falhou', { error: err instanceof Error ? err.message : String(err) });
+      }
+    }
+    if (pedidoDeDepoimentoNoTurno) runLog.info('pedido de depoimento — este turno pede o áudio dela', { dias: diasDesdeACompra });
+  }
   const blocoDoAtropeloDoTurno =
     blocoDaFicha(fichaDoTurno) +
+    blocoDoPedidoDeDepoimento(pedidoDeDepoimentoNoTurno) +
     blocoDaOfertaAtiva(ofertaAtivaNoTurno, trabalhoLiberadoNoTurno) +
     blocoDaEntregaPendente(entregaPendenteDoTurno) +
     blocoDaRespostaAtropelada(atropeladaNoTurno) +
@@ -4736,6 +4769,20 @@ async function executarTurnoDoAgente(
         // provas do agente com o assunto (`lib/contexto/depoimento-coletado.ts`). Falha não trava a mensagem.
         const marcaDoDepoimento = marcaDeDepoimento(body);
         if (/\[\[\s*DEPOIMENTO/i.test(body)) body = semAMarcaDeDepoimento(body);
+        // O pedido só conta quando a resposta pediu mesmo o áudio; senão o próximo turno dela tenta de novo.
+        if (pedidoDeDepoimentoNoTurno && respostaPediuDepoimento(body)) {
+          pedidoDeDepoimentoNoTurno = false;
+          try {
+            await pool.query(
+              `update contacts set custom_fields = coalesce(custom_fields, '{}'::jsonb) || jsonb_build_object('depoimento_pedido_em', now())
+                where organization_id = $1 and id = $2`,
+              [tenantId, leadId],
+            );
+            runLog.info('depoimento pedido', {});
+          } catch (err) {
+            runLog.warn('não consegui marcar o pedido de depoimento', { error: err instanceof Error ? err.message : String(err) });
+          }
+        }
         if (!preview && marcaDoDepoimento !== null && agentConfig?.agentId) {
           const depoimento = await guardarDepoimentoDaConversa(pool, {
             organizationId: tenantId,
