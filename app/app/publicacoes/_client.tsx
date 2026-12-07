@@ -162,7 +162,7 @@ export function CalendarioDePosts() {
               >
                 <button
                   type="button"
-                  className={`mb-1 w-full rounded px-1 text-left text-xs hover:bg-muted ${mesmoDia(dia, hoje) ? "font-bold text-primary" : ""}`}
+                  className={`mb-1 w-full rounded-md px-1 text-left text-xs hover:bg-muted ${mesmoDia(dia, hoje) ? "font-bold text-primary" : ""}`}
                   onClick={() => contas.length > 0 && setAberta({ dia, publicacao: null })}
                   aria-label={t("Novo post neste dia")}
                 >
@@ -174,7 +174,7 @@ export function CalendarioDePosts() {
                       key={p.id}
                       type="button"
                       onClick={() => setAberta({ dia, publicacao: p })}
-                      className={`block w-full truncate rounded border px-1 py-0.5 text-left text-[11px] hover:bg-muted ${p.status === "cancelado" ? "line-through opacity-60" : ""}`}
+                      className={`block w-full truncate rounded-md border px-1 py-0.5 text-left text-[11px] hover:bg-muted ${p.status === "cancelado" ? "line-through opacity-60" : ""}`}
                       data-testid="publicacao-no-dia"
                     >
                       <span className="mr-1 font-medium">{horaLocal(new Date(p.agendado_para))}</span>
@@ -276,7 +276,7 @@ function Editor({ dia, publicacao, contas, aoFechar }: { dia: Date; publicacao: 
               const conta = contas.find((c) => c.id === id);
               const r = publicacao.resultado[id];
               return (
-                <div key={id} className="flex items-start gap-2 rounded border border-border p-2 text-sm">
+                <div key={id} className="flex items-start gap-2 rounded-md border border-border p-2 text-sm">
                   {conta ? <IconeDaRede rede={conta.rede} /> : null}
                   <div className="min-w-0 flex-1">
                     <p className="font-medium">{conta?.nome ?? t("Conta desconectada")}</p>
@@ -294,7 +294,7 @@ function Editor({ dia, publicacao, contas, aoFechar }: { dia: Date; publicacao: 
                 </div>
               );
             })}
-            {publicacao.texto ? <p className="whitespace-pre-wrap rounded bg-muted/40 p-2 text-sm">{publicacao.texto}</p> : null}
+            {publicacao.texto ? <p className="whitespace-pre-wrap rounded-md bg-muted/40 p-2 text-sm">{publicacao.texto}</p> : null}
           </div>
         ) : (
           <div className="space-y-4">

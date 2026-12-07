@@ -909,6 +909,11 @@ const HOSTS_DECLARADOS: Record<string, EntradaDeHost> = {
     motivo:
       "endpoint da Graph API do WhatsApp Cloud — 6 arquivos: envio de template, sincronização de modelos, validação de credencial, conversões e insights. É contrato da Meta, não escolha nossa.",
   },
+  "rupload.facebook.com": {
+    categoria: "FORNECEDOR",
+    motivo:
+      "endpoint de envio de vídeo da Meta (Reels e Story da página, `lib/publicacoes/graph.ts`): o passo do meio do upload em três fases. Contrato da Meta.",
+  },
   "www.googleapis.com": {
     categoria: "FORNECEDOR",
     motivo:
