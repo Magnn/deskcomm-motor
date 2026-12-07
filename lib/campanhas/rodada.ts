@@ -40,6 +40,7 @@ import { getRequestPool } from "@/lib/agent-engine/db/request-pool";
 import { decidePacing, dayStartInTz } from "@/lib/agent-engine/pacing/engine";
 import { loadChannelKnobs, loadPacingState, recordSend } from "@/lib/agent-engine/pacing/store";
 import { beginServiceAtOrigin } from "@/lib/atendimento/origem";
+import { sendEmail } from "@/lib/email/roteador";
 import { logger } from "@/lib/logger";
 
 import { COLUNAS_DE_CONTEUDO, lerConteudo } from "./conteudo";
@@ -48,6 +49,7 @@ import { enderecoDoCanal } from "@/lib/channels/endereco-de-campanha";
 import { motivoParaExcluir, POR_TELEFONE, recusouMarketing, type ModoDeEndereco } from "./elegibilidade";
 import { hashDoEndereco } from "./exclusoes";
 import { renderizar } from "./renderizador";
+import { rodarUmaCampanhaDeEmail } from "./rodada-de-email";
 import { escolherNumero, poolDaCampanha, type NumeroDisponivel } from "./rodizio";
 import { podeMandarAgora, proximaTentativa, type RitmoDaCampanha } from "./ritmo";
 import { nomeDoContato } from "@/lib/contacts/rotulo-do-contato";
@@ -79,8 +81,12 @@ const NUMEROS_POR_RODADA = 10;
 interface CampanhaRow {
   id: string;
   organization_id: string;
-  /** O número PRINCIPAL. O pool efetivo inclui os vinculados (migration 0377). */
+  /** `whatsapp` (pelo número) ou `email` (migration 0973). */
+  canal: string;
+  /** O número PRINCIPAL. O pool efetivo inclui os vinculados (migration 0377). Nulo no e-mail. */
   channel_session_id: string;
+  email_subject: string | null;
+  email_reply_to: string | null;
   name: string;
   message_body: string | null;
   content_kind: string | null;
@@ -97,7 +103,7 @@ interface CampanhaRow {
 }
 
 const COLUNAS_DA_CAMPANHA =
-  "id, organization_id, channel_session_id, name, message_body, content_version, " +
+  "id, organization_id, canal, channel_session_id, email_subject, email_reply_to, name, message_body, content_version, " +
   `${COLUNAS_DE_CONTEUDO}, ` +
   "intervalo_segundos, janela_inicio_hora, janela_fim_hora, teto_diario, teto_horario";
 
@@ -136,6 +142,32 @@ export async function rodarUmaRodadaDeCampanha(
   const detalhes: string[] = [];
 
   for (const campanha of emExecucao) {
+    if (campanha.canal === "email") {
+      // E-mail não ocupa número nem disputa a vez com as campanhas de WhatsApp.
+      try {
+        const r = await rodarUmaCampanhaDeEmail(admin, campanha, agora, {
+          reservar: reservarDestinatario,
+          estado: estadoDeEnvio,
+          enviar: sendEmail,
+        });
+        total.enviadas += r.enviadas;
+        total.pulados += r.pulados;
+        if (!r.esperando && r.enviadas === 0 && r.pulados === 0) {
+          const fim = await concluirSeNadaEmVoo(admin, campanha.id, agora);
+          total.concluidas += fim.concluidas;
+          detalhes.push(`${campanha.id.slice(0, 8)}:email:${fim.detalhe}`);
+        } else {
+          detalhes.push(`${campanha.id.slice(0, 8)}:email:${r.detalhe}`);
+        }
+      } catch (err) {
+        logger.warn("[campanha] rodada de e-mail falhou", {
+          campanha: campanha.id,
+          motivo: err instanceof Error ? err.message : String(err),
+        });
+        detalhes.push(`${campanha.id.slice(0, 8)}:email:erro`);
+      }
+      continue;
+    }
     // Um número, uma mensagem por rodada. A campanha mais antiga do número ganha
     // a vez: sem isso, a última criada poderia monopolizar a fila para sempre.
     if (numerosAtendidos.has(campanha.channel_session_id)) continue;
@@ -223,27 +255,8 @@ async function rodarUmaCampanha(
   const alvo = (fila ?? [])[0] as DestinatarioRow | undefined;
 
   if (!alvo) {
-    // Nada pendente AGORA não é o mesmo que nada pendente: pode haver gente
-    // esperando `next_attempt_at`. Só conclui quem não tem mais nenhum em voo.
-    const { count } = await admin
-      .from("campaign_recipients")
-      .select("id", { count: "exact", head: true })
-      .eq("campaign_id", campanha.id)
-      .in("status", ["pending", "queued", "sending"]);
-    if ((count ?? 0) > 0) return { enviadas: 0, pulados: 0, concluidas: 0, detalhe: "aguardando" };
-
-    const { data } = await admin
-      .from("campaigns")
-      .update({ status: "completed", completed_at: agora.toISOString() })
-      .eq("id", campanha.id)
-      .eq("status", "running")
-      .select("id");
-    return {
-      enviadas: 0,
-      pulados: 0,
-      concluidas: (data ?? []).length,
-      detalhe: (data ?? []).length > 0 ? "concluida" : "ja_concluida",
-    };
+    const fim = await concluirSeNadaEmVoo(admin, campanha.id, agora);
+    return { enviadas: 0, pulados: 0, ...fim };
   }
 
   // ─── Os vetos por PESSOA, revalidados ───
@@ -517,6 +530,32 @@ async function rodarUmaCampanha(
       .eq("status", "sending");
     return { enviadas: 0, pulados: 0, concluidas: 0, detalhe: "falhou" };
   }
+}
+
+/**
+ * Nada pendente AGORA não é o mesmo que nada pendente: pode haver gente
+ * esperando `next_attempt_at`. Só conclui quem não tem mais nenhum em voo.
+ */
+async function concluirSeNadaEmVoo(
+  admin: SupabaseClient,
+  campanhaId: string,
+  agora: Date,
+): Promise<{ concluidas: number; detalhe: string }> {
+  const { count } = await admin
+    .from("campaign_recipients")
+    .select("id", { count: "exact", head: true })
+    .eq("campaign_id", campanhaId)
+    .in("status", ["pending", "queued", "sending"]);
+  if ((count ?? 0) > 0) return { concluidas: 0, detalhe: "aguardando" };
+
+  const { data } = await admin
+    .from("campaigns")
+    .update({ status: "completed", completed_at: agora.toISOString() })
+    .eq("id", campanhaId)
+    .eq("status", "running")
+    .select("id");
+  const n = (data ?? []).length;
+  return { concluidas: n, detalhe: n > 0 ? "concluida" : "ja_concluida" };
 }
 
 /**

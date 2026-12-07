@@ -62,6 +62,9 @@ it("todo handler mutante do app declara guarda de suporte ou é infraestrutura i
   // (`lib/area-do-cliente/sessao.ts`), nunca uma sessão do Auth — não há sessão de suporte para a
   // guarda ler. As rotas da EQUIPE em app/api/v1/area/ seguem cobertas pela guarda.
   if(/^app\/api\/v1\/area\/publica\//.test(path))continue;
+  // O descadastro do e-mail de campanha: quem chama é o PROVEDOR de e-mail (RFC 8058) ou quem recebeu o e-mail,
+  // sem cookie nem ator — o direito é o token assinado, conferido na rota.
+  if(path==="app/api/v1/publico/descadastro/[token]/route.ts")continue;
   if(path.includes("/impersonate"))continue; // início/fim autenticam a posse e têm contrato próprio
   const source=ts.createSourceFile(path,readFileSync(path,"utf8"),ts.ScriptTarget.Latest,true);
   // DUAS FORMAS de exportar um handler, e o gate precisa das duas. A varredura

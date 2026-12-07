@@ -74,6 +74,9 @@ export const MOTIVOS_DE_EXCLUSAO = [
   "variavel_ausente",
   "ja_em_campanha",
   "suprimido",
+  "sem_email",
+  "email_invalido",
+  "descadastrou_email",
 ] as const;
 
 export type MotivoDeExclusao = (typeof MOTIVOS_DE_EXCLUSAO)[number];
@@ -87,8 +90,11 @@ export const TEXTO_DA_EXCLUSAO: Record<MotivoDeExclusao, string> = {
   anonimizado: "Contato anonimizado (LGPD)",
   recusou_marketing: "Recusou receber contato comercial",
   excluido_manualmente: "Excluído à mão desta campanha",
-  duplicado: "Mesmo telefone de outro contato da lista",
+  duplicado: "Mesmo endereço de outro contato da lista",
   variavel_ausente: "Falta um dado que a mensagem usa",
   ja_em_campanha: "Já está em outra campanha ainda não concluída",
   suprimido: "Está na lista de exclusão de campanhas",
+  sem_email: "Sem e-mail no cadastro",
+  email_invalido: "E-mail fora do formato",
+  descadastrou_email: "Pediu para sair da lista de e-mail",
 };

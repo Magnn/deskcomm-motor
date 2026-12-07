@@ -6,6 +6,7 @@
 import { z } from "zod";
 
 import { filtroDeAudienciaSchema } from "./audiencia";
+import { CANAIS } from "./canal";
 import { TIPOS_DE_CONTEUDO } from "./conteudo";
 
 /**
@@ -24,10 +25,22 @@ export const ritmoSchema = z.object({
   teto_horario: z.number().int().min(1).max(10_000).nullable().optional(),
 });
 
+/** O e-mail de resposta: o mesmo formato do CHECK da migration 0973. */
+const emailDeResposta = z
+  .string()
+  .trim()
+  .max(254)
+  .regex(/^[^@\s]+@[^@\s]+\.[^@\s]+$/, "E-mail de resposta fora do formato.");
+
 const baseDaCampanha = {
   name: z.string().trim().min(1).max(160),
   description: z.string().trim().max(4000).nullable().optional(),
-  channel_session_id: z.string().uuid(),
+  /** Por onde a campanha fala (migration 0973). Ausente = WhatsApp, como sempre foi. */
+  canal: z.enum(CANAIS).optional(),
+  /** Obrigatório no WhatsApp, proibido no e-mail — conferido no `refine` abaixo. */
+  channel_session_id: z.string().uuid().nullable().optional(),
+  email_subject: z.string().trim().max(200).nullable().optional(),
+  email_reply_to: emailDeResposta.nullable().optional(),
   message_body: z.string().trim().max(4096).nullable().optional(),
   /**
    * O que a campanha manda (migration 0915). Ausente = texto, como sempre foi.
@@ -60,6 +73,14 @@ const baseDaCampanha = {
 export const criarCampanhaSchema = z
   .object({ ...baseDaCampanha })
   .merge(ritmoSchema)
+  .refine((c) => (c.canal ?? "whatsapp") === "email" || !!c.channel_session_id, {
+    message: "Escolha o número que vai enviar a campanha.",
+    path: ["channel_session_id"],
+  })
+  .refine((c) => c.canal !== "email" || (c.content_kind ?? "text") === "text", {
+    message: "Campanha de e-mail manda texto — modelo aprovado e fluxo são do WhatsApp.",
+    path: ["content_kind"],
+  })
   .refine(
     (c) => c.base_legal !== "legitimate_interest" || (c.lia_ref ?? "").trim() !== "",
     {
@@ -86,7 +107,9 @@ export const editarCampanhaSchema = z
   .object({
     name: baseDaCampanha.name.optional(),
     description: baseDaCampanha.description,
-    channel_session_id: baseDaCampanha.channel_session_id.optional(),
+    channel_session_id: z.string().uuid().optional(),
+    email_subject: baseDaCampanha.email_subject,
+    email_reply_to: baseDaCampanha.email_reply_to,
     message_body: baseDaCampanha.message_body,
     content_kind: baseDaCampanha.content_kind,
     template_name: baseDaCampanha.template_name,
@@ -109,6 +132,8 @@ export const previaSchema = z.object({
   campaign_id: z.string().uuid().optional(),
   /** O número da campanha: decide se o público é por telefone ou por conversa. Ausente = telefone. */
   channel_session_id: z.string().uuid().optional(),
+  /** `email`: o público é quem tem e-mail no cadastro (migration 0973). */
+  canal: z.enum(CANAIS).optional(),
 });
 
 export const criarTemplateSchema = z.object({

@@ -79,6 +79,11 @@ export const PUBLIC_PATHS: RegExp[] = [
   // sem conta. O direito é saber o id da cobrança; a página lê a cobrança com a chave da organização do
   // caminho e só mostra o que a própria Stripe mostraria. Ancorado nos dois segmentos.
   /^\/pix\/[0-9a-f-]{36}\/pi_[A-Za-z0-9]{8,64}$/,
+  // O DESCADASTRO do e-mail de campanha (migration 0973): quem abre é quem recebeu o e-mail, e o POST de um
+  // clique vem do PROVEDOR de e-mail (RFC 8058) — nenhum dos dois tem cookie. O direito é o token assinado
+  // (`lib/campanhas/email.ts`), conferido dentro da rota. Ancorado no formato `<base64url>.<hmac base64url>`.
+  /^\/descadastro\/[A-Za-z0-9_-]{20,600}\.[A-Za-z0-9_-]{43}$/,
+  /^\/api\/v1\/publico\/descadastro\/[A-Za-z0-9_-]{20,600}\.[A-Za-z0-9_-]{43}$/,
   /^\/api\/v1\/area\/publica\/[a-z0-9][a-z0-9-]{1,62}\/(codigo|codigo\/confirmar|eventos|email|diario|aniversario|circulo|circulo\/conteudo|circulo\/pergunta|plano-semanal|presente|ano-pessoal|ano-pessoal\/gerar|mensagens|chat|chat\/arquivo|etapas|leituras|creditos|avisos|perfil|manha|simpatias|contribuicao|sinastria|passo|lead|sair|compras-recentes|mapa|mapa\/cidades)$/,
   // Os quizzes de uma pessoa (0943): o pedido e o pedido pelo id; o direito é o segredo do pedido, conferido na rota.
   // "par" (O Retrato do Par, 22/10) faltava aqui: o pedido do quiz em destaque levava 401 do proxy até 02/11.

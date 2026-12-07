@@ -40742,3 +40742,48 @@ grant select, insert, update, delete on public.agent_experiment_contacts to serv
 
 comment on table public.agent_experiment_contacts is
   'Em que braço do teste A/B do roteiro cada contato caiu (gravado no primeiro turno dele). Server-side only. Migration 0971.';
+
+-- ---- A campanha também sai por e-mail (migration 0973) ----
+alter table public.campaigns
+  add column if not exists canal text not null default 'whatsapp',
+  add column if not exists email_subject text,
+  add column if not exists email_reply_to text;
+
+alter table public.campaigns
+  alter column channel_session_id drop not null;
+
+alter table public.campaigns
+  drop constraint if exists campaigns_canal_conhecido;
+alter table public.campaigns
+  add constraint campaigns_canal_conhecido check (canal in ('whatsapp', 'email'));
+
+alter table public.campaigns
+  drop constraint if exists campaigns_canal_coerente;
+alter table public.campaigns
+  add constraint campaigns_canal_coerente check (
+    (canal = 'whatsapp' and channel_session_id is not null)
+    or (canal = 'email' and channel_session_id is null and content_kind = 'text')
+  );
+
+alter table public.campaigns
+  drop constraint if exists campaigns_email_subject_tamanho;
+alter table public.campaigns
+  add constraint campaigns_email_subject_tamanho check (email_subject is null or char_length(email_subject) <= 200);
+
+alter table public.campaigns
+  drop constraint if exists campaigns_email_reply_to_formato;
+alter table public.campaigns
+  add constraint campaigns_email_reply_to_formato check (
+    email_reply_to is null or email_reply_to ~* '^[^@\s]+@[^@\s]+\.[^@\s]+$'
+  );
+
+comment on column public.campaigns.canal is
+  'Por onde a campanha fala: whatsapp (pelo número de channel_session_id, com rodízio) ou email (pelo transporte de e-mail da instalação, sem número). Espelhado em lib/campanhas/canal.ts.';
+comment on column public.campaigns.email_subject is
+  'Assunto do e-mail (só no canal email). Aceita as mesmas variáveis do corpo.';
+comment on column public.campaigns.email_reply_to is
+  'Para onde vai a resposta de quem clica em responder (só no canal email). Nulo = o remetente da instalação.';
+comment on column public.campaign_recipients.recipient_address is
+  'Endereço congelado no snapshot: telefone (WhatsApp), identidade na conta (canal por conversa) ou e-mail (canal email). Nunca sai em log (a doutrina proíbe PII em log); quem precisa correlacionar usa o id.';
+
+notify pgrst, 'reload schema';
