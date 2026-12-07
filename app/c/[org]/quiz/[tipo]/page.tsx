@@ -76,7 +76,7 @@ export default async function PaginaDoQuizDePessoa({ params, searchParams }: Pro
         guia={{ nome: org.config.guia?.nome ?? null, foto: fotoDaGuia }}
         videoMeio={urlDaMidiaDaArea(oferta.video_meio, base)}
         videoPrevia={urlDaMidiaDaArea(oferta.video_previa, base)}
-        depoimentos={depoimentosDoQuiz(org.config, tipo, base)}
+        depoimentos={depoimentosDoQuiz(org.config, tipo, base, (texto) => traduzirNaArea(texto, idioma))}
         outras={outrasLeituras(org.config, org.slug, tipo, (texto) => traduzirNaArea(texto, idioma))} />
       <footer className="px-5 pb-10 text-center text-xs leading-relaxed text-[#9d94b2]">{tx.rodape}</footer>
     </main>

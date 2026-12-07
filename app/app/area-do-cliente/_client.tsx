@@ -28,6 +28,7 @@ import { MAXIMO_DE_ETAPAS } from "@/lib/area-do-cliente/etapas";
 import type { Painel } from "@/lib/area-do-cliente/metricas";
 import { Copy, PencilSimple, Plus, Trash, WhatsappLogo } from "@/lib/ui/icons";
 
+import { AbaDepoimentos } from "./_depoimentos";
 import { AbaQuizzes } from "./_quizzes";
 import { AbaSimpatias, useFilaDeSimpatias } from "./_simpatias";
 
@@ -137,6 +138,7 @@ export function PainelDaAreaDoCliente() {
               ) : null}
             </TabsTrigger>
           ) : null}
+          <TabsTrigger value="depoimentos">{t("Depoimentos")}</TabsTrigger>
           <TabsTrigger value="compradores">{t("Compradores")}</TabsTrigger>
           <TabsTrigger value="config">{t("Configuração")}</TabsTrigger>
         </TabsList>
@@ -154,6 +156,9 @@ export function PainelDaAreaDoCliente() {
         </TabsContent>
         <TabsContent value="simpatias">
           <AbaSimpatias />
+        </TabsContent>
+        <TabsContent value="depoimentos">
+          <AbaDepoimentos />
         </TabsContent>
         <TabsContent value="compradores">
           <AbaCompradores ativa={ativa} />

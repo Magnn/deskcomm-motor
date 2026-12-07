@@ -10,6 +10,7 @@ import { z } from "zod";
 
 import { MOEDAS_INTERNACIONAIS, precoInternacionalSchema } from "@/lib/preco/tipos";
 
+import { caminhoDoAudioDaAreaSchema } from "./depoimentos";
 import { caminhoDaMidiaSchema } from "./midia";
 import { FORMA_DO_DOMINIO_DA_AREA, FORMA_DO_SLUG_DA_AREA } from "./vocabulario";
 
@@ -185,6 +186,8 @@ export const configDaAreaSchema = z.strictObject({
         cidade: z.string().trim().max(40).optional(),
         quiz: z.enum(["sinastria", "prosperidade", "caminhos", "par", "sombra"]).optional(),
         video: caminhoDaMidiaSchema.optional(),
+        /** O áudio que a cliente gravou, publicado pela aba Depoimentos (`lib/area-do-cliente/depoimentos.ts`). */
+        audio: caminhoDoAudioDaAreaSchema.optional(),
       }),
     )
     .max(12)

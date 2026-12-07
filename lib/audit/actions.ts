@@ -673,6 +673,9 @@ export const AUDIT_ACTIONS = [
   "financeiro.catalogo_alterado",
   "financeiro.catalogo_inativado",
   "area.config_alterada",
+  /** Os depoimentos da página (`lib/area-do-cliente/depoimentos.ts`): áudio de cliente posto ou tirado da página pública. */
+  "area.depoimento_publicado",
+  "area.depoimento_retirado",
   "area.servico_criado",
   "area.servico_alterado",
   "area.servico_removido",

@@ -1418,4 +1418,5 @@ export const AREA_IT: Record<string, string> = {
   "Raiva": "Rabbia",
   "Tristeza": "Tristezza",
   "Orgulho": "Orgoglio",
+  "Cliente": "Cliente",
 };

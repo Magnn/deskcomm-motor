@@ -40787,3 +40787,8 @@ comment on column public.campaign_recipients.recipient_address is
   'Endereço congelado no snapshot: telefone (WhatsApp), identidade na conta (canal por conversa) ou e-mail (canal email). Nunca sai em log (a doutrina proíbe PII em log); quem precisa correlacionar usa o id.';
 
 notify pgrst, 'reload schema';
+
+-- ---- a mídia da área aceita áudio: depoimentos na página (migration 0974) ----
+update storage.buckets
+   set allowed_mime_types = array['image/jpeg', 'image/png', 'image/webp', 'video/mp4', 'audio/*']
+ where id = 'area-midia';
