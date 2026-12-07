@@ -248,3 +248,29 @@ describe("'o meu acompanhamento' é parte do trabalho, não o Acompanhamento do 
     expect(valorErradoDeExtra("O acompanhamento é R$ 99 por mês.", EXTRAS)).toContain("R$ 60");
   });
 });
+
+describe("a chave do Pix não é a Chave da Prosperidade (07/12/2026)", () => {
+  const COM_CHAVE: Extra[] = [
+    { name: "Chave da Prosperidade", price_cents: 2700, when: "" },
+    { name: "Código da Conexão", price_cents: 4700, when: "" },
+  ];
+  // O texto que o próprio sistema gera para o Pix do restante pela chave (`corpoComPixDoExtra` + `baloesPelaChave`).
+  const INSTRUCAO_DA_CHAVE = [
+    "Pra pagar no Pix (*R$ 80 (Restante)*):",
+    "1. Toque e segure na chave da próxima mensagem e escolha *Copiar*.",
+    "2. No app do seu banco, entre em *Pix* e escolha *Pagar com chave*.",
+    "3. Cole a chave, confira o nome *Fulana*, coloque o valor *R$ 80* e confirme.",
+  ].join("\n");
+
+  it("a instrução de pagar pela chave, em qualquer valor, passa", () => {
+    expect(valorErradoDeExtra(INSTRUCAO_DA_CHAVE, COM_CHAVE)).toBeNull();
+    expect(valorErradoDeExtra("Te mando a chave do Pix agora, são R$ 80 do restante.", COM_CHAVE)).toBeNull();
+    expect(valorErradoDeExtra("O código do Pix de R$ 130 vai na próxima mensagem.", COM_CHAVE)).toBeNull();
+  });
+
+  it("o nome do produto com valor errado continua recusado", () => {
+    expect(valorErradoDeExtra("A Chave da Prosperidade sai por R$ 80.", COM_CHAVE)).not.toBeNull();
+    expect(valorErradoDeExtra("A prosperidade sai por R$ 80.", COM_CHAVE)).not.toBeNull();
+    expect(valorErradoDeExtra("A Chave da Prosperidade sai por R$ 27.", COM_CHAVE)).toBeNull();
+  });
+});

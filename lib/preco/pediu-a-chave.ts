@@ -8,6 +8,12 @@
  * ficar com você sem pressa": a pausa depois do "sem dinheiro" segurou o pagamento de quem pedia para pagar. Pura.
  */
 
+import { PEDIDO_DO_COMPROVANTE } from "@/lib/pagamentos/como-pagar-pix";
+import { trazCobranca } from "@/lib/pagamentos/cobranca-anunciada";
+
+import { MARCA_DA_ENTRADA } from "./bloco-da-entrada";
+import { MARCA_DO_RESTANTE } from "./restante";
+
 type Fala = { direction: string; body?: string | null };
 
 const semAcento = (s: string): string => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
@@ -45,4 +51,28 @@ export function blocoDoPedidoDaChave(pediu: boolean): string {
     "- Mande mesmo que a chave já tenha saído antes: ela pode ter apagado a conversa ou não ter achado. Nunca diga que já mandou nem peça para ela procurar lá em cima.",
     "- É PROIBIDO responder só com o combinado, a data ou \"sem pressa\" no lugar da chave. No máximo meia frase de acolhimento, e a cobrança.",
   ].join("\n");
+}
+
+/**
+ * A CHAVE NÃO DEPENDE DE O MODELO LEMBRAR. Medido em 07/12/2026: a Selma pediu a chave duas vezes ("Passa a chave pix")
+ * e recebeu "Você já está com o app do banco aberto?" e "Deixa eu conferir aqui o seu restante e já te mando". Quando
+ * ela pediu e a resposta do modelo não traz cobrança nenhuma, o sistema acrescenta a cobrança à resposta:
+ * - restante combinado: a marca do restante (o sistema gera a chave com o valor e o nome do produto);
+ * - entrada no valor que ela disse: a marca da entrada;
+ * - fora disso: a chave da empresa, para copiar, com o nome do titular.
+ * `null` quando ela não pediu, a resposta já cobra, a cobrança já saiu neste turno ou não há como cobrar. Pura.
+ */
+export function complementoDaChave(e: {
+  pediu: boolean;
+  corpo: string;
+  cobrancaJaSaiuNoTurno: boolean;
+  restante: boolean;
+  entrada: boolean;
+  chave: { chave: string; titular: string } | null;
+}): string | null {
+  if (!e.pediu || e.cobrancaJaSaiuNoTurno || trazCobranca(e.corpo)) return null;
+  if (e.restante) return `[[PIX: ${MARCA_DO_RESTANTE}]]`;
+  if (e.entrada) return `[[PIX: ${MARCA_DA_ENTRADA}]]`;
+  if (e.chave === null) return null;
+  return ["Minha chave Pix vai na próxima mensagem, é só copiar:", e.chave.chave, `No nome de *${e.chave.titular}*`, PEDIDO_DO_COMPROVANTE].join("\n\n");
 }

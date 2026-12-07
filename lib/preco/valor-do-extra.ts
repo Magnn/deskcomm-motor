@@ -24,8 +24,13 @@ import { marcaDeExtraNoCorpo, nomesDoExtra, temPrecoPorQuantidade, totaisDoExtra
 import type { Extra } from "./tipos";
 import { reais } from "./tipos";
 
-/** Palavras do nome que não identificam a cobrança ("Pergunta NOVA", "Acompanhamento DO MÊS"). */
-const PALAVRAS_GENERICAS = new Set(["nova", "novo", "novas", "novos", "mes", "unica", "unico", "extra", "avulsa", "avulso"]);
+/**
+ * Palavras do nome que não identificam a cobrança ("Pergunta NOVA", "Acompanhamento DO MÊS"). "chave" e "codigo" são
+ * vocabulário do PAGAMENTO ("cole a chave", "pagar com chave", "o código do Pix"): medido em 07/12/2026, a "Chave da
+ * Prosperidade" (R$ 27) fazia toda instrução de Pix pela chave em outro valor ser recusada — o restante de R$ 80 não
+ * saiu e a cliente que pedia a chave ficou sem ela. O nome inteiro continua valendo pela outra palavra ("prosperidade").
+ */
+const PALAVRAS_GENERICAS = new Set(["nova", "novo", "novas", "novos", "mes", "unica", "unico", "extra", "avulsa", "avulso", "chave", "chaves", "codigo"]);
 /** Quem fala do trabalho principal está comparando, não cobrando a avulsa. */
 const PRODUTO_PRINCIPAL = /\btrabalh\w*/i;
 /** Até quantas unidades uma quantidade dita é lida ("as três por R$ 15"). */

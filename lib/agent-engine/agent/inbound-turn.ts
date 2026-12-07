@@ -94,7 +94,7 @@ import { blocoDaRespostaAtropelada, respostaAtropelada } from './resposta-atrope
 import { blocoDaEntrada, blocoDaEntradaImediata, blocoDaPropostaDeEntrada, blocoDoValorAbaixoDoPiso, blocoDoValorAceito, perguntaAntesDoPixDaEntrada } from '@/lib/preco/bloco-da-entrada';
 import { linkDePagamentoNoCorpo, linksDePagamentoDaConfig } from '@/lib/pagamentos/pix-na-conversa';
 import { blocoDoPrecoInternacional, precoInternacionalDoContato } from '@/lib/preco/preco-internacional';
-import { blocoDoPedidoDaChave, pediuAChave } from '@/lib/preco/pediu-a-chave';
+import { blocoDoPedidoDaChave, complementoDaChave, pediuAChave } from '@/lib/preco/pediu-a-chave';
 import { blocoDosDadosDoCliente, dadosQueFaltam, dadosValidos, DIAS_PARA_PEDIR, jaPediuOsDados, paragrafoDoPedidoDosDados, type DadoQueFalta } from '@/lib/conversoes/dados-do-cliente';
 import { blocoDaChavePix, chaveParaCopiar, chavePrincipal, pixPelaChaveNoLugarDaMarca, temMarcaDeChavePix } from '@/lib/preco/chave-pix';
 import { RECUSA_DA_PERGUNTA_DO_PIX, jaPerguntouDoPix, repetePerguntaDoPix } from '@/lib/preco/pergunta-do-pix';
@@ -4453,6 +4453,24 @@ async function executarTurnoDoAgente(
         // chave + link de cartão recém-criado, a trava de link copiado viu o link do próprio sistema como cópia, e a
         // chave não saiu em nenhuma das 9 tentativas — a pessoa ficou pedindo "número de pix qual é?".
         const corpoDaAgente = body;
+        // ELA PEDIU A CHAVE E A RESPOSTA NÃO COBRA (`complementoDaChave`, lib/preco/pediu-a-chave.ts): o sistema acrescenta a
+        // cobrança — a marca do restante/entrada ou a chave da empresa. Antes das travas, que julgam a fala acima.
+        if (!preview && pediuAChaveNoTurno) {
+          const principal = chavePrincipal(agentConfig?.pricing);
+          const copiavel = principal ? chaveParaCopiar(principal) : null;
+          const complemento = complementoDaChave({
+            pediu: true,
+            corpo: body,
+            cobrancaJaSaiuNoTurno: corposEnviados.some((b) => trazCobranca(b)),
+            restante: restanteDoTurno !== null,
+            entrada: entradaImediataDoTurno !== null,
+            chave: principal && copiavel ? { chave: copiavel, titular: principal.holder } : null,
+          });
+          if (complemento !== null) {
+            body = `${body}\n\n${complemento}`;
+            runLog.warn('ela pediu a chave e a resposta não cobrava — o sistema acrescentou a cobrança', { conversation_id: input.conversationId });
+          }
+        }
         // COBRANÇA ANUNCIADA SEM COBRANÇA (`lib/pagamentos/cobranca-anunciada.ts`): "a chave vai aqui:" sem marca nem link
         // volta ao modelo antes de qualquer marca ser trocada. Vale na prévia também (sem efeito, só a recusa).
         // MOLDE COPIADO AO PÉ DA LETRA: em 22/11/2026 saiu, para a pessoa, '"CARTA N: *O Mago* (carta número 3 da mesa)."'.
@@ -4859,8 +4877,11 @@ async function executarTurnoDoAgente(
         // cobrou "R$ 130 por pergunta" (o preço do trabalho) por uma pergunta de R$ 5 e depois "corrigiu" o Pix certo.
         // Vale para toda cobrança cadastrada, esteja ou não no bloco deste turno: o valor é sempre o valor.
         {
+          // Julga a FALA DELA (`corpoDaAgente`), nunca o texto de pagamento que o sistema pôs no lugar da marca. Medido em
+          // 07/12/2026: as instruções da chave ("cole a chave", "pagar com chave") casavam com a "Chave da Prosperidade"
+          // (R$ 27), o Pix do restante de R$ 80 era recusado 3 vezes seguidas e a cliente que pedia a chave ficou sem ela.
           const valorErrado = valorErradoDeExtra(
-            body,
+            corpoDaAgente,
             extrasDaConfig(agentConfig?.pricing),
             (agentConfig?.pricing?.list_product_links ?? []).map((l) => l.name),
             corposEnviados.at(-1),
@@ -4870,7 +4891,7 @@ async function executarTurnoDoAgente(
             return { ok: false, error: { code: 'valor_do_extra_errado', message: valorErrado } };
           }
           const trabalhoBarato = trabalhoNoValorDeExtra(
-            body,
+            corpoDaAgente,
             extrasDaConfig(agentConfig?.pricing),
             (agentConfig?.pricing?.list_product_links ?? []).map((l) => l.name),
             promiseMinPriceCentsDaEscada,
