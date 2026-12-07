@@ -238,6 +238,17 @@ export const NAV_CATALOG = [
     sidebar: true,
   },
   {
+    // Post, Reels e Story agendados nas páginas do Facebook e nos Instagrams conectados (lib/publicacoes).
+    href: "/app/publicacoes",
+    label: "Calendário de posts",
+    description: "Agende post, Reels e Story no Facebook e no Instagram, e o sistema publica na hora marcada.",
+    icon: "CalendarBlank",
+    group: "crm",
+    section: "O dia a dia da venda",
+    minRole: "viewer",
+    sidebar: true,
+  },
+  {
     href: "/app/area-do-cliente",
     label: "Área do cliente",
     description: "A página de quem já comprou: compras, materiais e novos serviços, com o funil de onde as pessoas param.",
