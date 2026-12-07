@@ -51,6 +51,9 @@ export function EditarCampanha({ id }: { id: string }) {
 
   const [nome, setNome] = useState("");
   const [canal, setCanal] = useState("");
+  const porEmail = campanha.data?.canal === "email";
+  const [assunto, setAssunto] = useState("");
+  const [responderPara, setResponderPara] = useState("");
   const [baseLegal, setBaseLegal] = useState<"consent" | "legitimate_interest">("consent");
   const [liaRef, setLiaRef] = useState("");
   const [comAlgumaTag, setComAlgumaTag] = useState("");
@@ -78,7 +81,9 @@ export function EditarCampanha({ id }: { id: string }) {
     if (!c || carregado) return;
     const f = (c.audience_filter ?? {}) as Record<string, unknown>;
     setNome(c.name);
-    setCanal(c.channel_session_id);
+    setCanal(c.channel_session_id ?? "");
+    setAssunto(c.email_subject ?? "");
+    setResponderPara(c.email_reply_to ?? "");
     setBaseLegal(c.base_legal === "legitimate_interest" ? "legitimate_interest" : "consent");
     setLiaRef(c.lia_ref ?? "");
     setComAlgumaTag(juntar(f.com_alguma_tag));
@@ -160,10 +165,35 @@ export function EditarCampanha({ id }: { id: string }) {
 
   const podeSalvar =
     nome.trim() !== "" &&
-    canal !== "" &&
-    (conteudo.kind === "text" ? texto.trim() !== "" : conteudoPreenchido(conteudo, espacosDoModelo)) &&
+    (porEmail ? assunto.trim() !== "" && texto.trim() !== "" : canal !== "") &&
+    (porEmail || (conteudo.kind === "text" ? texto.trim() !== "" : conteudoPreenchido(conteudo, espacosDoModelo))) &&
     temCriterio &&
     (baseLegal !== "legitimate_interest" || liaRef.trim() !== "");
+
+  const textoDaMensagem = (
+    <>
+        <Textarea
+          rows={6}
+          value={texto}
+          onChange={(e) => setTexto(e.target.value)}
+          aria-label={t("Texto da mensagem")}
+        />
+        <ul className="space-y-1 text-sm text-muted-foreground">
+          {VARIAVEIS_DA_CAMPANHA.map((v) => (
+            <li key={v}>
+              <button
+                type="button"
+                className="rounded-md bg-surface-elevated px-1 font-mono text-xs"
+                onClick={() => setTexto((atual) => `${atual}{{${v}}}`)}
+              >
+                {`{{${v}}}`}
+              </button>{" "}
+              — {t(DESCRICAO_DA_VARIAVEL[v])}
+            </li>
+          ))}
+        </ul>
+    </>
+  );
 
   return (
     <div className="mx-auto max-w-3xl space-y-4 p-6">
@@ -180,6 +210,23 @@ export function EditarCampanha({ id }: { id: string }) {
           <Label htmlFor="e-nome">{t("Nome da campanha")}</Label>
           <Input id="e-nome" value={nome} onChange={(e) => setNome(e.target.value)} />
         </div>
+        {porEmail ? (
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-2">
+              <Label htmlFor="e-assunto">{t("Assunto do e-mail")}</Label>
+              <Input id="e-assunto" value={assunto} maxLength={200} onChange={(e) => setAssunto(e.target.value)} />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="e-responder">{t("Respostas vão para (opcional)")}</Label>
+              <Input
+                id="e-responder"
+                type="email"
+                value={responderPara}
+                onChange={(e) => setResponderPara(e.target.value)}
+              />
+            </div>
+          </div>
+        ) : (
         <div className="space-y-2">
           <Label htmlFor="e-canal">{t("Enviar pelo número")}</Label>
           <select
@@ -196,6 +243,7 @@ export function EditarCampanha({ id }: { id: string }) {
           </select>
           <AvisoDoCanal provider={providerDoCanal} />
         </div>
+        )}
         <fieldset className="space-y-2">
           <legend className="text-sm font-medium">{t("Base legal do envio")}</legend>
           <label className="flex items-center gap-2 text-sm">
@@ -272,7 +320,12 @@ export function EditarCampanha({ id }: { id: string }) {
             type="button"
             variant="outline"
             disabled={!temCriterio || previa.isPending}
-            onClick={() => previa.mutate({ audience_filter: filtro, message_body: conteudo.kind === "text" ? texto : "", campaign_id: id, ...(canal ? { channel_session_id: canal } : {}) })}
+            onClick={() => previa.mutate({
+                audience_filter: filtro,
+                message_body: porEmail || conteudo.kind === "text" ? texto : "",
+                campaign_id: id,
+                ...(porEmail ? { canal: "email" as const } : canal ? { channel_session_id: canal } : {}),
+              })}
           >
             {previa.isPending ? t("Contando…") : t("Ver quantas pessoas")}
           </Button>
@@ -285,6 +338,7 @@ export function EditarCampanha({ id }: { id: string }) {
         </div>
       </Card>
 
+      {!porEmail && (
       <Card className="space-y-4 p-4">
         <h2 className="font-medium">{t("Quem responder")}</h2>
         <p className="text-sm text-muted-foreground">
@@ -347,31 +401,17 @@ export function EditarCampanha({ id }: { id: string }) {
           </select>
         </div>
       </Card>
+      )}
 
       <Card className="space-y-4 p-4">
         <h2 className="font-medium">{t("Mensagem")}</h2>
-        <ConteudoDaCampanha valor={conteudo} onChange={setConteudo} provider={providerDoCanal}>
-        <Textarea
-          rows={6}
-          value={texto}
-          onChange={(e) => setTexto(e.target.value)}
-          aria-label={t("Texto da mensagem")}
-        />
-        <ul className="space-y-1 text-sm text-muted-foreground">
-          {VARIAVEIS_DA_CAMPANHA.map((v) => (
-            <li key={v}>
-              <button
-                type="button"
-                className="rounded-md bg-surface-elevated px-1 font-mono text-xs"
-                onClick={() => setTexto((atual) => `${atual}{{${v}}}`)}
-              >
-                {`{{${v}}}`}
-              </button>{" "}
-              — {t(DESCRICAO_DA_VARIAVEL[v])}
-            </li>
-          ))}
-        </ul>
-        </ConteudoDaCampanha>
+        {porEmail ? (
+          <>{textoDaMensagem}</>
+        ) : (
+          <ConteudoDaCampanha valor={conteudo} onChange={setConteudo} provider={providerDoCanal}>
+            {textoDaMensagem}
+          </ConteudoDaCampanha>
+        )}
       </Card>
 
       <div className="flex items-center justify-end gap-2">
@@ -383,14 +423,18 @@ export function EditarCampanha({ id }: { id: string }) {
           onClick={async () => {
             await salvar.mutateAsync({
               name: nome.trim(),
-              channel_session_id: canal,
-              ...conteudoParaApi(conteudo, texto),
+              ...(porEmail
+                ? { email_subject: assunto.trim(), email_reply_to: responderPara.trim() || null, message_body: texto }
+                : {
+                    channel_session_id: canal,
+                    ...conteudoParaApi(conteudo, texto),
+                    pipeline_id: funil || null,
+                    stage_id: etapa || null,
+                    agent_id: agente || null,
+                  }),
               base_legal: baseLegal,
               lia_ref: liaRef.trim() || null,
               audience_filter: filtro,
-              pipeline_id: funil || null,
-              stage_id: etapa || null,
-              agent_id: agente || null,
             });
             router.push(`/app/campaigns/${id}`);
           }}

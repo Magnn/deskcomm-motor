@@ -27,7 +27,7 @@ import { createClient } from "@/lib/supabase/server";
 export const dynamic = "force-dynamic";
 
 const COLUNAS =
-  "id, name, description, status, channel_session_id, message_body, base_legal, lia_ref, " +
+  "id, name, description, status, canal, channel_session_id, email_subject, email_reply_to, message_body, base_legal, lia_ref, " +
   `${COLUNAS_DE_CONTEUDO}, ` +
   "audience_filter, audience_version, content_version, snapshot_total, snapshot_eligible, " +
   "snapshot_excluded, scheduled_at, prepared_at, started_at, paused_at, completed_at, " +
@@ -131,6 +131,25 @@ export async function PATCH(
     );
   }
 
+  // O canal não muda depois de criado (e-mail ↔ WhatsApp mudaria o público e o
+  // conteúdo inteiros). No e-mail, número e conteúdo que não seja texto não têm
+  // onde morar — o CHECK `campaigns_canal_coerente` recusaria com erro genérico.
+  if (campanha.canal === "email") {
+    if (entrada.channel_session_id !== undefined || (entrada.channel_session_ids ?? []).length > 0) {
+      return fail("campanha_canal_indisponivel", t("Campanha de e-mail não usa número de WhatsApp."), 422, { requestId });
+    }
+    if (entrada.content_kind !== undefined && entrada.content_kind !== "text") {
+      return fail(
+        "campanha_conteudo_invalido",
+        t("Campanha de e-mail manda texto — modelo aprovado e fluxo são do WhatsApp."),
+        422,
+        { requestId },
+      );
+    }
+  } else if (entrada.email_subject !== undefined || entrada.email_reply_to !== undefined) {
+    return fail("campanha_conteudo_invalido", t("Assunto e resposta são da campanha de e-mail."), 422, { requestId });
+  }
+
   const baseLegal = entrada.base_legal ?? campanha.base_legal;
   const liaRef = entrada.lia_ref === undefined ? campanha.lia_ref : entrada.lia_ref;
   if (baseLegal === "legitimate_interest" && (liaRef ?? "").trim() === "") {
@@ -159,6 +178,8 @@ export async function PATCH(
     "teto_diario",
     "teto_horario",
     "channel_session_id",
+    "email_subject",
+    "email_reply_to",
     "pipeline_id",
     "stage_id",
     "agent_id",
@@ -170,7 +191,10 @@ export async function PATCH(
   // Mexer no TEXTO sobe a versão do conteúdo: é ela que o destinatário carrega,
   // e é por ela que se sabe se a mensagem preparada é a mensagem de hoje.
   // Vale para o TIPO de conteúdo também: trocar o modelo ou o fluxo é mandar outra coisa.
-  if (conteudoMudou(campanha, { ...campanha, ...mudanca })) {
+  if (
+    conteudoMudou(campanha, { ...campanha, ...mudanca }) ||
+    (entrada.email_subject !== undefined && entrada.email_subject !== campanha.email_subject)
+  ) {
     mudanca.content_version = campanha.content_version + 1;
   }
 
@@ -219,7 +243,7 @@ export async function PATCH(
     );
   }
 
-  if (entrada.channel_session_ids !== undefined) {
+  if (entrada.channel_session_ids !== undefined && campanha.canal !== "email") {
     const r = await gravarPool(supabase, {
       organizationId: authz.org.orgId,
       campanhaId: id,

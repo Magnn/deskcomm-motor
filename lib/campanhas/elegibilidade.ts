@@ -31,9 +31,11 @@ import type { MotivoDeExclusao } from "./tipos";
  * que ela começou com a conta conectada (canal por conversa — `prefixo` é o
  * começo da identidade de quem falou com ESTA conta). Ausente = telefone.
  */
-export type ModoDeEndereco = { tipo: "telefone" } | { tipo: "conversa"; prefixo: string };
+export type ModoDeEndereco = { tipo: "telefone" } | { tipo: "conversa"; prefixo: string } | { tipo: "email" };
 
 export const POR_TELEFONE: ModoDeEndereco = { tipo: "telefone" };
+/** Campanha de e-mail (migration 0973): a pessoa é achada pelo `contacts.email`. */
+export const POR_EMAIL: ModoDeEndereco = { tipo: "email" };
 
 /** O que se sabe do destinatário na hora de decidir. Nada além disto importa. */
 export interface ContatoParaDecidir {
@@ -41,6 +43,14 @@ export interface ContatoParaDecidir {
   telefone: string | null;
   /** `contacts.social_identity` — só importa no canal por conversa. */
   identidadeSocial?: string | null;
+  /** `contacts.email` — só importa na campanha de e-mail. */
+  email?: string | null;
+  /**
+   * Clicou em "descadastrar" no rodapé de um e-mail de campanha
+   * (`consent.email_marketing.unsubscribed_at`). Vale só para e-mail: quem saiu
+   * da lista de e-mail não pediu para o WhatsApp parar.
+   */
+  descadastrouEmail?: boolean;
   bloqueado: boolean;
   anonimizado: boolean;
   /** `consent.marketing.declined_at` — recusa REGISTRADA, diferente de ausência. */
@@ -49,6 +59,9 @@ export interface ContatoParaDecidir {
 
 /** O telefone que o canal aceita: E.164 com `+`, o mesmo CHECK de `contacts.phone_number`. */
 const E164 = /^\+\d{8,15}$/;
+
+/** O mesmo formato do CHECK `contacts_email_format`. */
+const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
 /**
  * Este contato pode receber? `null` = pode.
@@ -63,6 +76,11 @@ export function motivoParaExcluir(c: ContatoParaDecidir, modo: ModoDeEndereco = 
   if (c.anonimizado) return "anonimizado";
   if (c.recusouMarketing) return "recusou_marketing";
   const endereco = enderecoDoContato(c, modo);
+  if (modo.tipo === "email") {
+    if (c.descadastrouEmail) return "descadastrou_email";
+    if (endereco === null) return "sem_email";
+    return EMAIL.test(endereco) ? null : "email_invalido";
+  }
   if (modo.tipo === "conversa") {
     // O canal não puxa assunto: quem nunca falou com esta conta não tem como receber.
     return endereco === null ? "sem_conversa_no_canal" : null;
@@ -74,9 +92,15 @@ export function motivoParaExcluir(c: ContatoParaDecidir, modo: ModoDeEndereco = 
 
 /** O endereço da pessoa NESTE modo, ou `null` quando ela não tem um. */
 export function enderecoDoContato(
-  c: Pick<ContatoParaDecidir, "telefone" | "identidadeSocial">,
+  c: Pick<ContatoParaDecidir, "telefone" | "identidadeSocial" | "email">,
   modo: ModoDeEndereco,
 ): string | null {
+  if (modo.tipo === "email") {
+    // Minúsculo: dois cadastros com `Ana@x.com` e `ana@x.com` são uma caixa só,
+    // e o veto de duplicado precisa vê-los como iguais.
+    const email = c.email?.trim().toLowerCase() ?? "";
+    return email !== "" ? email : null;
+  }
   if (modo.tipo === "conversa") {
     const identidade = c.identidadeSocial?.trim() ?? "";
     return identidade.startsWith(modo.prefixo) && identidade.length > modo.prefixo.length ? identidade : null;
@@ -204,6 +228,14 @@ export function recusouMarketing(consent: unknown): boolean {
   const marketing = (consent as Record<string, unknown>).marketing;
   if (!marketing || typeof marketing !== "object") return false;
   return !!(marketing as Record<string, unknown>).declined_at;
+}
+
+/** Lê `contacts.consent.email_marketing.unsubscribed_at` sem confiar no shape. */
+export function descadastrouEmail(consent: unknown): boolean {
+  if (!consent || typeof consent !== "object") return false;
+  const email = (consent as Record<string, unknown>).email_marketing;
+  if (!email || typeof email !== "object") return false;
+  return !!(email as Record<string, unknown>).unsubscribed_at;
 }
 
 /**

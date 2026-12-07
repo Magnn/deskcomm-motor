@@ -108,6 +108,7 @@ async function classificar(
     admin,
     entrada.organizationId,
     entrada.campanhaId,
+    entrada.modo?.tipo === "email" ? "email" : "whatsapp",
   );
   const suprimidos = await hashesExcluidos(admin, entrada.organizationId);
   return classificarAudiencia(candidatos, {

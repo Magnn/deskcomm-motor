@@ -37,8 +37,14 @@ export function hashDoEndereco(bruto: string): string {
   return createHash("sha256").update(normalizado, "utf8").digest("hex");
 }
 
-/** Só dígitos, com o `+` na frente — a mesma forma de `contacts.phone_number`. */
+/**
+ * Só dígitos, com o `+` na frente — a mesma forma de `contacts.phone_number`.
+ * E-mail (tem `@`) vira minúsculo sem espaço: tirar os não-dígitos de um e-mail
+ * daria `""` para quase todos, e a lista de exclusão casaria todo mundo com
+ * todo mundo.
+ */
 export function normalizarEndereco(bruto: string): string {
+  if ((bruto ?? "").includes("@")) return bruto.trim().toLowerCase();
   const digitos = (bruto ?? "").replace(/\D/g, "");
   return digitos === "" ? "" : `+${digitos}`;
 }

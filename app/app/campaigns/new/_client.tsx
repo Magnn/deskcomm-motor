@@ -51,6 +51,10 @@ export function NovaCampanha() {
 
   const [nome, setNome] = useState("");
   const [canal, setCanal] = useState("");
+  const [meio, setMeio] = useState<"whatsapp" | "email">("whatsapp");
+  const porEmail = meio === "email";
+  const [assunto, setAssunto] = useState("");
+  const [responderPara, setResponderPara] = useState("");
   const [baseLegal, setBaseLegal] = useState<"consent" | "legitimate_interest">("consent");
   const [liaRef, setLiaRef] = useState("");
   const [comAlgumaTag, setComAlgumaTag] = useState("");
@@ -100,16 +104,23 @@ export function NovaCampanha() {
 
   const podeSalvar =
     nome.trim() !== "" &&
-    canal !== "" &&
-    (conteudo.kind === "text" ? texto.trim() !== "" : conteudoPreenchido(conteudo, espacosDoModelo)) &&
+    (porEmail ? assunto.trim() !== "" && texto.trim() !== "" : canal !== "") &&
+    (porEmail || (conteudo.kind === "text" ? texto.trim() !== "" : conteudoPreenchido(conteudo, espacosDoModelo))) &&
     temCriterio &&
     (baseLegal !== "legitimate_interest" || liaRef.trim() !== "");
 
   async function salvar() {
     const criada = await criar.mutateAsync({
       name: nome.trim(),
-      channel_session_id: canal,
-      ...conteudoParaApi(conteudo, texto),
+      ...(porEmail
+        ? {
+            canal: "email",
+            email_subject: assunto.trim(),
+            email_reply_to: responderPara.trim() || null,
+            content_kind: "text",
+            message_body: texto,
+          }
+        : { canal: "whatsapp", channel_session_id: canal, ...conteudoParaApi(conteudo, texto) }),
       base_legal: baseLegal,
       lia_ref: liaRef.trim() || null,
       audience_filter: filtro,
@@ -118,13 +129,47 @@ export function NovaCampanha() {
       janela_fim_hora: janelaFim ? Number(janelaFim) : null,
       teto_diario: tetoDiario ? Number(tetoDiario) : null,
       teto_horario: tetoHorario ? Number(tetoHorario) : null,
-      channel_session_ids: extras,
-      pipeline_id: funil || null,
-      stage_id: etapa || null,
-      agent_id: agente || null,
+      channel_session_ids: porEmail ? [] : extras,
+      pipeline_id: porEmail ? null : funil || null,
+      stage_id: porEmail ? null : etapa || null,
+      agent_id: porEmail ? null : agente || null,
     });
     router.push(`/app/campaigns/${criada.id}`);
   }
+
+  const textoDaMensagem = (
+    <>
+        <Textarea
+          rows={6}
+          value={texto}
+          onChange={(e) => setTexto(e.target.value)}
+          placeholder={t("Escreva como você falaria com uma pessoa só.")}
+          aria-label={t("Texto da mensagem")}
+        />
+        <div className="space-y-1 text-sm text-muted-foreground">
+          <p>{t("Você pode usar:")}</p>
+          <ul className="space-y-1">
+            {VARIAVEIS_DA_CAMPANHA.map((v) => (
+              <li key={v}>
+                <button
+                  type="button"
+                  className="rounded-md bg-surface-elevated px-1 font-mono text-xs"
+                  onClick={() => setTexto((atual) => `${atual}{{${v}}}`)}
+                >
+                  {`{{${v}}}`}
+                </button>{" "}
+                — {t(DESCRICAO_DA_VARIAVEL[v])}
+              </li>
+            ))}
+          </ul>
+          <p>
+            {t(
+              "Quem não tiver o dado que a mensagem usa fica de fora, com o motivo na lista — mensagem com buraco não sai.",
+            )}
+          </p>
+        </div>
+    </>
+  );
 
   return (
     <div className="mx-auto max-w-3xl space-y-4 p-6">
@@ -146,6 +191,51 @@ export function NovaCampanha() {
             placeholder={t("Ex.: Reativação de clientes parados")}
           />
         </div>
+        <fieldset className="space-y-2">
+          <legend className="text-sm font-medium">{t("Enviar por")}</legend>
+          <div className="flex gap-4">
+            <label className="flex items-center gap-2 text-sm">
+              <input type="radio" name="meio" checked={!porEmail} onChange={() => setMeio("whatsapp")} />
+              WhatsApp
+            </label>
+            <label className="flex items-center gap-2 text-sm">
+              <input type="radio" name="meio" checked={porEmail} onChange={() => setMeio("email")} />
+              {t("E-mail")}
+            </label>
+          </div>
+          {porEmail && (
+            <p className="text-sm text-muted-foreground">
+              {t(
+                "Vai para quem tem e-mail no cadastro. Todo e-mail sai com o link para descadastrar, e quem sair não recebe mais.",
+              )}
+            </p>
+          )}
+        </fieldset>
+        {porEmail && (
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-2">
+              <Label htmlFor="assunto">{t("Assunto do e-mail")}</Label>
+              <Input
+                id="assunto"
+                value={assunto}
+                maxLength={200}
+                onChange={(e) => setAssunto(e.target.value)}
+                placeholder={t("Ex.: {{nome}}, separei isto para você")}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="responder">{t("Respostas vão para (opcional)")}</Label>
+              <Input
+                id="responder"
+                type="email"
+                value={responderPara}
+                onChange={(e) => setResponderPara(e.target.value)}
+                placeholder="contato@suaempresa.com"
+              />
+            </div>
+          </div>
+        )}
+        {!porEmail && (
         <div className="space-y-2">
           <Label htmlFor="canal">{t("Enviar pelo número")}</Label>
           <select
@@ -168,8 +258,9 @@ export function NovaCampanha() {
             </p>
           )}
         </div>
+        )}
 
-        {(canais.data ?? []).length > 1 && (
+        {!porEmail && (canais.data ?? []).length > 1 && (
           <fieldset className="space-y-2">
             <legend className="text-sm font-medium">{t("Falar também por estes números")}</legend>
             <p className="text-sm text-muted-foreground">
@@ -331,7 +422,11 @@ export function NovaCampanha() {
             variant="outline"
             disabled={!temCriterio || previa.isPending}
             onClick={() =>
-              previa.mutate({ audience_filter: filtro, message_body: conteudo.kind === "text" ? texto : "", ...(canal ? { channel_session_id: canal } : {}) })
+              previa.mutate({
+                audience_filter: filtro,
+                message_body: porEmail || conteudo.kind === "text" ? texto : "",
+                ...(porEmail ? { canal: "email" as const } : canal ? { channel_session_id: canal } : {}),
+              })
             }
           >
             {previa.isPending ? t("Contando…") : t("Ver quantas pessoas")}
@@ -358,39 +453,16 @@ export function NovaCampanha() {
 
       <Card className="space-y-4 p-4">
         <h2 className="font-medium">{t("Mensagem")}</h2>
-        <ConteudoDaCampanha valor={conteudo} onChange={setConteudo} provider={providerDoCanal}>
-        <Textarea
-          rows={6}
-          value={texto}
-          onChange={(e) => setTexto(e.target.value)}
-          placeholder={t("Escreva como você falaria com uma pessoa só.")}
-          aria-label={t("Texto da mensagem")}
-        />
-        <div className="space-y-1 text-sm text-muted-foreground">
-          <p>{t("Você pode usar:")}</p>
-          <ul className="space-y-1">
-            {VARIAVEIS_DA_CAMPANHA.map((v) => (
-              <li key={v}>
-                <button
-                  type="button"
-                  className="rounded-md bg-surface-elevated px-1 font-mono text-xs"
-                  onClick={() => setTexto((atual) => `${atual}{{${v}}}`)}
-                >
-                  {`{{${v}}}`}
-                </button>{" "}
-                — {t(DESCRICAO_DA_VARIAVEL[v])}
-              </li>
-            ))}
-          </ul>
-          <p>
-            {t(
-              "Quem não tiver o dado que a mensagem usa fica de fora, com o motivo na lista — mensagem com buraco não sai.",
-            )}
-          </p>
-        </div>
-        </ConteudoDaCampanha>
+        {porEmail ? (
+          <>{textoDaMensagem}</>
+        ) : (
+          <ConteudoDaCampanha valor={conteudo} onChange={setConteudo} provider={providerDoCanal}>
+            {textoDaMensagem}
+          </ConteudoDaCampanha>
+        )}
       </Card>
 
+      {!porEmail && (
       <Card className="space-y-4 p-4">
         <h2 className="font-medium">{t("Quem responder")}</h2>
         <p className="text-sm text-muted-foreground">
@@ -456,6 +528,7 @@ export function NovaCampanha() {
           </p>
         </div>
       </Card>
+      )}
 
       <Card className="space-y-4 p-4">
         <h2 className="font-medium">{t("Ritmo desta campanha")}</h2>

@@ -14,6 +14,7 @@ import { randomUUID } from "node:crypto";
 import type { NextRequest } from "next/server";
 
 import { fail, ok } from "@/lib/api/wrappers";
+import { emailConfigurado } from "@/lib/email/roteador";
 import { audit } from "@/lib/audit";
 import { requireRole } from "@/lib/auth/require-role";
 import { FILTRO_VAZIO } from "@/lib/campanhas/audiencia";
@@ -33,7 +34,7 @@ import { createClient } from "@/lib/supabase/server";
 export const dynamic = "force-dynamic";
 
 const COLUNAS_DA_LISTA =
-  "id, name, status, channel_session_id, snapshot_total, snapshot_eligible, snapshot_excluded, " +
+  "id, name, status, canal, channel_session_id, snapshot_total, snapshot_eligible, snapshot_excluded, " +
   "scheduled_at, started_at, completed_at, cancelled_at, created_at, created_by, " +
   "pipeline_id, stage_id, agent_id";
 
@@ -114,19 +115,35 @@ export async function POST(req: NextRequest): Promise<Response> {
   const supabase = createAdminClient();
   // A conexão é conferida CONTRA A ORGANIZAÇÃO: a FK composta da 0375 recusaria
   // o número de outro tenant, mas a recusa do banco chegaria como erro genérico.
-  const { data: canal } = await supabase
-    .from("channel_sessions")
-    .select("id")
-    .eq("organization_id", org.orgId)
-    .eq("id", entrada.channel_session_id)
-    .maybeSingle();
-  if (!canal) {
-    return fail(
-      "campanha_canal_indisponivel",
-      t("Escolha uma conexão de WhatsApp desta organização."),
-      409,
-      { requestId },
-    );
+  const porEmail = entrada.canal === "email";
+  if (porEmail) {
+    // Sem transporte de e-mail a campanha nasceria para falhar pessoa por pessoa
+    // depois de iniciada. A recusa aqui diz onde consertar.
+    if (!(await emailConfigurado())) {
+      return fail(
+        "campanha_canal_indisponivel",
+        t("O envio de e-mail não está configurado nesta instalação. Configure em Administração › E-mail."),
+        409,
+        { requestId },
+      );
+    }
+  } else {
+    // A conexão é conferida CONTRA A ORGANIZAÇÃO: a FK composta da 0375 recusaria
+    // o número de outro tenant, mas a recusa do banco chegaria como erro genérico.
+    const { data: canal } = await supabase
+      .from("channel_sessions")
+      .select("id")
+      .eq("organization_id", org.orgId)
+      .eq("id", entrada.channel_session_id!)
+      .maybeSingle();
+    if (!canal) {
+      return fail(
+        "campanha_canal_indisponivel",
+        t("Escolha uma conexão de WhatsApp desta organização."),
+        409,
+        { requestId },
+      );
+    }
   }
 
   if (entrada.flow_pointer_id) {
@@ -142,7 +159,10 @@ export async function POST(req: NextRequest): Promise<Response> {
       organization_id: org.orgId,
       name: entrada.name,
       description: entrada.description ?? null,
-      channel_session_id: entrada.channel_session_id,
+      canal: porEmail ? "email" : "whatsapp",
+      channel_session_id: porEmail ? null : entrada.channel_session_id,
+      email_subject: porEmail ? (entrada.email_subject ?? null) : null,
+      email_reply_to: porEmail ? (entrada.email_reply_to ?? null) : null,
       message_body: entrada.message_body ?? null,
       content_kind: entrada.content_kind ?? "text",
       template_name: entrada.template_name ?? null,
@@ -171,7 +191,7 @@ export async function POST(req: NextRequest): Promise<Response> {
   }
 
   const criada = data as unknown as { id: string };
-  if ((entrada.channel_session_ids ?? []).length > 0) {
+  if (!porEmail && (entrada.channel_session_ids ?? []).length > 0) {
     // Falha do pool NÃO derruba a criação: a campanha existe e fala pelo número
     // principal. Devolver erro aqui faria o operador achar que nada foi criado
     // e criar de novo.
@@ -179,7 +199,7 @@ export async function POST(req: NextRequest): Promise<Response> {
       await gravarPool(supabase, {
         organizationId: org.orgId,
         campanhaId: criada.id,
-        principal: entrada.channel_session_id,
+        principal: entrada.channel_session_id!,
         extras: entrada.channel_session_ids ?? [],
       });
     } catch {
@@ -195,7 +215,11 @@ export async function POST(req: NextRequest): Promise<Response> {
     resourceType: "campaign",
     resourceId: criada.id,
     requestId,
-    metadata: { base_legal: entrada.base_legal, numeros: 1 + (entrada.channel_session_ids ?? []).length },
+    metadata: {
+      base_legal: entrada.base_legal,
+      canal: porEmail ? "email" : "whatsapp",
+      numeros: porEmail ? 0 : 1 + (entrada.channel_session_ids ?? []).length,
+    },
   });
 
   return ok(data, { requestId, status: 201 });

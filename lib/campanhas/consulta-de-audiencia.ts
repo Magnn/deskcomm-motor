@@ -15,13 +15,13 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { CAMPANHAS_VIVAS, limiteDeSilencio, temRecorte, usaNegocio, type FiltroDeAudiencia } from "./audiencia";
 import { nomeDoContato } from "@/lib/contacts/rotulo-do-contato";
-import { POR_TELEFONE, recusouMarketing, type CandidatoDaAudiencia, type ModoDeEndereco } from "./elegibilidade";
+import { descadastrouEmail, POR_TELEFONE, recusouMarketing, type CandidatoDaAudiencia, type ModoDeEndereco } from "./elegibilidade";
 
 /** Teto de ids que um filtro de negócio devolve antes de virar `in (...)`. */
 const TETO_DE_IDS_DE_NEGOCIO = 20_000;
 
 const COLUNAS_DO_CONTATO =
-  "id, name, display_name, phone_number, social_identity, is_blocked, is_anonymized, consent";
+  "id, name, display_name, phone_number, social_identity, email, is_blocked, is_anonymized, consent";
 
 interface LinhaDeContato {
   id: string;
@@ -29,6 +29,7 @@ interface LinhaDeContato {
   display_name: string | null;
   phone_number: string | null;
   social_identity: string | null;
+  email: string | null;
   is_blocked: boolean;
   is_anonymized: boolean;
   consent: unknown;
@@ -81,6 +82,8 @@ export async function buscarCandidatos(
   // não depois, é o que faz o `limite` contar gente que pode receber — sem isto
   // um limite de 100 traria 100 contatos de WhatsApp e zero deste canal.
   if (modo.tipo === "conversa") consulta = consulta.like("social_identity", `${modo.prefixo}%`);
+  // E-mail: o mesmo raciocínio — o limite tem de contar quem TEM caixa de entrada.
+  if (modo.tipo === "email") consulta = consulta.not("email", "is", null);
   if (idsPorNegocio) consulta = consulta.in("id", idsPorNegocio);
   if (filtro.com_todas_tags.length > 0) consulta = consulta.contains("tags", filtro.com_todas_tags);
   if (filtro.com_alguma_tag.length > 0) consulta = consulta.overlaps("tags", filtro.com_alguma_tag);
@@ -136,6 +139,8 @@ export async function buscarCandidatos(
     nome: nomeDoContato(l),
     telefone: l.phone_number,
     identidadeSocial: l.social_identity,
+    email: l.email,
+    descadastrouEmail: descadastrouEmail(l.consent),
     bloqueado: l.is_blocked,
     anonimizado: l.is_anonymized,
     recusouMarketing: recusouMarketing(l.consent),
@@ -154,12 +159,19 @@ export async function contatosJaEmCampanha(
   admin: SupabaseClient,
   organizationId: string,
   exceto?: string,
+  /**
+   * Só campanhas do MESMO canal comprometem a pessoa: um e-mail não disputa a
+   * atenção de quem está numa campanha de WhatsApp, e vetar um pelo outro
+   * tiraria do e-mail justamente a base ativa. Ausente = todos (o de antes).
+   */
+  canal?: string,
 ): Promise<Set<string>> {
   let vivas = admin
     .from("campaigns")
     .select("id")
     .eq("organization_id", organizationId)
     .in("status", CAMPANHAS_VIVAS);
+  if (canal) vivas = vivas.eq("canal", canal);
   if (exceto) vivas = vivas.neq("id", exceto);
   const { data: campanhas, error } = await vivas;
   if (error) throw new Error(`audiência: campanhas vivas — ${error.message}`);

@@ -21,7 +21,17 @@ import { beginServiceAtOrigin } from "@/lib/atendimento/origem";
 import { capabilitiesOf, transportaMensagem, type ChannelProvider } from "@/lib/channels/capabilities";
 
 import { enderecoDoCanal } from "@/lib/channels/endereco-de-campanha";
-import { baseLegalValida, motivoParaExcluir, POR_TELEFONE, recusouMarketing, type ModoDeEndereco } from "./elegibilidade";
+import {
+  baseLegalValida,
+  descadastrouEmail,
+  motivoParaExcluir,
+  POR_EMAIL,
+  POR_TELEFONE,
+  recusouMarketing,
+  type ModoDeEndereco,
+} from "./elegibilidade";
+import { TEXTO_DA_EXCLUSAO } from "./tipos";
+import { contextoDoEnvio, enviarEmailDaCampanha } from "./rodada-de-email";
 import { FILTRO_VAZIO } from "./audiencia";
 import { ehStatusDaCampanha, podeTransitar } from "./maquina-de-estados";
 import { prepararCampanha } from "./preparacao";
@@ -38,7 +48,12 @@ export interface CampanhaCarregada {
   organization_id: string;
   name: string;
   status: StatusDaCampanha;
+  /** `whatsapp` ou `email` (migration 0973). */
+  canal: string;
+  /** O número principal. Nulo na campanha de e-mail. */
   channel_session_id: string;
+  email_subject: string | null;
+  email_reply_to: string | null;
   message_body: string | null;
   content_kind: string | null;
   template_name: string | null;
@@ -63,7 +78,7 @@ export type Recusa = { ok: false; codigo: ApiErrorCode; mensagem: string; status
 export type Desfecho<T = unknown> = ({ ok: true } & T) | Recusa;
 
 const COLUNAS =
-  "id, organization_id, name, status, channel_session_id, message_body, base_legal, lia_ref, " +
+  "id, organization_id, name, status, canal, channel_session_id, email_subject, email_reply_to, message_body, base_legal, lia_ref, " +
   "audience_filter, audience_version, content_version, scheduled_at, description, " +
   `${COLUNAS_DE_CONTEUDO}, ` +
   "intervalo_segundos, janela_inicio_hora, janela_fim_hora, teto_diario, teto_horario";
@@ -110,6 +125,9 @@ function faltaParaEnviar(c: CampanhaCarregada): Recusa | null {
   if (!conteudo.ok) {
     return { ok: false, codigo: "campanha_conteudo_invalido", mensagem: conteudo.falta, status: 422 };
   }
+  if (c.canal === "email" && (c.email_subject ?? "").trim() === "") {
+    return { ok: false, codigo: "campanha_conteudo_invalido", mensagem: "Escreva o assunto do e-mail antes de preparar a campanha.", status: 422 };
+  }
   if (!baseLegalValida({ baseLegal: c.base_legal, liaRef: c.lia_ref })) {
     return {
       ok: false,
@@ -137,6 +155,7 @@ function textoDoConteudo(c: CampanhaCarregada): string {
  * dia e falharia em todo o resto, pessoa por pessoa, depois de já ter começado.
  */
 async function modoDaCampanha(admin: SupabaseClient, c: CampanhaCarregada): Promise<{ ok: true; modo: ModoDeEndereco } | Recusa> {
+  if (c.canal === "email") return { ok: true, modo: POR_EMAIL };
   const endereco = await enderecoDoCanal(admin, c.organization_id, c.channel_session_id);
   if (!endereco) {
     return { ok: false, codigo: "campanha_canal_indisponivel", mensagem: "O canal escolhido para esta campanha não está disponível.", status: 409 };
@@ -162,6 +181,9 @@ async function modoDaCampanha(admin: SupabaseClient, c: CampanhaCarregada): Prom
  * A pergunta é feita à CAPACIDADE do canal, nunca ao nome do provedor.
  */
 async function canalNaoServeAoConteudo(admin: SupabaseClient, c: CampanhaCarregada): Promise<Recusa | null> {
+  if (c.canal === "email" && tipoDoConteudo(c) !== "text") {
+    return { ok: false, codigo: "campanha_conteudo_invalido", mensagem: "Campanha de e-mail manda texto — modelo aprovado e fluxo são do WhatsApp.", status: 422 };
+  }
   if (tipoDoConteudo(c) !== "template") return null;
   const numeros = poolDaCampanha(c.channel_session_id, await lerPoolExtra(admin, c.organization_id, c.id));
   const { data, error } = await admin
@@ -474,7 +496,10 @@ async function copiarCampanha(
       organization_id: c.organization_id,
       name: nova.nome.slice(0, 160),
       description: c.description,
+      canal: c.canal,
       channel_session_id: c.channel_session_id,
+      email_subject: c.email_subject,
+      email_reply_to: c.email_reply_to,
       message_body: c.message_body,
       content_kind: tipoDoConteudo(c),
       template_name: c.template_name,
@@ -529,7 +554,7 @@ export async function testarAcao(
 
   const { data: contato } = await admin
     .from("contacts")
-    .select("id, name, display_name, phone_number, social_identity, is_blocked, is_anonymized, consent")
+    .select("id, name, display_name, phone_number, social_identity, email, is_blocked, is_anonymized, consent")
     .eq("organization_id", c.organization_id)
     .eq("id", contactId)
     .maybeSingle();
@@ -547,6 +572,7 @@ export async function testarAcao(
     display_name: string | null;
     phone_number: string | null;
     social_identity: string | null;
+    email: string | null;
     is_blocked: boolean;
     is_anonymized: boolean;
     consent: unknown;
@@ -558,6 +584,8 @@ export async function testarAcao(
     contactId: linha.id,
     telefone: linha.phone_number,
     identidadeSocial: linha.social_identity,
+    email: linha.email,
+    descadastrouEmail: descadastrouEmail(linha.consent),
     bloqueado: linha.is_blocked,
     anonimizado: linha.is_anonymized,
     recusouMarketing: recusouMarketing(linha.consent),
@@ -566,7 +594,7 @@ export async function testarAcao(
     return {
       ok: false,
       codigo: "campanha_conteudo_invalido",
-      mensagem: `Este contato não pode receber: ${motivo}.`,
+      mensagem: `Este contato não pode receber: ${TEXTO_DA_EXCLUSAO[motivo].toLowerCase()}.`,
       status: 422,
     };
   }
@@ -583,6 +611,33 @@ export async function testarAcao(
       mensagem: `Falta ${render.faltando.join(", ")} no cadastro deste contato — escolha outro para o teste.`,
       status: 422,
     };
+  }
+
+  if (c.canal === "email") {
+    const lidoEmail = lerConteudo(c);
+    if (!lidoEmail.ok || lidoEmail.conteudo.kind !== "text") {
+      return { ok: false, codigo: "campanha_conteudo_invalido", mensagem: lidoEmail.ok ? "Campanha de e-mail manda texto." : lidoEmail.falta, status: 422 };
+    }
+    // O MESMO envio da rodada: assunto, rodapé de descadastro e cabeçalhos.
+    const r = await enviarEmailDaCampanha({
+      campanha: c,
+      contactId: linha.id,
+      para: (linha.email ?? "").trim().toLowerCase(),
+      corpo: lidoEmail.conteudo.corpo,
+      nome: nomeDoContato(linha),
+      agora,
+      fuso,
+      contexto: await contextoDoEnvio(c.organization_id),
+    });
+    if (!r.ok) {
+      return {
+        ok: false,
+        codigo: "campanha_canal_indisponivel",
+        mensagem: `O e-mail de teste não saiu (${r.codigo}): ${r.detalhe}`,
+        status: 409,
+      };
+    }
+    return { ok: true, status: "sent" };
   }
 
   const boundary = await beginServiceAtOrigin(admin, c.organization_id, linha.id, c.channel_session_id);

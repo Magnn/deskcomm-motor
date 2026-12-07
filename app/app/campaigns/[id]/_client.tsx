@@ -428,7 +428,7 @@ function NumerosDaCampanha({ campanha }: { campanha: CampanhaDetalhada }) {
         {t("A cada envio, a campanha usa o número com mais folga no teto do dia — e o número que a pessoa já conhece, quando ela já conversou com algum deles.")}
       </p>
       <ul className="text-sm">
-        {[campanha.channel_session_id, ...extras].map((id) => (
+        {[campanha.channel_session_id ?? "", ...extras].filter(Boolean).map((id) => (
           <li key={id}>• {nome(id)}</li>
         ))}
       </ul>

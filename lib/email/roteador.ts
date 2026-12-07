@@ -72,6 +72,8 @@ interface SendArgs {
   replyTo?: string;
   fromName?: string;
   tags?: { name: string; value: string }[];
+  /** Cabeçalhos extras — o descadastro de um clique da campanha de e-mail (RFC 8058). */
+  headers?: Record<string, string>;
 }
 
 /**

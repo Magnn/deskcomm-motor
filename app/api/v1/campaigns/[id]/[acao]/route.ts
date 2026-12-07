@@ -34,6 +34,7 @@ import {
   testarAcao,
   type Desfecho,
 } from "@/lib/campanhas/acoes";
+import { fusoDaOrganizacao } from "@/lib/campanhas/rodada-de-email";
 import { agendarSchema, testarSchema } from "@/lib/campanhas/schemas";
 import { knobsDoCanal } from "@/lib/automation/janela-do-canal";
 import { traduzir } from "@/lib/i18n/dicionario";
@@ -143,8 +144,12 @@ export async function POST(
       }
       // O fuso é o do NÚMERO (channel_knobs), que é o mesmo que a janela de
       // envio usa — a saudação do teste tem de ser a que o destinatário veria.
-      const knobs = await knobsDoCanal(admin, authz.org.orgId, campanha.channel_session_id);
-      desfecho = await testarAcao(admin, campanha, parsed.data.contact_id, agora, knobs.timezone);
+      // No e-mail não há número: vale o fuso da organização, o mesmo da rodada.
+      const fuso =
+        campanha.canal === "email"
+          ? await fusoDaOrganizacao(admin, authz.org.orgId)
+          : (await knobsDoCanal(admin, authz.org.orgId, campanha.channel_session_id)).timezone;
+      desfecho = await testarAcao(admin, campanha, parsed.data.contact_id, agora, fuso);
       acaoAuditada = "campaign.test_sent";
       break;
     }

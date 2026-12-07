@@ -17,7 +17,10 @@ export interface CampanhaDaLista {
   id: string;
   name: string;
   status: StatusDaCampanha;
-  channel_session_id: string;
+  /** `whatsapp` ou `email` (migration 0973). */
+  canal?: "whatsapp" | "email";
+  /** Nulo na campanha de e-mail. */
+  channel_session_id: string | null;
   snapshot_total: number;
   snapshot_eligible: number;
   snapshot_excluded: number;
@@ -37,6 +40,8 @@ export interface CampanhaDetalhada extends CampanhaDaLista {
   stage_id?: string | null;
   agent_id?: string | null;
   description: string | null;
+  email_subject?: string | null;
+  email_reply_to?: string | null;
   message_body: string | null;
   /** O que a campanha manda (migration 0915). */
   content_kind?: "text" | "template" | "flow" | null;
@@ -189,6 +194,8 @@ export function usePreviaDaAudiencia() {
       audience_filter: Record<string, unknown>;
       message_body: string;
       campaign_id?: string;
+      channel_session_id?: string;
+      canal?: "whatsapp" | "email";
     }) => (await apiClient.post<{ data: PreviaDaAudiencia }>("/api/v1/campaigns/preview", corpo)).data,
     onError: (err) => showApiError(err),
   });

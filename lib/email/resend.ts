@@ -36,6 +36,8 @@ interface SendArgs {
   text?: string;
   replyTo?: string;
   tags?: { name: string; value: string }[];
+  /** Cabeçalhos extras — o descadastro de um clique da campanha de e-mail (RFC 8058). */
+  headers?: Record<string, string>;
   /**
    * Nome de exibição do remetente — a marca resolvida (`marcaDaSaida().nome`).
    * Ausente usa o endereço puro: quem não passa marca não ganha a nossa.
@@ -140,6 +142,7 @@ export async function sendEmail(args: SendArgs): Promise<SendResult> {
       text: args.text,
       replyTo: args.replyTo,
       tags: args.tags,
+      headers: args.headers,
     });
 
     if (error) {
