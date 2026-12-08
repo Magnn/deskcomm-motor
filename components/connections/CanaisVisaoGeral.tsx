@@ -101,7 +101,7 @@ export function CanaisVisaoGeral({
   botaoDeConectar: ReactNode;
   /** Os jeitos técnicos de ligar número que a instalação oferece, em "Opções avançadas". */
   avancadas: { aba: string; nome: string; descricao: string }[];
-  /** TikTok e Pinterest só existem pela Zernio: sem ela, os cartões não aparecem. */
+  /** TikTok e Pinterest só existem pelo provedor parceiro: sem ele, os cartões não aparecem. */
   redesSociais?: boolean;
 }) {
   const t = useT();

@@ -4,14 +4,14 @@
  * a escolha no onboarding) nem são montadas — decisão do dono em 07/12/2026: a AcassIA não usa mais a Zernio, e
  * Messenger, Instagram e posts saem direto pela Meta.
  *
- * Só a TELA se desliga. A ingestão em `./ingest.ts` continua: o Messenger e o Instagram a reusam.
+ * Só a TELA se desliga. A ingestão em `./zernio/ingest.ts` continua: o Messenger e o Instagram a reusam.
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-import { CHANNEL_PROVIDER_ZERNIO } from "../capabilities";
-import { chaveDaInstalacao, zernioCredsFromEnv } from "./credentials";
+import { CHANNEL_PROVIDER_ZERNIO } from "./capabilities";
+import { chaveDaInstalacao, zernioCredsFromEnv } from "./zernio/credentials";
 
-export async function zernioLigada(db: SupabaseClient, organizationId: string): Promise<boolean> {
+export async function canalParceiroLigado(db: SupabaseClient, organizationId: string): Promise<boolean> {
   if (zernioCredsFromEnv()) return true;
   if (await chaveDaInstalacao().catch(() => null)) return true;
   const { count } = await db

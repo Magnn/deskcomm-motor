@@ -13,7 +13,7 @@ import { CanalParceiroClient } from "@/components/connections/CanalParceiroClien
 
 interface Props {
   wahaConfigured: boolean;
-  /** A instalação usa a Zernio (`lib/channels/zernio/ligada.ts`); sem ela, a escolha "provedor parceiro" não aparece. */
+  /** A instalação usa o provedor parceiro (`lib/channels/parceiro-ligado.ts`); sem ele, a escolha "provedor parceiro" não aparece. */
   parceiro?: boolean;
   sessionName: string;
   /**

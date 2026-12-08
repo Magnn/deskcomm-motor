@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { fontesDoAppDaMeta } from "@/lib/channels/meta/app";
 import { metaPodeReceber } from "@/lib/channels/meta/webhook";
 import { nomeCurtoDaSessao } from "@/lib/channels/nome-da-sessao";
-import { zernioLigada } from "@/lib/channels/zernio/ligada";
+import { canalParceiroLigado } from "@/lib/channels/parceiro-ligado";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getWahaClient } from "@/lib/waha/client";
 import { ConnectWhatsappClient } from "./_client";
@@ -47,7 +47,7 @@ export default async function ConnectWhatsappPage() {
         wahaConfigured={wahaConfigured}
         sessionName={nomeCurtoDaSessao(activeOrg.orgId)}
         oficialPodeReceber={oficialPodeReceber}
-        parceiro={await zernioLigada(createAdminClient(), activeOrg.orgId).catch(() => false)}
+        parceiro={await canalParceiroLigado(createAdminClient(), activeOrg.orgId).catch(() => false)}
       />
     </div>
   );
