@@ -38132,10 +38132,8 @@ end;
 $$;
 revoke execute on function public.fn_indicacao_premiar() from public, anon, authenticated;
 
-drop trigger if exists trg_indicacao_premiar on public.revenue_ledger;
-create trigger trg_indicacao_premiar
-  after insert on public.revenue_ledger
-  for each row execute function public.fn_indicacao_premiar();
+-- O gatilho em revenue_ledger mora no fim do apêndice: a tabela nasce no apêndice, depois da varredura.
+
 
 -- ---- VARREDURA anon: função nova nasce exposta em quem ATUALIZA (migration 0116) ----
 --
@@ -40892,3 +40890,9 @@ notify pgrst, 'reload schema';
 update storage.buckets
    set allowed_mime_types = array['image/jpeg', 'image/png', 'image/webp', 'video/mp4', 'audio/*']
  where id = 'area-midia';
+
+-- ---- indicação com créditos: o gatilho do prêmio (migration 0975) ----
+drop trigger if exists trg_indicacao_premiar on public.revenue_ledger;
+create trigger trg_indicacao_premiar
+  after insert on public.revenue_ledger
+  for each row execute function public.fn_indicacao_premiar();
