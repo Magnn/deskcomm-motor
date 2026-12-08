@@ -1,5 +1,5 @@
 ---
-impacto: melhoria
+impacto: nada_mudou
 secao: alterado
 titulo: Resumo da cliente com termômetro — o grau da cliente e o faturamento em destaque
 ---
