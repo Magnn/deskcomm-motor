@@ -228,10 +228,12 @@ export const PERMISSOES_PARA_ACESSO_AVANCADO = [
   "pages_messaging",
   "pages_manage_metadata",
   "pages_read_engagement",
+  "pages_manage_posts",
   "ads_read",
   "instagram_business_basic",
   "instagram_business_manage_messages",
   "instagram_business_manage_comments",
+  "instagram_business_content_publish",
 ] as const;
 
 export function linksDoPainel(appId: string): {

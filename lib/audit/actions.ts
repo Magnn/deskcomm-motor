@@ -405,6 +405,12 @@ export const AUDIT_ACTIONS = [
   "conversation.snoozed",
   "conversation.snooze_cancelled",
   "conversation.snooze_watcher_run",
+  /** O calendário de posts (`lib/publicacoes`, migration 0976). */
+  "publicacao.criada",
+  "publicacao.alterada",
+  "publicacao.cancelada",
+  "publicacao.publicada",
+  "publicacao.falhou",
   // Rodada do cron que devolve ao agente o handoff parado além do prazo da
   // organização — só quando devolveu (ou falhou) alguma.
   "conversation.handoff_auto_return_run",

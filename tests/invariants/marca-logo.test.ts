@@ -220,10 +220,14 @@ describe("o bucket público é UM, e é o dos logos", () => {
     // vídeos dela —, que tocam sem sessão. Nada de cliente entra ali, e a escrita
     // segue só do service_role (o caso de baixo). Exceção nova pede a mesma
     // justificativa escrita aqui, nunca o afrouxamento da lista.
+    //
+    // A terceira, desde 07/12/2026: `publicacoes` (migration 0976) guarda SÓ a foto ou o vídeo de um post
+    // agendado no calendário — conteúdo feito para sair em público no Facebook e no Instagram, e que a Meta
+    // baixa pelo endereço na hora de publicar. Escrita só pela API (service_role).
     const publicos = lastLine(
       sql(`select coalesce(string_agg(id, ',' order by id), 'NENHUM') from storage.buckets where public;`),
     );
-    expect(publicos).toBe("area-midia,brand-logos");
+    expect(publicos).toBe("area-midia,brand-logos,publicacoes");
   });
 
   it("NENHUMA policy de `storage.objects` nomeia o bucket — escrita só por service_role", () => {
