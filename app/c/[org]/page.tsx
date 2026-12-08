@@ -26,7 +26,8 @@ import { CARTAS_NA_MESA, NOME_DA_MODALIDADE } from "@/lib/area-do-cliente/leitur
 import { configDosAvisos, convidarParaOAviso } from "@/lib/area-do-cliente/avisos";
 import { ceuDoNascimento } from "@/lib/area-do-cliente/ceu";
 import { bonusDoPacote, creditosDoPreco, pacoteEmDestaque } from "@/lib/area-do-cliente/creditos";
-import { carregarCarteira, configDosCreditos } from "@/lib/area-do-cliente/creditos-servidor";
+import { carregarCarteira, codigoDeIndicacao, configDosCreditos } from "@/lib/area-do-cliente/creditos-servidor";
+import { caminhoDaIndicacao } from "@/lib/area-do-cliente/indicacao";
 import { destaqueDeHoje, fraseDoDia, lembrancaDaMesa } from "@/lib/area-do-cliente/hoje";
 import { numeroDoDia } from "@/lib/area-do-cliente/numero-do-dia";
 import { ehSigno, horoscopoDoDia } from "@/lib/area-do-cliente/horoscopo";
@@ -313,6 +314,13 @@ export default async function AreaDoCliente({ params, searchParams }: Props) {
   const aniversarioNestaSemana = dados.contato.nascimento ? semanaDoAniversario(dados.contato.nascimento, hoje) : false;
   const convidarJa = cfgDosAvisos.ativo ? await jaMereceConvite(admin, { id: org.id, fuso: org.fuso }, sessao.contactId) : false;
   const carteira = cfgDosCreditos.ativo ? await carregarCarteira(admin, org.id, sessao.contactId) : null;
+  // A indicação (`lib/area-do-cliente/indicacao.ts`): o link pessoal dela, dentro da carteira. Precisa dos créditos.
+  const cfgDaIndicacao = carteira && org.config.indicacao?.ativo ? org.config.indicacao : null;
+  const codigoDaIndicacao = cfgDaIndicacao ? await codigoDeIndicacao(admin, org.id, sessao.contactId) : null;
+  // O link que ela compartilha é o NOSSO (`/c/<org>/indica/<código>`): ele escolhe o número vivo na hora do clique.
+  const linkDeIndicacao = cfgDaIndicacao && codigoDaIndicacao && whatsapp
+    ? `${origem}${caminhoDaIndicacao(org.config.apelido || org.slug, codigoDaIndicacao)}`
+    : null;
   const destaque = pacoteEmDestaque(cfgDosCreditos.pacotes);
   // A leitura da mão (0951): a linha do coração de graça, o resto pago. Segue a Mesa quando não tem bloco próprio.
   const cfgDaMao = configDaMao(org.config.mao, org.config.leituras);
@@ -485,6 +493,7 @@ export default async function AreaDoCliente({ params, searchParams }: Props) {
                 destaque: indice === destaque,
               })),
               extrato: carteira.extrato,
+              indicacao: cfgDaIndicacao && linkDeIndicacao ? { link: linkDeIndicacao, creditos: cfgDaIndicacao.creditos } : null,
             }
           : null
       }
