@@ -39,6 +39,8 @@ import {
   motivoComPrecos,
   motivoDaOferta,
   ofertasDoCatalogo,
+  produtoDaOferta,
+  type MotivoDeNaoOferecer,
   type PessoaParaOferta,
 } from '@/lib/oferta-proativa/decisao';
 import { lerPricing, type PricingConfig } from '@/lib/preco/tipos';
@@ -89,6 +91,7 @@ export const CONSULTA_DO_RITMO = `
 export interface Candidata {
   conversation_id: string;
   contact_id: string;
+  channel_session_id?: string | null;
   comprou: boolean;
   produtos: string[] | null;
   compras: { produto: string | null; em: string }[] | null;
@@ -105,8 +108,8 @@ export interface Candidata {
  * Quem pode receber oferta deste agente agora. Toda a regra de "quem não se toca" mora aqui; a de QUAL
  * oferta, em `escolherOferta`. Parâmetros: org, canal, dias de fala, minutos de quietude, horas entre ofertas.
  */
-export const CONSULTA_DE_CANDIDATAS = `
-  select v.id as conversation_id, v.contact_id,
+const SELECAO_DA_CANDIDATA = `
+  select v.id as conversation_id, v.contact_id, v.channel_session_id,
          exists (select 1 from revenue_ledger l where l.organization_id = v.organization_id
                   and l.contact_id = v.contact_id and l.amount_cents > 0) as comprou,
          (select array_agg(coalesce(l.metadata->>'produto', '')) from revenue_ledger l
@@ -137,7 +140,9 @@ export const CONSULTA_DE_CANDIDATAS = `
            and l.contact_id = v.contact_id and l.event_type = 'charge' and l.amount_cents > 0) as pago_em,
          (c.consent->'marketing'->>'declined_at') is not null as recusou_ofertas
   from conversations v
-  join contacts c on c.id = v.contact_id and c.organization_id = v.organization_id
+  join contacts c on c.id = v.contact_id and c.organization_id = v.organization_id`;
+
+export const CONSULTA_DE_CANDIDATAS = `${SELECAO_DA_CANDIDATA}
   where v.organization_id = $1 and v.channel_session_id = $2
     and v.status in ('open', 'ai_handling', 'pending')
     and v.assigned_to_user_id is null
@@ -337,4 +342,62 @@ export async function oferecerAQuemCabe(
     }
   }
   return resultado;
+}
+
+/** A conversa mais recente deste contato, com tudo que a regra lê — sem os filtros de "pode receber agora". */
+export const CONSULTA_DA_CANDIDATA_DO_CONTATO = `${SELECAO_DA_CANDIDATA}
+  where v.organization_id = $1 and v.contact_id = $2
+  order by v.last_inbound_at desc nulls last
+  limit 1`;
+
+/** O agente com oferta proativa da organização: o do canal da conversa primeiro. */
+export const CONSULTA_DO_AGENTE_DO_CONTATO = `${CONSULTA_DE_AGENTES}
+    and a.organization_id = $1
+  order by (cs.id = $2) desc
+  limit 1`;
+
+export type SugestaoDeOferta =
+  | { produto: string; preco_cents: number | null; passo_menor: boolean; ja_ouviu: boolean }
+  | { produto: null; porque: MotivoDeNaoOferecer | 'sem_oferta_proativa' | 'sem_conversa' };
+
+const normalizar = (t: string) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').trim().toLowerCase();
+
+/**
+ * O que a oferta proativa ofereceria a ESTA pessoa agora — a mesma regra do worker (`oferecerAQuemCabe`), para o
+ * painel da conversa mostrar ao atendente a próxima oferta. Não enfileira nada e ignora o ritmo da organização e a
+ * janela de horário: isso decide QUANDO a oferta sai, não QUAL é.
+ */
+export async function sugestaoDeOfertaParaContato(
+  pool: pg.Pool,
+  organizationId: string,
+  contactId: string,
+  agora: Date = new Date(),
+): Promise<SugestaoDeOferta> {
+  const { rows: candidatas } = await pool.query<Candidata>(CONSULTA_DA_CANDIDATA_DO_CONTATO, [organizationId, contactId]);
+  const c = candidatas[0];
+  if (!c) return { produto: null, porque: 'sem_conversa' };
+  const { rows: agentes } = await pool.query<AgenteComOferta>(CONSULTA_DO_AGENTE_DO_CONTATO, [organizationId, c.channel_session_id ?? null]);
+  const ag = agentes[0];
+  const cfg = ag ? lerOfertaProativa(ag.followup) : null;
+  if (!ag || cfg === null) return { produto: null, porque: 'sem_oferta_proativa' };
+  const pricing = lerPricing(ag.config);
+  const catalogo = lerCatalogo(ag.config);
+  const produtosComFluxo = catalogo === null ? [] : await produtosComFluxoDeEntrega(pool, organizationId).catch(() => []);
+  const [meta, desempenho, ritmoDoMes] = await Promise.all([
+    lerMetaDoMes(pool, organizationId, pricing, agora, ag.timezone ?? undefined),
+    lerDesempenhoDasOfertas(pool, organizationId, agora),
+    lerRitmoDoMes(pool, organizationId, ag.timezone ?? 'America/Sao_Paulo', agora),
+  ]);
+  const automaticas = automaticasDaCandidata(c, pricing, catalogo, produtosComFluxo, cfg, agora, meta);
+  const pessoa = pessoaDaCandidata(c);
+  const escolha = escolherOferta(pessoa, cfg, agora, automaticas, meta, { receita: ritmoDoMes === 'atrasada', desempenho });
+  if (escolha.oferta === null) return { produto: null, porque: escolha.porque };
+  const produto = produtoDaOferta(escolha.oferta);
+  const preco = pricing?.extras?.find((e) => normalizar(e.name) === normalizar(produto))?.price_cents ?? null;
+  return {
+    produto,
+    preco_cents: preco,
+    passo_menor: escolha.passoMenor,
+    ja_ouviu: pessoa.ofertasFeitas.some((f) => f.id === escolha.oferta.id),
+  };
 }
