@@ -34,6 +34,8 @@ describe("resumo da cliente no painel da conversa", () => {
     });
     montar();
     expect(await screen.findByText("Quente")).toBeTruthy();
+    expect(screen.getByTestId("resumo-temperatura").textContent).toMatch(/82°/);
+    expect(screen.getByTestId("termometro").getAttribute("aria-label")).toBe("82°");
     expect(screen.getByTestId("resumo-faturamento").textContent).toMatch(/187,00.*3 compras/);
     expect(screen.getByTestId("resumo-entrada").textContent).toMatch(/Pergunta.*27,00/);
     expect(screen.getByTestId("resumo-dias").textContent).toMatch(/há 6 dias.*a cada ~14 dias/);

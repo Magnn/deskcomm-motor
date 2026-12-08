@@ -6,12 +6,12 @@
  */
 import { useQuery } from "@tanstack/react-query";
 
-import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useTagDeIdioma } from "@/hooks/i18n/useLocaleDeData";
 import { useT } from "@/hooks/i18n/useT";
 import { apiClient } from "@/lib/api/client";
+import { CalendarDots, Gift, Lightbulb } from "@/lib/ui/icons";
 
 interface Compra {
   produto: string | null;
@@ -37,18 +37,44 @@ interface Resumo {
 
 const reais = (cents: number) => new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(cents / 100);
 
-function corDaFaixa(faixa: string): "error" | "warning" | "info" | "neutral" {
-  if (faixa === "quente") return "error";
-  if (faixa === "morno") return "warning";
-  if (faixa === "frio") return "info";
-  return "neutral";
+const FAIXA = {
+  quente: { texto: "text-error", fundo: "bg-error", suave: "bg-error-bg" },
+  morno: { texto: "text-warning", fundo: "bg-warning", suave: "bg-warning-bg" },
+  frio: { texto: "text-info", fundo: "bg-info", suave: "bg-info-bg" },
+} as const;
+const corDaFaixa = (faixa: string | undefined) => FAIXA[faixa as keyof typeof FAIXA] ?? { texto: "text-text-muted", fundo: "bg-border-strong", suave: "bg-surface-elevated" };
+
+/** O termômetro: o tubo vai do frio (embaixo) ao quente (em cima) e enche até o grau da cliente (0–100). */
+function Termometro({ grau, faixa }: { grau: number | null; faixa: string | undefined }) {
+  const cor = corDaFaixa(faixa);
+  const nivel = Math.max(0, Math.min(100, grau ?? 0));
+  return (
+    <div className="flex items-end gap-1.5" data-testid="termometro" aria-label={grau == null ? undefined : `${Math.round(nivel)}°`}>
+      <div className="flex h-28 flex-col justify-between pb-6 text-[10px] leading-none text-text-subtle" aria-hidden>
+        <span>100</span>
+        <span>50</span>
+        <span>0</span>
+      </div>
+      <div className="flex flex-col items-center">
+        <div className="relative h-24 w-3.5 overflow-hidden rounded-t-full border border-border bg-surface-elevated">
+          <div className="absolute inset-0 bg-gradient-to-t from-info via-warning to-error" />
+          <div className="absolute inset-x-0 top-0 bg-surface-elevated transition-[height] duration-700" style={{ height: `${100 - nivel}%` }} />
+          <div className="absolute inset-x-0 top-1/2 border-t border-border" />
+        </div>
+        <div className={`-mt-0.5 h-6 w-6 rounded-full border-2 border-surface shadow-sm ring-1 ring-border ${cor.fundo}`} />
+      </div>
+    </div>
+  );
 }
 
-function Linha({ rotulo, children, testId }: { rotulo: string; children: React.ReactNode; testId: string }) {
+function Linha({ rotulo, icone, children, testId }: { rotulo: string; icone: React.ReactNode; children: React.ReactNode; testId: string }) {
   return (
-    <div className="space-y-0.5" data-testid={testId}>
-      <div className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">{rotulo}</div>
-      <div className="text-sm text-text">{children}</div>
+    <div className="flex gap-2.5" data-testid={testId}>
+      <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-accent-soft text-accent">{icone}</div>
+      <div className="min-w-0 flex-1">
+        <div className="text-[11px] font-medium uppercase tracking-wide text-text-muted">{rotulo}</div>
+        <div className="text-sm text-text">{children}</div>
+      </div>
     </div>
   );
 }
@@ -75,7 +101,7 @@ export function ResumoDaCliente({ contactId }: { contactId: string }) {
   if (q.isLoading) return <Skeleton className="h-40 w-full" />;
   if (q.isError || !q.data) {
     return (
-      <Card className="p-3 text-xs text-muted-foreground" data-testid="resumo-da-cliente-erro">
+      <Card className="p-3 text-xs text-text-muted" data-testid="resumo-da-cliente-erro">
         {t("Não consegui ler o resumo da cliente.")}{" "}
         <button type="button" className="underline" onClick={() => void q.refetch()}>
           {t("Tentar de novo")}
@@ -89,52 +115,60 @@ export function ResumoDaCliente({ contactId }: { contactId: string }) {
   return (
     <section data-testid="resumo-da-cliente">
       <h3 className="text-xs font-semibold text-text">{t("Resumo da cliente")}</h3>
-      <Card className="mt-2 space-y-3 p-3">
-        <Linha rotulo={t("Temperatura")} testId="resumo-temperatura">
-          {r.temperatura ? (
-            <span className="flex items-center gap-2" title={r.temperatura.motivo ?? undefined}>
-              <Badge variant={corDaFaixa(r.temperatura.faixa)}>{faixas[r.temperatura.faixa] ?? r.temperatura.faixa}</Badge>
-              {r.temperatura.probabilidade != null ? (
-                <span className="text-xs text-muted-foreground">
-                  {Math.round(r.temperatura.probabilidade)}% {t("de chance de comprar")}
-                </span>
-              ) : null}
-            </span>
-          ) : (
-            <span className="text-muted-foreground">{t("Ainda sem nota")}</span>
-          )}
-        </Linha>
+      <Card className="mt-2 space-y-3.5 p-3">
+        <div className="space-y-3 rounded-lg border border-border bg-surface p-3">
+          <div data-testid="resumo-temperatura" className="flex items-center gap-3" title={r.temperatura?.motivo ?? undefined}>
+            <Termometro grau={r.temperatura?.probabilidade ?? null} faixa={r.temperatura?.faixa} />
+            <div className="space-y-1">
+              <div className="text-[11px] font-medium uppercase tracking-wide text-text-muted">{t("Temperatura")}</div>
+              {r.temperatura ? (
+                <>
+                  <div className={`font-mono text-3xl font-semibold leading-none ${corDaFaixa(r.temperatura.faixa).texto}`}>
+                    {r.temperatura.probabilidade != null ? `${Math.round(r.temperatura.probabilidade)}°` : "—"}
+                  </div>
+                  <span className={`inline-block rounded-full px-2 py-0.5 text-xs font-medium ${corDaFaixa(r.temperatura.faixa).suave} ${corDaFaixa(r.temperatura.faixa).texto}`}>
+                    {faixas[r.temperatura.faixa] ?? r.temperatura.faixa}
+                  </span>
+                  <div className="text-[11px] text-text-muted">{t("de chance de comprar")}</div>
+                </>
+              ) : (
+                <div className="text-sm text-text-muted">{t("Ainda sem nota")}</div>
+              )}
+            </div>
+          </div>
+          <div data-testid="resumo-faturamento" className="rounded-md bg-success-bg px-3 py-2">
+            <div className="text-[11px] font-medium uppercase tracking-wide text-success-fg">{t("Faturamento total")}</div>
+            <div className="mt-0.5 font-mono text-2xl font-semibold leading-tight text-success-fg">{reais(r.faturamento_cents)}</div>
+            <div className="mt-0.5 text-xs text-success-fg">
+              {r.compras} {r.compras === 1 ? t("compra") : t("compras")}
+              {r.compras > 0 ? ` · ${t("média")} ${reais(Math.round(r.faturamento_cents / r.compras))}` : ""}
+            </div>
+          </div>
+        </div>
 
-        <Linha rotulo={t("Faturamento total")} testId="resumo-faturamento">
-          <span className="font-semibold">{reais(r.faturamento_cents)}</span>{" "}
-          <span className="text-xs text-muted-foreground">
-            · {r.compras} {r.compras === 1 ? t("compra") : t("compras")}
-          </span>
-        </Linha>
-
-        <Linha rotulo={t("Entrada")} testId="resumo-entrada">
+        <Linha rotulo={t("Entrada")} icone={<Gift size={15} />} testId="resumo-entrada">
           {r.entrada ? (
             <>
               {r.entrada.produto ?? t("Compra")} · {reais(r.entrada.valor_cents)}{" "}
-              <span className="text-xs text-muted-foreground">{t("em")} {data(r.entrada.em)}</span>
+              <span className="text-xs text-text-muted">{t("em")} {data(r.entrada.em)}</span>
             </>
           ) : (
-            <span className="text-muted-foreground">{t("Ainda não comprou")}</span>
+            <span className="text-text-muted">{t("Ainda não comprou")}</span>
           )}
-          <div className="text-xs text-muted-foreground">
+          <div className="text-xs text-text-muted">
             {t("Cliente desde")} {data(r.cliente_desde)}
           </div>
         </Linha>
 
-        <Linha rotulo={t("Dias que ela compra")} testId="resumo-dias">
+        <Linha rotulo={t("Dias que ela compra")} icone={<CalendarDots size={15} />} testId="resumo-dias">
           {r.compras === 0 ? (
-            <span className="text-muted-foreground">—</span>
+            <span className="text-text-muted">—</span>
           ) : (
             <>
               <div className="capitalize">
                 {r.dias_da_semana.map((d) => `${diaDaSemana(d.dia)} (${d.compras})`).join(", ")}
               </div>
-              <div className="text-xs text-muted-foreground">
+              <div className="text-xs text-text-muted">
                 {r.dias_desde_a_ultima === 0
                   ? t("Última compra hoje")
                   : `${t("Última compra há")} ${r.dias_desde_a_ultima} ${r.dias_desde_a_ultima === 1 ? t("dia") : t("dias")}`}
@@ -144,19 +178,21 @@ export function ResumoDaCliente({ contactId }: { contactId: string }) {
           )}
         </Linha>
 
-        <Linha rotulo={t("Sugestão de oferta")} testId="resumo-sugestao">
+        <Linha rotulo={t("Sugestão de oferta")} icone={<Lightbulb size={15} />} testId="resumo-sugestao">
           {s === null ? (
-            <span className="text-muted-foreground">{t("Não consegui calcular agora.")}</span>
+            <span className="text-text-muted">{t("Não consegui calcular agora.")}</span>
           ) : s.produto ? (
             <>
-              <span className="font-medium">{s.produto}</span>
-              {s.preco_cents != null ? ` · ${reais(s.preco_cents)}` : ""}
-              <div className="text-xs text-muted-foreground">
+              <div className="mt-1 rounded-md border border-accent-soft bg-accent-soft/40 px-2.5 py-1.5">
+                <div className="font-medium">{s.produto}</div>
+                {s.preco_cents != null ? <div className="font-mono text-base font-semibold text-accent">{reais(s.preco_cents)}</div> : null}
+              </div>
+              <div className="mt-1 text-xs text-text-muted">
                 {s.passo_menor ? t("Passo menor: ela falou de dinheiro.") : s.ja_ouviu ? t("Ela já ouviu esta oferta antes.") : t("Ela ainda não ouviu esta oferta.")}
               </div>
             </>
           ) : (
-            <span className="text-muted-foreground">{"porque" in s ? (porques[s.porque] ?? s.porque) : null}</span>
+            <span className="text-text-muted">{"porque" in s ? (porques[s.porque] ?? s.porque) : null}</span>
           )}
         </Linha>
       </Card>
