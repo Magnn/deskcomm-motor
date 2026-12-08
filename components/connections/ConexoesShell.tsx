@@ -53,6 +53,7 @@ export function ConexoesShell({
   wacallsConfigured,
   graphParceiro = null,
   linkDeCadastro = null,
+  parceiro = false,
 }: {
   wahaConfigured: boolean;
   wacallsConfigured: boolean;
@@ -65,12 +66,14 @@ export function ConexoesShell({
   graphParceiro?: { label: string } | null;
   /** Número oficial por link de cadastro: só quando a instalação tem a chave do provedor. */
   linkDeCadastro?: { label: string } | null;
+  /** A instalação usa o provedor parceiro (`lib/channels/parceiro-ligado.ts`): sem ele, as abas "parceiro" e "sociais" nem montam. */
+  parceiro?: boolean;
 }) {
   const t = useT();
   const router = useRouter();
   const params = useSearchParams();
   const abaParam = params.get("aba");
-  const ABAS = ["numeros", "oficial", "parceiro", "voz", "messenger", "telegram", "sociais", "webchat", "telefonia"];
+  const ABAS = ["numeros", "oficial", ...(parceiro ? ["parceiro", "sociais"] : []), "voz", "messenger", "telegram", "webchat", "telefonia"];
   // Sem `?aba=` abre a VISÃO GERAL (a porta para quem vende). Aba técnica que a instalação não
   // liga (`graph`, `link`) também cai nela — nem por `?aba=` na URL ela é montada.
   const aba =
@@ -116,7 +119,7 @@ export function ConexoesShell({
   // Os jeitos de ligar número que pedem alguém técnico. Rótulo pelo CONCEITO; a marca do
   // parceiro, quando há, vem do servidor (a tela não pode nomear provider).
   const avancadas = [
-    { aba: "parceiro", nome: t("Provedor parceiro"), descricao: t("Número oficial contratado por um parceiro, com chave de acesso.") },
+    ...(parceiro ? [{ aba: "parceiro", nome: t("Provedor parceiro"), descricao: t("Número oficial contratado por um parceiro, com chave de acesso.") }] : []),
     { aba: "voz", nome: t("Chamada de voz no WhatsApp"), descricao: t("Receber ligações de WhatsApp por um serviço externo.") },
     ...(graphParceiro ? [{ aba: "graph", nome: graphParceiro.label, descricao: t("Outro jeito de ligar o número oficial, oferecido nesta instalação.") }] : []),
     ...(linkDeCadastro ? [{ aba: "link", nome: linkDeCadastro.label, descricao: t("Número oficial por link de cadastro.") }] : []),
@@ -138,7 +141,7 @@ export function ConexoesShell({
   const ehWhatsapp = aba === "numeros" || aba === "oficial";
 
   if (aba === "inicio") {
-    return <CanaisVisaoGeral botaoDeConectar={botaoDeConectar} avancadas={avancadas} />;
+    return <CanaisVisaoGeral botaoDeConectar={botaoDeConectar} avancadas={avancadas} redesSociais={parceiro} />;
   }
 
   return (
