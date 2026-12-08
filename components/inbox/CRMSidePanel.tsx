@@ -1,6 +1,7 @@
 "use client";
 
 import { LeadEnrichment } from "./LeadEnrichment";
+import { ResumoDaCliente } from "./ResumoDaCliente";
 import type { ProspectEnrichment } from "@/lib/prospecting/schema";
 import { useAuth } from "@/hooks/auth/AuthProvider";
 import { useLocaleDeData } from "@/hooks/i18n/useLocaleDeData";
@@ -658,6 +659,8 @@ export function CRMSidePanel({ conversation }: Props) {
           {tagEditorOpen && contactId && <ContactTagsEditor contactId={contactId} orgId={conversation.organization_id} tags={tags} />}
         </Card>
       </section>
+
+      {contactId && !contact?.is_anonymized ? <ResumoDaCliente key={contactId} contactId={contactId} /> : null}
 
       <LeadEnrichment
         data={summaryContactId === contactId && !erro && !contact?.is_anonymized ? enrichment : null}

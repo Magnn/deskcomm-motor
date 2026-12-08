@@ -16790,6 +16790,28 @@ export const DICIONARIO: Traducoes = {
   "Vídeo pronto.": { es: "Video listo." },
   "Agende post, Reels e Story no Facebook e no Instagram, e o sistema publica na hora marcada.": { es: "Programa publicaciones, Reels e Historias en Facebook e Instagram, y el sistema publica a la hora indicada." },
   "Existe mais de um jeito de ter WhatsApp para empresa, e cada um conecta de um jeito. Se você nunca ouviu falar do outro, é o primeiro.": { es: "Hay más de una forma de tener WhatsApp para empresas, y cada una se conecta de una manera. Si nunca oíste hablar de la otra, es la primera." },
+  // O resumo da cliente no painel da conversa.
+  "A oferta proativa está desligada no agente.": { es: "La oferta proactiva está desactivada en el agente." },
+  "Ainda não comprou": { es: "Aún no compró" },
+  "Ainda sem nota": { es: "Aún sin nota" },
+  "Dias que ela compra": { es: "Días en que compra" },
+  "Ela ainda não ouviu esta oferta.": { es: "Aún no escuchó esta oferta." },
+  "Ela já ouviu esta oferta antes.": { es: "Ya escuchó esta oferta antes." },
+  "Faturamento total": { es: "Facturación total" },
+  "Nenhuma oferta do catálogo cabe nela agora.": { es: "Ninguna oferta del catálogo le corresponde ahora." },
+  "Não consegui calcular agora.": { es: "No pude calcularlo ahora." },
+  "Não consegui ler o resumo da cliente.": { es: "No pude leer el resumen de la clienta." },
+  "Não oferecer agora: ela recusou ou está num momento difícil.": { es: "No ofrecer ahora: rechazó o está en un momento difícil." },
+  "Passo menor: ela falou de dinheiro.": { es: "Paso menor: habló de dinero." },
+  "Resumo da cliente": { es: "Resumen de la clienta" },
+  "Sem conversa para ler.": { es: "Sin conversación para leer." },
+  "Sugestão de oferta": { es: "Sugerencia de oferta" },
+  "Temperatura": { es: "Temperatura" },
+  "compra a cada": { es: "compra cada" },
+  "de chance de comprar": { es: "de probabilidad de compra" },
+  "Última compra hoje": { es: "Última compra hoy" },
+  "Última compra há": { es: "Última compra hace" },
+  "Em pausa depois de uma recusa ou de falta de dinheiro.": { es: "En pausa tras un rechazo o falta de dinero." },
 };
 
 /**
