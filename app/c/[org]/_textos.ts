@@ -246,7 +246,14 @@ export function textosDaCarteira(t: (s: string) => string): TextosDaCarteira {
       devolucao: t("Devolução"),
       ajuste: t("Ajuste"),
       boas_vindas: t("Boas-vindas do plano"),
+      indicacao: t("Indicação de uma amiga"),
     },
+    indicacaoTitulo: t("Indique uma amiga"),
+    indicacaoTexto: t("Mande o seu link para quem precisa. Quando ela fizer o primeiro trabalho, você ganha {creditos} créditos aqui."),
+    indicacaoMandar: t("Mandar pelo WhatsApp"),
+    indicacaoMensagem: t("Quero te indicar um atendimento que me ajudou muito. Toca no link e manda a mensagem:"),
+    copiarLink: t("Copiar meu link"),
+    linkCopiado: t("Link copiado"),
   };
 }
 

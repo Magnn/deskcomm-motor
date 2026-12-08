@@ -9,7 +9,7 @@ import { lerConfigDaArea } from "./config";
 import { CREDITOS_DO_CIRCULO_PADRAO, PACOTES_PADRAO, type ConfigDosCreditos } from "./creditos";
 import { CREDITOS_DE_BOAS_VINDAS_PADRAO, referenciaDasBoasVindas } from "./entrada";
 
-export type MotivoDoMovimento = "pacote" | "circulo" | "leitura" | "devolucao" | "ajuste" | "boas_vindas";
+export type MotivoDoMovimento = "pacote" | "circulo" | "leitura" | "devolucao" | "ajuste" | "boas_vindas" | "indicacao";
 
 export interface MovimentoDeCreditos {
   delta: number;
@@ -106,4 +106,10 @@ export async function creditarCirculo(
     motivo: "circulo",
     referencia: `circulo-${pagamentoId}`,
   });
+}
+
+/** O código de indicação da cliente (cria na primeira vez, `fn_indicacao_codigo`). `null` se não deu: o cartão some. */
+export async function codigoDeIndicacao(admin: SupabaseClient, orgId: string, contactId: string): Promise<string | null> {
+  const { data, error } = await admin.rpc("fn_indicacao_codigo", { p_org: orgId, p_contact: contactId });
+  return error || typeof data !== "string" ? null : data;
 }
