@@ -5,6 +5,7 @@
  * (`whatsappVivoDaArea`): o link fica semanas no WhatsApp das amigas, e número de WhatsApp cai. Nada é gravado aqui —
  * a indicação conta quando a amiga escreve e paga (`fn_indicacao_premiar`, migration 0975).
  */
+import { nomeDoContato } from "@/lib/contacts/rotulo-do-contato";
 import { NextResponse, type NextRequest } from "next/server";
 
 import { NAO_ENCONTRADA, dentroDoLimite, paginaSimples } from "@/lib/area-do-cliente/http";
@@ -37,7 +38,7 @@ export async function GET(req: NextRequest, { params }: Ctx): Promise<Response> 
   if (!data) return NAO_ENCONTRADA();
   const contato = data as { name: string | null; display_name: string | null };
   const whatsapp = await whatsappVivoDaArea(admin, org.id, org.config.whatsapp);
-  const link = linkDaIndicacao(whatsapp, primeiroNome(contato.display_name ?? contato.name) || null, codigo);
+  const link = linkDaIndicacao(whatsapp, primeiroNome(nomeDoContato(contato) ?? "") || null, codigo);
   if (!link) return paginaSimples(503, "WhatsApp indisponível", "O atendimento está sem número agora. Tente de novo mais tarde.");
   return NextResponse.redirect(link, 302);
 }
