@@ -6,7 +6,9 @@ import { ROLE_RANK } from "@/lib/auth/types";
 import { ConexoesShell } from "@/components/connections/ConexoesShell";
 import { canalGraphParceiroLigado, GRAPH_PARTNER_LABEL } from "@/lib/channels/graph-parceiro/credentials";
 import { ROTULO_DO_LINK_DE_CADASTRO, linkDeCadastroDisponivel } from "@/lib/channels/cadastro-por-link/conexao";
+import { zernioLigada } from "@/lib/channels/zernio/ligada";
 import { traduzir } from "@/lib/i18n/dicionario";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Conexões" };
@@ -25,6 +27,7 @@ export default async function ConnectionsPage() {
     process.env.WAHA_API_BASE_URL && key && key !== "dev_plaintext_change_me",
   );
   const wacallsConfigured = Boolean(process.env.WACALLS_API_BASE_URL);
+  const zernio = await zernioLigada(createAdminClient(), activeOrg.orgId).catch(() => false);
   const linkDeCadastro = (await linkDeCadastroDisponivel()) ? { label: ROTULO_DO_LINK_DE_CADASTRO } : null;
 
   return (
@@ -43,6 +46,7 @@ export default async function ConnectionsPage() {
         wacallsConfigured={wacallsConfigured}
         graphParceiro={canalGraphParceiroLigado() ? { label: GRAPH_PARTNER_LABEL } : null}
         linkDeCadastro={linkDeCadastro}
+        zernio={zernio}
       />
     </div>
   );

@@ -95,11 +95,14 @@ type ContasSociais = { accounts: { platform: string; active: boolean }[] };
 export function CanaisVisaoGeral({
   botaoDeConectar,
   avancadas,
+  redesSociais = false,
 }: {
   /** O "Conectar WhatsApp" de sempre (a janela que explica QR x oficial) — mora SÓ no cartão do WhatsApp. */
   botaoDeConectar: ReactNode;
   /** Os jeitos técnicos de ligar número que a instalação oferece, em "Opções avançadas". */
   avancadas: { aba: string; nome: string; descricao: string }[];
+  /** TikTok e Pinterest só existem pela Zernio: sem ela, os cartões não aparecem. */
+  redesSociais?: boolean;
 }) {
   const t = useT();
   const sessoes = useChannelSessions();
@@ -109,6 +112,7 @@ export function CanaisVisaoGeral({
     queryKey: ["social-connections"],
     queryFn: async () => (await apiClient.get<{ data: ContasSociais }>("/api/v1/channels/social")).data,
     retry: false,
+    enabled: redesSociais,
   });
   const redeLigada = (rede: string): Estado =>
     sociais.data?.accounts.some((a) => a.platform === rede && a.active) ? "ok" : "off";
@@ -227,6 +231,8 @@ export function CanaisVisaoGeral({
             rotuloDoEstado={rotuloDe(resumo.telegram)}
             testId="canal-telegram"
           />
+          {redesSociais ? (
+            <>
           <CartaoDeCanal
             href="/app/connections?aba=sociais&rede=tiktok"
             icone={TiktokLogo}
@@ -245,6 +251,8 @@ export function CanaisVisaoGeral({
             rotuloDoEstado={redeLigada("pinterest") === "ok" ? t("Conectado") : t("Não conectado")}
             testId="canal-pinterest"
           />
+            </>
+          ) : null}
         </div>
       </section>
 

@@ -13,6 +13,8 @@ import { CanalParceiroClient } from "@/components/connections/CanalParceiroClien
 
 interface Props {
   wahaConfigured: boolean;
+  /** A instalação usa a Zernio (`lib/channels/zernio/ligada.ts`); sem ela, a escolha "provedor parceiro" não aparece. */
+  parceiro?: boolean;
   sessionName: string;
   /**
    * A volta do canal oficial depende de um valor que mora no `.env` do
@@ -220,6 +222,7 @@ export function ConnectWhatsappClient({
   wahaConfigured,
   sessionName,
   oficialPodeReceber,
+  parceiro = false,
 }: Props) {
   const t = useT();
   const [pending, startTransition] = useTransition();
@@ -353,9 +356,11 @@ export function ConnectWhatsappClient({
         <fieldset className="space-y-3">
           <legend className="text-sm font-medium">{t("Como você já usa esse número?")}</legend>
           <p className="text-xs text-muted-foreground">
-            {t(
-              "Existe mais de um jeito de ter WhatsApp para empresa, e cada um conecta de um jeito. Se você nunca ouviu falar dos outros dois, é o primeiro.",
-            )}
+            {parceiro
+              ? t(
+                  "Existe mais de um jeito de ter WhatsApp para empresa, e cada um conecta de um jeito. Se você nunca ouviu falar dos outros dois, é o primeiro.",
+                )
+              : t("Existe mais de um jeito de ter WhatsApp para empresa, e cada um conecta de um jeito. Se você nunca ouviu falar do outro, é o primeiro.")}
           </p>
           <div className="grid gap-2">
             <Escolha
@@ -374,6 +379,7 @@ export function ConnectWhatsappClient({
               corpo={t("Você cadastrou o número na Meta e tem as credenciais em mãos. Não usa o celular para conectar.")}
               onEscolher={setForma}
             />
+            {parceiro ? (
             <Escolha
               valor="parceiro"
               atual={forma}
@@ -381,6 +387,7 @@ export function ConnectWhatsappClient({
               corpo={t("Uma empresa parceira cuida do seu WhatsApp e te deu uma chave de acesso.")}
               onEscolher={setForma}
             />
+            ) : null}
           </div>
         </fieldset>
         <Saidas status={status} sessionName={info.session ?? ""} />

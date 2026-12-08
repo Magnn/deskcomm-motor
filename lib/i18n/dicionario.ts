@@ -16753,6 +16753,7 @@ export const DICIONARIO: Traducoes = {
   "Este app não está mais conectado.": { es: "Esta app ya no está conectada." },
   "Salvo. As organizações marcadas já conectam por este app.": { es: "Guardado. Las organizaciones marcadas ya conectan por esta app." },
   "Conectar app": { es: "Conectar app" },
+  "Existe mais de um jeito de ter WhatsApp para empresa, e cada um conecta de um jeito. Se você nunca ouviu falar do outro, é o primeiro.": { es: "Hay más de una forma de tener WhatsApp para empresas, y cada una se conecta de una manera. Si nunca oíste hablar de la otra, es la primera." },
 };
 
 /**
