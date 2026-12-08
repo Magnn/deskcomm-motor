@@ -12,7 +12,7 @@
  */
 import { graphVersion } from "@/lib/graph-version";
 
-import type { Formato, TipoDeMidia } from "./regras";
+import type { Formato, TipoDeMidia } from "@/lib/publicacoes/regras";
 
 const GRAPH = "https://graph.facebook.com";
 const RUPLOAD = "https://rupload.facebook.com/video-upload";

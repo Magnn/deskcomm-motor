@@ -1,6 +1,6 @@
 /**
  * O calendário de posts no banco: as contas que publicam e a fila que o cron processa. Regras em `regras.ts`,
- * Meta em `graph.ts`, passo a passo em `motor.ts`.
+ * a página em `lib/channels/messenger/publicar.ts`, passo a passo em `motor.ts`.
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 
@@ -31,7 +31,8 @@ interface LinhaDaConta {
 const rede = (m: Record<string, unknown> | null): Rede => (m?.social_platform === "instagram" ? "instagram" : "facebook");
 
 function nomeDaConta(l: LinhaDaConta): string {
-  const nome = (l.display_name ?? "").replace(/^(Messenger|Instagram)\s*·\s*/, "").trim();
+  const exibido = typeof l.display_name === "string" ? l.display_name : "";
+  const nome = exibido.replace(/^(Messenger|Instagram)\s*·\s*/, "").trim();
   return nome || l.messenger_page_id;
 }
 

@@ -5,7 +5,7 @@
  * então a publicação fica em "processando" e o cron seguinte volta nela. O resultado de cada conta é gravado assim
  * que sai (`gravar`): se o processo cair no meio, a volta não publica de novo o que já saiu.
  */
-import { GraphError, conteinerNoInstagram, estadoDoConteiner, publicarConteiner, publicarNoFacebook, type Fetch, type Midia } from "./graph";
+import { GraphError, conteinerNoInstagram, estadoDoConteiner, publicarConteiner, publicarNoFacebook, type Fetch, type Midia } from "@/lib/channels/messenger/publicar";
 import { PRAZO_DO_PROCESSAMENTO_MS, contaResolvida, statusFinal, type Formato, type Rede, type ResultadoDaConta, type StatusDaPublicacao } from "./regras";
 
 export interface ContaParaPublicar {

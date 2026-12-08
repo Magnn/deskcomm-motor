@@ -108,7 +108,6 @@ describe("sidebarGroups", () => {
     expect(crm?.items.map((i) => i.href)).toEqual([
       "/app/kanban",
       "/app/campaigns",
-      "/app/publicacoes",
       "/app/lancamentos",
       "/app/contacts",
       "/app/tasks",

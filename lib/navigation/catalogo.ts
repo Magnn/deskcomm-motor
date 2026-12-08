@@ -246,7 +246,7 @@ export const NAV_CATALOG = [
     group: "crm",
     section: "O dia a dia da venda",
     minRole: "viewer",
-    sidebar: true,
+    sidebar: false,
   },
   {
     href: "/app/area-do-cliente",

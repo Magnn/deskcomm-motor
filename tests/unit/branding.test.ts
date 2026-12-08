@@ -912,7 +912,7 @@ const HOSTS_DECLARADOS: Record<string, EntradaDeHost> = {
   "rupload.facebook.com": {
     categoria: "FORNECEDOR",
     motivo:
-      "endpoint de envio de vídeo da Meta (Reels e Story da página, `lib/publicacoes/graph.ts`): o passo do meio do upload em três fases. Contrato da Meta.",
+      "endpoint de envio de vídeo da Meta (Reels e Story da página, `lib/channels/messenger/publicar.ts`): o passo do meio do upload em três fases. Contrato da Meta.",
   },
   "www.googleapis.com": {
     categoria: "FORNECEDOR",

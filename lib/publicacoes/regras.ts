@@ -3,8 +3,7 @@
  *
  * Um post, Reels ou Story, agendado para uma ou mais contas conectadas: páginas do Facebook e contas do Instagram
  * ligadas a elas (as mesmas conexões do Messenger, `lib/channels/messenger/paginas.ts`). Quem publica é o cron
- * `api/v1/cron/publicacoes`, direto pela Graph API da Meta (`graph.ts`), sem intermediário — decisão do dono: a
- * Zernio sai do produto.
+ * `api/v1/cron/publicacoes`, direto pela página conectada (`lib/channels/messenger/publicar.ts`), sem intermediário.
  *
  * O que cada rede aceita, conferido aqui antes de gravar (a recusa da Meta só viria na hora de publicar):
  * - Instagram não publica só texto: post e Story precisam de foto ou vídeo; foto só em JPG.
