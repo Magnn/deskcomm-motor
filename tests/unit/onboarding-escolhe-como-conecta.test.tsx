@@ -80,12 +80,13 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-function montar(props?: { oficialPodeReceber?: boolean }) {
+function montar(props?: { oficialPodeReceber?: boolean; parceiro?: boolean }) {
   return render(
     <ConnectWhatsappClient
       wahaConfigured
       sessionName="org_teste"
       oficialPodeReceber={props?.oficialPodeReceber ?? true}
+      parceiro={props?.parceiro ?? true}
     />,
   );
 }
@@ -106,6 +107,12 @@ describe("o passo do telefone pergunta como a pessoa já usa o número", () => {
 
     // O código não pode estar na tela antes de alguém escolher lê-lo.
     expect(screen.queryByAltText(/código qr/i)).toBeNull();
+  });
+
+  it("sem a Zernio na instalação, a escolha do provedor parceiro nem aparece", () => {
+    montar({ parceiro: false });
+    expect(screen.getByTestId("forma-qr")).toBeTruthy();
+    expect(screen.queryByTestId("forma-parceiro")).toBeNull();
   });
 
   it("NÃO cria a sessão do canal enquanto ninguém escolheu", () => {
