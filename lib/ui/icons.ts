@@ -94,6 +94,7 @@ export {
   WhatsappLogo,
   InstagramLogo,
   MessengerLogo,
+  FacebookLogo,
   TelegramLogo,
   TiktokLogo,
   PinterestLogo,

@@ -150,6 +150,7 @@ describe("hubSections", () => {
       "/app/prospecting",
       "/app/kanban",
       "/app/campaigns",
+      "/app/publicacoes",
       "/app/area-do-cliente",
       "/app/lancamentos",
       "/app/contacts",

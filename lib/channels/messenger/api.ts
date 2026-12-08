@@ -46,6 +46,9 @@ export const PERMISSOES_DO_MESSENGER = [
   "instagram_basic",
   "instagram_manage_messages",
   "instagram_manage_comments",
+  // O calendário de posts (`lib/publicacoes`): publicar na página e no Instagram ligado.
+  "pages_manage_posts",
+  "instagram_content_publish",
 ] as const;
 
 /**
