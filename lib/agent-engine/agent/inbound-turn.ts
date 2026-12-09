@@ -87,6 +87,8 @@ import {
   TAMANHO_DA_RESPOSTA_LIMITADA,
   blocoDaConversaGratuitaEsgotada,
   blocoDaPausaDaVenda,
+  MARCA_DO_SILENCIO_ATE_O_PAGAMENTO,
+  conversaGratuitaEncerrada,
   conversaGratuitaEsgotada,
   pausaDepoisDoNao,
 } from './conversa-gratuita';
@@ -3071,7 +3073,7 @@ async function executarTurnoDoAgente(
   // O RESTANTE DE QUEM JÁ PAGOU A ENTRADA (`lib/preco/restante.ts`): com ele, o link do produto cobraria o valor cheio.
   const restanteDoTurno =
     !semBlocosDePreco && agentConfig?.pricing?.enabled && internacionalDoTurno === null && entradaDoTurno === null && entradaImediataDoTurno === null
-      ? await buscaRestanteCombinado(pool, tenantId, leadId, agentConfig.pricing.list_price_cents).catch((err: unknown) => {
+      ? await buscaRestanteCombinado(pool, tenantId, leadId, agentConfig.pricing.list_price_cents, agentConfig.pricing.steps.map((d) => d.price_cents)).catch((err: unknown) => {
           runLog.warn('restante não lido — o turno segue sem ele', { error: err instanceof Error ? err.message : String(err) });
           return null;
         })
@@ -3169,8 +3171,12 @@ async function executarTurnoDoAgente(
   const gratuitaEsgotadaNoTurno =
     !semBlocosDePreco && agentConfig?.pricing?.enabled === true && internacionalDoTurno === null && !tagsDoContato.includes('pago') && !temExtraValendo &&
     conversaGratuitaEsgotada(openingContext.context.messages, agentConfig.pricing.free_replies_after_offer);
-  if (gratuitaEsgotadaNoTurno) {
-    runLog.info('conversa gratuita esgotada — resposta curta, com uma oferta', {});
+  // Passou do limite e já recebeu a despedida: a rodada não comercial fica sem resposta até ela pagar (09/12/2026).
+  const gratuitaEncerradaNoTurno =
+    gratuitaEsgotadaNoTurno &&
+    conversaGratuitaEncerrada(openingContext.context.messages, agentConfig?.pricing?.free_replies_after_offer);
+  if (gratuitaEsgotadaNoTurno && !gratuitaEncerradaNoTurno) {
+    runLog.info('conversa gratuita no limite — despedida até o pagamento', {});
   }
   const promiseMinPriceCentsDaEscada =
     ofertaDoCatalogoNoTurno !== null
@@ -3838,6 +3844,24 @@ async function executarTurnoDoAgente(
       lead_avisado: aviso.avisado,
     });
     return; // bot silencia: a confirmação já saiu, e nada mais sai neste turno
+  }
+
+  // ATÉ O PAGAMENTO (`conversaGratuitaEncerrada`): depois das travas acima (humano e opt-out continuam valendo), quem
+  // passou do limite sem comprar e já ouviu a despedida não recebe resposta a conversa que não é de compra.
+  if (!preview && gratuitaEncerradaNoTurno && liveJob().kind === 'inbound_turn') {
+    runLog.info('conversa gratuita encerrada — sem resposta até o pagamento', {});
+    // A marca diz ao resgate (`resgate-de-lead-sem-resposta.ts`) que este silêncio é de propósito: sem ela, cada
+    // mensagem dela voltaria como "lead sem resposta" e viraria aviso na Central.
+    await pool
+      .query(
+        `update messages set metadata = coalesce(metadata, '{}'::jsonb) || '{"${MARCA_DO_SILENCIO_ATE_O_PAGAMENTO}": true}'::jsonb
+          where organization_id = $1 and conversation_id = $2 and direction = 'inbound'
+            and created_at > coalesce((select max(o.created_at) from messages o
+                                        where o.conversation_id = $2 and o.direction = 'outbound'), '-infinity')`,
+        [tenantId, input.conversationId],
+      )
+      .catch((err: unknown) => runLog.warn('marca do silêncio até o pagamento não gravada', { error: err instanceof Error ? err.message : String(err) }));
+    return;
   }
 
   // ROTEIRO DE ATENDIMENTO (módulo opcional `fluxos_atendimento`, #1130). Entra

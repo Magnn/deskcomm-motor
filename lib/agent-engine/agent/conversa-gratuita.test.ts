@@ -6,7 +6,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { blocoDaConversaGratuitaEsgotada, conversaGratuitaEsgotada, pausaDepoisDoNao } from './conversa-gratuita';
+import { blocoDaConversaGratuitaEsgotada, conversaGratuitaEncerrada, conversaGratuitaEsgotada, pausaDepoisDoNao } from './conversa-gratuita';
 
 const m = (direction: 'inbound' | 'outbound', body: string) => ({ direction, body });
 const OFERTA = m('outbound', 'O seu trabalho completo é R$ 130, uma vez só.');
@@ -47,21 +47,31 @@ describe('conversaGratuitaEsgotada', () => {
   });
 });
 
+describe('conversaGratuitaEncerrada — silêncio até o pagamento (decisão do dono, 09/12/2026)', () => {
+  it('⭐ no limite vai a despedida; na rodada seguinte que não é de compra, silêncio', () => {
+    const conversa = [OFERTA, m('inbound', 'ele sumiu'), AG, m('inbound', 'tô triste'), AG, m('inbound', 'saudade dele')];
+    expect(conversaGratuitaEsgotada(conversa, 2)).toBe(true);
+    expect(conversaGratuitaEncerrada(conversa, 2)).toBe(false); // a despedida sai neste turno
+    const depois = [...conversa, m('outbound', 'Daqui pra frente o meu acompanhamento é de quem começa o trabalho.'), m('inbound', 'e ele volta?')];
+    expect(conversaGratuitaEncerrada(depois, 2)).toBe(true);
+  });
+
+  it('⭐ falar de pagar reabre a conversa, e o risco nunca fica sem resposta', () => {
+    const base = [OFERTA, m('inbound', 'ele sumiu'), AG, m('inbound', 'tô triste'), AG, m('inbound', 'saudade'), AG];
+    expect(conversaGratuitaEncerrada([...base, m('inbound', 'quanto fica a entrada?')], 2)).toBe(false);
+    expect(conversaGratuitaEncerrada([...base, m('inbound', 'mandei o comprovante')], 2)).toBe(false);
+    expect(conversaGratuitaEncerrada([...base, m('inbound', 'quero morrer')], 2)).toBe(false);
+  });
+});
+
 describe('blocoDaConversaGratuitaEsgotada', () => {
-  it('sem valor dito hoje, liga o que ela contou a uma oferta', () => {
+  it('é a despedida até o pagamento: uma mensagem, sem pergunta, com a entrada aberta', () => {
     expect(blocoDaConversaGratuitaEsgotada(false, [])).toBe('');
     const bloco = blocoDaConversaGratuitaEsgotada(true, ['o trabalho', 'Pergunta nova']);
     expect(bloco).toContain('UMA mensagem só');
     expect(bloco).toContain('o trabalho, Pergunta nova');
-    expect(bloco).toContain('quanto ela consegue hoje');
-    expect(bloco).toContain('É PROIBIDO');
-  });
-
-  it('⭐ depois de um não, o recusado sai da mesa e OUTRA oferta vem, com desejo (decisão do dono, 01/12)', () => {
-    const bloco = blocoDaConversaGratuitaEsgotada(true, ['o trabalho', 'Pergunta nova'], true);
-    expect(bloco).not.toContain('NÃO ofereça nada');
-    expect(bloco).toContain('a oferta recusada sai da mesa');
-    expect(bloco).toContain('UMA outra oferta: Pergunta nova, com o desejo antes do preço');
+    expect(bloco).toContain('o que cabe pra ela hoje de entrada');
+    expect(bloco).toContain('NÃO termine em pergunta');
   });
 
   it('sem relógio: valor dito hoje não segura a oferta; só o não ou o sem dinheiro, por 24 h', () => {

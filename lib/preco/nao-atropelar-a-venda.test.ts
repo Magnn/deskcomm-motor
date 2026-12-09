@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { blocoDaPausaDaVenda } from "@/lib/agent-engine/agent/conversa-gratuita";
 import { SEM_DINHEIRO_PADRAO } from "@/lib/oferta-proativa/config";
 
-import { entradaPequena } from "./bloco-do-prompt";
+import { blocoDePreco } from "./bloco-do-prompt";
 import { entradaImediata } from "./estado-da-negociacao";
 import { PAUSA_NA_CONVERSA_HORAS, reclamouDoValor } from "./pausa-da-oferta";
 
@@ -59,9 +59,10 @@ describe("desconto da régua só para quem reclamou do valor", () => {
 });
 
 describe("combinado é silêncio", () => {
-  it("pedir para começar antes da data vira uma entrada pequena", () => {
-    expect(entradaPequena(escada as never, 6000)).toBe(1000);
-    expect(entradaPequena({ steps: [{ price_cents: 5000 }] } as never, 6000)).toBe(3000);
+  it("pedir para começar antes da data vira entrada, sem valor sugerido (09/12/2026)", () => {
+    const bloco = blocoDePreco({ ...(escada as object), enabled: true } as never, { reclamacoes: 0, combinadoCents: 6000 } as never);
+    expect(bloco).toContain("O que cabe pra você hoje de entrada?");
+    expect(bloco).not.toMatch(/entrada de R\$/);
   });
   it("a oferta proativa não chama quem tem retorno marcado", () => {
     const sql = readFileSync("lib/agent-engine/edge/crm/oferta-proativa.ts", "utf8");

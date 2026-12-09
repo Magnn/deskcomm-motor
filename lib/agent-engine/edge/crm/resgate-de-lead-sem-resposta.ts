@@ -30,6 +30,8 @@ import type pg from 'pg';
 
 import { sqlFluxoNoComando } from '@/lib/followup/fluxo-no-comando';
 
+import { MARCA_DO_SILENCIO_ATE_O_PAGAMENTO } from '../../agent/conversa-gratuita';
+
 import { insertInboxItem } from '../../db/repository';
 import type { Logger } from '../../obs/logger';
 
@@ -58,7 +60,7 @@ interface Candidata {
 export const CONSULTA_DE_CANDIDATAS = `
   with ultima as (
     select distinct on (m.conversation_id)
-           m.id, m.organization_id, m.conversation_id, m.contact_id, m.direction, m.type, m.created_at
+           m.id, m.organization_id, m.conversation_id, m.contact_id, m.direction, m.type, m.created_at, m.metadata
     from messages m
     where m.created_at > now() - interval '23 hours'
     order by m.conversation_id, m.created_at desc
@@ -77,6 +79,8 @@ export const CONSULTA_DE_CANDIDATAS = `
   join channel_sessions cs on cs.id = v.channel_session_id and cs.organization_id = u.organization_id
   where u.direction = 'inbound'
     and u.type not in ('reaction', 'sticker')
+    -- Silêncio de propósito: quem passou do limite da conversa gratuita só é respondido quando falar de pagar.
+    and coalesce((u.metadata->>'${MARCA_DO_SILENCIO_ATE_O_PAGAMENTO}')::boolean, false) = false
     and u.created_at < now() - ($1 * interval '1 millisecond')
     -- 'ai_handling' é a conversa que está COM a IA (é o estado em que a devolução ao agente a deixa):
     -- deixá-la de fora tirava do resgate justamente quem só a IA pode responder.

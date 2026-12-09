@@ -45,6 +45,35 @@ export function restanteDoCombinado(e: {
   return dito > 0 && dito < e.listPriceCents ? dito : null;
 }
 
+/**
+ * O restante de quem pagou a entrada SEM retorno marcado. Medido em 09/12/2026: de 98 entradas em 30 dias, só 37
+ * tinham o retorno do restante, e as outras 61 receberam o trabalho inteiro pela entrada. Decisão do dono no mesmo
+ * dia: o trabalho só segue com o pagamento. Valor igual a um degrau da escada é venda fechada, não entrada. Conta só cobrança de TRABALHO (o nome de um dos trabalhos) e o Pix sem
+ * produto ("Pix pela chave"), e só quando há ao menos um trabalho: quem comprou só a Oração dos Sonhos não deve
+ * restante de trabalho nenhum. Quitado pelo Pix do restante (`metadata.extra = restante`) também zera.
+ */
+export function restanteSemRetorno(
+  cobrancas: ReadonlyArray<{ produto: string | null; centavos: number; extra: string | null }>,
+  trabalhos: readonly string[],
+  listPriceCents: number,
+  /** Os degraus da escada: pagar um deles é venda fechada naquele valor, não entrada. */
+  degrausCents: readonly number[] = [],
+): number | null {
+  if (cobrancas.some((c) => c.extra === EXTRA_DO_RESTANTE)) return null;
+  const nomes = trabalhos.map((t) => t.toLowerCase());
+  const deTrabalho = (p: string | null) => {
+    const n = (p ?? "").toLowerCase();
+    return n === "trabalho espiritual" || nomes.some((t) => n.startsWith(t));
+  };
+  const principais = cobrancas.filter((c) => c.extra === null);
+  if (!principais.some((c) => deTrabalho(c.produto))) return null;
+  const pago = principais
+    .filter((c) => deTrabalho(c.produto) || (c.produto ?? "").toLowerCase().startsWith("pix pela chave"))
+    .reduce((s, c) => s + c.centavos, 0);
+  if (degrausCents.includes(pago)) return null;
+  return pago > 0 && pago < listPriceCents ? listPriceCents - pago : null;
+}
+
 export function blocoDoRestante(restanteCents: number | null): string {
   if (restanteCents === null) return "";
   const r = reais(restanteCents);

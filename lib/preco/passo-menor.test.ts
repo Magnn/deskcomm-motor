@@ -55,7 +55,7 @@ describe("teste do passo menor", () => {
     const a = blocoDePreco(PRICING, { reclamacoes: 1, reclamouAgora: true });
     const b = blocoDePreco(PRICING, { reclamacoes: 1, reclamouAgora: true, passoMenor: true });
     expect(negociacao(b)).toBe(negociacao(a));
-    expect(negociacao(b)).toContain("Quanto você consegue hoje: 30, 50 ou 80?");
+    expect(negociacao(b)).toContain("O que cabe pra você hoje de entrada?");
     expect(a).toContain("NUNCA cite valor abaixo de R$ 50");
     expect(b).toContain("O trabalho NUNCA sai por menos de R$ 130");
   });

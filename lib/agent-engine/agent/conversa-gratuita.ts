@@ -15,10 +15,11 @@
  * mais responde ao que ela contou. Sem relógio (27/11/2026): só depois de um não ou de "sem dinheiro" o valor recusado
  * não volta por um tempo (`emPausaDaOferta`), e a oferta vira o passo menor.
  *
- * ─── Nunca em silêncio ───────────────────────────────────────────────────────────────
- * Até 01/11/2026, depois de dois avisos o turno terminava sem responder. Decisão do dono no mesmo dia: quem não
- * aceitou hoje pode aceitar amanhã, e o papel da agente é vender. Medido: 14 turnos silenciados em 3 dias, entre eles
- * a Elisangela, que tinha comprado duas vezes e contou que o Lineu respondeu.
+ * ─── Silêncio até o pagamento (09/12/2026) ─────────────────────────────────────────────
+ * Até 01/11/2026, depois de dois avisos o turno terminava sem responder; de 01/11 a 09/12 nunca houve silêncio (quem
+ * não aceitou hoje pode aceitar amanhã). Decisão do dono em 09/12: quem passa do limite sem comprar "sai até pagar".
+ * No limite vai UMA despedida; depois, a rodada não comercial fica sem resposta (`conversaGratuitaEncerrada`). Quem
+ * já comprou nunca entra aqui (quem chama exclui quem tem a tag `pago`), e a rodada comercial reabre a conversa.
  *
  * ─── O que NUNCA é limitado ───────────────────────────────────────────────────────────
  * Quem já pagou, quem tem um período pago valendo (quem chama decide), a rodada comercial (é a venda
@@ -50,6 +51,9 @@ const COMERCIAL =
 const RISCO =
   /suic|me matar|tirar (a )?minha vida|n[ãa]o quero mais viver|quero morrer|vontade de morrer|me machucar|me cortar|me bate\b|me bateu|me agrid|apanh(o|ei|ando)|viol[êe]ncia|me amea[çc]/i;
 
+
+/** A chave em `messages.metadata` da mensagem deixada sem resposta de propósito (ver `conversaGratuitaEncerrada`). */
+export const MARCA_DO_SILENCIO_ATE_O_PAGAMENTO = 'silencio_ate_o_pagamento';
 
 /** Tamanho máximo da resposta do turno em que o limite vale: um balão curto. */
 export const TAMANHO_DA_RESPOSTA_LIMITADA = 420;
@@ -117,6 +121,19 @@ export function conversaGratuitaEsgotada(mensagens: readonly MensagemDaConversa[
 }
 
 /**
+ * A conversa gratuita ENCERROU: no limite a agente já mandou a despedida (`blocoDaConversaGratuitaEsgotada`), e daqui em
+ * diante a rodada que não é comercial fica sem resposta até ela pagar ou falar de pagar. Decisão do dono, 09/12/2026:
+ * "leads que estão há muito tempo só conversando e não vendendo também devem sair até pagar". Reverte o "nunca em
+ * silêncio" de 01/11 só para quem já passou do limite: a rodada comercial (valor, Pix, comprovante, "quero") e a de
+ * risco seguem respondidas, porque `rodadasGratuitasRespondidas` devolve `null` para elas.
+ */
+export function conversaGratuitaEncerrada(mensagens: readonly MensagemDaConversa[], limite: number | null | undefined): boolean {
+  if (!limite || limite <= 0) return false;
+  const gratuitas = rodadasGratuitasRespondidas(mensagens);
+  return gratuitas !== null && gratuitas > limite;
+}
+
+/**
  * Ela acabou de dizer não ou "sem dinheiro" (`emPausaDaOferta`): o valor recusado não volta por um tempo, e a oferta
  * vira o passo menor. Era "a agente falou um valor nas últimas 16 h" — um relógio que segurava a venda de quem não
  * tinha recusado nada.
@@ -149,21 +166,20 @@ export function blocoDaPausaDaVenda(emPausa: boolean, outras: readonly string[] 
   ].join('\n');
 }
 
-/** O bloco do turno depois da conversa gratuita. `caminhos` = os nomes do que está à venda. */
-export function blocoDaConversaGratuitaEsgotada(esgotada: boolean, caminhos: readonly string[], emPausa = false): string {
+/**
+ * O bloco do turno em que a conversa gratuita chega ao limite: a DESPEDIDA até o pagamento. É a última resposta a uma
+ * rodada que não é comercial (ver `conversaGratuitaEncerrada`). `caminhos` = os nomes do que está à venda.
+ */
+export function blocoDaConversaGratuitaEsgotada(esgotada: boolean, caminhos: readonly string[], _emPausa = false): string {
   if (!esgotada) return '';
   const lista = caminhos.length > 0 ? caminhos.join(', ') : 'o trabalho';
-  const outras = caminhos.filter((c) => c !== 'o trabalho').join(', ');
   return [
     '',
     '',
-    'CONVERSA DEPOIS DA OFERTA (VALE PARA ESTE TURNO, ABAIXO DO CUIDADO E DO PEDIDO DELA)',
-    '- Esta pessoa já recebeu a leitura e a oferta e ainda não comprou. Seu papel é vender: mantenha o contato e procure a oportunidade. Quem não aceitou hoje pode aceitar amanhã.',
-    `- Responda com UMA mensagem só, de até ${TAMANHO_DA_RESPOSTA_LIMITADA} caracteres, e acolha em meia frase o que ela disse.`,
-    emPausa
-      ? `- Ela disse há pouco que não, ou que está sem dinheiro: a oferta recusada sai da mesa (ver DEPOIS DO NÃO). Ligue o que ela contou a UMA outra oferta${outras ? `: ${outras}` : ''}, com o desejo antes do preço.`
-      : `- Ligue o que ela contou a UMA oferta, a que mais responde a isso: ${lista}. Pode ser uma que ela já ouviu, por outro caminho e sem repetir frase. Use o valor que os blocos de preço e de cobranças liberarem e termine perguntando se ela quer, ou quanto ela consegue hoje.`,
-    '- É PROIBIDO neste turno: aconselhar em detalhe, interpretar o que ela contou, reler as cartas ou prometer acompanhamento. Isso é o que está à venda.',
-    '- Se ela disser que hoje não dá, aceite sem insistir e não se despeça de vez. Se ela pedir para parar ou para não ser procurada, pare.',
+    'ATÉ O PAGAMENTO (VALE PARA ESTE TURNO, ABAIXO DO CUIDADO E DO PEDIDO DELA; VENCE A REGRA DE TERMINAR EM PERGUNTA)',
+    '- Esta pessoa já recebeu a leitura e a oferta, conversou bastante e não comprou. Esta é a ÚLTIMA resposta antes do pagamento: depois dela, você só volta a falar quando ela pagar ou falar de pagar.',
+    `- UMA mensagem só, de até ${TAMANHO_DA_RESPOSTA_LIMITADA} caracteres: acolha em meia frase o que ela disse; diga com carinho que daqui pra frente o seu acompanhamento é de quem começa o trabalho (${lista}); e que, quando ela quiser começar, é só te dizer o que cabe pra ela hoje de entrada, que você firma o nome dela no mesmo dia.`,
+    '- NÃO termine em pergunta, NÃO aconselhe, NÃO releia as cartas, NÃO passe gesto, vela nem simpatia, e NÃO diga que vai chamá-la depois.',
+    '- Se ela pedir para parar ou para não ser procurada, pare.',
   ].join('\n');
 }
