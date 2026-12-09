@@ -231,7 +231,7 @@ describe("fn_mesclar_contatos — o histórico segue o vencedor", () => {
 
   it("job de follow-up do perdedor não aborta a fusão — fica na lápide e é contado", async () => {
     const vencedor = await contato("d0208010-0000-4000-8000-000000000001", {
-      telefone: "+5531998966306",
+      telefone: "+5531998966310",
     });
     const perdedor = await contato("d0208010-0000-4000-8000-000000000002");
     await pool.query(
@@ -258,7 +258,7 @@ describe("fn_mesclar_contatos — o histórico segue o vencedor", () => {
 
   it("o Messenger/Instagram do perdedor passa a cair no vencedor", async () => {
     const vencedor = await contato("d0208011-0000-4000-8000-000000000001", {
-      telefone: "+5531998966307",
+      telefone: "+5531998966311",
     });
     const perdedor = await contato("d0208011-0000-4000-8000-000000000002");
     await pool.query("update contacts set social_identity = $2 where id = $1", [
