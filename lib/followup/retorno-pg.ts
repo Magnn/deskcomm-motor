@@ -170,21 +170,24 @@ export async function buscaRestanteCombinado(
     );
     return restanteSemRetorno(cobrancas, Object.values(TRABALHOS_DA_ENTREGA), listPriceCents, degrausCents);
   }
-  const { rows: livro } = await db.query<{ pago: string; quitado: boolean }>(
+  const { rows: livro } = await db.query<{ pago: string; do_restante: string }>(
     `select coalesce(sum(amount_cents) filter (where metadata->>'extra' is null), 0) as pago,
-            coalesce(bool_or(metadata->>'extra' = $4 and occurred_at >= $3), false) as quitado
+            coalesce(sum(amount_cents) filter (where metadata->>'extra' = $4 and occurred_at >= $3), 0) as do_restante
        from revenue_ledger
       where organization_id = $1 and contact_id = $2 and event_type = 'charge'`,
     [orgId, contactId, retorno.criado, EXTRA_DO_RESTANTE],
   );
-  if (livro[0]?.quitado) return null;
   const guardado = Number(retorno.guardado);
-  return restanteDoCombinado({
+  const combinado = restanteDoCombinado({
     guardadoCents: Number.isInteger(guardado) && guardado > 0 ? guardado : null,
     texto: retorno.texto,
     listPriceCents,
     pagoCents: Number(livro[0]?.pago ?? 0),
   });
+  if (combinado === null) return null;
+  // O Pix do restante desconta: pago em partes, segue em aberto até fechar.
+  const falta = combinado - Number(livro[0]?.do_restante ?? 0);
+  return falta > 0 ? falta : null;
 }
 
 /**

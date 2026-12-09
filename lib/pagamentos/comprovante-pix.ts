@@ -152,7 +152,9 @@ export type Conferencia =
   | { tipo: "confere_principal"; valorCents: number; idDoPix: string; pagoEm: Date }
   | { tipo: "confere_produto"; produto: string; valorCents: number; idDoPix: string; pagoEm: Date }
   /** O Pix é nosso, mas o valor não fecha com um produto só: registra o dinheiro, e a equipe vê o que liberar. */
-  | { tipo: "confere_valor"; valorCents: number; idDoPix: string; pagoEm: Date };
+  | { tipo: "confere_valor"; valorCents: number; idDoPix: string; pagoEm: Date }
+  /** Pix do restante, sem cobrança nesta conversa: a pessoa paga o que falta quando pode (Raimunda, 09/12/2026). */
+  | { tipo: "confere_restante"; valorCents: number; idDoPix: string; pagoEm: Date };
 
 const semAcento = (s: string): string => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
@@ -293,10 +295,17 @@ export function conferirComprovante(e: {
   outrosProdutos?: ReadonlyArray<{ produto: string; valor_cents: number }>;
   /** `entradasCombinadas` e a entrada do turno: a entrada tem o valor que ela disse, que pode não existir em tabela nenhuma. */
   entradas?: readonly number[];
+  /**
+   * O restante em aberto de quem já pagou a entrada. Sem cobrança na conversa, o Pix de até esse valor entra como
+   * pagamento do restante — só com o ID do Pix legível, que traz a data e só vale uma vez.
+   */
+  restanteCents?: number | null;
   agora: Date;
 }): Conferencia {
   if (e.texto.trim() === "" || !pareceComprovante(e.texto)) return { tipo: "nenhum" };
-  if (e.cobrancas.length === 0) return { tipo: "nao_confere", motivo: "não há cobrança pela chave nesta conversa" };
+  const restante = e.cobrancas.length === 0 && (e.restanteCents ?? 0) > 0 ? e.restanteCents! : null;
+  if (e.cobrancas.length === 0 && restante === null) return { tipo: "nao_confere", motivo: "não há cobrança pela chave nesta conversa" };
+  if (restante !== null) return conferirRestante(e.texto, e.chave, restante, e.agora);
   const esperados = valoresEsperados(e.cobrancas, e.extras, e.valoresDoPrincipal, e.outrosProdutos ?? [], e.entradas ?? []);
   const valores = [...new Set(valoresDoComprovante(e.texto, esperados))];
   if (valores.length > 1) return { tipo: "nao_confere", motivo: "o comprovante mostra mais de um valor" };
@@ -392,6 +401,32 @@ export function conferirComprovante(e: {
   if (mesmos.length === 1 && cobradas.length === 0) return { tipo: "confere_produto", produto: mesmos[0]!.produto, ...pago };
   // Entrada, restante, valor combinado ou valor que não fecha com nada: o dinheiro entrou, a equipe vê o que liberar.
   return soODinheiro;
+}
+
+/** Até quantos dias antes o Pix do restante ainda vale: comprovante velho de outra compra não paga o restante de hoje. */
+const JANELA_DO_RESTANTE_MS = 7 * 24 * 60 * 60 * 1000;
+
+/** O Pix do restante: nosso, com ID legível, recente e de até o que falta. O que passar disso fica com a equipe. */
+function conferirRestante(texto: string, chave: ChavePixDaEmpresa, restanteCents: number, agora: Date): Conferencia {
+  const valores = [...new Set(valoresDoComprovante(texto, new Set([restanteCents])))];
+  if (valores.length > 1) return { tipo: "nao_confere", motivo: "o comprovante mostra mais de um valor" };
+  if (valores.length === 0) {
+    return ID_DO_PIX.test(texto) ? { tipo: "nao_confere", motivo: "não dá para ler o valor do comprovante" } : { tipo: "nenhum" };
+  }
+  const valor = valores[0]!;
+  if (!citaQuemRecebe(texto, chave)) return { tipo: "nao_confere", motivo: `não aparece ${chave.holder} como quem recebeu` };
+  const id = idDoPix(texto);
+  if (!id) return { tipo: "nao_confere", motivo: "Pix do restante sem o ID da transação legível: a equipe confere" };
+  let pagoEm = dataDoId(id[1]!);
+  if (pagoEm === null) return { tipo: "nao_confere", motivo: "o ID da transação não é válido" };
+  const impressa = dataImpressa(texto);
+  if (impressa !== null && Math.abs(pagoEm.getTime() - impressa.getTime()) <= FOLGA_MS) pagoEm = new Date(impressa.getTime() + BRASILIA_MS);
+  const instante = pagoEm.getTime();
+  if (instante > agora.getTime() + FOLGA_MS || instante < agora.getTime() - JANELA_DO_RESTANTE_MS) {
+    return { tipo: "nao_confere", motivo: "a data do Pix não é recente" };
+  }
+  if (valor > restanteCents) return { tipo: "nao_confere", motivo: "o Pix passa do restante em aberto" };
+  return { tipo: "confere_restante", valorCents: valor, idDoPix: id[0], pagoEm };
 }
 
 /** Qual produto principal a conversa estava vendendo: o último citado pelo nome nas nossas falas. */

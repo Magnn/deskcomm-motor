@@ -2993,6 +2993,10 @@ async function executarTurnoDoAgente(
         config: { pricing: agentConfig?.pricing, catalog: agentConfig?.catalog },
         mensagens: openingContext.context.messages,
         entradaDoTurnoCents: entradaImediataLida?.entradaCents ?? null,
+        restante: async () =>
+          agentConfig?.pricing?.enabled
+            ? buscaRestanteCombinado(pool, tenantId, leadId, agentConfig.pricing.list_price_cents, agentConfig.pricing.steps.map((d) => d.price_cents))
+            : null,
         aoConfirmar: () => {
           comprovanteConfirmado = true;
         },
