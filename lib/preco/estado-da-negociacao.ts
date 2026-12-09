@@ -378,7 +378,7 @@ const HOJE_OU_AGORA = /\b(?:hoje|agora)\b/i;
  */
 const SO_O_NUMERO = /^\s*(?:(?:uns|s[óo]|apenas|hoje|agora)\s+)?(?:R\$\s?)?(\d{2,3})(?:[.,]\d{2})?\s*(?:reais)?\s*(?:hoje|agora|s[óo])?\s*[.!]?\s*$/i;
 export const PERGUNTOU_QUANTO =
-  /\bquanto\s+(?:(?:que\s+)?(?:caberia|cabe|daria|d[áa]|consegue|conseguiria|pode|poderia|tem)|voc[êe]\s+(?:tem|consegue|conseguiria|pode|poderia))\b/i;
+  /\bquanto\s+(?:(?:que\s+)?(?:caberia|cabe|daria|d[áa]|consegue|conseguiria|pode|poderia|tem)|voc[êe]\s+(?:tem|consegue|conseguiria|pode|poderia))\b|\bo\s+que\s+(?:cabe|caberia)\b/i;
 
 const DEZENAS: Record<string, number> = {
   vinte: 20, trinta: 30, quarenta: 40, cinquenta: 50, cinqüenta: 50, sessenta: 60, setenta: 70, oitenta: 80, noventa: 90,
@@ -448,7 +448,7 @@ export function valorQueAPessoaTem(mensagens: readonly MensagemParaContar[]): nu
 }
 
 /**
- * A AGENTE JÁ PERGUNTOU QUANTO ELA CONSEGUE, depois de dizer o preço ("Quanto você consegue hoje: 30, 50 ou 80?").
+ * A AGENTE JÁ PERGUNTOU QUANTO ELA CONSEGUE, depois de dizer o preço ("O que cabe pra você hoje de entrada?"; até 09/12/2026, "Quanto você consegue hoje: 30, 50 ou 80?").
  * Quem responde a essa pergunta com outro "não tenho" já recusou até a menor entrada: oferecer um degrau acima dela
  * é empurrar valor mais alto (decisão do dono, 01/11/2026). Medido em 21/11/2026: "não tenho como pagar" depois das
  * opções de entrada recebeu "Não vou insistir… Consigo fazer por R$ 100", e o depoimento que sai com o preço.

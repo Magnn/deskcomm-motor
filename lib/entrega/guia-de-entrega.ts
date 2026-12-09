@@ -97,7 +97,7 @@ export function blocoDaEntregaDaEntrada(restanteCents: number | null): string {
     "",
     `ENTRADA PAGA, RESTANTE DE ${r} EM ABERTO (este bloco vale mais que o material de entrega neste turno)`,
     `- Ela pagou SÓ A ENTRADA. Entregue apenas a PRIMEIRA etapa (a primeira noite) do material, e acompanhe essa etapa.`,
-    `- Quando ela disser que fez a primeira etapa, ou pedir a próxima: acolha o que ela contou e diga, uma vez e sem pressão, que a próxima noite e o fechamento do trabalho chegam quando o restante de ${r} for pago, no dia que vocês combinaram. Se ela quiser pagar agora, cobre o restante como o bloco RESTANTE EM ABERTO manda.`,
+    `- Quando ela disser que fez a primeira etapa, ou pedir a próxima: acolha o que ela contou e diga, uma vez e sem pressão, que a próxima noite e o fechamento do trabalho chegam quando o restante de ${r} for pago. Se ela quiser pagar agora, cobre o restante como o bloco RESTANTE EM ABERTO manda.`,
     `- NÃO passe a segunda nem a terceira etapa, nem as resuma, antes do restante pago. NÃO diga que o trabalho está fechado ou completo.`,
   ].join("\n");
 }

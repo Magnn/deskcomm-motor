@@ -14,7 +14,8 @@ import { currentExecutionBoundary, guardServiceEffect } from "@/lib/atendimento/
  */
 import type pg from "pg";
 
-import { EXTRA_DO_RESTANTE, restanteDoCombinado } from "@/lib/preco/restante";
+import { TRABALHOS_DA_ENTREGA } from "@/lib/entrega/guia-de-entrega";
+import { EXTRA_DO_RESTANTE, restanteDoCombinado, restanteSemRetorno } from "@/lib/preco/restante";
 
 import { situacaoDoRetorno, type RetornoAgendado, type RetornoDb } from "./retorno";
 
@@ -142,6 +143,7 @@ export async function buscaRestanteCombinado(
   orgId: string,
   contactId: string,
   listPriceCents: number,
+  degrausCents: readonly number[] = [],
 ): Promise<number | null> {
   const { rows } = await db.query<{ texto: string; guardado: string | null; criado: Date }>(
     `select concat_ws(' ', payload->>'reason', payload->>'promise') as texto,
@@ -157,7 +159,17 @@ export async function buscaRestanteCombinado(
     [orgId, contactId, VALIDADE_DO_VALOR_COMBINADO_DIAS],
   );
   const retorno = rows[0];
-  if (retorno === undefined) return null;
+  if (retorno === undefined) {
+    // Entrada paga sem dia marcado: o restante sai do livro de receita (ver `restanteSemRetorno`).
+    const { rows: cobrancas } = await db.query<{ produto: string | null; centavos: number; extra: string | null }>(
+      `select metadata->>'produto' as produto, amount_cents::int as centavos, metadata->>'extra' as extra
+         from revenue_ledger
+        where organization_id = $1 and contact_id = $2 and event_type = 'charge'
+          and occurred_at > now() - interval '30 days'`,
+      [orgId, contactId],
+    );
+    return restanteSemRetorno(cobrancas, Object.values(TRABALHOS_DA_ENTREGA), listPriceCents, degrausCents);
+  }
   const { rows: livro } = await db.query<{ pago: string; quitado: boolean }>(
     `select coalesce(sum(amount_cents) filter (where metadata->>'extra' is null), 0) as pago,
             coalesce(bool_or(metadata->>'extra' = $4 and occurred_at >= $3), false) as quitado

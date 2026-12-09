@@ -125,13 +125,6 @@ function instrucaoDeFecharADataCombinada(valorCents: number, ofertaDeHoje: Estad
  * depois a contagem de reclamações voltou a zero (elas saíram da janela de histórico), e sem isto a
  * agente voltaria ao valor de venda — e o valor combinado seria vetado pela trava de promessas.
  */
-/** A entrada pequena de quem pede para começar antes da data: a entrada mínima configurada (ou o menor degrau), até a metade do combinado. Pura. */
-export function entradaPequena(c: Pick<PricingConfig, "steps" | "min_down_payment_cents">, combinadoCents: number): number {
-  const menorDegrau = c.steps.length > 0 ? Math.min(...c.steps.map((s) => s.price_cents)) : combinadoCents;
-  const base = c.min_down_payment_cents ?? menorDegrau;
-  return Math.max(100, Math.min(base, Math.floor(combinadoCents / 200) * 100));
-}
-
 // Decisão do dono, 02/12/2026: o trabalho não precisa estar pago para vender outro produto. O silêncio do combinado é
 // para a iniciativa da agente; o que ELA pede se vende na hora. Medido: Angela combinou R$ 130 para sexta, perguntou
 // "fica quanto as 2 [perguntas]?" e ouviu "isso eu só faço depois que o seu trabalho estiver firmado".
@@ -145,7 +138,7 @@ function instrucaoDoCombinado(c: PricingConfig, combinadoCents: number): string 
           .map((l) => `${l.name}: ${l.url}`)
           .join(" | ")}`
       : "";
-  return `- VALOR COMBINADO: esta pessoa já combinou com você ${valor} e ficou de pagar em outra data. O valor DELA é ${valor}: NÃO volte ao valor de venda, NÃO ofereça menos e NÃO renegocie. Quando ela for pagar, diga só "${valor}, como combinamos" e, pra pagar, ${como}. O molde de dizer o preço pela primeira vez NÃO se aplica a ela.${lista}\n- Até a data, por iniciativa sua, NÃO ofereça outro produto, pergunta nem trabalho: só cuide dela. Mas se ELA pedir uma pergunta, uma leitura, uma simpatia ou o valor de qualquer outro produto, venda NESTE turno, pelo bloco COBRANÇAS À PARTE: o combinado não trava o que ela pede, e nunca diga que isso só vem depois do trabalho pago ou firmado. Se ELA pedir para começar antes da data ("pode fazer hoje?"), diga que sim, com uma entrada pequena hoje: "Começo hoje, sim. Você me manda uma entrada de ${reais(entradaPequena(c, combinadoCents))} agora e o restante fica para o dia combinado." Nunca recuse e nunca diga que o trabalho só começa depois do pagamento todo.`;
+  return `- VALOR COMBINADO: esta pessoa já combinou com você ${valor} e ficou de pagar em outra data. O valor DELA é ${valor}: NÃO volte ao valor de venda, NÃO ofereça menos e NÃO renegocie. Quando ela for pagar, diga só "${valor}, como combinamos" e, pra pagar, ${como}. O molde de dizer o preço pela primeira vez NÃO se aplica a ela.${lista}\n- Até a data, por iniciativa sua, NÃO ofereça outro produto, pergunta nem trabalho: só cuide dela. Mas se ELA pedir uma pergunta, uma leitura, uma simpatia ou o valor de qualquer outro produto, venda NESTE turno, pelo bloco COBRANÇAS À PARTE: o combinado não trava o que ela pede, e nunca diga que isso só vem depois do trabalho pago ou firmado. Se ELA pedir para começar antes da data ("pode fazer hoje?"), diga que sim, com uma entrada hoje, SEM sugerir o valor: "Começo hoje, sim. O que cabe pra você hoje de entrada? O restante fica para o dia combinado." Nunca recuse e nunca diga que o trabalho só começa depois do pagamento todo.`;
 }
 
 /**
@@ -183,21 +176,8 @@ function blocoDoPosVenda(p: EstadoDoPosVenda): string {
 }
 
 /** A instrução de negociação PARA ESTE TURNO — uma só. */
-/**
- * As opções da pergunta da entrada. Medido em 20/11/2026: dos 58 leads novos, os que ouviram "Quanto você consegue hoje?"
- * sumiram sem dizer número; em 19/11 as três entradas pagas (R$ 38, 40 e 47) vieram de quem respondeu com um. Opção pronta
- * é mais fácil de responder que pergunta aberta. Só os números, sem "R$": não é oferta de preço (as travas de preço leem R$).
- */
-export function opcoesDeEntrada(c: PricingConfig): string {
-  const minimo = c.min_down_payment_cents ?? 0;
-  const dezena = (cents: number) => Math.max(1000, Math.round(cents / 1000) * 1000);
-  const opcoes = [...new Set([Math.max(minimo, dezena(c.list_price_cents * 0.25)), dezena(c.list_price_cents * 0.4), dezena(c.list_price_cents * 0.6)])]
-    .filter((v) => v >= minimo && v < c.list_price_cents)
-    .sort((x, y) => x - y)
-    .map((v) => String(v / 100));
-  return opcoes.length > 1 ? `${opcoes.slice(0, -1).join(", ")} ou ${opcoes.at(-1)}` : (opcoes[0] ?? "");
-}
-
+// Decisão do dono, 09/12/2026: a entrada não leva valor sugerido. Com "30, 50 ou 80" quase todas escolhiam 30, e
+// só 21% das entradas pagavam alguma coisa depois. A pergunta é aberta: "O que cabe pra você hoje de entrada?".
 /** Quem QUER e não tem nada hoje sai com um passo pequeno, nunca com a porta fechada (Lari, 20/11/2026: "Quero demais"). */
 const QUER_MAS_NAO_TEM =
   "- QUER MAS NÃO TEM NADA HOJE: se ela disser que quer (\"quero demais\", \"queria muito\") mas não tem nem a entrada, NÃO encerre com \"fica pra outro dia\": ofereça UMA cobrança à parte do assunto dela (a de A OFERTA DE HOJE, ou a da PORTA ABERTA, quando o bloco trouxer), pelo nome e pelo valor da lista, como um passo pequeno hoje, e diga que o trabalho fica de pé para quando ela puder.";
@@ -286,7 +266,7 @@ ${QUER_MAS_NAO_TEM}`;
     // do dono em 01/11/2026: "Valor está alto" ouviu cartão e parcelas, e a conversa acabou sem número nenhum.
     if (c.min_down_payment_cents !== undefined) {
       return [
-        `- NEGOCIAÇÃO: ela disse que o valor não cabe. Nesta resposta NÃO baixe, NÃO fale de valor menor e NÃO fale de cartão nem de parcelas: mantenha ${venda} e pergunte quanto ela consegue pagar hoje, dando as opções. Molde, em UM balão só: "Entendo, [nome]. Você não precisa pagar tudo hoje. Quanto você consegue hoje: ${opcoesDeEntrada(c)}? O restante a gente acerta depois." Escreva as opções assim, só os números, sem R$. Termine nessa pergunta. Se ela disser um valor (uma das opções ou outro), o sistema fecha a entrada no próximo turno. Se ela disser de novo que não cabe, esta instrução muda no próximo turno.`,
+        `- NEGOCIAÇÃO: ela disse que o valor não cabe. Nesta resposta NÃO baixe, NÃO fale de valor menor e NÃO fale de cartão nem de parcelas: mantenha ${venda} e pergunte o que cabe pra ela hoje de entrada, SEM sugerir valor nenhum (nem opções, nem número, nem "um pouquinho"): quem escolhe o valor é ela. Molde, em UM balão só: "Entendo, [nome]. Você não precisa pagar tudo hoje. O que cabe pra você hoje de entrada? O restante a gente acerta depois." Termine nessa pergunta. Se ela disser um valor, o sistema fecha a entrada no próximo turno. Se ela disser de novo que não cabe, esta instrução muda no próximo turno.`,
         QUER_MAS_NAO_TEM,
         "- Se ela disser que falta para o essencial (comida, remédio, aluguel, conta atrasada), NÃO insista em valor nenhum: acolha, e diga que a porta fica aberta quando ela puder.",
       ].join("\n");
