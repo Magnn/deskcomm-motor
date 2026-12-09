@@ -50,7 +50,7 @@ export function restanteDoCombinado(e: {
  * tinham o retorno do restante, e as outras 61 receberam o trabalho inteiro pela entrada. Decisão do dono no mesmo
  * dia: o trabalho só segue com o pagamento. Valor igual a um degrau da escada é venda fechada, não entrada. Conta só cobrança de TRABALHO (o nome de um dos trabalhos) e o Pix sem
  * produto ("Pix pela chave"), e só quando há ao menos um trabalho: quem comprou só a Oração dos Sonhos não deve
- * restante de trabalho nenhum. Quitado pelo Pix do restante (`metadata.extra = restante`) também zera.
+ * restante de trabalho nenhum. O Pix do restante (`metadata.extra = restante`) desconta do que falta.
  */
 export function restanteSemRetorno(
   cobrancas: ReadonlyArray<{ produto: string | null; centavos: number; extra: string | null }>,
@@ -59,7 +59,8 @@ export function restanteSemRetorno(
   /** Os degraus da escada: pagar um deles é venda fechada naquele valor, não entrada. */
   degrausCents: readonly number[] = [],
 ): number | null {
-  if (cobrancas.some((c) => c.extra === EXTRA_DO_RESTANTE)) return null;
+  // O Pix do restante desconta o que falta: pago em partes, ele segue em aberto até fechar (Raimunda, 09/12/2026).
+  const doRestante = cobrancas.filter((c) => c.extra === EXTRA_DO_RESTANTE).reduce((s, c) => s + c.centavos, 0);
   const nomes = trabalhos.map((t) => t.toLowerCase());
   const deTrabalho = (p: string | null) => {
     const n = (p ?? "").toLowerCase();
@@ -70,8 +71,9 @@ export function restanteSemRetorno(
   const pago = principais
     .filter((c) => deTrabalho(c.produto) || (c.produto ?? "").toLowerCase().startsWith("pix pela chave"))
     .reduce((s, c) => s + c.centavos, 0);
-  if (degrausCents.includes(pago)) return null;
-  return pago > 0 && pago < listPriceCents ? listPriceCents - pago : null;
+  if (doRestante === 0 && degrausCents.includes(pago)) return null;
+  const falta = listPriceCents - pago - doRestante;
+  return pago > 0 && falta > 0 ? falta : null;
 }
 
 export function blocoDoRestante(restanteCents: number | null): string {

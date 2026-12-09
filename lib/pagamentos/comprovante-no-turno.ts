@@ -12,6 +12,7 @@ import { randomUUID } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { chavePrincipal } from "@/lib/preco/chave-pix";
+import { EXTRA_DO_RESTANTE } from "@/lib/preco/restante";
 import { descricaoDaCobranca, extrasDaConfig, slugDoExtra } from "@/lib/preco/extras";
 import type { PricingConfig } from "@/lib/preco/tipos";
 
@@ -182,6 +183,8 @@ export async function comprovanteDoTurno(
     mensagens: readonly FalaDaConversa[];
     /** A entrada que o turno acabou de ler da pessoa (`entradaImediata`): ela pode pagar antes de a agente cobrar. */
     entradaDoTurnoCents?: number | null;
+    /** O restante em aberto (`buscaRestanteCombinado`); só é lido quando chega comprovante sem cobrança na conversa. */
+    restante?: () => Promise<number | null>;
     /** Chamado quando este comprovante está registrado (agora ou pela mesma imagem há pouco): o turno não cobra de novo. */
     aoConfirmar?: () => void;
     /**
@@ -198,13 +201,16 @@ export async function comprovanteDoTurno(
   try {
     const valoresDoPrincipal = [e.pricing.list_price_cents, ...(e.pricing.steps ?? []).map((s) => s.price_cents)];
     const midia = midiaDaVez(e.mensagens);
+    const cobrancas = cobrancasEnviadas(
+      [...((await deps.falasDesde?.(e.conversationId, new Date(e.agora.getTime() - VALIDADE_DA_COBRANCA_MS))) ?? []), ...e.mensagens],
+      chave,
+    );
+    const restanteCents = cobrancas.length === 0 && pareceComprovante(midia.texto) ? ((await e.restante?.()) ?? null) : null;
     let conferencia = conferirComprovante({
       texto: midia.texto,
       chave,
-      cobrancas: cobrancasEnviadas(
-        [...((await deps.falasDesde?.(e.conversationId, new Date(e.agora.getTime() - VALIDADE_DA_COBRANCA_MS))) ?? []), ...e.mensagens],
-        chave,
-      ),
+      cobrancas,
+      restanteCents,
       extras: extrasDaConfig(e.pricing),
       valoresDoPrincipal,
       entradas: [...entradasCombinadas(e.mensagens), ...(e.entradaDoTurnoCents ? [e.entradaDoTurnoCents] : [])],
@@ -273,6 +279,10 @@ export async function comprovanteDoTurno(
         extra: slugDoExtra(conferencia.extra.name),
         ...(conferencia.quantidade > 1 ? { quantidade: conferencia.quantidade } : {}),
       } as PagamentoRecebido);
+      return "";
+    }
+    if (conferencia.tipo === "confere_restante") {
+      await deps.registrar(e.contactId, { ...base, produto: "Restante do trabalho", iniciar_entrega: false, extra: EXTRA_DO_RESTANTE } as PagamentoRecebido);
       return "";
     }
     if (conferencia.tipo === "confere_valor") {

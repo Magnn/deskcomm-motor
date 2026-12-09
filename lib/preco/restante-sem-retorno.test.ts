@@ -19,6 +19,10 @@ describe("restante de quem pagou a entrada sem dia marcado (09/12/2026)", () => 
     expect(restanteSemRetorno([c("Abertura do Coração", 3000), c("Pix pela chave (ver o que liberar)", 10000)], TRABALHOS, 13000, DEGRAUS)).toBeNull();
     expect(restanteSemRetorno([c("Abertura do Coração", 3000), c(null, 10000, "restante")], TRABALHOS, 13000, DEGRAUS)).toBeNull();
   });
+  it("⭐ o Pix do restante pago em partes desconta, e o restante segue em aberto até fechar (Raimunda, 09/12)", () => {
+    expect(restanteSemRetorno([c("Abertura do Coração", 3000), c("Restante do trabalho", 3000, "restante")], TRABALHOS, 13000, DEGRAUS)).toBe(7000);
+    expect(restanteSemRetorno([c("Abertura do Coração", 3000), c(null, 3000, "restante"), c(null, 7000, "restante")], TRABALHOS, 13000, DEGRAUS)).toBeNull();
+  });
   it("⭐ quem só comprou produto avulso não deve restante de trabalho", () => {
     expect(restanteSemRetorno([c("Oração dos Sonhos", 3500)], TRABALHOS, 13000, DEGRAUS)).toBeNull();
     expect(restanteSemRetorno([c("Pix pela chave (ver o que liberar)", 3000)], TRABALHOS, 13000, DEGRAUS)).toBeNull();
