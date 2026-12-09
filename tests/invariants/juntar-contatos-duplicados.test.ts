@@ -230,10 +230,10 @@ describe("fn_mesclar_contatos — o histórico segue o vencedor", () => {
   });
 
   it("job de follow-up do perdedor não aborta a fusão — fica na lápide e é contado", async () => {
-    const vencedor = await contato("d0208006-0000-4000-8000-000000000001", {
+    const vencedor = await contato("d0208010-0000-4000-8000-000000000001", {
       telefone: "+5531998966306",
     });
-    const perdedor = await contato("d0208006-0000-4000-8000-000000000002");
+    const perdedor = await contato("d0208010-0000-4000-8000-000000000002");
     await pool.query(
       `insert into job_queue (organization_id, contact_id, kind, status, payload)
        values ($1, $2, 'followup_turn', 'done', '{}'), ($1, $2, 'inbound_turn', 'done', '{}')`,
@@ -257,10 +257,10 @@ describe("fn_mesclar_contatos — o histórico segue o vencedor", () => {
   });
 
   it("o Messenger/Instagram do perdedor passa a cair no vencedor", async () => {
-    const vencedor = await contato("d0208007-0000-4000-8000-000000000001", {
+    const vencedor = await contato("d0208011-0000-4000-8000-000000000001", {
       telefone: "+5531998966307",
     });
-    const perdedor = await contato("d0208007-0000-4000-8000-000000000002");
+    const perdedor = await contato("d0208011-0000-4000-8000-000000000002");
     await pool.query("update contacts set social_identity = $2 where id = $1", [
       perdedor,
       "facebook:0208:pessoa",
