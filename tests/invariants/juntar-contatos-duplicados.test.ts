@@ -229,6 +229,54 @@ describe("fn_mesclar_contatos — o histórico segue o vencedor", () => {
     expect(rows[0]!.id).toBe(vencedor);
   });
 
+  it("job de follow-up do perdedor não aborta a fusão — fica na lápide e é contado", async () => {
+    const vencedor = await contato("d0208006-0000-4000-8000-000000000001", {
+      telefone: "+5531998966306",
+    });
+    const perdedor = await contato("d0208006-0000-4000-8000-000000000002");
+    await pool.query(
+      `insert into job_queue (organization_id, contact_id, kind, status, payload)
+       values ($1, $2, 'followup_turn', 'done', '{}'), ($1, $2, 'inbound_turn', 'done', '{}')`,
+      [ORG, perdedor],
+    );
+
+    // Antes da 0977 isto caía inteiro com `followup_job_origin_immutable`.
+    const resultado = await mesclar(vencedor, [perdedor]);
+
+    const { rows } = await pool.query<{ kind: string; contact_id: string }>(
+      "select kind, contact_id from job_queue where contact_id in ($1, $2) order by kind",
+      [vencedor, perdedor],
+    );
+    expect(rows).toEqual([
+      { kind: "followup_turn", contact_id: perdedor },
+      { kind: "inbound_turn", contact_id: vencedor },
+    ]);
+    expect(resultado).toMatchObject({
+      nao_repontado: expect.objectContaining({ "job_queue.followup_turn": 1 }),
+    });
+  });
+
+  it("o Messenger/Instagram do perdedor passa a cair no vencedor", async () => {
+    const vencedor = await contato("d0208007-0000-4000-8000-000000000001", {
+      telefone: "+5531998966307",
+    });
+    const perdedor = await contato("d0208007-0000-4000-8000-000000000002");
+    await pool.query("update contacts set social_identity = $2 where id = $1", [
+      perdedor,
+      "facebook:0208:pessoa",
+    ]);
+
+    await mesclar(vencedor, [perdedor]);
+
+    // É a busca da ingestão social (`upsertSocialContact`): só fichas vivas.
+    const { rows } = await pool.query<{ id: string }>(
+      `select id from contacts
+        where organization_id = $1 and social_identity = $2 and is_merged_into is null`,
+      [ORG, "facebook:0208:pessoa"],
+    );
+    expect(rows.map((r) => r.id)).toEqual([vencedor]);
+  });
+
   it("completa o que falta no vencedor e NUNCA sobrescreve o que ele já tinha", async () => {
     const vencedor = await contato("d0208004-0000-4000-8000-000000000001", {
       nome: "Nome do atendente",
