@@ -118,7 +118,12 @@ export function montarIdentidade(contato: LinhaDoContato, respostas: unknown[], 
     if (nomeDaResposta && nascimentoDaResposta) break;
   }
 
-  const nomeCompleto = contato.name?.trim() || nomeDaResposta;
+  // O nome do contato vence, salvo quando é uma palavra só e a resposta da leitura traz o sobrenome DA MESMA pessoa
+  // (mesmo primeiro nome: resposta com outro nome pode ser da pessoa amada, não dela).
+  const doContato = contato.name?.trim() || null;
+  const pc = partesDoNome(doContato);
+  const pr = partesDoNome(nomeDaResposta);
+  const nomeCompleto = doContato && !pc.sobrenome && pr.sobrenome && pr.primeiro === pc.primeiro ? nomeDaResposta : doContato || nomeDaResposta;
   const { primeiro, sobrenome } = nomeCompleto
     ? partesDoNome(nomeCompleto)
     // O nome do perfil do WhatsApp é apelido muitas vezes ("Filha Do Dono 😍"): serve só para o primeiro nome.

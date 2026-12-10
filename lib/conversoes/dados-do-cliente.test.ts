@@ -65,3 +65,15 @@ describe("a compra confere os dados de 5 em 5 minutos (02/12/2026)", () => {
     expect(proximaConferenciaDosDados(new Date("2026-12-02T17:02:00Z"), agora).toISOString()).toBe("2026-12-02T17:02:00.000Z");
   });
 });
+
+describe("nome completo de quem pagou (10/12/2026: sobrenome em 33% das compras)", () => {
+  it("sem sobrenome conhecido, o nome completo entra primeiro no pedido", () =>
+    expect(dadosQueFaltam({ sobrenome: null, email: "a@b.com", nascimento: "1990-01-01", cidade: "x", cep: "1" })).toEqual(["nome"]));
+  it("sobrenome não informado (undefined) não pede", () =>
+    expect(dadosQueFaltam({ email: "a@b.com", nascimento: "1990-01-01", cidade: "x", cep: "1" })).toEqual([]));
+  it("nome de uma palavra é recusado; com sobrenome é gravado limpo", () => {
+    expect(dadosValidos({ nome: "Maria" }).recusados).toContain("nome");
+    expect(dadosValidos({ nome: "  Maria  da Silva 🙏" }).dados.nome).toBe("Maria da Silva");
+  });
+  it("o parágrafo pede o nome completo", () => expect(paragrafoDoPedidoDosDados(["nome", "email"])).toContain("nome completo e e-mail"));
+});

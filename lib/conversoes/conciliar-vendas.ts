@@ -5,7 +5,7 @@
  * Medido em 27/11/2026: R$ 65 de uma cliente de anúncio, registrados à mão sem negócio aberto, nunca chegaram à Meta, e
  * só uma conferência manual achou. Cada caminho de envio tem a sua regra; esta é a rede que fecha o laço quando um
  * deles falha. Não envia o que já foi decidido: qualquer linha do envio da cobrança (enviada, pulada ou recusada) ou o
- * envio do fechamento do negócio perto da hora da venda contam como reportados — nunca duas compras pela mesma venda.
+ * envio do fechamento do negócio perto da hora da venda (enviado ou recusado; pulado não levou nada) contam como reportados — nunca duas compras pela mesma venda.
  *
  * Desde 30/11/2026 entra também quem não veio de anúncio (decisão do dono: toda compra na Meta). Sem clique, a compra
  * vai ao pixel pela identidade (`lerAtribuicao(..., { compra: true })`); contato sem telefone é pulado.
@@ -38,6 +38,7 @@ export const INTERVALO_DA_CONCILIACAO_MS = 10 * MIN_MS;
 export interface EnvioDeCompra {
   event_id: string | null;
   created_at: string;
+  status?: string | null;
 }
 
 /**
@@ -51,6 +52,9 @@ export function vendaJaReportada(referencia: string, ocorridaEm: Date, envios: r
   return envios.some((e) => {
     if (e.event_id === daCobranca) return true;
     if (e.event_id?.startsWith("avulsa:")) return false;
+    // Fechamento PULADO não levou nada à plataforma (ex.: negócio ganho sem valor). Medido em 10/12/2026: 5 vendas
+    // pagas em 7 dias ficaram fora da Meta porque o "pulado" do fechamento contava como reportado.
+    if (e.status === "skipped") return false;
     const em = new Date(e.created_at).getTime();
     return em >= inicio - ANTES_MS && em <= fim + DEPOIS_MS;
   });
@@ -88,7 +92,7 @@ export async function conciliarVendasNaMeta(admin: SupabaseClient, agora = new D
       const { data: negocios } = await admin.from("crm_leads").select("id").eq("organization_id", org).eq("contact_id", v.contact_id);
       const ids = (negocios ?? []).map((n) => n.id as string);
       if (ids.length === 0) continue;
-      const { data: envios } = await admin.from("ad_conversion_dispatches").select("event_id, created_at")
+      const { data: envios } = await admin.from("ad_conversion_dispatches").select("event_id, created_at, status")
         .eq("organization_id", org).eq("event_name", "Purchase").in("lead_id", ids);
       const referencia = v.external_event_id as string;
       if (vendaJaReportada(referencia, new Date(v.occurred_at), (envios ?? []) as EnvioDeCompra[], new Date(v.created_at))) continue;
