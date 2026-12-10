@@ -38,6 +38,44 @@ export const CATEGORIA_LINK = "link_de_pagamento";
 // 16 horas, nenhum evento. O Pix copia e cola é reconhecido pelo domínio do arranjo, que todo código traz.
 export const LINK_DE_PAGAMENTO = /pay\.cakto\.com\.br|mpago\.la|pag\.ae|(?:buy|checkout)\.stripe\.com|br\.gov\.bcb\.pix|\/checkout(?:[/?#]|\b)/i;
 
+/**
+ * A mensagem que SAIU leva a chave Pix da própria empresa? Medido em 10/12/2026: desde 03/12 a cobrança sai pela chave
+ * (link só se ela pedir), e o início de checkout reportado à plataforma caiu de ~27 para ~2 por dia, com ~30 pessoas
+ * por dia recebendo a chave. Telefone e documento são comparados pelos dígitos (a chave de celular vale escrita com ou
+ * sem +55, com ou sem máscara); e-mail e chave aleatória, pelo texto. Pura.
+ */
+export function levaAChavePix(corpo: string | null | undefined, chaves: readonly string[]): boolean {
+  const texto = (corpo ?? "").toLowerCase();
+  if (texto === "" || chaves.length === 0) return false;
+  const numeros = (texto.match(/\+?\d[\d\s().-]{9,}\d/g) ?? []).map((n) => n.replace(/\D/g, ""));
+  return chaves.some((crua) => {
+    const chave = crua.trim().toLowerCase();
+    // E-mail e chave aleatória: pelo texto.
+    if (/[a-z@]/.test(chave)) return chave.length >= 5 && texto.includes(chave);
+    const digitos = chave.replace(/\D/g, "");
+    if (digitos.length < 11 || digitos.length > 14) return false;
+    // Telefone com 55 (12–13 dígitos, com ou sem +): basta o número sem o país; CPF (11) e CNPJ (14) inteiros.
+    const alvo = (digitos.length === 12 || digitos.length === 13) && digitos.startsWith("55") ? digitos.slice(2) : digitos;
+    return numeros.some((n) => n.endsWith(alvo));
+  });
+}
+
+/** As chaves Pix cadastradas nos agentes da organização (aba Preço). Falha de leitura = nenhuma: o passo é sinal, não cobrança. */
+async function chavesDaOrganizacao(db: SupabaseClient, organizationId: string): Promise<string[]> {
+  const { data, error } = await db
+    .from("ai_agents")
+    .select("config")
+    .eq("organization_id", organizationId)
+    .is("archived_at", null);
+  if (error) return [];
+  const chaves = new Set<string>();
+  for (const a of (data ?? []) as { config: { pricing?: { pix_key?: { key?: unknown } } } | null }[]) {
+    const k = a.config?.pricing?.pix_key?.key;
+    if (typeof k === "string" && k.trim() !== "") chaves.add(k.trim());
+  }
+  return [...chaves];
+}
+
 /** Sem acento, sem pontuação, minúsculo, um espaço só — para a frase cadastrada casar com o jeito de digitar. */
 export function normalizar(texto: string): string {
   return texto
@@ -165,6 +203,7 @@ export async function classificarNovasMensagens(db: SupabaseClient): Promise<Res
   if (lote.length === 0) return { lidas: 0, marcos: 0, haMais: false, linksDePagamento: [] };
 
   const frasesPorOrg = new Map<string, string[]>();
+  const chavesPorOrg = new Map<string, string[]>();
   const linhas: Record<string, unknown>[] = [];
   const linksDePagamento: LinkDePagamentoEnviado[] = [];
   for (const m of lote) {
@@ -176,7 +215,13 @@ export async function classificarNovasMensagens(db: SupabaseClient): Promise<Res
     }
     // O link é lido direto do corpo, e não da categoria do marco: quando a mesma mensagem diz o
     // preço E traz o link, o marco sai como "preço" — e o link foi enviado do mesmo jeito.
-    if (m.direction === "outbound" && m.contact_id && LINK_DE_PAGAMENTO.test(m.body ?? "")) {
+    let chaves: string[] = [];
+    if (m.direction === "outbound" && m.contact_id && !LINK_DE_PAGAMENTO.test(m.body ?? "")) {
+      chaves = chavesPorOrg.get(m.organization_id) ?? (await chavesDaOrganizacao(db, m.organization_id));
+      chavesPorOrg.set(m.organization_id, chaves);
+    }
+    // A chave Pix da empresa enviada é o mesmo passo do link: a pessoa recebeu por onde pagar.
+    if (m.direction === "outbound" && m.contact_id && (LINK_DE_PAGAMENTO.test(m.body ?? "") || levaAChavePix(m.body, chaves))) {
       linksDePagamento.push({ organizationId: m.organization_id, contactId: m.contact_id, em: m.sent_at ?? m.created_at });
     }
     for (const marco of marcosDaMensagem(m, frases)) {

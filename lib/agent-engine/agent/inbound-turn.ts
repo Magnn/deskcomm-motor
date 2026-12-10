@@ -98,6 +98,7 @@ import { linkDePagamentoNoCorpo, linksDePagamentoDaConfig } from '@/lib/pagament
 import { blocoDoPrecoInternacional, precoInternacionalDoContato } from '@/lib/preco/preco-internacional';
 import { blocoDoPedidoDaChave, complementoDaChave, pediuAChave, trazPix } from '@/lib/preco/pediu-a-chave';
 import { blocoDosDadosDoCliente, dadosQueFaltam, dadosValidos, DIAS_PARA_PEDIR, jaPediuOsDados, paragrafoDoPedidoDosDados, type DadoQueFalta } from '@/lib/conversoes/dados-do-cliente';
+import { partesDoNome } from '@/lib/conversoes/identidade-do-cliente';
 import { blocoDaChavePix, chaveParaCopiar, chavePrincipal, pixPelaChaveNoLugarDaMarca, temMarcaDeChavePix } from '@/lib/preco/chave-pix';
 import { RECUSA_DA_PERGUNTA_DO_PIX, jaPerguntouDoPix, repetePerguntaDoPix } from '@/lib/preco/pergunta-do-pix';
 import { pedidoRepetido } from '@/lib/preco/pedido-repetido';
@@ -456,12 +457,13 @@ export const AGENT_TOOL_DEFS = {
   },
   registrar_dados_do_cliente: {
     description:
-      'Grava no cadastro os dados que a cliente que JÁ PAGOU acabou de mandar: e-mail, data de nascimento, cidade, estado ' +
+      'Grava no cadastro os dados que a cliente que JÁ PAGOU acabou de mandar: nome completo, e-mail, data de nascimento, cidade, estado ' +
       '(sigla) e CEP. Mande só o que ela escreveu, do jeito que escreveu; o que ela não mandou fica de fora. Nunca invente ' +
       'nem complete dado. Depois, siga a conversa sem comentar o cadastro.',
     // Schema LARGO para o SDK; a validação REAL é `dadosValidos` (lib/conversoes/dados-do-cliente.ts).
     inputSchema: z
       .object({
+        nome: z.string().optional().describe('o nome completo dela, com sobrenome, como ela escreveu'),
         email: z.string().optional().describe('o e-mail que ela escreveu'),
         nascimento: z.string().optional().describe('a data de nascimento dela, dd/mm/aaaa'),
         cidade: z.string().optional().describe('a cidade onde ela mora'),
@@ -2790,8 +2792,8 @@ async function executarTurnoDoAgente(
   let dadosQueFaltamNoTurno: DadoQueFalta[] = [];
   if (!preview && pagouNoTurno) {
     try {
-      const { rows } = await pool.query<{ email: string | null; birthdate: string | null; cf: Record<string, unknown> | null }>(
-        `select c.email, c.birthdate::text as birthdate, c.custom_fields as cf
+      const { rows } = await pool.query<{ name: string | null; email: string | null; birthdate: string | null; cf: Record<string, unknown> | null }>(
+        `select c.name, c.email, c.birthdate::text as birthdate, c.custom_fields as cf
            from contacts c
           where c.organization_id = $1 and c.id = $2
             and exists (select 1 from revenue_ledger l where l.organization_id = c.organization_id and l.contact_id = c.id
@@ -2803,6 +2805,7 @@ async function executarTurnoDoAgente(
       if (c) {
         const texto = (v: unknown) => (typeof v === 'string' && v.trim() !== '' ? v : null);
         dadosQueFaltamNoTurno = dadosQueFaltam({
+          sobrenome: partesDoNome(c.name).sobrenome,
           email: c.email,
           nascimento: c.birthdate,
           cidade: texto(c.cf?.cidade),
@@ -6073,7 +6076,7 @@ async function executarTurnoDoAgente(
       execute: async (raw) => {
         const { dados, recusados } = dadosValidos(raw);
         if (Object.keys(dados).length === 0) {
-          return { ok: false, error: { code: 'invalid_payload', message: 'Nenhum dado válido. Mande só o que ela escreveu (e-mail, nascimento dd/mm/aaaa, cidade, uf, CEP).' } };
+          return { ok: false, error: { code: 'invalid_payload', message: 'Nenhum dado válido. Mande só o que ela escreveu (nome completo, e-mail, nascimento dd/mm/aaaa, cidade, uf, CEP).' } };
         }
         const resto = { cidade: dados.cidade ?? null, uf: dados.uf ?? null, cep: dados.cep ?? null };
         const gravar = (email: string | null) =>
@@ -6081,10 +6084,12 @@ async function executarTurnoDoAgente(
             `update contacts
                 set email = coalesce($3, email),
                     birthdate = coalesce($4::date, birthdate),
+                    -- O nome completo só entra onde não havia sobrenome: nunca troca um nome que a equipe acertou.
+                    name = case when $6::text is not null and (name is null or position(' ' in trim(name)) = 0) then $6 else name end,
                     custom_fields = coalesce(custom_fields, '{}'::jsonb) || jsonb_strip_nulls($5::jsonb),
                     updated_at = now()
               where organization_id = $1 and id = $2`,
-            [tenantId, leadId, email, dados.nascimento ?? null, JSON.stringify(resto)],
+            [tenantId, leadId, email, dados.nascimento ?? null, JSON.stringify(resto), dados.nome ?? null],
           );
         try {
           await gravar(dados.email ?? null);

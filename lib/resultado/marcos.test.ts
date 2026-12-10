@@ -3,7 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { criarBancoEmMemoria } from "@/tests/helpers/banco-em-memoria";
 
-import { CATEGORIA_LINK, CATEGORIA_PRECO, classificarNovasMensagens, CONSUMIDOR, marcosDaMensagem } from "./marcos";
+import { CATEGORIA_LINK, CATEGORIA_PRECO, classificarNovasMensagens, CONSUMIDOR, levaAChavePix, marcosDaMensagem } from "./marcos";
 
 describe("marcosDaMensagem", () => {
   it("⭐ link da Stripe e Pix copia e cola são meio de pagamento enviado", () => {
@@ -106,4 +106,16 @@ describe("classificarNovasMensagens", () => {
     const r = await classificarNovasMensagens(b.cliente as unknown as SupabaseClient);
     expect(r.marcos).toBe(3);
   });
+});
+
+describe("levaAChavePix (10/12/2026: a cobrança sai pela chave, e o início de checkout sumiu)", () => {
+  const celular = ["5511987654321"];
+  it("chave de celular gravada com 55, escrita com máscara na mensagem", () =>
+    expect(levaAChavePix("Chave Pix (celular): (11) 98765-4321 | Nome: Fulana", celular)).toBe(true));
+  it("escrita com +55 e sem espaço", () => expect(levaAChavePix("pix: +5511987654321", celular)).toBe(true));
+  it("outro número não conta", () => expect(levaAChavePix("me chama no (11) 91234-5678", celular)).toBe(false));
+  it("preço e data soltos não viram chave", () => expect(levaAChavePix("fica R$ 130, hoje 10/12/2026 às 14h", celular)).toBe(false));
+  it("CPF inteiro, com pontuação", () => expect(levaAChavePix("CPF 123.456.789-09", ["12345678909"])).toBe(true));
+  it("e-mail pelo texto, sem diferença de maiúscula", () => expect(levaAChavePix("Pix: Financeiro@Loja.com", ["financeiro@loja.com"])).toBe(true));
+  it("sem chave cadastrada, nada", () => expect(levaAChavePix("(11) 98765-4321", [])).toBe(false));
 });

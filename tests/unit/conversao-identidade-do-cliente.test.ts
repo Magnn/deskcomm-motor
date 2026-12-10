@@ -106,6 +106,12 @@ describe("montarIdentidade", () => {
     expect(id).toMatchObject({ email: "maria@ex.com", primeiroNome: "maria", sobrenome: "silva", nascimento: "1990-01-02" });
   });
 
+  it("contato de uma palavra: a resposta com o sobrenome da MESMA pessoa completa (10/12/2026)", () => {
+    expect(montarIdentidade({ ...contato, name: "Maria" }, ["Maria Souza Lima 05/05/1980"], HOJE)).toMatchObject({ primeiroNome: "maria", sobrenome: "lima" });
+    // Outro primeiro nome pode ser da pessoa amada: não troca.
+    expect(montarIdentidade({ ...contato, name: "Maria" }, ["Carlos Souza 05/05/1980"], HOJE)).toMatchObject({ primeiroNome: "maria", sobrenome: null });
+  });
+
   it("só o nome do WhatsApp: vira só o primeiro nome", () => {
     expect(montarIdentidade({ ...contato, display_name: "Paula Elizethe" }, [], HOJE)).toMatchObject({ primeiroNome: "paula", sobrenome: null });
   });

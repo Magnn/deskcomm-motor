@@ -28,6 +28,8 @@ export const DIAS_PARA_PEDIR = 3;
 const UFS = new Set("ac al ap am ba ce df es go ma mt ms mg pa pb pr pe pi rj rn rs ro rr sc sp se to".split(" "));
 
 export interface DadosDoCliente {
+  /** Nome e sobrenome, só letras. */
+  nome?: string;
   email?: string;
   /** AAAA-MM-DD */
   nascimento?: string;
@@ -38,9 +40,10 @@ export interface DadosDoCliente {
   cep?: string;
 }
 
-export type DadoQueFalta = "email" | "nascimento" | "cidade" | "cep";
+export type DadoQueFalta = "nome" | "email" | "nascimento" | "cidade" | "cep";
 
 const ROTULO: Record<DadoQueFalta, string> = {
+  nome: "nome completo",
   email: "e-mail",
   nascimento: "data de nascimento",
   cidade: "cidade e estado",
@@ -58,6 +61,13 @@ export function dadosValidos(raw: unknown, hoje: Date = new Date()): { dados: Da
   const dados: DadosDoCliente = {};
   const recusados: string[] = [];
 
+  const nome = texto(r.nome);
+  if (nome) {
+    const limpo = nome.replace(/[^\p{L}\s'-]/gu, " ").replace(/\s+/g, " ").trim();
+    // Sobrenome é o que falta na compra (medido em 10/12/2026: 33% das compras com sobrenome): uma palavra só não serve.
+    if (limpo.split(" ").filter((p) => p.length >= 2).length >= 2 && limpo.length <= 80) dados.nome = limpo;
+    else recusados.push("nome");
+  }
   const email = texto(r.email)?.toLowerCase();
   if (email) {
     if (/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/.test(email)) dados.email = email;
@@ -89,8 +99,16 @@ export function dadosValidos(raw: unknown, hoje: Date = new Date()): { dados: Da
 }
 
 /** O que ainda falta, na ordem em que se pede. */
-export function dadosQueFaltam(c: { email?: string | null; nascimento?: string | null; cidade?: string | null; cep?: string | null }): DadoQueFalta[] {
+export function dadosQueFaltam(c: {
+  /** Quando informado e sem sobrenome, o nome completo entra no pedido. Ausente = não se sabe, não pede. */
+  sobrenome?: string | null;
+  email?: string | null;
+  nascimento?: string | null;
+  cidade?: string | null;
+  cep?: string | null;
+}): DadoQueFalta[] {
   const falta: DadoQueFalta[] = [];
+  if (c.sobrenome === null) falta.push("nome");
   if (!c.email) falta.push("email");
   if (!c.nascimento) falta.push("nascimento");
   if (!c.cidade) falta.push("cidade");

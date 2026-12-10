@@ -17,4 +17,10 @@ describe("vendaJaReportada", () => {
     expect(vendaJaReportada("manual-abc", venda, [{ event_id: "avulsa:manual-xyz:Purchase", ...em("2026-11-24T14:42:00Z") }])).toBe(false));
   it("venda lançada dias depois da data dela: o fechamento perto do lançamento cobre", () =>
     expect(vendaJaReportada("manual-abc", venda, [{ event_id: "lead-1:Purchase", ...em("2026-11-27T10:00:00Z") }], new Date("2026-11-27T09:50:00Z"))).toBe(true));
+  it("fechamento PULADO (negócio ganho sem valor) não cobre: a venda vai como avulsa (10/12/2026)", () =>
+    expect(vendaJaReportada("manual-abc", venda, [{ event_id: "lead-1:Purchase", status: "skipped", ...em("2026-11-24T14:45:00Z") }])).toBe(false));
+  it("fechamento recusado pela plataforma segue contando como decidido", () =>
+    expect(vendaJaReportada("manual-abc", venda, [{ event_id: "lead-1:Purchase", status: "error", ...em("2026-11-24T14:45:00Z") }])).toBe(true));
+  it("a linha pulada da PRÓPRIA cobrança segue contando", () =>
+    expect(vendaJaReportada("manual-abc", venda, [{ event_id: "avulsa:manual-abc:Purchase", status: "skipped", ...em("2026-11-24T14:45:00Z") }])).toBe(true));
 });
