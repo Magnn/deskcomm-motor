@@ -86,8 +86,10 @@ import { blocoDaRecusa, recusouNoTurno } from './recusa-da-oferta';
 import {
   TAMANHO_DA_RESPOSTA_LIMITADA,
   blocoDaConversaGratuitaEsgotada,
+  blocoDaHoraDeCobrar,
   blocoDaPausaDaVenda,
   MARCA_DO_SILENCIO_ATE_O_PAGAMENTO,
+  cobrancaFeita,
   conversaGratuitaEncerrada,
   conversaGratuitaEsgotada,
   pausaDepoisDoNao,
@@ -3175,13 +3177,21 @@ async function executarTurnoDoAgente(
     const extra = extrasDoTurno.find((e) => slugDoExtra(e.name) === p.slug);
     return extra !== undefined && (p.diasAtras ?? 0) < (extra.valid_days ?? 1);
   });
-  const gratuitaEsgotadaNoTurno =
+  const limiteDaConversaGratuitaNoTurno =
     !semBlocosDePreco && agentConfig?.pricing?.enabled === true && internacionalDoTurno === null && !tagsDoContato.includes('pago') && !temExtraValendo &&
     conversaGratuitaEsgotada(openingContext.context.messages, agentConfig.pricing.free_replies_after_offer);
+  // PRIMEIRO A COBRANÇA (11/12/2026): o limite pelo valor dito só leva à cobrança; a despedida e o silêncio contam as
+  // rodadas depois que a chave ou o link saiu — ninguém fica sem resposta sem ter sido cobrado.
+  const cobradaNoTurno = cobrancaFeita(openingContext.context.messages);
+  const horaDeCobrarNoTurno = !preview && limiteDaConversaGratuitaNoTurno && !cobradaNoTurno;
+  const gratuitaEsgotadaNoTurno =
+    limiteDaConversaGratuitaNoTurno && cobradaNoTurno &&
+    conversaGratuitaEsgotada(openingContext.context.messages, agentConfig?.pricing?.free_replies_after_offer, 'cobranca');
   // Passou do limite e já recebeu a despedida: a rodada não comercial fica sem resposta até ela pagar (09/12/2026).
   const gratuitaEncerradaNoTurno =
     gratuitaEsgotadaNoTurno &&
-    conversaGratuitaEncerrada(openingContext.context.messages, agentConfig?.pricing?.free_replies_after_offer);
+    conversaGratuitaEncerrada(openingContext.context.messages, agentConfig?.pricing?.free_replies_after_offer, 'cobranca');
+  if (horaDeCobrarNoTurno) runLog.info('conversa gratuita no limite sem cobrança — hora de cobrar', {});
   if (gratuitaEsgotadaNoTurno && !gratuitaEncerradaNoTurno) {
     runLog.info('conversa gratuita no limite — despedida até o pagamento', {});
   }
@@ -3510,7 +3520,7 @@ async function executarTurnoDoAgente(
   const pagouExtraHoje = extrasPagosNoTurno.some((p) => (p.diasAtras ?? 0) < 1);
   const clienteDaCasaNoTurno = tagsDoContato.includes('pago');
   const oportunidadeNoTurno =
-    !preview && agentConfig?.pricing?.enabled === true && internacionalDoTurno === null && !gratuitaEsgotadaNoTurno && !recusouNaRodada &&
+    !preview && agentConfig?.pricing?.enabled === true && internacionalDoTurno === null && !gratuitaEsgotadaNoTurno && !horaDeCobrarNoTurno && !recusouNaRodada &&
     !faltaParaOEssencialNoTurno && !pagouExtraHoje && entradaDoTurno === null && entradaImediataDoTurno === null &&
     ofertaDoCatalogoNoTurno === null && posVendaDoTurno === null
       ? clienteDaCasaNoTurno
@@ -3613,6 +3623,10 @@ async function executarTurnoDoAgente(
         : // O tema dela decide a cobrança; a lista inteira só quando nenhuma cobrança casa com o que ela disse.
           ['o trabalho', ...(temaDoTurno ? [temaDoTurno] : extrasDoTurno).map((e) => e.name)],
       pausaDaVendaNoTurno,
+    ) +
+    blocoDaHoraDeCobrar(
+      horaDeCobrarNoTurno,
+      ofertaPequenaDePe !== null ? [ofertaPequenaDePe.nome] : ['o trabalho', ...(temaDoTurno ? [temaDoTurno.name] : [])],
     ) +
     blocoDaPausaDaVenda(
       pausaDaVendaNoTurno,

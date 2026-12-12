@@ -6,7 +6,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { blocoDaConversaGratuitaEsgotada, conversaGratuitaEncerrada, conversaGratuitaEsgotada, pausaDepoisDoNao } from './conversa-gratuita';
+import { blocoDaConversaGratuitaEsgotada, blocoDaHoraDeCobrar, cobrancaFeita, conversaGratuitaEncerrada, conversaGratuitaEsgotada, pausaDepoisDoNao } from './conversa-gratuita';
 
 const m = (direction: 'inbound' | 'outbound', body: string) => ({ direction, body });
 const OFERTA = m('outbound', 'O seu trabalho completo é R$ 130, uma vez só.');
@@ -61,6 +61,35 @@ describe('conversaGratuitaEncerrada — silêncio até o pagamento (decisão do 
     expect(conversaGratuitaEncerrada([...base, m('inbound', 'quanto fica a entrada?')], 2)).toBe(false);
     expect(conversaGratuitaEncerrada([...base, m('inbound', 'mandei o comprovante')], 2)).toBe(false);
     expect(conversaGratuitaEncerrada([...base, m('inbound', 'quero morrer')], 2)).toBe(false);
+  });
+});
+
+describe('primeiro a cobrança (decisão do dono, 11/12/2026)', () => {
+  const CHAVE = m('outbound', 'Pode mandar a entrada nesta chave:\n69999990000');
+  const desabafo = [m('inbound', 'ele sumiu'), AG, m('inbound', 'tô triste'), AG, m('inbound', 'saudade'), AG, m('inbound', 'e ele volta?')];
+
+  it('⭐ o caso medido: só ouviu o valor, nunca recebeu a chave — não cala, cobra', () => {
+    const conversa = [OFERTA, ...desabafo];
+    expect(cobrancaFeita(conversa)).toBe(false);
+    expect(conversaGratuitaEsgotada(conversa, 2)).toBe(true); // pelo valor: hora de cobrar
+    expect(conversaGratuitaEncerrada(conversa, 2, 'cobranca')).toBe(false);
+    expect(blocoDaHoraDeCobrar(true, ['o trabalho'])).toMatch(/chave Pix/);
+    expect(blocoDaHoraDeCobrar(false, ['o trabalho'])).toBe('');
+  });
+
+  it('⭐ depois da chave, quem enrola passa do limite e fica sem resposta', () => {
+    const conversa = [OFERTA, m('inbound', 'nossa que lindo'), AG, CHAVE, ...desabafo];
+    expect(cobrancaFeita(conversa)).toBe(true);
+    expect(conversaGratuitaEncerrada(conversa, 2, 'cobranca')).toBe(true);
+    // a conversa antes da chave não conta
+    expect(conversaGratuitaEncerrada([OFERTA, ...desabafo.slice(0, 4), CHAVE, m('inbound', 'saudade')], 2, 'cobranca')).toBe(false);
+  });
+
+  it('⭐ quem diz o dia de pagar não é calada', () => {
+    const base = [OFERTA, CHAVE, m('inbound', 'ele sumiu'), AG, m('inbound', 'tô triste'), AG, m('inbound', 'saudade'), AG];
+    for (const fala of ['pago na sexta', 'amanhã eu faço', 'semana que vem', 'quando eu receber', 'fim do mês te mando']) {
+      expect(conversaGratuitaEncerrada([...base, m('inbound', fala)], 2, 'cobranca'), fala).toBe(false);
+    }
   });
 });
 
