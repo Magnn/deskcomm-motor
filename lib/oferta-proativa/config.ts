@@ -79,6 +79,22 @@ export const ofertaSchema = z
   })
   .strict();
 
+/**
+ * O CALENDÁRIO DA OFERTA — o dinheiro da clientela tem dia. Medido na Cigana (06/10–13/12/2026): domingo fatura R$ 313/dia
+ * contra R$ 430–530 nos outros; os dias 3–10 e o dia 30 são os mais fortes do mês. Nos dias fortes, o catálogo volta mais
+ * cedo (`dias_entre_repeticoes` dividido); nos dias de segurar, a oferta proativa não sai e o atendimento só cultiva.
+ * Dia da semana: 0 = domingo … 6 = sábado, no fuso da organização.
+ */
+export const calendarioSchema = z
+  .object({
+    dias_fortes_do_mes: z.array(z.number().int().min(1).max(31)).max(31).default([]),
+    dias_fortes_da_semana: z.array(z.number().int().min(0).max(6)).max(7).default([]),
+    dias_de_segurar_da_semana: z.array(z.number().int().min(0).max(6)).max(7).default([]),
+    /** Nos dias fortes, o intervalo de repetição de cada oferta é dividido por isto. */
+    divisor_da_repeticao: z.number().int().min(1).max(10).default(2),
+  })
+  .strict();
+
 export const ofertaProativaSchema = z
   .object({
     enabled: z.boolean(),
@@ -107,6 +123,8 @@ export const ofertaProativaSchema = z
     hora_fim: z.number().int().min(1).max(24).default(21),
     /** Quem disse isto em qualquer mensagem recente não recebe oferta nenhuma. */
     nao_oferecer_se_cliente_disse: regex.optional(),
+    /** Dias de vender mais e dias de segurar (`lib/oferta-proativa/calendario.ts`). Ausente = todo dia igual. */
+    calendario: calendarioSchema.optional(),
   })
   .strict()
   .refine((c) => c.hora_fim > c.hora_inicio, { path: ["hora_fim"], message: "oferta_faixa_invertida" })

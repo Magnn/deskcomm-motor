@@ -27,6 +27,7 @@ import type pg from 'pg';
 
 import { readCurrentServiceBoundary } from '@/lib/atendimento/fronteira-server';
 import { lerOfertaProativa, type OfertaProativa } from '@/lib/oferta-proativa/config';
+import { ofertaDoDia } from '@/lib/oferta-proativa/calendario';
 import { produtosComFluxoDeEntrega } from '@/lib/catalogo/fluxos-de-entrega';
 import { comMarcaDePago, ofertaDaVez } from '@/lib/catalogo/oferta-da-vez';
 import { catalogoSchema, type CatalogoConfig } from '@/lib/catalogo/tipos';
@@ -264,8 +265,11 @@ export async function oferecerAQuemCabe(
   const { rows: agentes } = await pool.query<AgenteComOferta>(CONSULTA_DE_AGENTES);
 
   for (const ag of agentes) {
-    const cfg = lerOfertaProativa(ag.followup);
-    if (cfg === null || !dentroDaFaixa(cfg, agora, ag.timezone)) continue;
+    const lida = lerOfertaProativa(ag.followup);
+    if (lida === null || !dentroDaFaixa(lida, agora, ag.timezone)) continue;
+    // O DIA DA OFERTA (`lib/oferta-proativa/calendario.ts`): dia de segurar não oferece; dia forte traz o catálogo mais cedo.
+    const cfg = ofertaDoDia(lida, agora, ag.timezone);
+    if (cfg === null) continue;
     const pricing = lerPricing(ag.config);
     const catalogo = lerCatalogo(ag.config);
     // Falha ao ler os fluxos = nenhum produto de material completo: na dúvida, o catálogo não oferece.
