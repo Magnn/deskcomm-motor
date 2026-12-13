@@ -126,7 +126,7 @@ export default async function AgendaPage() {
   // organizações via seis tipos onde há três — e clicar no da outra org dava
   // "Tipo de agendamento não encontrado", porque a rota que marca ESCAPA a org
   // certa e não achava o tipo que esta tela ofereceu.
-  const [{ data: tipos }, { data: linhas }] = await Promise.all([
+  const [{ data: tipos }, { data: linhas }, { data: retornos }] = await Promise.all([
     supabase
       .from("calendar_event_types")
       .select(
@@ -144,6 +144,19 @@ export default async function AgendaPage() {
       .gte("starts_at", inicio.toISOString())
       .lt("starts_at", fim.toISOString())
       .order("starts_at"),
+    // OS RETORNOS COMBINADOS: o `followup_turn` que o agente agendou (`cron_jobs`), não um compromisso — ver
+    // `components/agenda/RetornosCombinados.tsx`. Os próximos 60 dias, no máximo 200.
+    supabase
+      .from("cron_jobs")
+      .select("id, next_run_at, payload, contacts(name, display_name)")
+      .eq("organization_id", activeOrg.orgId)
+      .eq("kind", "at")
+      .eq("job_kind", "followup_turn")
+      .eq("enabled", true)
+      .gt("next_run_at", new Date().toISOString())
+      .lt("next_run_at", new Date(Date.now() + 60 * 86_400_000).toISOString())
+      .order("next_run_at")
+      .limit(200),
   ]);
 
   /**
@@ -273,6 +286,17 @@ export default async function AgendaPage() {
       // leitura, que `resolveActiveOrg` resolve como `viewer` — levaria 403. A
       // tela esconder é cortesia: quem decide segue sendo a rota.
       podeMarcar={ROLE_RANK[activeOrg.role] >= ROLE_RANK.agent}
+      retornosCombinados={(retornos ?? []).map((r) => {
+        const p = (r.payload ?? {}) as { promise?: unknown; reason?: unknown; conversation_id?: unknown };
+        const texto = typeof p.promise === "string" ? p.promise : typeof p.reason === "string" ? p.reason : "";
+        return {
+          id: r.id,
+          quando: r.next_run_at,
+          contato: contatoDoEmbed(r.contacts) ?? "—",
+          conversaId: typeof p.conversation_id === "string" ? p.conversation_id : null,
+          promessa: texto.slice(0, 240),
+        };
+      })}
       tiposIniciais={(tipos ?? []).map((t) => ({
         id: t.id,
         nome: t.name,

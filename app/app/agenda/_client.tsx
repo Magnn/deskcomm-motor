@@ -18,6 +18,7 @@ import { CartaoDaConexaoGoogle } from "./_components/CartaoDaConexaoGoogle";
 import { AgendaInterativa } from "@/components/agenda/AgendaInterativa";
 import { FiltroDePessoas } from "@/components/agenda/FiltroDePessoas";
 import { HistoricoDaAgenda } from "@/components/agenda/HistoricoDaAgenda";
+import { RetornosCombinados, type RetornoCombinado } from "@/components/agenda/RetornosCombinados";
 import type { Agendamento, HorarioLivre, VisaoDaAgenda } from "@/components/agenda/tipos";
 import { EmptyAgenda } from "@/components/empty";
 import { rotuloDoLocal } from "@/lib/agenda/locais";
@@ -85,6 +86,7 @@ export function AgendaClient({
   tiposIniciais,
   agendamentosIniciais,
   podeMarcar,
+  retornosCombinados = [],
 }: {
   fusoDeApresentacao: string | null;
   /**
@@ -100,6 +102,8 @@ export function AgendaClient({
   faltaNoGoogle: string[];
   /** Preenchido só para quem administra a instalação — ver `page.tsx`. */
   linkDeConfiguracaoDoGoogle?: string;
+  /** Quem combinou com o agente de voltar numa data (`components/agenda/RetornosCombinados.tsx`). */
+  retornosCombinados?: RetornoCombinado[];
   /** Tipos ativos, resolvidos no servidor: não há rota que os liste ainda. */
   tiposIniciais: Array<{
     id: string;
@@ -425,6 +429,8 @@ export function AgendaClient({
         contaConectada={contaConectada}
         enderecoDeRetorno={enderecoDeRetorno}
       />
+
+      <RetornosCombinados itens={retornosCombinados} fuso={fusoDeApresentacao} />
 
       <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
         <div className="min-w-0">
