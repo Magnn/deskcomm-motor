@@ -103,6 +103,7 @@ import { blocoDosDadosDoCliente, dadosQueFaltam, dadosValidos, DIAS_PARA_PEDIR, 
 import { partesDoNome } from '@/lib/conversoes/identidade-do-cliente';
 import { blocoDaChavePix, chaveParaCopiar, chavePrincipal, pixPelaChaveNoLugarDaMarca, temMarcaDeChavePix } from '@/lib/preco/chave-pix';
 import { chaveBarradaNaConversa } from '@/lib/pagamentos/chave-barrada';
+import { recusaDoValorRepetido, valorRepetidoNaPausa } from '@/lib/preco/valor-repetido-na-pausa';
 import { RECUSA_DA_PERGUNTA_DO_PIX, jaPerguntouDoPix, repetePerguntaDoPix } from '@/lib/preco/pergunta-do-pix';
 import { pedidoRepetido } from '@/lib/preco/pedido-repetido';
 import { separarBotoesDaMarca } from '@/lib/channels/botoes-de-resposta';
@@ -4976,6 +4977,14 @@ async function executarTurnoDoAgente(
           if (trabalhoBarato) {
             runLog.warn('trabalho no valor de uma cobrança avulsa, abaixo do piso — envio recusado', {});
             return { ok: false, error: { code: 'trabalho_no_valor_do_extra', message: trabalhoBarato } };
+          }
+          // O VALOR REPETIDO DEPOIS DO "SEM DINHEIRO" (`lib/preco/valor-repetido-na-pausa.ts`): lembrar uma vez, não a cada resposta.
+          if (!pediuAChaveNoTurno) {
+            const repetido = valorRepetidoNaPausa(openingContext.context.messages, corpoDaAgente, corposEnviados, clock());
+            if (repetido !== null) {
+              runLog.warn('valor repetido depois do sem dinheiro — envio recusado', { valor: repetido });
+              return { ok: false, error: { code: 'valor_repetido_na_pausa', message: recusaDoValorRepetido(repetido) } };
+            }
           }
           // UMA OFERTA POR VEZ: em 01/11/2026 quem comprou a pergunta de R$ 7 ouviu o trabalho de R$ 130 logo depois.
           if (agentConfig?.pricing?.enabled) {
