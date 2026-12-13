@@ -126,6 +126,8 @@ export default async function AgendaPage() {
   // organizações via seis tipos onde há três — e clicar no da outra org dava
   // "Tipo de agendamento não encontrado", porque a rota que marca ESCAPA a org
   // certa e não achava o tipo que esta tela ofereceu.
+  // Um instante só para a tela inteira: `Date.now()` no render reprova no lint (função impura).
+  const agoraDaTela = new Date();
   const [{ data: tipos }, { data: linhas }, { data: retornos }] = await Promise.all([
     supabase
       .from("calendar_event_types")
@@ -153,8 +155,8 @@ export default async function AgendaPage() {
       .eq("kind", "at")
       .eq("job_kind", "followup_turn")
       .eq("enabled", true)
-      .gt("next_run_at", new Date().toISOString())
-      .lt("next_run_at", new Date(Date.now() + 60 * 86_400_000).toISOString())
+      .gt("next_run_at", agoraDaTela.toISOString())
+      .lt("next_run_at", new Date(agoraDaTela.getTime() + 60 * 86_400_000).toISOString())
       .order("next_run_at")
       .limit(200),
   ]);
