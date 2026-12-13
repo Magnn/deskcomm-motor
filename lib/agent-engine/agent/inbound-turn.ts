@@ -102,6 +102,7 @@ import { blocoDoPedidoDaChave, complementoDaChave, pediuAChave, trazPix } from '
 import { blocoDosDadosDoCliente, dadosQueFaltam, dadosValidos, DIAS_PARA_PEDIR, jaPediuOsDados, paragrafoDoPedidoDosDados, type DadoQueFalta } from '@/lib/conversoes/dados-do-cliente';
 import { partesDoNome } from '@/lib/conversoes/identidade-do-cliente';
 import { blocoDaChavePix, chaveParaCopiar, chavePrincipal, pixPelaChaveNoLugarDaMarca, temMarcaDeChavePix } from '@/lib/preco/chave-pix';
+import { chaveBarradaNaConversa } from '@/lib/pagamentos/chave-barrada';
 import { RECUSA_DA_PERGUNTA_DO_PIX, jaPerguntouDoPix, repetePerguntaDoPix } from '@/lib/preco/pergunta-do-pix';
 import { pedidoRepetido } from '@/lib/preco/pedido-repetido';
 import { separarBotoesDaMarca } from '@/lib/channels/botoes-de-resposta';
@@ -2641,6 +2642,14 @@ async function executarTurnoDoAgente(
     // Sem contexto não há turno: transiente (CRM fora) OU permanente (lead
     // sumiu) — ambos re-tentam pela fila e morrem em 'dead' se persistirem.
     throw new Error(`abertura do turno falhou em get_lead_context (${openingContext.error.code})`);
+  }
+  // A CHAVE BARRADA PELO BANCO (`lib/pagamentos/chave-barrada.ts`): ela disse que o banco alertou golpe na chave
+  // principal → nesta conversa a chave sai da configuração do turno, e toda cobrança cai no Pix do provedor (Stripe).
+  // A configuração é lida a cada turno (`agent-config.ts`, sem cache), então a troca vale só para este turno.
+  const chaveDoTurno = chavePrincipal(agentConfig?.pricing);
+  if (!preview && agentConfig?.pricing && chaveDoTurno && chaveBarradaNaConversa(openingContext.context.messages, chaveParaCopiar(chaveDoTurno), clock())) {
+    agentConfig.pricing = { ...agentConfig.pricing, pix_key: undefined };
+    runLog.info('chave Pix barrada pelo banco nesta conversa — cobrança pelo Pix do provedor', { conversation_id: input.conversationId });
   }
   // A ficha da cliente (`lib/contexto/ficha-da-cliente.ts`): lida em paralelo com o resto da abertura e esperada só
   // onde decide (o tema, o bloco e os depoimentos). Sem pricing ou no painel de Teste, não há ficha.

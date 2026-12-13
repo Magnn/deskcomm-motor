@@ -1,0 +1,43 @@
+/**
+ * A CHAVE BARRADA PELO BANCO — o app da pessoa marca a chave principal como golpe e não deixa pagar.
+ *
+ * Visto em 13/12/2026: depois de uma denúncia, os bancos passaram a mostrar "Alerta de golpe!" na chave de celular
+ * do financeiro. Rosane ("A chave está com alerta de golpe", "o banco não libera") e Tere ("Travou, deu como golpe",
+ * "banco deu aviso de golpista") queriam pagar e não conseguiram; a agente mandou a mesma chave de novo.
+ *
+ * Decisão do dono (13/12/2026): quando a chave do celular não der certo, a cobrança sai pelo Pix do provedor (Stripe),
+ * que é outra conta e confirma sozinho. A regra: depois de a chave principal sair na conversa (últimos 7 dias), uma
+ * fala da pessoa diz que o banco barrou ou alertou golpe → nesta conversa a chave deixa de ser a principal. Pura.
+ */
+import type { MensagemDoHistorico } from "@/lib/preco/pos-venda";
+
+const BANCO_BARROU =
+  /(alerta|aviso)s? de (golpe|golpista|fraude)|(deu|d[aá]|dando|t[aá] dando|est[aá] (dando|tanto)) (como )?golpe|chave (est[aá] |t[aá] )?com (alerta|aviso)|banco (n[aã]o (libera|deixa|aceita|autoriza)|(barrou|bloqueou|recusou|travou))|banco[^.!?\n]{0,30}(golpe|golpista|fraude)|(golpe|golpista|fraude)[^.!?\n]{0,30}banco/i;
+
+const JANELA_MS = 7 * 24 * 3_600_000;
+
+/** A fala diz que o banco barrou o Pix ou avisou golpe. */
+export function bancoBarrouAChave(texto: string): boolean {
+  return BANCO_BARROU.test(texto);
+}
+
+/**
+ * A chave principal (`chave`, como vai no balão) saiu para a pessoa e, depois disso, ela disse que o banco barrou.
+ * `agora` limita a 7 dias, para uma reclamação antiga não tirar a chave para sempre.
+ */
+export function chaveBarradaNaConversa(mensagens: readonly MensagemDoHistorico[], chave: string | null, agora: Date): boolean {
+  if (!chave) return false;
+  const quando = (m: MensagemDoHistorico) => (m.sent_at ? Date.parse(m.sent_at) : Number.NaN);
+  const recente = (m: MensagemDoHistorico) => {
+    const t = quando(m);
+    return Number.isNaN(t) || agora.getTime() - t <= JANELA_MS;
+  };
+  let chaveSaiu = false;
+  for (const m of mensagens) {
+    if (!recente(m)) continue;
+    const corpo = m.body ?? "";
+    if (m.direction === "outbound" && corpo.includes(chave)) chaveSaiu = true;
+    else if (chaveSaiu && m.direction === "inbound" && bancoBarrouAChave(corpo)) return true;
+  }
+  return false;
+}
