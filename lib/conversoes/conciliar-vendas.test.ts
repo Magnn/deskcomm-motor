@@ -23,4 +23,10 @@ describe("vendaJaReportada", () => {
     expect(vendaJaReportada("manual-abc", venda, [{ event_id: "lead-1:Purchase", status: "error", ...em("2026-11-24T14:45:00Z") }])).toBe(true));
   it("a linha pulada da PRÓPRIA cobrança segue contando", () =>
     expect(vendaJaReportada("manual-abc", venda, [{ event_id: "avulsa:manual-abc:Purchase", status: "skipped", ...em("2026-11-24T14:45:00Z") }])).toBe(true));
+  it("fechamento de outro valor não cobre a venda (14/12: R$ 50 cobria o R$ 27 da mesma cliente)", () => {
+    const fech = [{ event_id: "lead-1:Purchase", value_cents: 5000, ...em("2026-11-24T14:45:00Z") }];
+    expect(vendaJaReportada("manual-abc", venda, fech, venda, 2700)).toBe(false);
+    expect(vendaJaReportada("manual-abc", venda, fech, venda, 5000)).toBe(true);
+    expect(vendaJaReportada("manual-abc", venda, [{ event_id: "lead-1:Purchase", ...em("2026-11-24T14:45:00Z") }], venda, 2700)).toBe(true);
+  });
 });
