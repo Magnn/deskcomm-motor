@@ -58,9 +58,13 @@ function rotasDeCallback(): string[] {
   return saida.split("\n").filter(Boolean);
 }
 
-/** `app/api/v1/x/callback/route.ts` → `/api/v1/x/callback` */
+/**
+ * `app/api/v1/x/callback/route.ts` → `/api/v1/x/callback`. Segmento dinâmico (`[org]`) vira um valor de exemplo:
+ * o navegador nunca pede `[org]` literal, e as regras de PUBLIC_PATHS ancoram o slug (`[a-z0-9][a-z0-9-]{1,62}`).
+ * Sem isto, o retorno do Google da área do cliente (`/api/v1/area/publica/[org]/google/callback`) reprovava liberado.
+ */
 function caminhoDaRota(arquivo: string): string {
-  return "/" + arquivo.replace(/^app\//, "").replace(/\/route\.ts$/, "");
+  return "/" + arquivo.replace(/^app\//, "").replace(/\/route\.ts$/, "").replace(/\[[^\]]+\]/g, "exemplo");
 }
 
 describe("todo callback de OAuth é alcançável sem cookie de sessão", () => {
