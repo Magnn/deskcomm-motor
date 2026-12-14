@@ -407,6 +407,7 @@ export const AUDIT_ACTIONS = [
   "conversation.snooze_watcher_run",
   /** O estúdio de criativos (`lib/criativos`): ângulos gerados, nada publicado. */
   "criativos.gerados",
+  "criativos.na_meta",
   /** O calendário de posts (`lib/publicacoes`, migration 0976). */
   "publicacao.criada",
   "publicacao.alterada",

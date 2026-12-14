@@ -2,10 +2,11 @@
 /**
  * O ESTÚDIO DE CRIATIVOS: a pessoa diz o que vende; o sistema lê as conversas e os anúncios que trouxeram receita e
  * devolve ângulos prontos (copy da Meta, ganchos, roteiro de vídeo, carrossel), cada um conferido pelo fiscal da Meta.
- * Nada é gravado nem publicado daqui: é rascunho para copiar.
+ * Cada ângulo fica guardado com o código CR-XXXXX; o botão "Subir pausado na Meta" cria o anúncio ao lado de um
+ * vencedor (mesma mídia e conjunto, só o texto muda), e a lista embaixo mostra o que cada um trouxe de receita.
  */
 import { useState } from "react";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
 import { showApiError } from "@/components/feedback/ApiErrorToast";
@@ -19,7 +20,9 @@ import { Textarea } from "@/components/ui/textarea";
 import { useT } from "@/hooks/i18n/useT";
 import { apiClient } from "@/lib/api/client";
 import { copyToClipboard } from "@/lib/clipboard";
-import type { ResultadoDoEstudio } from "@/lib/criativos/gerar";
+import type { Angulo, ResultadoDoEstudio } from "@/lib/criativos/gerar";
+import type { CriativoGuardado } from "@/lib/criativos/guardados";
+import type { Vencedor } from "@/lib/criativos/fontes";
 import { Copy } from "@/lib/ui/icons";
 
 type Objetivo = "venda" | "conversa" | "recompra";
@@ -41,6 +44,90 @@ function Copiar({ texto }: { texto: string }) {
   );
 }
 
+const reais = (cents: number) => (cents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+
+type AnguloGuardado = Angulo & { id?: string; codigo?: string };
+
+function SubirNaMeta({ angulo, vencedores }: { angulo: AnguloGuardado; vencedores: Vencedor[] }) {
+  const t = useT();
+  const qc = useQueryClient();
+  const [base, setBase] = useState(vencedores[0]?.anuncio ?? "");
+  const subir = useMutation({
+    mutationFn: () => apiClient.post<{ data: { metaAdId: string } }>(`/api/v1/criativos/${angulo.id}/meta`, { anuncio_base: base }),
+    onSuccess: () => {
+      toast.success(t("Anúncio criado pausado na Meta. Ligue no Gerenciador quando quiser testar."));
+      void qc.invalidateQueries({ queryKey: ["criativos"] });
+    },
+    onError: showApiError,
+  });
+  if (!angulo.id || vencedores.length === 0 || angulo.fiscal.some((x) => x.gravidade === "bloqueia")) return null;
+  if (subir.isSuccess) return <Badge variant="secondary">{t("Na Meta, pausado")} · {angulo.codigo}</Badge>;
+  return (
+    <div className="flex flex-col gap-2 rounded-md border p-3 sm:flex-row sm:items-end">
+      <div className="flex flex-1 flex-col gap-2">
+        <Label>{t("Mesma imagem ou vídeo e mesmo conjunto do anúncio")}</Label>
+        <Select value={base} onValueChange={setBase}>
+          <SelectTrigger aria-label={t("Anúncio base")}>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {vencedores.map((v) => (
+              <SelectItem key={v.anuncio} value={v.anuncio}>
+                {(v.titulo ?? v.anuncio).slice(0, 60)} · {reais(v.receitaCents)}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+      <Button type="button" variant="outline" disabled={!base || subir.isPending} onClick={() => subir.mutate()}>
+        {subir.isPending ? t("Subindo…") : t("Subir pausado na Meta")}
+      </Button>
+    </div>
+  );
+}
+
+function CriativosGuardados() {
+  const t = useT();
+  const lista = useQuery({
+    queryKey: ["criativos"],
+    queryFn: () => apiClient.get<{ data: CriativoGuardado[] }>("/api/v1/criativos"),
+  });
+  const itens = lista.data?.data ?? [];
+  if (itens.length === 0) return null;
+  return (
+    <Card className="flex flex-col gap-3 p-5">
+      <h2 className="text-lg font-semibold">{t("Criativos e o que trouxeram")}</h2>
+      <p className="text-muted-foreground text-xs">{t("A receita conta quem chegou pelo anúncio e pagou depois que ele subiu.")}</p>
+      <div className="overflow-x-auto">
+        <table className="w-full text-sm">
+          <thead className="text-muted-foreground text-left text-xs">
+            <tr>
+              <th className="py-1 pr-3">{t("Código")}</th>
+              <th className="py-1 pr-3">{t("Ângulo")}</th>
+              <th className="py-1 pr-3">{t("Situação")}</th>
+              <th className="py-1 pr-3 text-right">{t("Conversas")}</th>
+              <th className="py-1 pr-3 text-right">{t("Compraram")}</th>
+              <th className="py-1 text-right">{t("Receita")}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {itens.map((c) => (
+              <tr key={c.id} className="border-t">
+                <td className="py-1 pr-3 font-mono text-xs">{c.codigo}</td>
+                <td className="py-1 pr-3">{c.nome}</td>
+                <td className="py-1 pr-3">{c.metaAdId ? t("Na Meta") : c.bloqueios > 0 ? t("Barrado pelo fiscal") : t("Rascunho")}</td>
+                <td className="py-1 pr-3 text-right">{c.contatos}</td>
+                <td className="py-1 pr-3 text-right">{c.compradores}</td>
+                <td className="py-1 text-right">{reais(c.receitaCents)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </Card>
+  );
+}
+
 export function EstudioDeCriativos() {
   const t = useT();
   const [produto, setProduto] = useState("");
@@ -58,7 +145,7 @@ export function EstudioDeCriativos() {
       ),
     onError: showApiError,
   });
-  const r = gerar.data?.data;
+  const r = gerar.data?.data as (Omit<ResultadoDoEstudio, "angulos"> & { angulos: AnguloGuardado[] }) | undefined;
 
   return (
     <div className="mx-auto flex max-w-5xl flex-col gap-6 p-6">
@@ -238,11 +325,13 @@ export function EstudioDeCriativos() {
                   </div>
                 </div>
                 <p className="text-muted-foreground text-xs">{a.por_que_funciona}</p>
+                <SubirNaMeta angulo={a} vencedores={r.fontes.vencedores} />
               </Card>
             );
           })}
         </>
       ) : null}
+      <CriativosGuardados />
     </div>
   );
 }
