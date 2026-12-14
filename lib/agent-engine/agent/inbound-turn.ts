@@ -210,6 +210,7 @@ import { PAUSA_ANTES_DA_PRIMEIRA, RITMO_PADRAO, pausaEntreBolhas, sinalizaDigita
 import { buscaRestanteCombinado, buscaValorCombinado, criaRetornoDbPg, falasDesdeORetorno } from '@/lib/followup/retorno-pg';
 import { anunciaCobrancaSemCobranca, RECUSA_DA_COBRANCA_ANUNCIADA, RECUSA_DA_COBRANCA_NO_TOQUE, trazCobranca } from '@/lib/pagamentos/cobranca-anunciada';
 import { anunciaPagamentoRecebido, pagamentoNaoConfere, RECUSA_DO_PAGAMENTO_ANUNCIADO, ultimaCobrancaOuOferta } from '@/lib/pagamentos/pagamento-anunciado';
+import { blocoDoPagamentoDaEquipe, pagamentoDaEquipeSemAviso } from '@/lib/pagamentos/pagamento-da-equipe';
 import { lerRaizesDitas, registrarRaizDita, semAMarcaDaRaiz, temMarcaDaRaiz } from '@/lib/leitura/raiz-registrada';
 import { MARCA_DO_RESTANTE, blocoDoRestante, temMarcaDoRestante } from '@/lib/preco/restante';
 import { blocoDaEntregaNaConversa, blocoDaOfertaDoCatalogo } from '@/lib/catalogo/bloco-do-prompt';
@@ -3024,7 +3025,31 @@ async function executarTurnoDoAgente(
         agora: new Date(),
         log: runLog,
       });
-  const entradaImediataDoTurno = comprovanteConfirmado ? null : entradaImediataLida;
+  // PAGAMENTO LANÇADO PELA EQUIPE (`lib/pagamentos/pagamento-da-equipe.ts`): sem comprovante nesta rodada, o registro
+  // recente que a agente ainda não anunciou é dito a ela — e desliga a cobrança da entrada e a trava do "caiu".
+  let pagamentoDaEquipeNoTurno: ReturnType<typeof pagamentoDaEquipeSemAviso> = null;
+  if (!semBlocosDePreco && !comprovanteConfirmado) {
+    try {
+      const { rows } = await pool.query<{ amount_cents: string; produto: string | null; created_at: Date }>(
+        `select amount_cents, metadata->>'produto' as produto, created_at from revenue_ledger
+          where organization_id = $1 and contact_id = $2 and event_type = 'charge' and amount_cents > 0
+          order by created_at desc limit 1`,
+        [tenantId, leadId],
+      );
+      const r = rows[0];
+      pagamentoDaEquipeNoTurno = pagamentoDaEquipeSemAviso(
+        r ? { valorCents: Number(r.amount_cents), produto: r.produto, registradoEm: new Date(r.created_at) } : null,
+        openingContext.context.messages,
+        new Date(),
+      );
+      if (pagamentoDaEquipeNoTurno) runLog.info('pagamento registrado ainda não anunciado — dito à agente', { valor_cents: pagamentoDaEquipeNoTurno.valorCents });
+    } catch (err) {
+      runLog.warn('registro de pagamento não lido — o turno segue sem o aviso do pagamento da equipe', {
+        error: (err instanceof Error ? err.message : String(err)).slice(0, 160),
+      });
+    }
+  }
+  const entradaImediataDoTurno = comprovanteConfirmado || pagamentoDaEquipeNoTurno ? null : entradaImediataLida;
   // COMPROVANTE DE OUTRA RODADA SEM REGISTRO (`comprovanteSemRegistro`): a trava do "caiu" vale até o pagamento ser
   // registrado, não só na rodada em que o comprovante chegou. Falha ao ler o registro não liga a trava.
   let comprovanteSemRegistroNoTurno = false;
@@ -3045,7 +3070,7 @@ async function executarTurnoDoAgente(
   // "CAIU" SÓ COM PAGAMENTO NOVO (`lib/pagamentos/pagamento-anunciado.ts`): sem pagamento depois da última cobrança ou
   // oferta, e sem comprovante conferido agora, a fala que diz que caiu é recusada. Falha ao ler o registro não liga a trava.
   let pagamentoNaoConfereNoTurno = false;
-  if (!semBlocosDePreco && !comprovanteConfirmado && agentConfig?.pricing?.enabled) {
+  if (!semBlocosDePreco && !comprovanteConfirmado && !pagamentoDaEquipeNoTurno && agentConfig?.pricing?.enabled) {
     try {
       const { rows } = await pool.query<{ em: Date | null }>(
         `select max(occurred_at) as em from revenue_ledger where organization_id = $1 and contact_id = $2 and event_type = 'charge'`,
@@ -3099,8 +3124,9 @@ async function executarTurnoDoAgente(
           return null;
         })
       : null;
-  const blocoDaEntradaDoTurno =
-    blocoDoRestante(restanteDoTurno) +
+  const blocoDaEntradaDoTurno = pagamentoDaEquipeNoTurno
+    ? blocoDoRestante(restanteDoTurno)
+    : blocoDoRestante(restanteDoTurno) +
     blocoDoValorAbaixoDoPiso(abaixoDoPisoNoTurno) +
     blocoDaEntrada(agentConfig?.pricing, entradaDoTurno) +
     blocoDaPropostaDeEntrada(propostaDeEntradaDoTurno) +
@@ -3182,6 +3208,7 @@ async function executarTurnoDoAgente(
     blocoDosExtras(extrasDoTurno, extrasPagosNoTurno, openingContext.context.messages, new Date()) +
     blocoDoQueJaComprou(extrasDoTurno, extrasJaCompradosNoTurno) +
     blocoDoComprovante +
+    blocoDoPagamentoDaEquipe(pagamentoDaEquipeNoTurno) +
     blocoDoAcompanhamentoIncluso({ comprou: tagsDoContato.includes('pago'), diasDesdeACompra, extras: extrasDoTurno, pagos: extrasPagosNoTurno });
   // O LIMITE DA CONVERSA GRATUITA (`conversa-gratuita.ts`): quem ouviu a oferta, não comprou e não tem nada pago
   // valendo recebe um número de respostas de graça; depois disso, respostas curtas, cada uma com UMA oferta.
