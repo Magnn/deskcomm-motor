@@ -18,6 +18,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { useT } from "@/hooks/i18n/useT";
 import { apiClient } from "@/lib/api/client";
+import { copyToClipboard } from "@/lib/clipboard";
 import type { ResultadoDoEstudio } from "@/lib/criativos/gerar";
 import { Copy } from "@/lib/ui/icons";
 
@@ -31,8 +32,7 @@ function Copiar({ texto }: { texto: string }) {
       variant="ghost"
       size="sm"
       onClick={() => {
-        void navigator.clipboard.writeText(texto);
-        toast.success(t("Copiado."));
+        void copyToClipboard(texto).then((copiou) => (copiou ? toast.success(t("Copiado.")) : toast.error(t("Não consegui copiar."))));
       }}
     >
       <Copy className="mr-1 h-4 w-4" />
@@ -230,7 +230,7 @@ export function EstudioDeCriativos() {
                   </div>
                   <div className="grid gap-2 sm:grid-cols-3">
                     {a.carrossel.map((c, i) => (
-                      <div key={`${i}-${c.titulo}`} className="bg-muted rounded p-2 text-xs">
+                      <div key={`${i}-${c.titulo}`} className="bg-muted rounded-md p-2 text-xs">
                         <p className="font-medium">{c.titulo}</p>
                         <p>{c.texto}</p>
                       </div>

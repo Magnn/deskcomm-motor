@@ -146,6 +146,7 @@ export const DICIONARIO: Traducoes = {
   "As suas reflexões ficam aqui. Comece pelo diário no ritual de hoje.": { es: "Tus reflexiones quedan aquí. Empieza por el diario del ritual de hoy." },
   ...TRADUCOES_PAGINA_INICIAL,
   // Estúdio de criativos (app/app/criativos).
+  "Não consegui copiar.": { es: "No pude copiar." },
   "Anúncios escritos com as palavras dos seus clientes e o que já vendeu, conferidos contra as regras da Meta.": { es: "Anuncios escritos con las palabras de tus clientes y lo que ya vendió, revisados contra las reglas de Meta." },
   "Baseado em": { es: "Basado en" },
   "Botão": { es: "Botón" },
