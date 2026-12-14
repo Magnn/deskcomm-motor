@@ -40580,7 +40580,7 @@ revoke all on public.area_sinastrias from anon;
 revoke insert, update, delete, truncate on public.area_sinastrias from authenticated;
 
 alter table public.area_sessoes drop constraint if exists area_sessoes_origem_check;
-alter table public.area_sessoes add constraint area_sessoes_origem_check check (origem in ('convite', 'codigo', 'quiz'));
+alter table public.area_sessoes add constraint area_sessoes_origem_check check (origem in ('convite', 'codigo', 'quiz', 'google')); -- 'google' desde a 0978
 
 -- ---- os quizzes de uma pessoa: prosperidade e caminhos (migration 0943) ----
 -- Aditiva: tabela nova (só o servidor escreve, a equipe lê). Os tipos `quiz_*` foram acrescentados ao bloco único
@@ -41277,6 +41277,5 @@ create trigger trg_indicacao_premiar
   for each row execute function public.fn_indicacao_premiar();
 
 -- ---- área do cliente: sessão aberta pelo Google (migration 0978) ----
--- Aditiva: alarga o CHECK de `area_sessoes.origem` com "google" (botão "Entrar com Google" da área).
-alter table public.area_sessoes drop constraint if exists area_sessoes_origem_check;
-alter table public.area_sessoes add constraint area_sessoes_origem_check check (origem in ('convite', 'codigo', 'quiz', 'google'));
+-- O CHECK de `area_sessoes.origem` ganhou "google" no bloco ÚNICO dele (o da migration 0942, acima): uma constraint,
+-- um bloco (`tests/unit/baseline-constraint-reconstruida.test.ts`).
