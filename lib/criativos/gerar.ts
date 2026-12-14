@@ -48,7 +48,16 @@ const anguloSchema = z.object({
   descricao: z.string().describe("Descrição da Meta, até 30 caracteres"),
   botao: z.enum(BOTOES),
   roteiro_video: z
-    .array(z.object({ fala: z.string(), na_tela: z.string().describe("Texto grande ou animação que aparece junto"), imagem: z.string().describe("O que se vê: pessoa falando, produto, cena") }))
+    .array(
+      z.object({
+        fala: z.string().describe("Frase falada pela narração, até 14 palavras"),
+        na_tela: z.string().describe("Texto grande ou animação que aparece junto"),
+        imagem: z.string().describe("O que se vê: pessoa falando, produto, cena"),
+        busca_do_video: z
+          .string()
+          .describe("Busca em INGLÊS para um vídeo de banco que ilustre a cena: 3 a 5 palavras concretas e filmáveis; gente parecida com o público"),
+      }),
+    )
     .min(4)
     .max(10),
   carrossel: z.array(z.object({ titulo: z.string(), texto: z.string() })).length(6),

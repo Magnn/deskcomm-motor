@@ -366,6 +366,9 @@ const schema = z.object({
   // ausente: sem endereço, estas vozes não aparecem.
   VOZ_MICROSOFT_BASE_URL: z.string().optional().default(""),
   VOZ_MICROSOFT_API_KEY: z.string().optional().default(""),
+  // Produtor de vídeo do Estúdio de criativos (narração + b-roll + legenda + render). Sem endereço, o botão não aparece.
+  GERADOR_DE_VIDEO_URL: z.string().optional().default(""),
+  GERADOR_DE_VIDEO_TOKEN: z.string().optional().default(""),
   // Endereço da API do Jev (TypeSafe AI). Vazio é ausente: vale
   // https://api.typesafe.ai. Existe para o dublê do e2e — a CHAVE nunca vem
   // daqui, é por organização (BYOK). Quem lê é `baseDaApiDoJev()`, em

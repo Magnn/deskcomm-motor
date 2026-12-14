@@ -22,6 +22,7 @@ import { apiClient } from "@/lib/api/client";
 import { copyToClipboard } from "@/lib/clipboard";
 import type { Angulo, ResultadoDoEstudio } from "@/lib/criativos/gerar";
 import type { CriativoGuardado } from "@/lib/criativos/guardados";
+import type { EstadoDoVideo } from "@/lib/criativos/video";
 import type { Vencedor } from "@/lib/criativos/fontes";
 import { Copy } from "@/lib/ui/icons";
 
@@ -86,6 +87,66 @@ function SubirNaMeta({ angulo, vencedores }: { angulo: AnguloGuardado; vencedore
   );
 }
 
+type Proporcao = "9:16" | "1:1" | "4:5";
+
+function VideoDoCriativo({ angulo }: { angulo: AnguloGuardado }) {
+  const t = useT();
+  const [proporcao, setProporcao] = useState<Proporcao>("9:16");
+  const [pedido, setPedido] = useState(false);
+  const pedir = useMutation({
+    mutationFn: () => apiClient.post(`/api/v1/criativos/${angulo.id}/video`, { proporcao }),
+    onSuccess: () => setPedido(true),
+    onError: showApiError,
+  });
+  const estado = useQuery({
+    queryKey: ["criativo-video", angulo.id],
+    queryFn: () => apiClient.get<{ data: EstadoDoVideo | null }>(`/api/v1/criativos/${angulo.id}/video`),
+    enabled: pedido,
+    // Renderizar leva minutos: confere a cada 10 s até ficar pronto ou falhar.
+    refetchInterval: (q) => (q.state.data?.data?.pronto || q.state.data?.data?.falhou ? false : 10_000),
+  });
+  if (!angulo.id || angulo.fiscal.some((x) => x.gravidade === "bloqueia")) return null;
+  const v = estado.data?.data;
+  if (v?.pronto && v.video) {
+    return (
+      <div className="flex flex-col gap-2 rounded-md border p-3">
+        <p className="font-medium">{t("Vídeo")}</p>
+        <video src={v.video} poster={v.capa ?? undefined} controls playsInline className="max-h-[480px] w-fit rounded-md" />
+        <a href={v.video} download className="text-primary text-sm underline">
+          {t("Baixar o vídeo")}
+        </a>
+      </div>
+    );
+  }
+  if (pedido) {
+    return (
+      <p className="text-muted-foreground rounded-md border p-3 text-sm" role="status">
+        {v?.falhou ? `${t("O vídeo falhou")}: ${v.erro ?? ""}` : `${t("Produzindo o vídeo (narração, imagens e legenda)… pode levar alguns minutos.")} ${v?.etapa ?? ""}`}
+      </p>
+    );
+  }
+  return (
+    <div className="flex flex-col gap-2 rounded-md border p-3 sm:flex-row sm:items-end">
+      <div className="flex flex-1 flex-col gap-2">
+        <Label>{t("Formato do vídeo")}</Label>
+        <Select value={proporcao} onValueChange={(v) => setProporcao(v as Proporcao)}>
+          <SelectTrigger aria-label={t("Formato do vídeo")}>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="9:16">{t("9:16 — Reels e Stories")}</SelectItem>
+            <SelectItem value="4:5">{t("4:5 — Feed")}</SelectItem>
+            <SelectItem value="1:1">{t("1:1 — Quadrado")}</SelectItem>
+          </SelectContent>
+        </Select>
+      </div>
+      <Button type="button" variant="outline" disabled={pedir.isPending} onClick={() => pedir.mutate()}>
+        {pedir.isPending ? t("Enviando…") : t("Gerar o vídeo")}
+      </Button>
+    </div>
+  );
+}
+
 function CriativosGuardados() {
   const t = useT();
   const lista = useQuery({
@@ -128,7 +189,7 @@ function CriativosGuardados() {
   );
 }
 
-export function EstudioDeCriativos() {
+export function EstudioDeCriativos({ comVideo }: { comVideo: boolean }) {
   const t = useT();
   const [produto, setProduto] = useState("");
   const [preco, setPreco] = useState("");
@@ -325,6 +386,7 @@ export function EstudioDeCriativos() {
                   </div>
                 </div>
                 <p className="text-muted-foreground text-xs">{a.por_que_funciona}</p>
+                {comVideo ? <VideoDoCriativo angulo={a} /> : null}
                 <SubirNaMeta angulo={a} vencedores={r.fontes.vencedores} />
               </Card>
             );
