@@ -46,6 +46,8 @@ import { SONHOS_POR_DIA, configDoSonho } from "@/lib/area-do-cliente/sonho";
 import { configDoPlanoSemanal, lerPlanoSemanal, planoAtivo } from "@/lib/area-do-cliente/plano-semanal";
 import { sonhosDoContato, sonhosHoje } from "@/lib/area-do-cliente/sonho-servidor";
 import { abaValida } from "@/lib/area-do-cliente/abas";
+import { env } from "@/lib/env";
+import { appDoGoogleDaArea } from "@/lib/area-do-cliente/google";
 import { caminhoPublicoDaArea, origemDaArea } from "@/lib/area-do-cliente/vocabulario";
 import { COR_PADRAO_DA_AREA } from "@/lib/area-do-cliente/config";
 import { registrarEvento } from "@/lib/area-do-cliente/eventos";
@@ -67,7 +69,7 @@ import { VistaDaArea, VistaDeEntrada } from "./_vista";
 
 export const dynamic = "force-dynamic";
 
-type Props = { params: Promise<{ org: string }>; searchParams: Promise<{ link?: string; aba?: string; de?: string; leitura?: string }> };
+type Props = { params: Promise<{ org: string }>; searchParams: Promise<{ link?: string; aba?: string; de?: string; leitura?: string; google?: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { org: slug } = await params;
@@ -124,7 +126,9 @@ function dataCurta(iso: string, fuso: string, tag: string): string {
 
 export default async function AreaDoCliente({ params, searchParams }: Props) {
   const { org: slug } = await params;
-  const { link, aba, de, leitura } = await searchParams;
+  const { link, aba, de, leitura, google: retornoDoGoogle } = await searchParams;
+  // "Entrar com Google" só aparece com o app OAuth da área configurado (`lib/area-do-cliente/google.ts`).
+  const comGoogle = appDoGoogleDaArea(env) !== null;
   const idioma = await idiomaDaArea();
   const t = (texto: string) => traduzirNaArea(texto, idioma);
   const tx = textosDoNavegador(t);
@@ -150,6 +154,8 @@ export default async function AreaDoCliente({ params, searchParams }: Props) {
         link={link}
         whatsapp={whatsapp}
         comecar={primeiraDescoberta(org)}
+        google={comGoogle}
+        googleFalhou={retornoDoGoogle === "erro"}
       />
     );
   }
@@ -341,6 +347,7 @@ export default async function AreaDoCliente({ params, searchParams }: Props) {
   return (
     <VistaDaArea
       idioma={idioma}
+      google={comGoogle}
       classeDaFonte={serifDaArea.variable}
       slug={org.slug}
       fuso={org.fuso}

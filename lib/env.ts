@@ -578,6 +578,12 @@ const schema = z.object({
   GOOGLE_ADS_OAUTH_CLIENT_ID: z.string().optional().default(""),
   GOOGLE_ADS_OAUTH_CLIENT_SECRET: z.string().optional().default(""),
 
+  // Área do cliente — "Entrar com Google" (migration 0978). App OAuth PRÓPRIO, separado do login da equipe: a
+  // tela de consentimento mostra o nome da marca da área (ex.: "Meu Mistério"), não o do CRM. Vazias = o botão
+  // não aparece e a entrada segue pelo código no e-mail e pelo link pessoal.
+  AREA_GOOGLE_CLIENT_ID: z.string().optional().default(""),
+  AREA_GOOGLE_CLIENT_SECRET: z.string().optional().default(""),
+
   // Nuvemshop — opcional (template genérico open-source). Só exigidas quando
   // NUVEMSHOP_ENABLED=true; o runtime já degrada via getConfig()==null.
   NUVEMSHOP_APP_ID: z.string().optional().default(""),

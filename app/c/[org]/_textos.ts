@@ -30,6 +30,10 @@ import type { TextosDasSimpatias } from "./_simpatias";
 /** Os textos das partes que rodam no navegador, já traduzidos aqui no servidor. */
 export function textosDoNavegador(t: (s: string) => string): TextosDaArea {
   return {
+    entrarComGoogle: t("Entrar com Google"),
+    ouComCodigo: t("ou receba um código no e-mail"),
+    googleFalhou: t("Não deu para entrar com o Google agora. Tente de novo ou use o código no e-mail."),
+    guardarComGoogle: t("Guardar com o Google"),
     seuEmail: t("Seu e-mail"),
     receberCodigo: t("Receber código"),
     enviando: t("Enviando…"),
