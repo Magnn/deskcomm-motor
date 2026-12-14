@@ -83,3 +83,36 @@ describe("reserva no pixel quando a mensageria não acha a conversa do anúncio"
     expect(chamadas(f)[1]![0]).toContain("/965/events");
   });
 });
+
+describe("a compra também no pixel (14/12/2026)", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("⭐ mensageria aceita: a mesma compra vai também ao pixel como chat, com o mesmo event_id", async () => {
+    const f = vi.fn(async () => Response.json({ events_received: 1, fbtrace_id: "t" }));
+    vi.stubGlobal("fetch", f);
+
+    const r = await transporteMeta.enviar({ datasetId: "msg-1", accessToken: "tok-msg", testEventCode: null, reservaNoPixel: PIXEL }, BASE);
+
+    expect(r).toMatchObject({ tipo: "ok", detalhe: expect.stringContaining("cópia no pixel ok") });
+    expect(chamadas(f)).toHaveLength(2);
+    expect(chamadas(f)[0]![0]).toContain("/msg-1/events");
+    expect(chamadas(f)[1]![0]).toContain("/965/events");
+    const ev = JSON.parse(chamadas(f)[1]![1].body as string).data[0];
+    expect(ev).toMatchObject({ action_source: "chat", event_id: "avulsa:ref-1:Purchase" });
+  });
+
+  it("a cópia que falha não derruba a venda já aceita", async () => {
+    const f = vi.fn().mockResolvedValueOnce(Response.json({ events_received: 1 })).mockResolvedValueOnce(new Response("{}", { status: 400 }));
+    vi.stubGlobal("fetch", f);
+    const r = await transporteMeta.enviar({ datasetId: "msg-1", accessToken: "t", testEventCode: null, reservaNoPixel: PIXEL }, BASE);
+    expect(r).toMatchObject({ tipo: "ok", detalhe: expect.stringContaining("cópia no pixel falhou") });
+  });
+
+  it("evento fora da lista e credencial sem pixel não copiam", async () => {
+    const f = vi.fn(async () => Response.json({ events_received: 1 }));
+    vi.stubGlobal("fetch", f);
+    await transporteMeta.enviar({ datasetId: "msg-1", accessToken: "t", testEventCode: null, reservaNoPixel: PIXEL }, { ...BASE, evento: "Lead" as never });
+    await transporteMeta.enviar({ datasetId: "msg-1", accessToken: "t", testEventCode: null }, BASE);
+    expect(chamadas(f)).toHaveLength(2);
+  });
+});

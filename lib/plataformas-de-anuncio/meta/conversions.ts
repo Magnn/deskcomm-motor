@@ -96,6 +96,7 @@ const MENSAGERIA_INACESSIVEL =
  */
 async function enviar(credencial: CredencialDeConversao, conversao: ConversaoOffline): Promise<ResultadoDeEnvio> {
   const primeiro = await enviarUmaVez(credencial, conversao);
+  if (primeiro.tipo === "ok") return espelharNoPixel(credencial, conversao, primeiro);
   if (primeiro.tipo !== "permanente") return primeiro;
   const semConversa = SEM_CONVERSA_DE_ANUNCIO.test(primeiro.detalhe);
   if (!semConversa && !MENSAGERIA_INACESSIVEL.test(primeiro.detalhe)) return primeiro;
@@ -110,6 +111,31 @@ async function enviar(credencial: CredencialDeConversao, conversao: ConversaoOff
         detalhe: `pelo pixel: ${semConversa ? "a mensageria não achou a conversa do anúncio" : `o conjunto de mensageria recusou o acesso (${primeiro.detalhe.slice(0, 120)})`}; ${reserva.detalhe ?? ""}`.slice(0, 400),
       }
     : { ...reserva, detalhe: `${primeiro.detalhe} | pixel: ${reserva.detalhe}`.slice(0, 400) };
+}
+
+/**
+ * A COMPRA TAMBÉM NO PIXEL (14/12/2026). Desde 01/12 toda venda vai ao conjunto do número e o pixel 965 só via a
+ * reserva, que não dispara mais: a Meta parou de conhecer as compradoras no pixel (só PageView na nota), e os
+ * públicos de compradores, semelhantes e a exclusão do remarketing secaram. A cópia vai como `chat`, pelo telefone,
+ * com o mesmo `event_id`; não é atribuída ao clique, então não conta a venda duas vezes na campanha do número.
+ * Falha da cópia não muda o resultado do envio principal.
+ */
+const EVENTOS_ESPELHADOS: ReadonlySet<string> = new Set(["Purchase", "InitiateCheckout"]);
+
+async function espelharNoPixel(
+  credencial: CredencialDeConversao,
+  conversao: ConversaoOffline,
+  principal: ResultadoDeEnvio,
+): Promise<ResultadoDeEnvio> {
+  const reserva = credencial.reservaNoPixel;
+  if (!reserva?.datasetId || !reserva.accessToken || credencial.intermediario) return principal;
+  if (conversao.pixelDoSite || conversao.paginaDoSite || !EVENTOS_ESPELHADOS.has(conversao.evento)) return principal;
+  const { reservaNoPixel: _r, ...base } = credencial;
+  const copia = await enviarUmaVez({ ...base, ...reserva }, { ...conversao, pixelDoSite: true }).catch(
+    (err: unknown): ResultadoDeEnvio => ({ tipo: "permanente", detalhe: err instanceof Error ? err.message : String(err) }),
+  );
+  const nota = copia.tipo === "ok" ? "cópia no pixel ok" : `cópia no pixel falhou: ${(copia.detalhe ?? "").slice(0, 120)}`;
+  return { ...principal, detalhe: `${principal.detalhe ?? ""}; ${nota}`.slice(0, 400) };
 }
 
 async function enviarUmaVez(
