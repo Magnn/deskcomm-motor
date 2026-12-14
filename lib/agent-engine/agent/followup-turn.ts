@@ -1,4 +1,5 @@
 import {claimOfJob,type JobClaim} from "../queue/claim";
+import { inscricaoEhDeEntrega } from '@/lib/catalogo/fluxos-de-entrega';
 import {resultadoDoEnvioDoFollowup} from "../edge/crm/send-ledger";
 import { parseServiceBoundary } from "@/lib/atendimento/fronteira";
 import { requireCurrentServiceBoundary } from "@/lib/atendimento/fronteira-server";
@@ -1348,7 +1349,17 @@ async function sendConteudoSequence(
     throw new Error(`sequência de conteúdo do follow-up falhou em get_lead_context (${context.error.code})`);
   }
   const optedOutThisTurn = context.context.contact.is_blocked;
-  const channel = (deps.channel ?? ((p: pg.Pool) => new WahaChannelAdapter(p, deps.crmCfg)))(pool);
+  const canalBase = (deps.channel ?? ((p: pg.Pool) => new WahaChannelAdapter(p, deps.crmCfg)))(pool);
+  // ENTREGA DO TRABALHO PELO APP (`lib/area-do-cliente/canal-da-resposta.ts`): as mensagens de um fluxo "Entrega — …"
+  // levam a marca; o envio põe no app quem já usa o app e avisa pelo canal. Quem não usa recebe pelo canal, como sempre.
+  const enrollmentDaEntrega = (job.payload as { followup_enrollment_id?: unknown }).followup_enrollment_id;
+  const ehEntrega =
+    typeof enrollmentDaEntrega === 'string' && (await inscricaoEhDeEntrega(pool, tenantId, enrollmentDaEntrega));
+  const channel: typeof canalBase = ehEntrega
+    ? Object.assign(Object.create(canalBase) as typeof canalBase, {
+        send: (i: Parameters<typeof canalBase.send>[0]) => canalBase.send({ ...i, entregaDoTrabalho: true }),
+      })
+    : canalBase;
   const jitter = () => 1200 + Math.floor(Math.random() * 800); // mesmo piso anti-ban das bolhas do turno normal
 
   // Variáveis do contato trocadas ANTES do portão: ele avalia o texto que sai.

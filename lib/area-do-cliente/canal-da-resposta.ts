@@ -12,6 +12,12 @@
  * `AUSENTE_DEPOIS_DE_MS`, sai pelo canal UMA mensagem curta com o link pessoal ("te respondi na sua área"),
  * e só uma até ela voltar à área. O aviso só sai para quem escreveu PELO CANAL nas últimas 24 horas: o
  * chat da área é aberto (não depende do WhatsApp) e quem só conversa por ali não recebe nada fora dela.
+ *
+ * ─── A entrega do trabalho (14/12/2026) ─────────────────────────────────────────────────────────
+ * Pedido do dono: depois do pagamento, o trabalho chega pelo app. Mensagem de fluxo de entrega
+ * (`MARCA_DA_ENTREGA_DO_TRABALHO`) vai para a área quando a pessoa JÁ USA o app — abriu nos últimos
+ * `DIAS_DE_USO_DO_APP` dias —, e o aviso pelo canal diz que chegou a próxima etapa. Quem nunca abriu o app
+ * recebe pelo canal, como sempre: ninguém fica sem o trabalho que pagou por causa de um app que não conhece.
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 
@@ -20,7 +26,7 @@ import { nomeDoContato } from "@/lib/contacts/rotulo-do-contato";
 import type { ChannelProvider } from "@/lib/channels/types";
 
 import { lerConfigDaArea } from "./config";
-import { MARCA_DO_AVISO, ORIGEM_DA_AREA } from "./marcas";
+import { MARCA_DA_ENTREGA_DO_TRABALHO, MARCA_DO_AVISO, ORIGEM_DA_AREA } from "./marcas";
 import { registrarEvento } from "./eventos";
 import { gerarToken, hashDoToken } from "./token";
 import { VALIDADE_DO_CONVITE_DIAS, caminhoPublicoDaArea, origemDaArea } from "./vocabulario";
@@ -28,6 +34,15 @@ import { VALIDADE_DO_CONVITE_DIAS, caminhoPublicoDaArea, origemDaArea } from "./
 /** Sem abrir a área há mais que isto, ela não está olhando: a resposta ganha o aviso pelo canal. */
 export const AUSENTE_DEPOIS_DE_MS = 2 * 60_000;
 const DIA_MS = 24 * 3_600_000;
+/** Abriu o app nestes dias: a entrega do trabalho vai para o app. */
+export const DIAS_DE_USO_DO_APP = 30;
+
+/** A pessoa usa o app? `vistoEm` = a última vez que abriu a área. Puro. */
+export function usaOApp(vistoEm: string | null, agora: Date): boolean {
+  if (!vistoEm) return false;
+  const t = new Date(vistoEm).getTime();
+  return Number.isFinite(t) && agora.getTime() - t <= DIAS_DE_USO_DO_APP * DIA_MS;
+}
 
 /** A resposta desta conversa fica na área? Puro: recebe a última entrada e os metadados do envio. */
 export function vaiParaAArea(
@@ -42,9 +57,24 @@ export function vaiParaAArea(
 /** Lê a última entrada da conversa e decide. Na dúvida (erro de leitura), sai pelo canal — como sempre foi. */
 export async function respostaVaiParaAArea(
   db: SupabaseClient,
-  args: { organizationId: string; conversationId: string; metadata?: Record<string, unknown> | null },
+  args: { organizationId: string; conversationId: string; contactId?: string; metadata?: Record<string, unknown> | null },
 ): Promise<boolean> {
   if (args.metadata?.[MARCA_DO_AVISO] === true || args.metadata?.entrega === "canal") return false;
+  if (args.metadata?.[MARCA_DA_ENTREGA_DO_TRABALHO] === true && args.contactId) {
+    try {
+      const { data } = await db
+        .from("area_sessoes")
+        .select("last_seen_at")
+        .eq("organization_id", args.organizationId)
+        .eq("contact_id", args.contactId)
+        .is("revoked_at", null)
+        .order("last_seen_at", { ascending: false })
+        .limit(1);
+      if (usaOApp(((data ?? [])[0] as { last_seen_at?: string | null } | undefined)?.last_seen_at ?? null, new Date())) return true;
+    } catch {
+      // Sem saber se ela usa o app, a entrega segue a regra de sempre — nunca some.
+    }
+  }
   try {
     const { data, error } = await db
       .from("messages")
@@ -91,6 +121,13 @@ export function deveAvisar(
 }
 
 /** O texto do aviso. Curto, sem oferta: só leva a pessoa até a resposta. */
+/** O aviso de uma ENTREGA do trabalho que foi para o app. Curto, sem oferta. Puro. */
+export function textoDoAvisoDaEntrega(nomeDaPessoa: string | null, nomeDoApp: string | null, link: string): string {
+  const nome = nomeDaPessoa?.trim().split(/\s+/)[0];
+  const app = nomeDoApp?.trim() ? `no seu app ${nomeDoApp.trim()}` : "no seu app";
+  return `${nome ? `${nome}, ` : ""}chegou a próxima etapa do seu trabalho ${app} 🌙 Toca aqui pra abrir: ${link}`;
+}
+
 export function textoDoAviso(nomeDaPessoa: string | null, nomeDeQuemResponde: string | null, link: string): string {
   const quem = nomeDeQuemResponde?.trim() || "A gente";
   const nome = nomeDaPessoa?.trim().split(/\s+/)[0];
@@ -103,7 +140,15 @@ export function textoDoAviso(nomeDaPessoa: string | null, nomeDeQuemResponde: st
  */
 export async function avisoDaResposta(
   admin: SupabaseClient,
-  args: { organizationId: string; conversationId: string; contactId: string; provider: string; origem: string | undefined },
+  args: {
+    organizationId: string;
+    conversationId: string;
+    contactId: string;
+    provider: string;
+    origem: string | undefined;
+    /** A resposta que foi para a área é uma entrega do trabalho: o aviso diz isso. */
+    entregaDoTrabalho?: boolean;
+  },
 ): Promise<string | null> {
   try {
     const origem = (args.origem ?? "").replace(/\/+$/, "");
@@ -165,7 +210,10 @@ export async function avisoDaResposta(
     if (error) return null;
     await registrarEvento(admin, { organizationId: args.organizationId, contactId: args.contactId, tipo: "convite_criado", ref: "aviso" });
     const link = `${origemDaArea(config.dominio, origem)}${caminhoPublicoDaArea(slug, config.apelido)}/entrar/${token}?para=conversa`;
-    return textoDoAviso(nomeDoContato(contato as { name: string | null; display_name: string | null } | null), config.guia?.nome ?? null, link);
+    const nome = nomeDoContato(contato as { name: string | null; display_name: string | null } | null);
+    return args.entregaDoTrabalho
+      ? textoDoAvisoDaEntrega(nome, config.titulo ?? null, link)
+      : textoDoAviso(nome, config.guia?.nome ?? null, link);
   } catch {
     return null;
   }
