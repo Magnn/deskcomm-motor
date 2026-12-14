@@ -1,5 +1,5 @@
 ---
-impacto: muda_comportamento
+impacto: nada_mudou
 secao: corrigido
 titulo: "Quero a minha Leitura Completa" recebe a chave, e a Cigana para de repetir perguntas
 ---
