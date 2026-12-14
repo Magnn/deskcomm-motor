@@ -7,7 +7,9 @@
  * (imagem) ou `video_data` (vídeo), botão WHATSAPP_MESSAGE. Criativo dinâmico (`asset_feed_spec`) não é copiado —
  * a resposta diz isso em vez de criar um anúncio pela metade.
  */
-const GRAPH = "https://graph.facebook.com/v23.0";
+import { graphVersion } from "@/lib/graph-version";
+
+const GRAPH = "https://graph.facebook.com";
 
 export interface TextoDoCriativo {
   texto: string;
@@ -35,7 +37,7 @@ export function comTextoNovo(spec: Spec | null | undefined, t: TextoDoCriativo):
 export class ErroNaMeta extends Error {}
 
 async function graph<T>(caminho: string, token: string, corpo?: Record<string, unknown>): Promise<T> {
-  const r = await fetch(`${GRAPH}/${caminho}`, {
+  const r = await fetch(`${GRAPH}/${graphVersion()}/${caminho}`, {
     method: corpo ? "POST" : "GET",
     headers: { Authorization: `Bearer ${token}`, ...(corpo ? { "Content-Type": "application/json" } : {}) },
     body: corpo ? JSON.stringify(corpo) : undefined,
