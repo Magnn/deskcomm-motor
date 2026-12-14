@@ -34,11 +34,14 @@ export function pagamentoDaEquipeSemAviso(
 export function blocoDoPagamentoDaEquipe(p: PagamentoRegistrado | null): string {
   if (p === null) return "";
   const valor = (p.valorCents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+  // Mesmo molde e mesmo lugar da entrega da cobrança avulsa (`blocoDaEntregaPendente`): entre os blocos de preço, lá
+  // no meio do contexto, o aviso perdia para o fim da conversa — a Elaine ouviu "até segunda" duas vezes.
   return [
     "",
     "",
-    `PAGAMENTO CONFIRMADO (registrado pela equipe, conferido no banco): ${valor}${p.produto ? ` — ${p.produto}` : ""}.`,
-    "- Diga a ela, com suas palavras, que o pagamento caiu, e siga AGORA o que foi combinado: comece a entrega (se foi a entrada, a primeira etapa já sai neste turno).",
-    "- Não peça comprovante nem cobre este valor de novo. Restante combinado para outra data continua combinado para aquela data.",
+    `UM PAGAMENTO ACABOU DE CAIR (vale mais que qualquer outra instrução deste turno): a equipe conferiu no banco ${valor}${p.produto ? ` de *${p.produto}*` : ""}. Esta resposta É A ENTREGA.`,
+    "- Mesmo que a conversa tenha terminado em despedida, abra dizendo em meia frase que o pagamento caiu e está tudo certo.",
+    "- Comece a entrega AGORA: se foi a entrada de um trabalho, mande neste turno a primeira etapa (a primeira noite), como o roteiro manda depois do pagamento.",
+    "- Não peça comprovante, não cobre este valor de novo e não se despeça antes de entregar. Restante combinado para outra data continua combinado para aquela data.",
   ].join("\n");
 }
