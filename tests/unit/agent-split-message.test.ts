@@ -116,3 +116,13 @@ Se preferir pagar no cartão, é por este link: https://buy.exemplo.com/abc`;
     expect(splitIntoBubbles("Meu número é +5569900000000.\n\nMe chama lá.", 200)).toEqual(["Meu número é +5569900000000.\n\nMe chama lá."]);
   });
 });
+
+describe("splitIntoBubbles — link não se parte no ponto do domínio (14/12/2026)", () => {
+  it("o link do app chega inteiro, mesmo quando o parágrafo é cortado em frases", () => {
+    const link = "https://acassia.tech/c/cigana-esmeralda/entrar/9jv2WJtYuoXwOCFvb7PYNap32vmmagKemEO9Gpyrqrc";
+    const corpo = `Daqui pra frente, me chama pelo seu app, que é por lá que eu te acompanho de pertinho e fica tudo guardado, o que você comprou e cada etapa. É só tocar e me escrever por lá: ${link}`;
+    const bolhas = splitIntoBubbles(corpo, 120);
+    expect(bolhas.join(" ")).toContain(link);
+    expect(bolhas.some((b) => b.includes("acassia. tech"))).toBe(false);
+  });
+});

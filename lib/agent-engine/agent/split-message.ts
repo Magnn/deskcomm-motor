@@ -120,15 +120,11 @@ function splitSentences(text: string): string[] {
   let m: RegExpExecArray | null;
   while ((m = re.exec(text)) !== null) {
     const end = m.index + m[0].length;
-    const prevChar = text[m.index - 1];
     const nextChar = text[end];
-    const isNumeroPartido =
-      m[0] === "." &&
-      prevChar !== undefined &&
-      nextChar !== undefined &&
-      /\d/.test(prevChar) &&
-      /\d/.test(nextChar);
-    if (isNumeroPartido) continue;
+    // Fim de frase só com espaço (ou o fim) depois do ponto. Medido em 14/12/2026: o link do app saiu como
+    // "https://acassia. tech/…" — o ponto do domínio virou fim de frase e a junta das frases pôs um espaço. O mesmo
+    // vale para número ("1.234"), e-mail e qualquer endereço.
+    if (nextChar !== undefined && !/\s/.test(nextChar)) continue;
     out.push(text.slice(start, end).trim());
     start = end;
   }
