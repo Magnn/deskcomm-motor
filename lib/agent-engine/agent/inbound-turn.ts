@@ -104,7 +104,7 @@ import { partesDoNome } from '@/lib/conversoes/identidade-do-cliente';
 import { blocoDaChavePix, chaveParaCopiar, chavePrincipal, pixPelaChaveNoLugarDaMarca, temMarcaDeChavePix } from '@/lib/preco/chave-pix';
 import { chaveBarradaNaConversa } from '@/lib/pagamentos/chave-barrada';
 import { recusaDoValorRepetido, valorRepetidoNaPausa } from '@/lib/preco/valor-repetido-na-pausa';
-import { RECUSA_DA_PERGUNTA_DO_PIX, jaPerguntouDoPix, repetePerguntaDoPix } from '@/lib/preco/pergunta-do-pix';
+import { RECUSA_DA_PERGUNTA_DO_PIX, jaPerguntouDoPix, perguntaSePagouIndevida, repetePerguntaDoPix } from '@/lib/preco/pergunta-do-pix';
 import { pedidoRepetido } from '@/lib/preco/pedido-repetido';
 import { separarBotoesDaMarca } from '@/lib/channels/botoes-de-resposta';
 import { separarReacaoDaMarca } from '@/lib/messaging/reacao';
@@ -146,6 +146,7 @@ import { createAdminClient } from '@/lib/supabase/admin';
 import { moverLeadParaEtapaDeHandoff } from '@/lib/leads/handoff-stage-move';
 import { detectUrgencySignal } from '../guardrails/sinal-de-urgencia';
 import { ehRiscoDeVida } from '@/lib/escalacao/alerta-de-risco';
+import { HORAS_ENTRE_LINHAS_DE_APOIO, semLinhaDeApoioRepetida } from '@/lib/escalacao/linha-de-apoio';
 import { registrarPassagem } from '@/lib/escalacao/passagem';
 import { buildNativeMediaParts } from './media-parts';
 import {
@@ -4779,6 +4780,44 @@ async function executarTurnoDoAgente(
         // A PERGUNTA DO PIX: quem já perguntou cobra. A recusa volta ao modelo, que reescreve no mesmo turno.
         if (!preview && repetePerguntaDoPix(body, openingContext.context.messages)) {
           return { ok: false, error: { code: 'pergunta_do_pix_repetida', message: RECUSA_DA_PERGUNTA_DO_PIX } };
+        }
+        // "CONSEGUIU FAZER O PIX?" só depois da chave, e uma vez a cada poucas horas (14/12/2026).
+        if (!preview) {
+          const recusaSePagou = perguntaSePagouIndevida(body, [
+            ...openingContext.context.messages,
+            ...corposEnviados.map((b) => ({ direction: 'outbound' as const, body: b, sent_at: new Date().toISOString() })),
+          ]);
+          if (recusaSePagou !== null) {
+            return { ok: false, error: { code: 'pergunta_se_pagou_indevida', message: recusaSePagou } };
+          }
+        }
+        // O 188 UMA VEZ: sem risco de vida recente, a frase com a linha de apoio não se repete em poucas horas.
+        if (!preview) {
+          const desde = Date.now() - HORAS_ENTRE_LINHAS_DE_APOIO * 3_600_000;
+          const semRepeticao = semLinhaDeApoioRepetida(
+            body,
+            [
+              ...openingContext.context.messages
+                .filter((m) => m.direction === 'outbound' && new Date(m.sent_at).getTime() >= desde)
+                .map((m) => m.body ?? ''),
+              ...corposEnviados,
+            ],
+            riscoDeVidaRecente,
+          );
+          if (semRepeticao.retiradas > 0) {
+            if (semRepeticao.corpo === '') {
+              return {
+                ok: false,
+                error: {
+                  code: 'linha_de_apoio_repetida',
+                  message:
+                    'Você já passou o 188 nesta conversa: esta mensagem só repetia o número e NÃO foi enviada. Responda ao que ela disse, ao pedido dela, sem repetir o número.',
+                },
+              };
+            }
+            body = semRepeticao.corpo;
+            runLog.info('linha de apoio repetida retirada da resposta', { retiradas: semRepeticao.retiradas });
+          }
         }
         // O MESMO PEDIDO (comprovante, os 3 números) não sai em seguida (28/11/2026).
         const recusaDoPedido = preview ? null : pedidoRepetido(body, openingContext.context.messages, corposEnviados, new Date());
