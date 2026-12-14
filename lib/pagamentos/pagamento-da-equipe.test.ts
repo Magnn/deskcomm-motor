@@ -9,7 +9,7 @@ describe("pagamento lançado pela equipe chega à agente (Elaine, 14/12/2026)", 
   it("registrado e ainda não anunciado: avisa", () => {
     const falas = [{ direction: "outbound", body: "Fica em paz, que eu te chamo assim que a confirmação chegar.", sent_at: "2026-12-14T19:47:00Z" }];
     expect(pagamentoDaEquipeSemAviso(elaine, falas, agora)).toEqual(elaine);
-    expect(blocoDoPagamentoDaEquipe(elaine)).toMatch(/PAGAMENTO CONFIRMADO[\s\S]*R\$\s?100,00/);
+    expect(blocoDoPagamentoDaEquipe(elaine)).toMatch(/ACABOU DE CAIR[\s\S]*R\$\s?100,00[\s\S]*É A ENTREGA/);
   });
   it("a agente já disse que caiu depois do registro: não repete", () => {
     const falas = [{ direction: "outbound", body: "Chegou, meu bem! O seu Pix caiu aqui.", sent_at: "2026-12-14T19:50:00Z" }];

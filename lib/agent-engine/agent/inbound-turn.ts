@@ -3208,7 +3208,6 @@ async function executarTurnoDoAgente(
     blocoDosExtras(extrasDoTurno, extrasPagosNoTurno, openingContext.context.messages, new Date()) +
     blocoDoQueJaComprou(extrasDoTurno, extrasJaCompradosNoTurno) +
     blocoDoComprovante +
-    blocoDoPagamentoDaEquipe(pagamentoDaEquipeNoTurno) +
     blocoDoAcompanhamentoIncluso({ comprou: tagsDoContato.includes('pago'), diasDesdeACompra, extras: extrasDoTurno, pagos: extrasPagosNoTurno });
   // O LIMITE DA CONVERSA GRATUITA (`conversa-gratuita.ts`): quem ouviu a oferta, não comprou e não tem nada pago
   // valendo recebe um número de respostas de graça; depois disso, respostas curtas, cada uma com UMA oferta.
@@ -3664,6 +3663,7 @@ async function executarTurnoDoAgente(
     blocoDoPedidoDeDepoimento(pedidoDeDepoimentoNoTurno) +
     blocoDaOfertaAtiva(ofertaAtivaNoTurno, trabalhoLiberadoNoTurno) +
     blocoDaEntregaPendente(entregaPendenteDoTurno) +
+    blocoDoPagamentoDaEquipe(pagamentoDaEquipeNoTurno) +
     blocoDaRespostaAtropelada(atropeladaNoTurno) +
     blocoDaConfirmacaoCurta(soConfirmouNoTurno) +
     blocoDaRecusa(recusouNaRodada) +
