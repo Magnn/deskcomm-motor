@@ -146,6 +146,7 @@ import { createAdminClient } from '@/lib/supabase/admin';
 import { moverLeadParaEtapaDeHandoff } from '@/lib/leads/handoff-stage-move';
 import { detectUrgencySignal } from '../guardrails/sinal-de-urgencia';
 import { ehRiscoDeVida } from '@/lib/escalacao/alerta-de-risco';
+import { registrarPassagem } from '@/lib/escalacao/passagem';
 import { buildNativeMediaParts } from './media-parts';
 import {
   copiarFotoNoStorage,
@@ -3187,8 +3188,16 @@ async function executarTurnoDoAgente(
     const extra = extrasDoTurno.find((e) => slugDoExtra(e.name) === p.slug);
     return extra !== undefined && (p.diasAtras ?? 0) < (extra.valid_days ?? 1);
   });
+  // RISCO DE VIDA NAS ÚLTIMAS 72 h (14/12/2026): a cliente que contou ter tentado cortar os pulsos ficou sem resposta,
+  // calada pela regra "silêncio até o pagamento". Com risco recente não há cobrança, despedida, silêncio nem oferta.
+  const riscoDeVidaRecente = openingContext.context.messages.some(
+    (m) =>
+      m.direction === 'inbound' &&
+      ehRiscoDeVida(m.body) &&
+      Date.now() - new Date(m.sent_at).getTime() < 72 * 3_600_000,
+  );
   const limiteDaConversaGratuitaNoTurno =
-    !semBlocosDePreco && agentConfig?.pricing?.enabled === true && internacionalDoTurno === null && !tagsDoContato.includes('pago') && !temExtraValendo &&
+    !riscoDeVidaRecente && !semBlocosDePreco && agentConfig?.pricing?.enabled === true && internacionalDoTurno === null && !tagsDoContato.includes('pago') && !temExtraValendo &&
     conversaGratuitaEsgotada(openingContext.context.messages, agentConfig.pricing.free_replies_after_offer);
   // PRIMEIRO A COBRANÇA (11/12/2026): o limite pelo valor dito só leva à cobrança; a despedida e o silêncio contam as
   // rodadas depois que a chave ou o link saiu — ninguém fica sem resposta sem ter sido cobrado.
@@ -3530,7 +3539,7 @@ async function executarTurnoDoAgente(
   const pagouExtraHoje = extrasPagosNoTurno.some((p) => (p.diasAtras ?? 0) < 1);
   const clienteDaCasaNoTurno = tagsDoContato.includes('pago');
   const oportunidadeNoTurno =
-    !preview && agentConfig?.pricing?.enabled === true && internacionalDoTurno === null && !gratuitaEsgotadaNoTurno && !horaDeCobrarNoTurno && !recusouNaRodada &&
+    !preview && !riscoDeVidaRecente && agentConfig?.pricing?.enabled === true && internacionalDoTurno === null && !gratuitaEsgotadaNoTurno && !horaDeCobrarNoTurno && !recusouNaRodada &&
     !faltaParaOEssencialNoTurno && !pagouExtraHoje && entradaDoTurno === null && entradaImediataDoTurno === null &&
     ofertaDoCatalogoNoTurno === null && posVendaDoTurno === null
       ? clienteDaCasaNoTurno
@@ -3875,6 +3884,41 @@ async function executarTurnoDoAgente(
       lead_avisado: aviso.avisado,
     });
     return; // bot silencia: a confirmação já saiu, e nada mais sai neste turno
+  }
+
+  // RISCO DE VIDA AVISA A EQUIPE SEM CALAR A IA (14/12/2026). O alerta (`lib/escalacao/alerta-de-risco.ts`) varre as
+  // passagens em aberto; sem uma, ninguém soube. Aqui a linha nasce sem `force_human`: a agente segue acolhendo (sem
+  // venda) enquanto a equipe é chamada por e-mail/WhatsApp. Uma por conversa enquanto ninguém reconhece.
+  const falaDeRisco = inboundsPendentes.find((texto) => ehRiscoDeVida(texto));
+  if (!preview && falaDeRisco !== undefined) {
+    try {
+      const { rows } = await pool.query<{ n: number }>(
+        `select count(*)::int as n from passagens_de_atendimento
+          where organization_id = $1 and conversation_id = $2 and reconhecido_em is null
+            and criado_em > now() - interval '7 days'`,
+        [tenantId, input.conversationId],
+      );
+      if ((rows[0]?.n ?? 0) === 0) {
+        const gravou = await registrarPassagem(pool, {
+          organizationId: tenantId,
+          contactId: leadId,
+          conversationId: input.conversationId,
+          motor: 'engine',
+          origem: 'sentimento',
+          motivoCodigo: 'low_sentiment',
+          briefing: {
+            title: 'Risco de vida: a cliente falou em se machucar',
+            body: 'A cliente falou em se machucar ou em tirar a própria vida. A IA segue acolhendo, sem venda. Fale com ela pessoalmente.',
+            notes: null,
+            content: falaDeRisco,
+            tentativas: [],
+          },
+        });
+        runLog.warn('risco de vida na conversa — equipe avisada, IA segue sem venda', { gravada: gravou.gravada });
+      }
+    } catch (err) {
+      runLog.warn('risco de vida: passagem não registrada', { error: err instanceof Error ? err.message : String(err) });
+    }
   }
 
   // ATÉ O PAGAMENTO (`conversaGratuitaEncerrada`): depois das travas acima (humano e opt-out continuam valendo), quem

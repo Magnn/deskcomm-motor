@@ -58,6 +58,16 @@ const SINAL_DE_RISCO = new RegExp(
     "vontade de morrer",
     "nao quero mais viver",
     "sofrimento emocional intenso",
+    // 14/12/2026: "Tentei me cortar meus pulsos" e "Já estou morta" passaram sem alerta.
+    "cortar (os |o |meus |meu )?puls",
+    "cortei (os |o |meus |meu )?puls",
+    "(tentei|quero|vontade de|vou) me cortar\\b(?! o | a | as | os )",
+    "me cortei (toda|todo|inteira|inteiro|de novo|com)",
+    "(ja|eu) (estou|to|tô) mort[ao]\\b(?! de )",
+    "(quero|vontade de) sumir (de vez|do mundo|pra sempre|para sempre)",
+    "acabar com (a minha|minha) vida",
+    "nao aguento mais viver",
+    "tomar (todos os|um monte de|a cartela de) remedio",
   ].join("|"),
 );
 

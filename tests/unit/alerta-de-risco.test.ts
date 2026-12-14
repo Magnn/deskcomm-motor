@@ -63,6 +63,11 @@ describe("detecção", () => {
     "Lead em sofrimento emocional intenso, sozinha em casa",
     "Relato de pensamento de tirar a própria vida em áudio",
     "Tomou medicamento para TIRAR A VIDA",
+    "Tentei me cortar meus pulsos",
+    "Ontem eu cortei os pulsos",
+    "Já estou morta",
+    "Quero sumir do mundo",
+    "não aguento mais viver assim",
   ])("reconhece: %s", (texto) => {
     expect(ehRiscoDeVida(texto)).toBe(true);
   });
@@ -72,6 +77,9 @@ describe("detecção", () => {
     "Estou morrendo de saudade dele",
     "Cheguei no fundo do poço financeiro",
     "Vontade de sair dessa vida de dívidas",
+    "Já estou morta de cansaço",
+    "Vou me cortar o cabelo amanhã",
+    "Quero sumir com essa dívida",
     "",
     null,
   ])("não confunde: %s", (texto) => {
