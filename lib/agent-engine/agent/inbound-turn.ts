@@ -3335,7 +3335,7 @@ async function executarTurnoDoAgente(
   }
   // Área do cliente: quem comprou e ainda não recebeu o link pela conversa recebe o link no fim da primeira
   // resposta deste turno que não cobra nada — anexado pelo CÓDIGO no envio, não pedido ao modelo
-  // (`lib/area-do-cliente/link-na-conversa.ts`, 1 de 26 recebia quando dependia dele). Uma vez por pessoa.
+  // (`lib/area-do-cliente/link-na-conversa.ts`, 1 de 26 recebia quando dependia dele). Um por dia, até ela usar o app.
   let linkDaAreaPendente =
     !preview &&
     (await podeReceberOLinkDaArea(deps.crmCfg.supabase, {
