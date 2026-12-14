@@ -4994,31 +4994,6 @@ async function executarTurnoDoAgente(
         }
         // ÁREA DO CLIENTE: a marca `[[AREA_DO_CLIENTE]]` vira o link pessoal, com o convite criado agora.
         // Área desligada, quem não pagou ou convite que não grava recusa o envio: a marca crua não sai.
-        // O link anexado pelo código vai no fim da primeira resposta que não cobra. Se o convite não puder ser
-        // criado, o parágrafo sai e a resposta da agente segue sem ele — o anexo nunca derruba a fala dela.
-        if (linkDaAreaPendente && respostaAceitaOLinkDaArea(body)) {
-          linkDaAreaPendente = false;
-          const comArea = await linkDaAreaNoLugarDaMarca({
-            corpo: `${body}\n\n${paragrafoDoLinkDaArea()}`,
-            admin: deps.crmCfg.supabase,
-            organizationId: tenantId,
-            contactId: leadId,
-            tags: openingContext.context.contact.tags ?? [],
-            origem: process.env.NEXT_PUBLIC_APP_URL,
-          });
-          if ('corpo' in comArea) {
-            body = comArea.corpo;
-            runLog.info('link da área do cliente anexado à resposta', {});
-          } else {
-            runLog.warn('link da área do cliente não anexado', { motivo: comArea.recusa.slice(0, 120) });
-          }
-        }
-        // DADOS DE QUEM PAGOU: na primeira resposta sem cobrança, e não junto com o link da área (um pedido por vez).
-        else if (pedidoDosDadosPendente && respostaAceitaOLinkDaArea(body)) {
-          pedidoDosDadosPendente = false;
-          body = `${body}\n\n${paragrafoDoPedidoDosDados(dadosQueFaltamNoTurno)}`;
-          runLog.info('pedido dos dados de quem pagou anexado à resposta', { faltam: dadosQueFaltamNoTurno });
-        }
         if (!preview && temMarcaDaArea(body)) {
           const comArea = await linkDaAreaNoLugarDaMarca({
             corpo: body,
@@ -5413,6 +5388,42 @@ async function executarTurnoDoAgente(
             agentConfig?.casesEnabled === true
               ? await hasOpenCaseForContact(pool, tenantId, input.conversationId)
               : false;
+          // O LINK DA ÁREA E O PEDIDO DOS DADOS entram DEPOIS de todas as travas de conteúdo, e só contam como entregues
+          // quando a mensagem sai. Medido em 14/12/2026: anexados antes das travas, qualquer recusa (o modelo reescreve)
+          // levava o link junto — 57 convites criados em 7 dias e nenhum link chegou a ninguém desde 03/12.
+          // Vai no fim da primeira resposta que não cobra. Convite que não grava: a resposta segue sem ele.
+          let anexouOLink = false;
+          let anexouOsDados = false;
+          if (linkDaAreaPendente && respostaAceitaOLinkDaArea(body)) {
+            const comArea = await linkDaAreaNoLugarDaMarca({
+              corpo: `${body}\n\n${paragrafoDoLinkDaArea()}`,
+              admin: deps.crmCfg.supabase,
+              organizationId: tenantId,
+              contactId: leadId,
+              tags: openingContext.context.contact.tags ?? [],
+              origem: process.env.NEXT_PUBLIC_APP_URL,
+            });
+            if ('corpo' in comArea) {
+              body = comArea.corpo;
+              linkDaAreaPendente = false;
+              anexouOLink = true;
+              runLog.info('link da área do cliente anexado à resposta', {});
+            } else {
+              runLog.warn('link da área do cliente não anexado', { motivo: comArea.recusa.slice(0, 120) });
+            }
+          }
+          // DADOS DE QUEM PAGOU: na primeira resposta sem cobrança, e não junto com o link da área (um pedido por vez).
+          else if (pedidoDosDadosPendente && respostaAceitaOLinkDaArea(body)) {
+            pedidoDosDadosPendente = false;
+            anexouOsDados = true;
+            body = `${body}\n\n${paragrafoDoPedidoDosDados(dadosQueFaltamNoTurno)}`;
+            runLog.info('pedido dos dados de quem pagou anexado à resposta', { faltam: dadosQueFaltamNoTurno });
+          }
+          /** Envio que não saiu devolve o anexo: a próxima resposta do turno (ou do dia) o leva. */
+          const devolverOsAnexos = (): void => {
+            if (anexouOLink) linkDaAreaPendente = true;
+            if (anexouOsDados) pedidoDosDadosPendente = true;
+          };
           // Args reusados EXATAMENTE (mesmo objeto) no re-run do fail-safe abaixo — só
           // hasOpenCase/openedCaseThisTurn mudam depois do auto-abre-caso.
           const beforeSendArgs = {
@@ -5689,7 +5700,7 @@ async function executarTurnoDoAgente(
             // abre um caso mínimo e libera o envio — nunca deixa a promessa passar sem caso.
             casePromiseVetoCount += 1;
             if (casePromiseVetoCount < 2) {
-              return { ok: false, error: { code: chain.code, message: chain.message } };
+              { devolverOsAnexos(); return { ok: false, error: { code: chain.code, message: chain.message } }; }
             }
             const auto = await openCase(
               pool,
@@ -5710,7 +5721,7 @@ async function executarTurnoDoAgente(
             if (!auto.ok) {
               // openCase falhou (ex.: já existe outro caso aberto por corrida) — NÃO envie
               // prometendo humano sem caso; mantém a invariante com o erro de ensino original.
-              return { ok: false, error: { code: chain.code, message: chain.message } };
+              { devolverOsAnexos(); return { ok: false, error: { code: chain.code, message: chain.message } }; }
             }
             openedCaseThisTurn = true;
             moverParaHandoffBestEffort('case_promise_autofallback');
@@ -5741,7 +5752,7 @@ async function executarTurnoDoAgente(
             // medição, que é o produto deste gate.
             internalVocabularyVetoCount += 1;
             if (internalVocabularyVetoCount < MAX_VETOS_DE_VOCABULARIO_INTERNO) {
-              return { ok: false, error: { code: chain.code, message: chain.message } };
+              { devolverOsAnexos(); return { ok: false, error: { code: chain.code, message: chain.message } }; }
             }
             runLog.warn(
               'fail-safe do gate de vocabulário interno: envio liberado após vetos seguidos',
@@ -5775,9 +5786,10 @@ async function executarTurnoDoAgente(
             if (VETOS_DE_CONTEUDO.has(chain.code)) vetoDeConteudo = chain.code;
             // Erro de ENSINO pt-br (mesmo shape de get_lead_context/breaker): o
             // modelo o vê no turno seguinte. NÃO é exceção — não derruba o run.
-            return { ok: false, error: { code: chain.code, message: chain.message } };
+            { devolverOsAnexos(); return { ok: false, error: { code: chain.code, message: chain.message } }; }
           }
           const outcome = chain.outcome;
+          if (!OK_KINDS.has(outcome.kind)) devolverOsAnexos();
           outcomes.push(outcome);
           if (outcome.kind === 'sent' && raizNesteEnvio) {
             try {

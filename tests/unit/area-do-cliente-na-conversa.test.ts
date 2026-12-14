@@ -1,4 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
 import { describe, expect, it } from "vitest";
 
 import {
@@ -215,5 +218,20 @@ describe("a marca vira o link no envio", () => {
     expect("recusa" in r).toBe(true);
     if ("recusa" in r) expect(r.recusa).toContain("SEM a marca");
     expect(e.eventos).toHaveLength(0);
+  });
+});
+
+describe("⭐ 14/12/2026: o link do app entra depois das travas e só conta quando sai", () => {
+  // Medido: anexado antes das recusas de conteúdo, o link ia embora junto com o envio recusado — 57 convites em 7 dias
+  // e nenhum link entregue desde 03/12. A cerca lê o turno: o anexo vem depois da última recusa de conteúdo.
+  const fonte = readFileSync(join(process.cwd(), "lib/agent-engine/agent/inbound-turn.ts"), "utf8");
+  it("o anexo do link vem depois da última recusa de conteúdo e antes da cadeia de envio", () => {
+    const anexo = fonte.indexOf("link da área do cliente anexado à resposta");
+    expect(anexo).toBeGreaterThan(fonte.indexOf("code: 'desconto_falso'"));
+    expect(anexo).toBeLessThan(fonte.indexOf("let chain = await runBeforeSend(beforeSendArgs)"));
+  });
+  it("envio vetado ou que não saiu devolve o link para a próxima resposta", () => {
+    expect(fonte).toContain("if (!OK_KINDS.has(outcome.kind)) devolverOsAnexos();");
+    expect(fonte.match(/devolverOsAnexos\(\); return \{ ok: false/g)?.length).toBe(4);
   });
 });
