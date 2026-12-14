@@ -18,6 +18,10 @@ export { CAMPO };
 
 /** Textos já traduzidos no servidor (`page.tsx`): o navegador do cliente não tem o provedor de idioma da equipe. */
 export interface TextosDaArea {
+  entrarComGoogle: string;
+  ouComCodigo: string;
+  googleFalhou: string;
+  guardarComGoogle: string;
   seuEmail: string;
   receberCodigo: string;
   enviando: string;
@@ -120,7 +124,41 @@ function Erro({ children }: { children: React.ReactNode }) {
   );
 }
 
-export function EntrarNaArea({ slug, cor, tx }: { slug: string; cor: string; tx: TextosDaArea }) {
+/**
+ * O botão do Google: um link de verdade (navegação de topo), não `fetch` — o Google exige a página inteira, e o
+ * cookie do nonce precisa ir e voltar com ela. Só aparece quando a instalação tem o app OAuth da área.
+ */
+function BotaoDoGoogle({ slug, rotulo }: { slug: string; rotulo: string }) {
+  return (
+    <a
+      href={`/api/v1/area/publica/${slug}/google`}
+      data-testid="area-entrar-google"
+      className="flex w-full items-center justify-center gap-3 rounded-full bg-white px-5 py-3 text-[15px] font-semibold text-[#1f1f1f] shadow-sm transition hover:bg-white/90"
+    >
+      <svg viewBox="0 0 48 48" className="size-5" aria-hidden>
+        <path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z" />
+        <path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z" />
+        <path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z" />
+        <path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z" />
+      </svg>
+      {rotulo}
+    </a>
+  );
+}
+
+export function EntrarNaArea({
+  slug,
+  cor,
+  tx,
+  google = false,
+  googleFalhou = false,
+}: {
+  slug: string;
+  cor: string;
+  tx: TextosDaArea;
+  google?: boolean;
+  googleFalhou?: boolean;
+}) {
   const [etapa, setEtapa] = React.useState<"email" | "codigo">("email");
   const [email, setEmail] = React.useState("");
   const [codigo, setCodigo] = React.useState("");
@@ -149,6 +187,13 @@ export function EntrarNaArea({ slug, cor, tx }: { slug: string; cor: string; tx:
 
   return (
     <div className={`${CARTAO} mt-8`}>
+      {etapa === "email" && google ? (
+        <div className="mb-5 space-y-4">
+          <BotaoDoGoogle slug={slug} rotulo={tx.entrarComGoogle} />
+          {googleFalhou ? <Erro>{tx.googleFalhou}</Erro> : null}
+          <p className="text-center text-xs uppercase tracking-[0.18em] text-[#9d94b2]">{tx.ouComCodigo}</p>
+        </div>
+      ) : null}
       {etapa === "email" ? (
         <form onSubmit={pedirCodigo} className="space-y-4" data-testid="area-entrar-email">
           <label className="block">
@@ -289,7 +334,7 @@ export function DesejoDoCliente({ slug, cor, tx }: { slug: string; cor: string; 
 }
 
 /** Pedido discreto: uma faixa, não um cartão gritando no meio da página. */
-export function EmailDoCliente({ slug, cor, tx }: { slug: string; cor: string; tx: TextosDaArea }) {
+export function EmailDoCliente({ slug, cor, tx, google = false }: { slug: string; cor: string; tx: TextosDaArea; google?: boolean }) {
   const [email, setEmail] = React.useState("");
   const [estado, setEstado] = React.useState<"aberto" | "enviando" | "salvo">("aberto");
   const [erro, setErro] = React.useState<string | null>(null);
@@ -323,6 +368,11 @@ export function EmailDoCliente({ slug, cor, tx }: { slug: string; cor: string; t
         {tx.guardeSeuAcesso}
       </p>
       <p className="mt-1 text-sm leading-relaxed text-[#c3bad3]">{tx.comSeuEmail}</p>
+      {google ? (
+        <div className="mt-3">
+          <BotaoDoGoogle slug={slug} rotulo={tx.guardarComGoogle} />
+        </div>
+      ) : null}
       <form onSubmit={salvar} className="mt-3 flex flex-col gap-2 sm:flex-row">
         <input
           type="email"

@@ -41275,3 +41275,8 @@ drop trigger if exists trg_indicacao_premiar on public.revenue_ledger;
 create trigger trg_indicacao_premiar
   after insert on public.revenue_ledger
   for each row execute function public.fn_indicacao_premiar();
+
+-- ---- área do cliente: sessão aberta pelo Google (migration 0978) ----
+-- Aditiva: alarga o CHECK de `area_sessoes.origem` com "google" (botão "Entrar com Google" da área).
+alter table public.area_sessoes drop constraint if exists area_sessoes_origem_check;
+alter table public.area_sessoes add constraint area_sessoes_origem_check check (origem in ('convite', 'codigo', 'quiz', 'google'));

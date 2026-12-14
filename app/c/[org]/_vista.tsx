@@ -82,10 +82,14 @@ export interface VistaDeEntradaProps {
   whatsapp?: string;
   /** Quem ainda não tem área começa pela descoberta: o primeiro quiz ligado na empresa (a conta nasce na compra). */
   comecar?: string | null;
+  /** A instalação tem o app OAuth da área (`AREA_GOOGLE_CLIENT_ID`): mostra "Entrar com Google". */
+  google?: boolean;
+  /** O retorno do Google falhou (`?google=erro`). */
+  googleFalhou?: boolean;
 }
 
 /** Quem chega sem sessão: o céu, o nome da empresa e o pedido do e-mail. */
-export function VistaDeEntrada({ classeDaFonte, slug, cor, titulo, t, tx, link, whatsapp, comecar }: VistaDeEntradaProps) {
+export function VistaDeEntrada({ classeDaFonte, slug, cor, titulo, t, tx, link, whatsapp, comecar, google, googleFalhou }: VistaDeEntradaProps) {
   return (
     <main className={`${classeDaFonte} ${PAGINA}`}>
       <header className={`${CEU} px-5 pb-24 pt-16 text-center`}>
@@ -107,7 +111,7 @@ export function VistaDeEntrada({ classeDaFonte, slug, cor, titulo, t, tx, link, 
           </p>
         ) : null}
         <div className="[&>div]:mt-0">
-          <EntrarNaArea slug={slug} cor={OURO} tx={tx} />
+          <EntrarNaArea slug={slug} cor={OURO} tx={tx} google={google} googleFalhou={googleFalhou} />
         </div>
         {comecar ? (
           <a
@@ -137,6 +141,8 @@ export function VistaDeEntrada({ classeDaFonte, slug, cor, titulo, t, tx, link, 
 export interface VistaDaAreaProps {
   /** O idioma em que a área está sendo lida (`lib/i18n/area.ts`) — a troca fica no rodapé. */
   idioma: IdiomaDaArea;
+  /** A instalação tem o app OAuth da área: o cartão "guarde seu acesso" oferece o Google. */
+  google?: boolean;
   classeDaFonte: string;
   slug: string;
   fuso: string;
@@ -626,7 +632,7 @@ export function VistaDaArea(p: VistaDaAreaProps) {
         ) : null}
 
         {/* Um pedido só por visita: guardar o acesso. Discreto, depois do que é dela. */}
-        {!dados.contato.email ? <EmailDoCliente slug={slug} cor={cor} tx={tx} /> : null}
+        {!dados.contato.email ? <EmailDoCliente slug={slug} cor={cor} tx={tx} google={p.google} /> : null}
       </div>
     </>
   );
