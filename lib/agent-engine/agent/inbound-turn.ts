@@ -3556,11 +3556,15 @@ async function executarTurnoDoAgente(
     }
     return melhor;
   })();
-  const atropeladaNoTurno = !preview && entregaPendenteDoTurno === null && respostaAtropelada(openingContext.context.messages);
+  // Pagamento lançado pela equipe é o fato novo do turno: "responder só ao que a mensagem acrescenta" calaria o aviso
+  // (Elaine, 14/12/2026: o bloco foi dito e a resposta foi "até segunda", porque a última fala dela era "Ate").
+  const atropeladaNoTurno =
+    !preview && entregaPendenteDoTurno === null && pagamentoDaEquipeNoTurno === null && respostaAtropelada(openingContext.context.messages);
   // "Ok", "👍", figurinha: o turno não repete a instrução que acabou de dar. Fora da leitura, onde o "sim" é o
   // gatilho do passo seguinte e quem conduz é o código.
   const soConfirmouNoTurno =
-    !preview && entregaPendenteDoTurno === null && blocoDaLeituraDoTurno === '' && rodadaSoDeConfirmacao(openingContext.context.messages);
+    !preview && entregaPendenteDoTurno === null && blocoDaLeituraDoTurno === '' && pagamentoDaEquipeNoTurno === null &&
+    rodadaSoDeConfirmacao(openingContext.context.messages);
   // "Não tenho mais interesse": recusa da oferta, não pedido para parar — o turno segue sem repetir a oferta.
   const recusouNaRodada = !preview && recusouNoTurno(inboundsNaoRespondidos(openingContext.context.messages));
   // PORTA ABERTA (`oportunidadeDeOferta`): quem já ouviu o preço e pergunta de novo ouve uma oferta, não a resposta de graça.
