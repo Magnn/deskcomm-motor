@@ -21,6 +21,30 @@ function nomesDeclarados(linhas: ReadonlyArray<{ trigger_config: unknown }>): st
   return nomes;
 }
 
+/** O fluxo é de entrega do trabalho? Mesma régua da consulta abaixo: o nome começa por "Entrega". Puro. */
+export function ehNomeDeFluxoDeEntrega(nome: string | null | undefined): boolean {
+  return typeof nome === "string" && /^\s*entrega/i.test(nome);
+}
+
+/**
+ * A inscrição é num fluxo de entrega? Para marcar as mensagens dele (`MARCA_DA_ENTREGA_DO_TRABALHO`): quem já usa o app
+ * recebe a entrega lá. Falha de leitura = não é (a entrega segue pelo canal, como sempre).
+ */
+export async function inscricaoEhDeEntrega(db: Pick<pg.Pool, "query">, organizationId: string, enrollmentId: string): Promise<boolean> {
+  try {
+    const { rows } = await db.query<{ name: string | null }>(
+      `select p.name
+         from followup_enrollments e
+         join followup_flow_pointers p on p.id = e.pointer_id and p.organization_id = e.organization_id
+        where e.id = $1 and e.organization_id = $2`,
+      [enrollmentId, organizationId],
+    );
+    return ehNomeDeFluxoDeEntrega(rows[0]?.name);
+  } catch {
+    return false;
+  }
+}
+
 /** Para o turno do agente. Lança se o banco falhar — quem chama decide não oferecer. */
 export async function produtosComFluxoDeEntrega(db: Pick<pg.Pool, "query">, organizationId: string): Promise<string[]> {
   const { rows } = await db.query<{ trigger_config: unknown }>(

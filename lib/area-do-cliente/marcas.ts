@@ -6,3 +6,8 @@
 export const ORIGEM_DA_AREA = "area";
 /** A marca do aviso pelo canal ("a Cigana te respondeu na sua área"): não aparece no chat da área. */
 export const MARCA_DO_AVISO = "aviso_da_area";
+/**
+ * A marca da mensagem de um fluxo de ENTREGA do trabalho ("Entrega — …", `lib/catalogo/fluxos-de-entrega.ts`): quem já usa
+ * o app recebe a entrega no app, com um aviso curto pelo canal (`canal-da-resposta.ts`).
+ */
+export const MARCA_DA_ENTREGA_DO_TRABALHO = "entrega_do_trabalho";

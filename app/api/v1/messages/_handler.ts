@@ -52,7 +52,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { podeTerChavePix, trocarChavesErradas } from "@/lib/pagamentos/chave-certa-no-envio";
 import { chavePrincipalDaOrganizacao } from "@/lib/pagamentos/chave-principal-da-organizacao";
 import { avisoDaResposta, respostaVaiParaAArea } from "@/lib/area-do-cliente/canal-da-resposta";
-import { MARCA_DO_AVISO } from "@/lib/area-do-cliente/marcas";
+import { MARCA_DA_ENTREGA_DO_TRABALHO, MARCA_DO_AVISO } from "@/lib/area-do-cliente/marcas";
 import type { Message } from "@/lib/types/messaging";
 
 type SB = SupabaseClient;
@@ -741,7 +741,7 @@ export async function sendMessageHandler(
   // de contato são coisa do canal e saem sempre por ele.
   const naArea =
     input.type !== "template" && input.type !== "contact"
-      ? await respostaVaiParaAArea(supabase, { organizationId: ctx.organization_id, conversationId: c.id, metadata: input.metadata })
+      ? await respostaVaiParaAArea(supabase, { organizationId: ctx.organization_id, conversationId: c.id, contactId: c.contact_id, metadata: input.metadata })
       : false;
   if (acessoAtual && !acessoAtual.permite) {
     const { data: updated, error } = await supabase.from("messages").update({
@@ -1118,6 +1118,7 @@ export async function sendMessageHandler(
       contactId: c.contact_id,
       provider: c.channel_sessions?.provider ?? DEFAULT_CHANNEL_PROVIDER,
       origem: process.env.NEXT_PUBLIC_APP_URL,
+      entregaDoTrabalho: input.metadata?.[MARCA_DA_ENTREGA_DO_TRABALHO] === true,
     });
     if (aviso) {
       await sendMessageHandler(

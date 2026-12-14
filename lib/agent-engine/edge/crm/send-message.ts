@@ -1,4 +1,5 @@
 import { assertAgentOperationPg } from '@/lib/ai/agents/operation';
+import { MARCA_DA_ENTREGA_DO_TRABALHO } from '@/lib/area-do-cliente/marcas';
 import type { AgentOperationContext } from '@/lib/ai/agents/operation';
 import { assertApprovedReplyPg, type ApprovedReplyContext } from '@/lib/ai/replies/delivery';
 import { assertMeetingDeliveryPg, type MeetingDeliveryContext } from '@/lib/agenda/meet-delivery';
@@ -78,6 +79,11 @@ export interface SendMessageInput {
   contact?: { name: string; phoneNumber: string };
   /** Botões de resposta sob o texto. Quem decide QUANDO é o sistema, nunca o modelo. */
   replyButtons?: readonly { id: string; title: string }[];
+  /**
+   * Mensagem de um fluxo de ENTREGA do trabalho ("Entrega — …"): quem já usa o app recebe no app, com aviso curto pelo
+   * canal (`lib/area-do-cliente/canal-da-resposta.ts`). Ausente = como sempre.
+   */
+  entregaDoTrabalho?: boolean;
 }
 
 /**
@@ -124,6 +130,7 @@ export function corpoDoEnvio(
       ...(input.replyButtons && !input.contact && !input.media && !input.template
         ? { reply_buttons: input.replyButtons }
         : {}),
+      ...(input.entregaDoTrabalho ? { [MARCA_DA_ENTREGA_DO_TRABALHO]: true } : {}),
     },
   };
 }

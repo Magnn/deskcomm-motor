@@ -57,6 +57,11 @@ export interface ChannelSendInput {
   contact?: { name: string; phoneNumber: string };
   /** Botões de resposta sob o texto (`lib/channels/botoes-de-resposta.ts`). Canal sem botão envia só o texto. */
   replyButtons?: readonly { id: string; title: string }[];
+  /**
+   * Mensagem de um fluxo de ENTREGA do trabalho ("Entrega — …"): quem já usa o app recebe no app, com aviso curto pelo
+   * canal (`lib/area-do-cliente/canal-da-resposta.ts`). Ausente = como sempre.
+   */
+  entregaDoTrabalho?: boolean;
 }
 
 /**
