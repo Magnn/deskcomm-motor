@@ -82,3 +82,11 @@ describe("link de cartão sozinho não é a chave que ela pediu (07/12/2026)", (
     expect(complementoDaChave({ ...BASE, corpo: SO_LINK, pediuCartao: true })).toBeNull();
   });
 });
+
+describe("a mensagem pronta do remarketing é o sim (14/12/2026)", () => {
+  it("\"Quero a minha Leitura Completa\" pede a chave", () => {
+    expect(falaPedeAChave("Quero a minha Leitura Completa")).toBe(true);
+    expect(falaPedeAChave("Quero leitura completa")).toBe(true);
+  });
+  it("falar da leitura sem pedir não conta", () => expect(falaPedeAChave("o que é a leitura completa?")).toBe(false));
+});

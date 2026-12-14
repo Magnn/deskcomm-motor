@@ -51,3 +51,50 @@ export const LINHA_DA_PERGUNTA_DO_PIX =
 
 export const RECUSA_DA_PERGUNTA_DO_PIX =
   'Você já perguntou se podia mandar o Pix: esta mensagem repete a pergunta e NÃO foi enviada. Reescreva sem perguntar. Se ela pediu o trabalho, perguntou sobre ele ou não disse que não quer, mande a cobrança agora, no valor em vigor. Se ela disse que não pode ou não quer, responda ao que ela disse sem falar de Pix.';
+
+/**
+ * "CONSEGUIU FAZER O PIX?" SÓ DEPOIS DA CHAVE, E UMA VEZ. Medido em 14/12/2026:
+ * - a Marines ouviu a pergunta 3 vezes em 3 minutos, enquanto contava do filho que perdeu;
+ * - a Santina ouviu "Conseguiu fazer o pagamento?" sem a chave nunca ter saído.
+ * Depois da última cobrança enviada, a pergunta sai uma vez a cada `HORAS_ENTRE_PERGUNTAS_SE_PAGOU`. Pura.
+ */
+const PERGUNTA_SE_PAGOU =
+  /\b(?:conseguiu|deu certo|ja fez|já fez|fez|ja pagou|já pagou|ja conseguiu|já conseguiu)\b[^?\n]{0,30}\b(?:pix|pagamento|pagar|copiar)\b[^?\n]*\?/i;
+export const HORAS_ENTRE_PERGUNTAS_SE_PAGOU = 6;
+
+interface MensagemDatada extends Mensagem {
+  sent_at?: string | null;
+}
+
+export function perguntaSePagouIndevida(
+  corpo: string,
+  mensagens: readonly MensagemDatada[],
+  agora: Date = new Date(),
+): string | null {
+  if (COBRANCA.test(corpo) || !PERGUNTA_SE_PAGOU.test(corpo)) return null;
+  let houveCobranca = false;
+  let ultimaPergunta: number | null = null;
+  for (const m of mensagens) {
+    if (m.direction !== "outbound") continue;
+    const texto = m.body ?? "";
+    if (COBRANCA.test(texto)) {
+      houveCobranca = true;
+      ultimaPergunta = null;
+    } else if (PERGUNTA_SE_PAGOU.test(texto)) {
+      ultimaPergunta = m.sent_at ? new Date(m.sent_at).getTime() : agora.getTime();
+    }
+  }
+  if (!houveCobranca) {
+    return (
+      "A chave Pix NÃO foi enviada nesta conversa: não pergunte se ela pagou. Se ela disse que quer, mande a cobrança " +
+      "agora (o link do produto ou a marca [[PIX: …]]). Se não disse, responda ao que ela falou."
+    );
+  }
+  if (ultimaPergunta !== null && agora.getTime() - ultimaPergunta < HORAS_ENTRE_PERGUNTAS_SE_PAGOU * 3_600_000) {
+    return (
+      "Você já perguntou se ela conseguiu pagar e ela não respondeu sobre isso: esta mensagem repete a pergunta e NÃO foi " +
+      "enviada. Reescreva sem perguntar do pagamento: responda ao que ela disse. A chave já está na conversa."
+    );
+  }
+  return null;
+}

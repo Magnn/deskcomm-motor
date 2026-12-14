@@ -22,6 +22,9 @@ const PEDE = [
   /\b(?:mandar?|mande|enviar?|envie|passar?|passe|reenviar?|qual|cade|me\s+(?:da|de))\b.{0,25}\b(?:chave|pix)\b/,
   /\b(?:chave|pix)\b.{0,20}\b(?:de novo|novamente|outra vez)\b/,
   /\bquero\s+(?:pagar|fazer\s+o\s+pix|fechar)\b/,
+  // A mensagem pronta do anúncio de remarketing ("Quero a minha Leitura Completa"): é o sim. Medido em 14/12/2026: a
+  // Santina escreveu isso, ouviu o preço e "quer que eu abra?", e a chave nunca saiu.
+  /\bquero\s+(?:a\s+)?(?:minha\s+)?leitura\s+completa\b/,
 ];
 /** "não posso passar pix", "não tenho pix": é o contrário de pedir. */
 const NEGA = /\bnao\s+(?:posso|consigo|tenho|da|vou|quero)\b.{0,20}\b(?:pix|pagar|chave)\b/;
