@@ -40,8 +40,8 @@ export async function GET(req: NextRequest, { params }: Ctx): Promise<Response> 
 
   const app = appDoGoogleDaArea(env);
   if (!app) return irPara(area);
+  // Cancelou no Google ou o Google recusou: o retorno vem sem `code` e cai no `!codigo` abaixo.
   const busca = req.nextUrl.searchParams;
-  if (busca.get("error")) return falhou(`google: ${busca.get("error")}`.slice(0, 80));
   const agora = new Date();
   const estadoValido = verificarEstado(busca.get("state"), {
     segredo: env.INTERNAL_SECRET,
@@ -50,7 +50,7 @@ export async function GET(req: NextRequest, { params }: Ctx): Promise<Response> 
     nonceDoCookie: req.cookies.get(cookieDoNonce(org.slug))?.value,
   });
   const codigo = busca.get("code");
-  if (!estadoValido || !codigo) return falhou("state inválido, vencido ou de outro navegador");
+  if (!estadoValido || !codigo) return falhou(codigo ? "state inválido, vencido ou de outro navegador" : "sem code: cancelou ou o Google recusou");
 
   const redirectUri = `${origemPublicaDaArea(req, org.config.dominio)}${caminhoDoRetorno(org.slug)}`;
   const troca = await trocarCodigoPeloEmail(app, { codigo, redirectUri, agora });
