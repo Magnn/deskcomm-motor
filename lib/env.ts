@@ -573,6 +573,7 @@ const schema = z.object({
   // configuração ainda — env-only, como o app OAuth do Google era antes da 0201 —
   // porque só a instalação PRECISA desta credencial existir; cada organização só
   // precisa AUTORIZAR (OAuth), nunca ver nem digitar o developer token.
+  // DESCONTINUADO pelo Google em 09/09/2026 e ignorado pelo produto: fica só para um .env antigo continuar válido.
   GOOGLE_ADS_DEVELOPER_TOKEN: z.string().optional().default(""),
   GOOGLE_ADS_OAUTH_CLIENT_ID: z.string().optional().default(""),
   GOOGLE_ADS_OAUTH_CLIENT_SECRET: z.string().optional().default(""),

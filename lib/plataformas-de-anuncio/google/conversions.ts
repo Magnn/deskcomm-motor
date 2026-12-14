@@ -141,7 +141,7 @@ async function enviar(
   if (!app) {
     return {
       tipo: "permanente",
-      detalhe: "instalação sem GOOGLE_ADS_OAUTH_CLIENT_ID/SECRET ou GOOGLE_ADS_DEVELOPER_TOKEN",
+      detalhe: "instalação sem GOOGLE_ADS_OAUTH_CLIENT_ID/SECRET",
     };
   }
 
@@ -178,8 +178,8 @@ async function enviar(
 
   const headers: Record<string, string> = {
     "content-type": "application/json",
+    // Sem `developer-token`: descontinuado em 09/09/2026, o acesso é do projeto do Google Cloud (ver config.ts).
     authorization: `Bearer ${renovacao.token.access_token}`,
-    "developer-token": app.developerToken,
   };
   if (google.loginCustomerId) headers["login-customer-id"] = soDigitos(google.loginCustomerId);
 

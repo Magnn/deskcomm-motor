@@ -50,13 +50,13 @@ describe("cartão do Google Ads", () => {
         estado={SEM_CONEXAO}
         idioma="pt-BR"
         configurado={false}
-        falta={["GOOGLE_ADS_DEVELOPER_TOKEN", "GOOGLE_ADS_OAUTH_CLIENT_SECRET"]}
+        falta={["GOOGLE_ADS_OAUTH_CLIENT_ID", "GOOGLE_ADS_OAUTH_CLIENT_SECRET"]}
       />,
     );
     expect(linksDeConectar(container)).toHaveLength(0);
     expect(screen.getByTestId("google-ads-nao-configurado")).toBeTruthy();
     const falta = screen.getByTestId("google-ads-o-que-falta").textContent ?? "";
-    expect(falta).toContain("GOOGLE_ADS_DEVELOPER_TOKEN");
+    expect(falta).toContain("GOOGLE_ADS_OAUTH_CLIENT_ID");
     expect(falta).toContain("GOOGLE_ADS_OAUTH_CLIENT_SECRET");
   });
 
@@ -66,7 +66,7 @@ describe("cartão do Google Ads", () => {
         estado={{ ...SEM_CONEXAO, temRefreshToken: true, customerId: "1234567890" }}
         idioma="pt-BR"
         configurado={false}
-        falta={["GOOGLE_ADS_DEVELOPER_TOKEN"]}
+        falta={["GOOGLE_ADS_OAUTH_CLIENT_ID"]}
       />,
     );
     expect(linksDeConectar(container)).toHaveLength(0);

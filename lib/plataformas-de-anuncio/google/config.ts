@@ -20,9 +20,15 @@ import { env } from "@/lib/env";
 /** O caminho da rota de callback. Tem de estar registrado no console do Google. */
 export const CAMINHO_DO_CALLBACK = "/api/v1/plataformas-de-anuncio/google/callback";
 
-/** Os nomes das variáveis, para a tela poder dizer exatamente o que falta. */
+/**
+ * Os nomes das variáveis, para a tela poder dizer exatamente o que falta.
+ *
+ * Sem `GOOGLE_ADS_DEVELOPER_TOKEN`: o Google descontinuou o developer token em 09/09/2026. O nível de acesso
+ * (Teste, Exploração, Básico, Padrão) agora é do PROJETO do Google Cloud que criou o cliente OAuth, pedido em
+ * Google Cloud › Google Ads API › Visão geral; o cabeçalho `developer-token` é ignorado e será recusado numa
+ * versão futura. Ver https://developers.google.com/google-ads/api/docs/api-policy/access-levels
+ */
 export const VARIAVEIS_DO_GOOGLE_ADS = [
-  "GOOGLE_ADS_DEVELOPER_TOKEN",
   "GOOGLE_ADS_OAUTH_CLIENT_ID",
   "GOOGLE_ADS_OAUTH_CLIENT_SECRET",
 ] as const;
@@ -30,7 +36,6 @@ export const VARIAVEIS_DO_GOOGLE_ADS = [
 export interface AppDoGoogleAdsConfigurado {
   clientId: string;
   clientSecret: string;
-  developerToken: string;
   /** Absoluto, e idêntico nos dois lados do fluxo — ver `lib/agenda/google/config.ts`. */
   redirectUri: string;
 }
@@ -49,9 +54,8 @@ export function enderecoDeRetorno(urlDaAplicacao: string = env.NEXT_PUBLIC_APP_U
 export function configuracaoDoGoogleAds(): AppDoGoogleAdsConfigurado | null {
   const clientId = texto(env.GOOGLE_ADS_OAUTH_CLIENT_ID);
   const clientSecret = texto(env.GOOGLE_ADS_OAUTH_CLIENT_SECRET);
-  const developerToken = texto(env.GOOGLE_ADS_DEVELOPER_TOKEN);
-  if (!clientId || !clientSecret || !developerToken) return null;
-  return { clientId, clientSecret, developerToken, redirectUri: enderecoDeRetorno() };
+  if (!clientId || !clientSecret) return null;
+  return { clientId, clientSecret, redirectUri: enderecoDeRetorno() };
 }
 
 /** Conectar o Google Ads está disponível nesta instalação? */
