@@ -1,0 +1,171 @@
+/**
+ * O ESTÚDIO DE CRIATIVOS: briefing + voz do cliente + vencedores → ângulos prontos (copy da Meta, ganchos, roteiro de
+ * vídeo cena a cena, carrossel de 6 telas), cada um já passado pelo fiscal da Meta.
+ *
+ * Vale para qualquer mercado: o que muda de uma empresa para outra entra pelos dados dela (o que os clientes dizem, o
+ * que vendeu), nunca por texto fixo de nicho aqui. O modelo é o mesmo que o agente da organização usa
+ * (`resolverModeloDoAgente`), então nenhuma chave nova.
+ *
+ * LAÇO DE RETORNO: o ângulo que sair com bloqueio do fiscal é devolvido UMA vez ao modelo para reescrever; o que
+ * ainda sobrar aparece marcado na tela. Vencedor de amanhã é quem trouxer receita hoje (`fontes.ts`), não quem a
+ * pessoa marcar.
+ */
+import { generateObject } from "ai";
+import { z } from "zod";
+
+import { buildModel } from "@/lib/ai/runtime/agent";
+import { resolverModeloDoAgente } from "@/lib/rascunho-ia/gerar";
+import type { createAdminClient } from "@/lib/supabase/admin";
+
+import { type Achado, fiscalizar, regrasParaOPrompt } from "./fiscal";
+import { type Vencedor, type VozDoCliente, vencedores, vozDoCliente } from "./fontes";
+
+type Admin = ReturnType<typeof createAdminClient>;
+
+export const OBJETIVOS = ["venda", "conversa", "recompra"] as const;
+export const NIVEIS_DE_CONSCIENCIA = ["inconsciente", "consciente_do_problema", "consciente_da_solucao", "consciente_do_produto", "pronto_para_comprar"] as const;
+export const BOTOES = ["Enviar mensagem", "Saiba mais", "Comprar agora", "Cadastre-se", "Fale conosco"] as const;
+
+export const briefingSchema = z.object({
+  produto: z.string().trim().min(3, "Diga o que você vende.").max(600),
+  preco: z.string().trim().max(80).optional(),
+  publico: z.string().trim().max(400).optional(),
+  objetivo: z.enum(OBJETIVOS).default("venda"),
+  quantidade: z.number().int().min(1).max(6).default(4),
+  dias: z.number().int().min(7).max(120).default(60),
+});
+export type Briefing = z.infer<typeof briefingSchema>;
+
+const anguloSchema = z.object({
+  nome: z.string().describe("Nome curto do ângulo, 2 a 4 palavras"),
+  ideia_central: z.string().describe("A uma crença que o anúncio instala, numa frase"),
+  consciencia: z.enum(NIVEIS_DE_CONSCIENCIA),
+  baseado_em: z.string().describe("A fala literal de cliente ou o anúncio vencedor em que este ângulo se apoia"),
+  gancho: z.string().describe("Primeira frase / primeiros 3 segundos, até 12 palavras"),
+  ganchos_alternativos: z.array(z.string()).min(2).max(4),
+  texto_principal: z.string().describe("Texto principal da Meta, 60 a 140 palavras, parágrafos curtos"),
+  titulo: z.string().describe("Título da Meta, até 40 caracteres"),
+  descricao: z.string().describe("Descrição da Meta, até 30 caracteres"),
+  botao: z.enum(BOTOES),
+  roteiro_video: z
+    .array(z.object({ fala: z.string(), na_tela: z.string().describe("Texto grande ou animação que aparece junto"), imagem: z.string().describe("O que se vê: pessoa falando, produto, cena") }))
+    .min(4)
+    .max(10),
+  carrossel: z.array(z.object({ titulo: z.string(), texto: z.string() })).length(6),
+  por_que_funciona: z.string(),
+});
+
+const saidaSchema = z.object({
+  voz: z.object({
+    dores: z.array(z.string()).max(8),
+    desejos: z.array(z.string()).max(8),
+    objecoes: z.array(z.string()).max(8),
+    gatilhos_de_compra: z.array(z.string()).max(8),
+    frases_literais: z.array(z.string()).max(12).describe("Frases EXATAS de clientes, copiadas sem mudar uma palavra"),
+  }),
+  angulos: z.array(anguloSchema).min(1).max(6),
+});
+
+export type Angulo = z.infer<typeof anguloSchema> & { fiscal: Achado[] };
+export interface ResultadoDoEstudio {
+  voz: z.infer<typeof saidaSchema>["voz"];
+  angulos: Angulo[];
+  fontes: { falasDeQuemComprou: number; falasDeQuemNaoComprou: number; vencedores: Vencedor[] };
+}
+
+const SISTEMA = `Você é um redator de resposta direta sênior que escreve anúncios para Facebook e Instagram de QUALQUER mercado.
+Seu diferencial: você escreve com as PALAVRAS DOS CLIENTES REAIS desta empresa, tiradas das conversas, e parte do que JÁ VENDEU.
+
+Método:
+1. Leia as falas de quem comprou (o que faz pagar) e de quem não comprou (o que trava). Extraia dores, desejos, objeções e gatilhos de compra. Copie frases literais fortes sem mudar uma palavra.
+2. Cada ângulo instala UMA crença central e mira um nível de consciência diferente; não repita a mesma ideia com outras palavras.
+3. O gancho nasce de uma fala real ou de um anúncio vencedor (diga qual em "baseado_em").
+4. Escreva como a pessoa fala, frases curtas, sem jargão de marketing, sem emoji em excesso, em português do Brasil.
+5. Roteiro de vídeo: 20 a 40 segundos, cada cena com a fala, o texto/animação na tela e a imagem. Carrossel: gancho → problema → aperto → solução → prova → chamada.
+
+REGRAS DA META (anúncio que quebra estas derruba a conta inteira):
+${regrasParaOPrompt()}
+Nunca use dado pessoal de cliente (nome, cidade, telefone) no anúncio; frase literal é de voz, não de identidade.
+Nunca invente característica, formato de entrega, bônus, prazo ou oferta que não esteja no briefing ou num anúncio vencedor: o atendimento promete exatamente o que o anúncio disse.`;
+
+function contexto(b: Briefing, voz: VozDoCliente, venc: Vencedor[]): string {
+  const lista = (xs: string[]) => (xs.length ? xs.map((x) => `- ${x}`).join("\n") : "(nenhuma no período)");
+  const vencedoresTxt = venc.length
+    ? venc.map((v, i) => `${i + 1}. R$ ${(v.receitaCents / 100).toFixed(0)} de ${v.compradores} compradores (${v.contatos} contatos)\nTítulo: ${v.titulo ?? "-"}\nTexto: ${v.texto ?? "-"}`).join("\n\n")
+    : "(nenhum anúncio com venda atribuída no período)";
+  return [
+    `O QUE A EMPRESA VENDE: ${b.produto}`,
+    b.preco ? `PREÇO: ${b.preco}` : "",
+    b.publico ? `PÚBLICO: ${b.publico}` : "",
+    `OBJETIVO DO ANÚNCIO: ${b.objetivo === "conversa" ? "abrir conversa no WhatsApp/Direct" : b.objetivo === "recompra" ? "trazer de volta quem já comprou" : "vender"}`,
+    `QUANTOS ÂNGULOS: ${b.quantidade}`,
+    "",
+    "ANÚNCIOS QUE JÁ TROUXERAM RECEITA (a copy que estava no ar):",
+    vencedoresTxt,
+    "",
+    "FALAS DE QUEM COMPROU:",
+    lista(voz.compraram),
+    "",
+    "FALAS DE QUEM CONVERSOU E NÃO COMPROU:",
+    lista(voz.naoCompraram),
+  ].join("\n");
+}
+
+const textosDoAngulo = (a: z.infer<typeof anguloSchema>): string =>
+  [a.gancho, ...a.ganchos_alternativos, a.texto_principal, a.titulo, a.descricao, ...a.roteiro_video.map((c) => `${c.fala} ${c.na_tela}`), ...a.carrossel.map((t) => `${t.titulo} ${t.texto}`)].join("\n");
+
+export type ResultadoDaGeracao = { ok: true; resultado: ResultadoDoEstudio } | { ok: false; codigo: string };
+
+export async function gerarCriativos(admin: Admin, organizationId: string, b: Briefing): Promise<ResultadoDaGeracao> {
+  const { data: versao } = await admin
+    .from("ai_agent_versions")
+    .select("agent_id")
+    .eq("organization_id", organizationId)
+    .not("provider", "is", null)
+    .not("model", "is", null)
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  const agentId = (versao as { agent_id: string } | null)?.agent_id;
+  if (!agentId) return { ok: false, codigo: "agente_sem_modelo" };
+  const cerebro = await resolverModeloDoAgente(admin, { agentId, organizationId });
+  if (!cerebro.ok) return { ok: false, codigo: cerebro.codigo };
+
+  const [voz, venc] = await Promise.all([vozDoCliente(admin, organizationId, b.dias), vencedores(admin, organizationId, b.dias)]);
+  const model = buildModel(cerebro.provider, cerebro.apiKey, cerebro.model);
+  // Medido no 1º teste real (14/12/2026): a mesma chamada falhou uma vez e passou na seguinte. Uma nova tentativa.
+  const pedir = async (prompt: string) => {
+    const uma = async () => (await generateObject({ model, schema: saidaSchema, system: SISTEMA, prompt, temperature: 0.8, maxOutputTokens: 16000 })).object;
+    try {
+      return await uma();
+    } catch {
+      return await uma();
+    }
+  };
+
+  let saida;
+  try {
+    saida = await pedir(contexto(b, voz, venc));
+    const reprovados = saida.angulos
+      .map((a, i) => ({ i, achados: fiscalizar(textosDoAngulo(a)).filter((x) => x.gravidade === "bloqueia") }))
+      .filter((r) => r.achados.length > 0);
+    if (reprovados.length > 0) {
+      const motivo = reprovados.map((r) => `Ângulo ${r.i + 1} ("${saida!.angulos[r.i]!.nome}"): ${r.achados.map((a) => `"${a.trecho}" — ${a.porque}`).join("; ")}`).join("\n");
+      const refeita = await pedir(
+        `${contexto(b, voz, venc)}\n\nVERSÃO ANTERIOR (reprovada pelo fiscal da Meta):\n${JSON.stringify(saida.angulos)}\n\nO FISCAL REPROVOU:\n${motivo}\n\nDevolva todos os ângulos de novo, mantendo os aprovados e reescrevendo os reprovados sem esses trechos.`,
+      );
+      saida = refeita;
+    }
+  } catch {
+    return { ok: false, codigo: "geracao_falhou" };
+  }
+
+  return {
+    ok: true,
+    resultado: {
+      voz: saida.voz,
+      angulos: saida.angulos.map((a) => ({ ...a, fiscal: fiscalizar(textosDoAngulo(a)) })),
+      fontes: { falasDeQuemComprou: voz.compraram.length, falasDeQuemNaoComprou: voz.naoCompraram.length, vencedores: venc },
+    },
+  };
+}

@@ -28,7 +28,7 @@ type Cerebro =
   | { ok: true; provider: string; model: string; apiKey: string }
   | { ok: false; codigo: string };
 
-async function resolverModeloDoAgente(
+export async function resolverModeloDoAgente(
   admin: Admin,
   args: { agentId: string; organizationId: string },
 ): Promise<Cerebro> {
