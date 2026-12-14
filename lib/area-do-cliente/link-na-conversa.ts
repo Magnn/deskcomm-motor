@@ -11,7 +11,14 @@
  * agente depois da compra: o código anexa `paragrafoDoLinkDaArea` (com a marca `[[AREA_DO_CLIENTE]]`), e só NA
  * HORA DO ENVIO `linkDaAreaNoLugarDaMarca` cria o convite (o mesmo da rota `POST /api/v1/area/convites`: token novo, o banco guarda só o hash) e troca
  * a marca pelo link. Link que não sai não é criado. O envio fica registrado como `convite_criado` com
- * `ref = 'conversa'`, e é esse registro que faz o bloco sumir dos turnos seguintes: uma vez por pessoa.
+ * `ref = 'conversa'`.
+ *
+ * ─── Insistir até ela usar o app (14/12/2026) ─────────────────────────────────────────────────────
+ * Pedido do dono: depois do pagamento, a conversa vai para o chat do app (a área), porque a mensagem de
+ * atendimento pelo WhatsApp oficial é PAGA depois da franquia de 1.000 por número por mês. Medido em dezembro:
+ * 2.563 das 2.899 mensagens cobradas (89%) foram para quem já tinha pagado, e só 3 de 342 pagantes tinham usado
+ * o chat da área. Era "uma vez por pessoa"; agora o convite volta a cada dia em que ela escreve pelo WhatsApp
+ * (no máximo um a cada `HORAS_ENTRE_CONVITES`), até ela escrever pela área — aí para por `DIAS_DE_USO_DO_APP`.
  *
  * Falha alto: área desligada, quem não pagou ou convite que não grava recusa o envio com a instrução —
  * a marca crua nunca chega à pessoa.
@@ -19,6 +26,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { lerConfigDaArea } from "./config";
+import { ORIGEM_DA_AREA } from "./marcas";
 import { registrarEvento } from "./eventos";
 import { gerarToken, hashDoToken } from "./token";
 import { VALIDADE_DO_CONVITE_DIAS, caminhoPublicoDaArea, origemDaArea } from "./vocabulario";
@@ -26,6 +34,11 @@ import { VALIDADE_DO_CONVITE_DIAS, caminhoPublicoDaArea, origemDaArea } from "./
 export const MARCA_DA_AREA = "[[AREA_DO_CLIENTE]]";
 /** O `ref` do convite criado pela conversa — distingue do criado à mão na tela. */
 export const REF_DA_CONVERSA = "conversa";
+
+/** Entre dois convites pela conversa, no mínimo isto: um por dia, não um por resposta (cada balão é cobrado). */
+export const HORAS_ENTRE_CONVITES = 20;
+/** Quem escreveu pela área nestes dias já usa o app: o convite para. */
+export const DIAS_DE_USO_DO_APP = 30;
 
 export function temMarcaDaArea(texto: string): boolean {
   return texto.includes(MARCA_DA_AREA);
@@ -47,7 +60,7 @@ export function jaComprou(tags: readonly string[]): boolean {
  * primeira resposta depois da compra. Texto fixo, curto, sem oferta. Puro.
  */
 export function paragrafoDoLinkDaArea(): string {
-  return `Separei um cantinho só seu, com o que você comprou e cada etapa pra ir acompanhando: ${MARCA_DA_AREA}`;
+  return `Daqui pra frente, me chama pelo seu app, que é por lá que eu te acompanho de pertinho e fica tudo guardado, o que você comprou e cada etapa. É só tocar e me escrever por lá: ${MARCA_DA_AREA}`;
 }
 
 /**
@@ -60,16 +73,19 @@ export function respostaAceitaOLinkDaArea(corpo: string): boolean {
 }
 
 /**
- * Esta pessoa deve receber o bloco? Área ligada, já pagou, e nunca recebeu o link pela conversa.
+ * Esta pessoa deve receber o convite agora? Área ligada, já pagou, não escreveu pela área nos últimos
+ * `DIAS_DE_USO_DO_APP` dias e não recebeu convite pela conversa nas últimas `HORAS_ENTRE_CONVITES` horas.
  * Nunca lança: na dúvida, o bloco não entra.
  */
 export async function podeReceberOLinkDaArea(
   admin: SupabaseClient,
-  args: { organizationId: string; contactId: string; tags: readonly string[] },
+  args: { organizationId: string; contactId: string; tags: readonly string[]; agora?: Date },
 ): Promise<boolean> {
   if (!jaComprou(args.tags)) return false;
+  const agora = (args.agora ?? new Date()).getTime();
+  const desde = (horas: number) => new Date(agora - horas * 3_600_000).toISOString();
   try {
-    const [{ data: org }, { data: jaEnviado }] = await Promise.all([
+    const [{ data: org }, { data: jaEnviado }, { data: usaOApp }] = await Promise.all([
       admin.from("organizations").select("settings").eq("id", args.organizationId).maybeSingle(),
       admin
         .from("area_eventos")
@@ -78,10 +94,20 @@ export async function podeReceberOLinkDaArea(
         .eq("contact_id", args.contactId)
         .eq("tipo", "convite_criado")
         .eq("ref", REF_DA_CONVERSA)
+        .gte("created_at", desde(HORAS_ENTRE_CONVITES))
+        .limit(1),
+      admin
+        .from("messages")
+        .select("id")
+        .eq("organization_id", args.organizationId)
+        .eq("contact_id", args.contactId)
+        .eq("direction", "inbound")
+        .eq("metadata->>origem", ORIGEM_DA_AREA)
+        .gte("created_at", desde(DIAS_DE_USO_DO_APP * 24))
         .limit(1),
     ]);
     if (!lerConfigDaArea((org as { settings?: unknown } | null)?.settings).ativo) return false;
-    return (jaEnviado ?? []).length === 0;
+    return (jaEnviado ?? []).length === 0 && (usaOApp ?? []).length === 0;
   } catch {
     return false;
   }

@@ -15,7 +15,7 @@ import { FORMA_DO_TOKEN } from "@/lib/area-do-cliente/token";
 
 /**
  * O link da área dentro da conversa: a agente escreve a marca, o envio cria o convite e troca a marca
- * pelo link pessoal. Uma vez por pessoa, só para quem pagou, e a marca crua nunca sai.
+ * pelo link pessoal. Um convite por dia até ela usar o chat do app, só para quem pagou, e a marca crua nunca sai.
  */
 
 interface Estado {
@@ -23,6 +23,8 @@ interface Estado {
   slug: string;
   eventos: Array<Record<string, unknown>>;
   convites: Array<Record<string, unknown>>;
+  /** Entradas no chat: `origem` = `metadata.origem`. */
+  mensagens?: Array<Record<string, unknown>>;
   falhaNoConvite?: boolean;
 }
 
@@ -30,15 +32,24 @@ interface Estado {
 function bancoFalso(e: Estado): SupabaseClient {
   const consulta = (tabela: string) => {
     const filtros: Record<string, unknown> = {};
+    let aPartirDe: string | null = null;
+    const casa = (x: Record<string, unknown>) =>
+      Object.entries(filtros).every(([k, v]) => (k === "metadata->>origem" ? x.origem : x[k]) === v) &&
+      (aPartirDe === null || (typeof x.created_at === "string" && x.created_at >= aPartirDe));
     const linhas = () => {
       if (tabela === "organizations") return [{ settings: e.settings, slug: e.slug }];
-      if (tabela === "area_eventos") return e.eventos.filter((x) => Object.entries(filtros).every(([k, v]) => x[k] === v));
+      if (tabela === "area_eventos") return e.eventos.filter(casa);
+      if (tabela === "messages") return (e.mensagens ?? []).filter(casa);
       return [];
     };
     const q = {
       select: () => q,
       eq: (k: string, v: unknown) => {
         if (k !== "id") filtros[k] = v;
+        return q;
+      },
+      gte: (_k: string, v: string) => {
+        aPartirDe = v;
         return q;
       },
       limit: async () => ({ data: linhas(), error: null }),
@@ -67,21 +78,45 @@ const ORG = "org-1";
 const ANA = "ana";
 const PAGOU = ["pago", "produto:abertura-do-coracao"];
 const ORIGEM = "https://desk.exemplo.com";
+const AGORA = new Date("2026-12-14T15:00:00Z");
+const HA = (horas: number) => new Date(AGORA.getTime() - horas * 3_600_000).toISOString();
 
 describe("quem recebe o bloco", () => {
   it("pagou, área ligada e nunca recebeu pela conversa: sim", async () => {
     expect(await podeReceberOLinkDaArea(bancoFalso(estado()), { organizationId: ORG, contactId: ANA, tags: PAGOU })).toBe(true);
   });
 
-  it("não pagou, área desligada ou já recebeu pela conversa: não", async () => {
+  it("não pagou, área desligada ou já recebeu o convite hoje: não", async () => {
     expect(await podeReceberOLinkDaArea(bancoFalso(estado()), { organizationId: ORG, contactId: ANA, tags: [] })).toBe(false);
     expect(
       await podeReceberOLinkDaArea(bancoFalso(estado({ settings: { area: { ativo: false } } })), { organizationId: ORG, contactId: ANA, tags: PAGOU }),
     ).toBe(false);
     const jaRecebeu = estado({
-      eventos: [{ organization_id: ORG, contact_id: ANA, tipo: "convite_criado", ref: REF_DA_CONVERSA }],
+      eventos: [{ organization_id: ORG, contact_id: ANA, tipo: "convite_criado", ref: REF_DA_CONVERSA, created_at: HA(3) }],
     });
-    expect(await podeReceberOLinkDaArea(bancoFalso(jaRecebeu), { organizationId: ORG, contactId: ANA, tags: PAGOU })).toBe(false);
+    expect(await podeReceberOLinkDaArea(bancoFalso(jaRecebeu), { organizationId: ORG, contactId: ANA, tags: PAGOU, agora: AGORA })).toBe(false);
+  });
+
+  it("⭐ insiste: recebeu ontem e ainda não usa o app, recebe de novo hoje (14/12/2026)", async () => {
+    const ontem = estado({
+      eventos: [{ organization_id: ORG, contact_id: ANA, tipo: "convite_criado", ref: REF_DA_CONVERSA, created_at: HA(26) }],
+    });
+    expect(await podeReceberOLinkDaArea(bancoFalso(ontem), { organizationId: ORG, contactId: ANA, tags: PAGOU, agora: AGORA })).toBe(true);
+  });
+
+  it("⭐ já usa o app (escreveu pela área nos últimos 30 dias): o convite para", async () => {
+    const usa = estado({
+      mensagens: [{ organization_id: ORG, contact_id: ANA, direction: "inbound", origem: "area", created_at: HA(24 * 5) }],
+    });
+    expect(await podeReceberOLinkDaArea(bancoFalso(usa), { organizationId: ORG, contactId: ANA, tags: PAGOU, agora: AGORA })).toBe(false);
+    const faz40Dias = estado({
+      mensagens: [{ organization_id: ORG, contact_id: ANA, direction: "inbound", origem: "area", created_at: HA(24 * 40) }],
+    });
+    expect(await podeReceberOLinkDaArea(bancoFalso(faz40Dias), { organizationId: ORG, contactId: ANA, tags: PAGOU, agora: AGORA })).toBe(true);
+    const peloZap = estado({
+      mensagens: [{ organization_id: ORG, contact_id: ANA, direction: "inbound", origem: null, created_at: HA(1) }],
+    });
+    expect(await podeReceberOLinkDaArea(bancoFalso(peloZap), { organizationId: ORG, contactId: ANA, tags: PAGOU, agora: AGORA })).toBe(true);
   });
 
   it("controle: o convite feito à mão na tela (sem ref) não conta como enviado pela conversa", async () => {
@@ -127,7 +162,7 @@ ${paragrafoDoLinkDaArea()}`,
     });
     if (!("corpo" in r)) throw new Error(r.recusa);
     expect(r.corpo).not.toContain(MARCA_DA_AREA);
-    expect(r.corpo).toMatch(/cantinho só seu.*https:\/\//);
+    expect(r.corpo).toMatch(/me chama pelo seu app.*https:\/\//);
   });
 });
 
