@@ -1,0 +1,66 @@
+/**
+ * O CRIATIVO SOBE NA META AO LADO DE UM ANÚNCIO QUE JÁ VENDEU: mesma mídia (imagem ou vídeo), mesma página, mesmo
+ * botão de conversa e mesmo conjunto — só o texto muda. É o teste mais limpo de copy que existe: a única variável é o
+ * texto, e o conjunto já está aprendido. O anúncio nasce PAUSADO; quem liga é a pessoa, no Gerenciador.
+ *
+ * Medido em 14/12/2026 nos anúncios vencedores de uma instalação: todos são `object_story_spec` com `link_data`
+ * (imagem) ou `video_data` (vídeo), botão WHATSAPP_MESSAGE. Criativo dinâmico (`asset_feed_spec`) não é copiado —
+ * a resposta diz isso em vez de criar um anúncio pela metade.
+ */
+const GRAPH = "https://graph.facebook.com/v23.0";
+
+export interface TextoDoCriativo {
+  texto: string;
+  titulo: string;
+  descricao: string;
+}
+
+type Spec = Record<string, unknown> & { link_data?: Record<string, unknown>; video_data?: Record<string, unknown> };
+
+/** O `object_story_spec` do anúncio base com o texto novo. `null` quando o formato não é copiável. Pura. */
+export function comTextoNovo(spec: Spec | null | undefined, t: TextoDoCriativo): Spec | null {
+  if (!spec) return null;
+  if (spec.link_data) {
+    const { image_url: _url, picture: _pic, ...resto } = spec.link_data;
+    return { ...spec, link_data: { ...resto, message: t.texto, name: t.titulo, description: t.descricao } };
+  }
+  if (spec.video_data) {
+    // O vídeo leva a capa pelo hash; o endereço da capa vindo da leitura é temporário e a Meta recusa os dois juntos.
+    const { image_url: _url, ...resto } = spec.video_data;
+    return { ...spec, video_data: { ...resto, message: t.texto, title: t.titulo, link_description: t.descricao } };
+  }
+  return null;
+}
+
+export class ErroNaMeta extends Error {}
+
+async function graph<T>(caminho: string, token: string, corpo?: Record<string, unknown>): Promise<T> {
+  const r = await fetch(`${GRAPH}/${caminho}`, {
+    method: corpo ? "POST" : "GET",
+    headers: { Authorization: `Bearer ${token}`, ...(corpo ? { "Content-Type": "application/json" } : {}) },
+    body: corpo ? JSON.stringify(corpo) : undefined,
+    signal: AbortSignal.timeout(30_000),
+  });
+  const j = (await r.json().catch(() => ({}))) as { error?: { error_user_msg?: string; message?: string } } & T;
+  if (!r.ok || j.error) throw new ErroNaMeta(j.error?.error_user_msg ?? j.error?.message ?? `Meta respondeu ${r.status}`);
+  return j;
+}
+
+/** Cria o criativo e o anúncio PAUSADO no conjunto do anúncio base. Devolve o id do anúncio novo. */
+export async function subirPausado(token: string, e: { anuncioBase: string; nome: string; texto: TextoDoCriativo }): Promise<string> {
+  const base = await graph<{ account_id: string; adset_id: string; creative?: { object_story_spec?: Spec; asset_feed_spec?: unknown } }>(
+    `${e.anuncioBase}?fields=account_id,adset_id,creative{object_story_spec,asset_feed_spec}`,
+    token,
+  );
+  const spec = comTextoNovo(base.creative?.object_story_spec, e.texto);
+  if (spec === null) throw new ErroNaMeta("Esse anúncio usa um formato que ainda não dá para copiar (criativo dinâmico). Escolha outro anúncio base.");
+  const conta = `act_${base.account_id}`;
+  const criativo = await graph<{ id: string }>(`${conta}/adcreatives`, token, { name: e.nome, object_story_spec: spec });
+  const anuncio = await graph<{ id: string }>(`${conta}/ads`, token, {
+    name: e.nome,
+    adset_id: base.adset_id,
+    creative: { creative_id: criativo.id },
+    status: "PAUSED",
+  });
+  return anuncio.id;
+}

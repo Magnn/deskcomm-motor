@@ -86,7 +86,8 @@ Método:
 REGRAS DA META (anúncio que quebra estas derruba a conta inteira):
 ${regrasParaOPrompt()}
 Nunca use dado pessoal de cliente (nome, cidade, telefone) no anúncio; frase literal é de voz, não de identidade.
-Nunca invente característica, formato de entrega, bônus, prazo ou oferta que não esteja no briefing ou num anúncio vencedor: o atendimento promete exatamente o que o anúncio disse.`;
+Nunca invente característica, formato de entrega, bônus, prazo ou oferta que não esteja no briefing ou num anúncio vencedor: o atendimento promete exatamente o que o anúncio disse.
+Fala de cliente inspira o texto, mas NUNCA aparece no anúncio como depoimento ou citação: depoimento precisa de autorização de quem falou.`;
 
 function contexto(b: Briefing, voz: VozDoCliente, venc: Vencedor[]): string {
   const lista = (xs: string[]) => (xs.length ? xs.map((x) => `- ${x}`).join("\n") : "(nenhuma no período)");
