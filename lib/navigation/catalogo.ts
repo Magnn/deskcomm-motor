@@ -238,6 +238,17 @@ export const NAV_CATALOG = [
     sidebar: true,
   },
   {
+    // Anúncios escritos com a voz dos clientes e o que já vendeu, passados pelo fiscal da Meta (lib/criativos).
+    href: "/app/criativos",
+    label: "Estúdio de criativos",
+    description: "Anúncios escritos com as palavras dos seus clientes e o que já vendeu, conferidos contra as regras da Meta.",
+    icon: "Lightbulb",
+    group: "crm",
+    section: "O dia a dia da venda",
+    minRole: "manager",
+    sidebar: false,
+  },
+  {
     // Post, Reels e Story agendados nas páginas do Facebook e nos Instagrams conectados (lib/publicacoes).
     href: "/app/publicacoes",
     label: "Calendário de posts",
