@@ -379,6 +379,12 @@ beforeAll(() => {
             values (v_org, 'RLS invariant post', 'post', array[gen_random_uuid()], now() + interval '1 day');
         end if;
 
+        -- criativos (0979): um ângulo guardado pelo Estúdio de criativos da org.
+        if not exists (select 1 from public.criativos where organization_id = v_org) then
+          insert into public.criativos (organization_id, codigo, angulo)
+            values (v_org, 'CR-' || upper(substr(md5(v_org::text), 1, 5)), '{}'::jsonb);
+        end if;
+
         -- voice_calls (0232): a chamada pendurada na sessão de canal da org.
         -- O wacalls_call_id varia por organizacao porque a tabela tem
         -- unique (organization_id, wacalls_call_id) — mesmo cuidado do endpoint
@@ -759,6 +765,7 @@ export const TABLES = [
   "area_entradas",
   // migration 0976 — o calendário de posts.
   "publicacoes",
+  "criativos",
 ] as const;
 
 describe("RLS tenant isolation (fn_user_org_ids pattern)", () => {
