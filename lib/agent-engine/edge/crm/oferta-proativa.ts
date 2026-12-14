@@ -38,7 +38,10 @@ import {
   dentroDaFaixa,
   escolherOferta,
   motivoComPrecos,
+  ID_DA_RETOMADA,
   motivoDaOferta,
+  motivoDaRetomada,
+  parouAntesDoPreco,
   ofertasDoCatalogo,
   produtoDaOferta,
   type MotivoDeNaoOferecer,
@@ -314,13 +317,19 @@ export async function oferecerAQuemCabe(
       }
       const fronteira = await readCurrentServiceBoundary(pool, ag.organization_id, c.conversation_id);
       if (fronteira === null) continue;
+      // Parou no meio, antes de ouvir valor: a retomada volta ao ponto dela, e a oferta fica para depois da resposta.
+      const ondeParou = parouAntesDoPreco(pessoa);
+      const idDoRegistro = ondeParou === null ? escolha.oferta.id : ID_DA_RETOMADA;
       await enqueueJob(pool, ag.organization_id, {
         leadId: c.contact_id,
         kind: 'followup_turn',
         // Oferta que falha não insiste: amanhã a regra decide de novo.
         maxAttempts: 2,
         payload: {
-          reason: motivoDaOferta(escolha.oferta, motivo, angulo, jaOuviu, escolha.passoMenor),
+          reason:
+            ondeParou === null
+              ? motivoDaOferta(escolha.oferta, motivo, angulo, jaOuviu, escolha.passoMenor)
+              : motivoDaRetomada(ondeParou),
           conversation_id: c.conversation_id,
           service_boundary: {
             organization_id: fronteira.organization_id,
@@ -331,14 +340,14 @@ export async function oferecerAQuemCabe(
             demanda_revision: fronteira.demanda_revision,
           },
           // `alavanca` fica no registro para medir depois se a ordem pelo valor rendeu mais que a da meta.
-          [CHAVE_DA_OFERTA]: { id: escolha.oferta.id, alavanca: alavanca.receita ? 'receita' : 'variedade' },
+          [CHAVE_DA_OFERTA]: { id: idDoRegistro, alavanca: alavanca.receita ? 'receita' : 'variedade' },
         },
       });
       resultado.ofertas += 1;
       // Só ids: o texto da conversa não vai para o log.
       log.info('oferta proativa — agente acordado', {
         conversation_id: c.conversation_id,
-        oferta: escolha.oferta.id,
+        oferta: idDoRegistro,
         alavanca: alavanca.receita ? 'receita' : 'variedade',
         com_angulo: angulo !== null,
       });

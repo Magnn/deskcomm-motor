@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { lerOfertaProativa, ofertaProativaSchema, ofertaSchema, type OfertaProativa } from "./config";
-import { compraCabe, dentroDaFaixa, escolherOferta, motivoComPrecos, motivoDaOferta, ofertasDoCatalogo, type PessoaParaOferta } from "./decisao";
+import { compraCabe, dentroDaFaixa, escolherOferta, ID_DA_RETOMADA, motivoComPrecos, motivoDaOferta, motivoDaRetomada, ofertasDoCatalogo, parouAntesDoPreco, type PessoaParaOferta } from "./decisao";
 import { automaticasDaCandidata, horasDaJanela, lerCatalogo, ritmoPermite, type Candidata } from "@/lib/agent-engine/edge/crm/oferta-proativa";
 
 const lista0 = { ofertas: [] };
@@ -423,5 +423,49 @@ describe("01/12/2026: a escolha do dono vai na frente, e a oferta menor só depo
     expect(m).toContain("Ela já respondeu à oferta principal");
     expect(m).not.toContain("acabou de recusar");
     expect(motivoDaOferta(semFiltro.ofertas[0]!)).toContain("acabou de recusar");
+  });
+});
+
+describe("⭐ 14/12/2026: quem parou antes de ouvir valor é retomada do ponto onde parou", () => {
+  const H = 3_600_000;
+  const em = (h: number) => new Date(AGORA.getTime() - h * H);
+
+  it("devolve a última mensagem do agente quando ela calou depois dela e nenhum valor foi dito", () => {
+    const p = {
+      falasDatadas: [{ texto: "sim, ele sumiu", em: em(10) }],
+      saidas: [
+        { texto: "Carta 3: A Torre", em: em(9.9) },
+        { texto: "Se esse peso saísse da sua vida, o que mudaria primeiro?", em: em(9.8) },
+      ],
+    };
+    expect(parouAntesDoPreco(p)).toBe("Se esse peso saísse da sua vida, o que mudaria primeiro?");
+  });
+
+  it("quem já ouviu um valor segue na oferta de sempre", () => {
+    const p = {
+      falasDatadas: [{ texto: "sim", em: em(10) }],
+      saidas: [{ texto: "O trabalho completo é *R$ 130*", em: em(9) }],
+    };
+    expect(parouAntesDoPreco(p)).toBeNull();
+  });
+
+  it("a última palavra foi dela: não é retomada", () => {
+    const p = {
+      falasDatadas: [{ texto: "faz sentido sim", em: em(8) }],
+      saidas: [{ texto: "Isso faz sentido pra você?", em: em(9) }],
+    };
+    expect(parouAntesDoPreco(p)).toBeNull();
+  });
+
+  it("sem hora nas falas, não decide", () => {
+    expect(parouAntesDoPreco({ saidas: [{ texto: "oi", em: em(1) }] })).toBeNull();
+  });
+
+  it("o motivo leva o ponto onde parou, proíbe valor e fica registrado com o id da retomada", () => {
+    const m = motivoDaRetomada("Isso faz sentido pra você?");
+    expect(m.startsWith(`oferta proativa (${ID_DA_RETOMADA}):`)).toBe(true);
+    expect(m).toContain("«Isso faz sentido pra você?»");
+    expect(m).toContain("NÃO diga valor");
+    expect(m).not.toMatch(/R\$\s?\d/);
   });
 });

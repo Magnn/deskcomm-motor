@@ -366,3 +366,36 @@ export function dentroDaFaixa(cfg: Pick<OfertaProativa, "hora_inicio" | "hora_fi
   const h = horaNoFuso(agora, timezone);
   return h >= cfg.hora_inicio && h < cfg.hora_fim;
 }
+
+/** O id com que a retomada fica no registro das ofertas: a oferta de verdade segue "não ouvida" para depois. */
+export const ID_DA_RETOMADA = "retomada-de-onde-parou";
+
+const VALOR_DITO = /R\$\s?\d/;
+
+/**
+ * ELA PAROU NO MEIO, ANTES DE OUVIR VALOR: a última mensagem da conversa é do agente e nenhuma saída dele disse um
+ * valor. Devolve essa última mensagem — o ponto onde ela parou —, ou `null`. Sem hora nas falas, não dá para saber.
+ *
+ * Medido em 14/12/2026 (498 leads novas, 06–13/12): 109 ouviram o PRIMEIRO preço numa retomada depois de 7–11 h de
+ * silêncio — 83 delas pela oferta proativa — e NENHUMA pagou; no turno em que ela mesma escreve, 33 de 389. 71
+ * tinham parado na pergunta do desejo, 21 no "faz sentido?" do nó: o preço frio pulava a resposta que faltava.
+ */
+export function parouAntesDoPreco(p: Pick<PessoaParaOferta, "saidas" | "falasDatadas">): string | null {
+  if (p.falasDatadas === undefined || p.saidas.length === 0) return null;
+  if (p.saidas.some((s) => VALOR_DITO.test(s.texto))) return null;
+  const ultimaSaida = p.saidas.reduce((a, b) => (b.em.getTime() > a.em.getTime() ? b : a));
+  const ultimaFala = Math.max(-Infinity, ...p.falasDatadas.map((f) => f.em.getTime()));
+  return ultimaSaida.em.getTime() > ultimaFala && ultimaSaida.texto.trim() !== "" ? ultimaSaida.texto : null;
+}
+
+/** O motivo da retomada: volta ao ponto onde ela parou, sem valor e sem oferta — o preço vem depois que ela responder. */
+export function motivoDaRetomada(ondeParou: string): string {
+  return (
+    `oferta proativa (${ID_DA_RETOMADA}): ela parou de responder no meio da conversa, antes de ouvir qualquer valor. ` +
+    `A última coisa que você disse foi: «${ondeParou.trim().slice(0, 400)}». Retome EXATAMENTE desse ponto: uma mensagem só, ` +
+    "curta, pelo nome, lembrando em poucas palavras o que ela contou e refazendo, com outras palavras, a pergunta que ficou " +
+    "sem resposta. NÃO diga valor, NÃO ofereça trabalho nem produto e NÃO mande chave nem link nesta mensagem: o valor só vem " +
+    "depois que ela responder, na ordem do roteiro. Sem urgência inventada, sem prazo, sem prometer resultado. " +
+    "Se a conversa mostra que a pessoa pediu para não ser procurada, desconfiou, acabou de recusar ou está em sofrimento grave, não envie nada."
+  );
+}
