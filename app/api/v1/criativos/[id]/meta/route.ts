@@ -1,6 +1,6 @@
 /**
  * POST /api/v1/criativos/[id]/meta (admin) — sobe o criativo na Meta, PAUSADO, ao lado de um anúncio que já vendeu
- * (`lib/criativos/na-meta.ts`): mesma mídia, mesmo conjunto, só o texto muda. Corpo: `{ "anuncio_base": "<ad id>" }`.
+ * (`lib/plataformas-de-anuncio/meta/anuncio-com-texto-novo.ts`): mesma mídia, mesmo conjunto, só o texto muda. Corpo: `{ "anuncio_base": "<ad id>" }`.
  * Piso admin, como pausar e mudar orçamento: mexe na conta de anúncios, ainda que nada gaste até alguém ligar.
  */
 import { randomUUID } from "node:crypto";
@@ -12,7 +12,7 @@ import { fail, ok } from "@/lib/api/wrappers";
 import { audit } from "@/lib/audit";
 import { requireRole } from "@/lib/auth/require-role";
 import type { Angulo } from "@/lib/criativos/gerar";
-import { ErroNaMeta, subirPausado } from "@/lib/criativos/na-meta";
+import { ErroNaMeta, subirPausado } from "@/lib/plataformas-de-anuncio/meta/anuncio-com-texto-novo";
 import { requireSupportWrite } from "@/lib/impersonate/support";
 import { lerCredencialDeLeitura } from "@/lib/plataformas-de-anuncio/credenciais-de-leitura";
 import { createAdminClient } from "@/lib/supabase/admin";

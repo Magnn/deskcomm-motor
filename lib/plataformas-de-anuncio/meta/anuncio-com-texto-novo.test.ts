@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { comTextoNovo } from "./na-meta";
+import { comTextoNovo } from "./anuncio-com-texto-novo";
 
 const t = { texto: "Texto novo", titulo: "Título novo", descricao: "Desc" };
 const cta = { type: "WHATSAPP_MESSAGE", value: { app_destination: "WHATSAPP" } };
