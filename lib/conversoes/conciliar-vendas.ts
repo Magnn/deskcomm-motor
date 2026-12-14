@@ -39,13 +39,21 @@ export interface EnvioDeCompra {
   event_id: string | null;
   created_at: string;
   status?: string | null;
+  value_cents?: number | null;
 }
 
 /**
  * A venda já foi reportada (ou decidida)? `registradaEm` é quando ela entrou no caixa: venda lançada com data de dias
  * antes tem o envio do fechamento perto do LANÇAMENTO, não da data dela. Pura.
  */
-export function vendaJaReportada(referencia: string, ocorridaEm: Date, envios: readonly EnvioDeCompra[], registradaEm: Date = ocorridaEm): boolean {
+export function vendaJaReportada(
+  referencia: string,
+  ocorridaEm: Date,
+  envios: readonly EnvioDeCompra[],
+  registradaEm: Date = ocorridaEm,
+  /** O valor da venda: o fechamento do negócio só cobre a venda de MESMO valor. `null` = não compara (como antes). */
+  valorCentavos: number | null = null,
+): boolean {
   const daCobranca = idDoEventoDaCompraAvulsa(referencia);
   const inicio = Math.min(ocorridaEm.getTime(), registradaEm.getTime());
   const fim = Math.max(ocorridaEm.getTime(), registradaEm.getTime());
@@ -55,6 +63,10 @@ export function vendaJaReportada(referencia: string, ocorridaEm: Date, envios: r
     // Fechamento PULADO não levou nada à plataforma (ex.: negócio ganho sem valor). Medido em 10/12/2026: 5 vendas
     // pagas em 7 dias ficaram fora da Meta porque o "pulado" do fechamento contava como reportado.
     if (e.status === "skipped") return false;
+    // Medido em 14/12/2026: três pagamentos da mesma cliente em 3 h (R$ 50, 27, 27) e o fechamento de R$ 50 cobria
+    // também o de R$ 27 — uma venda nunca chegou à Meta. Fechamento com valor só cobre a venda desse valor.
+    // shortcut: duas vendas de MESMO valor perto do mesmo fechamento ainda contam como uma; contar consumo se aparecer.
+    if (valorCentavos !== null && typeof e.value_cents === "number" && e.value_cents !== valorCentavos) return false;
     const em = new Date(e.created_at).getTime();
     return em >= inicio - ANTES_MS && em <= fim + DEPOIS_MS;
   });
@@ -92,10 +104,10 @@ export async function conciliarVendasNaMeta(admin: SupabaseClient, agora = new D
       const { data: negocios } = await admin.from("crm_leads").select("id").eq("organization_id", org).eq("contact_id", v.contact_id);
       const ids = (negocios ?? []).map((n) => n.id as string);
       if (ids.length === 0) continue;
-      const { data: envios } = await admin.from("ad_conversion_dispatches").select("event_id, created_at, status")
+      const { data: envios } = await admin.from("ad_conversion_dispatches").select("event_id, created_at, status, value_cents")
         .eq("organization_id", org).eq("event_name", "Purchase").in("lead_id", ids);
       const referencia = v.external_event_id as string;
-      if (vendaJaReportada(referencia, new Date(v.occurred_at), (envios ?? []) as EnvioDeCompra[], new Date(v.created_at))) continue;
+      if (vendaJaReportada(referencia, new Date(v.occurred_at), (envios ?? []) as EnvioDeCompra[], new Date(v.created_at), Number(v.amount_cents))) continue;
 
       const { data: desfeita } = await admin.from("revenue_ledger").select("id")
         .eq("organization_id", org).eq("provider", v.provider).eq("external_event_id", referencia)
