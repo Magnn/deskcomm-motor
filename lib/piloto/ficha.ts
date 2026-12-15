@@ -26,6 +26,10 @@ export interface Ficha {
   acerto: Acerto | null;
   /** A regra rodada sobre os últimos 60 dias (refeito uma vez por semana). */
   testeHistorico: TesteHistorico | null;
+  /** Fase 3: o dia no calendário do dinheiro e a capacidade dos números, e as decisões de verba que eles seguraram. */
+  momento?: string | null;
+  capacidade?: string | null;
+  seguradas?: string[];
   /** O desfecho da carta no WhatsApp da equipe. */
   carta?: "enviado" | "sem_configuracao" | "adiado" | "falhou";
 }
@@ -54,6 +58,9 @@ export function montarFicha(e: {
   falhas: readonly string[];
   acerto?: Acerto | null;
   testeHistorico?: TesteHistorico | null;
+  momento?: string | null;
+  capacidade?: string | null;
+  seguradas?: readonly string[];
 }): { ficha: Ficha; titulo: string; texto: string; severidade: "info" | "warn" | "critical" } {
   let gasto = 0, receita = 0, meta = 0, compradoras = 0;
   for (const a of e.anuncios) {
@@ -103,6 +110,9 @@ export function montarFicha(e: {
     decisoes: [...e.decisoes],
     acerto: e.acerto ?? null,
     testeHistorico: e.testeHistorico ?? null,
+    momento: e.momento ?? null,
+    capacidade: e.capacidade ?? null,
+    seguradas: [...(e.seguradas ?? [])],
   };
 
   const [, m, d] = e.dia.split("-");
@@ -112,9 +122,12 @@ export function montarFicha(e: {
   ];
   if (alertas.length) linhas.push("", "⚠️ Atenção:", ...alertas.map((a) => `• ${a}`));
   if (ficha.mudancas.length) linhas.push("", "O que mudou nas últimas 24 h:", ...ficha.mudancas.map((x) => `• ${x}`));
+  const dia = [ficha.momento, ficha.capacidade].filter((x): x is string => Boolean(x));
+  if (dia.length) linhas.push("", "O dia e o atendimento:", ...dia.map((x) => `• ${x}`));
   linhas.push("", "O que eu faria (modo sombra — nada foi alterado):");
   if (e.decisoes.length === 0) linhas.push("• Nada: a conta está dentro do esperado.");
   else linhas.push(...e.decisoes.map((x) => `• ${ROTULO[x.acao]} ${x.objetoNome}. ${x.motivo}`));
+  if (ficha.seguradas?.length) linhas.push(...ficha.seguradas.map((x) => `• ${x}`));
 
   const conferencia = [ficha.acerto ? fraseDoAcerto(ficha.acerto) : null, ficha.testeHistorico ? fraseDoTeste(ficha.testeHistorico) : null].filter(
     (x): x is string => Boolean(x),
@@ -142,6 +155,8 @@ export function textoDaCarta(f: Ficha): string {
     linhas.push("", "O que eu faria hoje:", ...f.decisoes.slice(0, 4).map((x) => `• ${ROTULO[x.acao]} ${x.objetoNome}`));
     if (f.decisoes.length > 4) linhas.push(`• e mais ${f.decisoes.length - 4}`);
   }
+  if (f.momento) linhas.push("", `📅 ${f.momento}`);
+  if (f.seguradas?.length) linhas.push(...f.seguradas.slice(0, 2).map((x) => `✋ ${x}`));
   linhas.push("", "Nada foi alterado na conta. A ficha completa está na Central do painel.");
   return linhas.join("\n");
 }

@@ -12,6 +12,8 @@
  *
  *  4. com o laboratório ligado (`settings.piloto_trafego.laboratorio`), a rodada da fase 4 (`lib/piloto/laboratorio-rodada.ts`):
  *     acompanha e julga os testes de criativo e abre no máximo um por hora, sempre com a variação PAUSADA.
+ *  Na ficha, a fase 3 (`lib/piloto/momento.ts`): o dia no calendário do dinheiro (livro de vendas) e a capacidade dos
+ *  números seguram decisão de verba que o dia ou o atendimento desaconselham.
  *
  * Idempotente: a linha do tempo é única por chave do evento; a ficha, por conta e dia. Audita só quando
  * houve efeito (linha nova ou ficha nova).
@@ -19,6 +21,7 @@
 import { randomUUID } from "node:crypto";
 import type { NextRequest } from "next/server";
 
+import { capacidadeDeHoje } from "@/lib/anuncio/capacidade-de-hoje";
 import { lerComparacaoDaConta } from "@/lib/anuncio/comparacao-da-conta";
 import { fail, ok } from "@/lib/api/wrappers";
 import { audit } from "@/lib/audit";
@@ -30,6 +33,7 @@ import { decidir, type CampanhaDoPiloto } from "@/lib/piloto/decisoes";
 import { montarFicha, textoDaCarta, type Ficha } from "@/lib/piloto/ficha";
 import { daAtividade, mudancaDeVeiculacao, type LinhaDoTempo } from "@/lib/piloto/linha-do-tempo";
 import { rodadaDoLaboratorio } from "@/lib/piloto/laboratorio-rodada";
+import { aplicarMomento, capacidadeAguenta, DIAS_DO_CALENDARIO, forcaDosDias, momentoDoDia } from "@/lib/piloto/momento";
 import { cartaLigada, laboratorioLigado, modoDoPiloto } from "@/lib/piloto/modo";
 import { funilDe, resultadoDepois, rodarTesteHistorico, somaDias, type TesteHistorico } from "@/lib/piloto/teste-historico";
 import { lerCredencialDeLeitura } from "@/lib/plataformas-de-anuncio/credenciais-de-leitura";
@@ -156,6 +160,30 @@ async function testeDaSemana(admin: Admin, org: string, token: string, contaId: 
   return t;
 }
 
+/** Receita por dia (no fuso) desde `de`, para o calendário do dinheiro. Paginado: o PostgREST corta em 1.000 linhas. */
+async function vendasPorDia(admin: Admin, org: string, fuso: string, de: string): Promise<Map<string, number> | null> {
+  const porDia = new Map<string, number>();
+  for (let pagina = 0; pagina < 30; pagina += 1) {
+    const { data, error } = await admin
+      .from("revenue_ledger")
+      .select("amount_cents, occurred_at")
+      .eq("organization_id", org)
+      .eq("event_type", "charge")
+      .gt("amount_cents", 0)
+      .gte("occurred_at", `${de}T00:00:00Z`)
+      .order("occurred_at")
+      .range(pagina * 1000, pagina * 1000 + 999);
+    if (error) return null;
+    const linhas = (data ?? []) as { amount_cents: number; occurred_at: string }[];
+    for (const v of linhas) {
+      const d = diaNoFuso(new Date(v.occurred_at), fuso);
+      porDia.set(d, (porDia.get(d) ?? 0) + v.amount_cents);
+    }
+    if (linhas.length < 1000) return porDia;
+  }
+  return porDia;
+}
+
 /** A carta no WhatsApp da equipe, e o desfecho gravado na ficha (adiada sai na próxima hora). */
 async function mandarCarta(admin: Admin, org: string, fichaId: string, ficha: Ficha): Promise<void> {
   const desfecho = await enviarWhatsappDaEquipe(admin, org, textoDaCarta(ficha)).catch(() => "falhou" as const);
@@ -183,7 +211,8 @@ async function fichaDoDia(admin: Admin, org: string, token: string, contaId: str
   }
 
   const falhas: string[] = [];
-  const [comparacao, campanhasLidas, linhaRecente, julgadas, teste] = await Promise.all([
+  const deCalendario = somaDias(dia, -DIAS_DO_CALENDARIO);
+  const [comparacao, campanhasLidas, linhaRecente, julgadas, teste, vendas, capacidade] = await Promise.all([
     lerComparacaoDaConta(admin, { org, token, contaId, fuso, agora: agora.getTime() }),
     lerCampanhas(token, contaId),
     admin
@@ -202,6 +231,8 @@ async function fichaDoDia(admin: Admin, org: string, token: string, contaId: str
       .not("acertou", "is", null)
       .gte("dia", somaDias(dia, -60)),
     testeDaSemana(admin, org, token, contaId, somaDias(dia, -1), agora),
+    vendasPorDia(admin, org, fuso, deCalendario),
+    capacidadeDeHoje(admin, org).catch(() => null),
   ]);
   if (!comparacao.ok) {
     // Sem os números, não há decisão: o dia fica sem ficha e a próxima hora tenta de novo.
@@ -228,13 +259,21 @@ async function fichaDoDia(admin: Admin, org: string, token: string, contaId: str
       };
     });
 
-  const decisoes = decidir({ anuncios: comparacao.dados.anuncios, campanhas, agora });
+  // Fase 3: o dia no calendário do dinheiro e a capacidade dos números seguram decisão de verba.
+  const forca = vendas ? forcaDosDias(vendas, deCalendario, somaDias(dia, -1)) : null;
+  const momento = forca ? momentoDoDia(forca, dia) : null;
+  const leadsPorDia = comparacao.dados.anuncios.reduce((s, a) => s + a.recente.leads, 0) / 14;
+  const aguenta = capacidadeAguenta(capacidade, leadsPorDia);
+  const { decisoes, seguradas } = aplicarMomento(decidir({ anuncios: comparacao.dados.anuncios, campanhas, agora }), { momento, capacidade: aguenta });
   const ultimas24h = linhas.filter((l) => new Date(l.ocorridoEm).getTime() >= agora.getTime() - 24 * HORA_MS);
   const montada = montarFicha({
     dia, fuso, recente: comparacao.dados.recente, anuncios: comparacao.dados.anuncios, campanhas, decisoes,
     linhaDoTempo: ultimas24h, falhas,
     acerto: taxaDeAcerto(((julgadas.data ?? []) as { acertou: boolean | null }[]).map((x) => x.acertou)),
     testeHistorico: teste,
+    momento: momento?.frase ?? null,
+    capacidade: aguenta?.frase ?? null,
+    seguradas,
   });
 
   // A ficha primeiro: a constraint única por dia é a trava contra duas rodadas simultâneas.
