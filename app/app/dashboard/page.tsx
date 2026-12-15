@@ -1,3 +1,4 @@
+import { primeiroNomeParaCumprimentar } from "@/lib/auth/nome-provisorio";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
@@ -18,5 +19,7 @@ export default async function DashboardPage() {
     redirect("/app");
   }
 
-  return <DashboardClient orgName={activeOrg.name} />;
+  // Cumprimenta a pessoa, não a empresa: com a razão social no nome da organização, o painel dizia "Boa noite, … LTDA!".
+  const primeiroNome = primeiroNomeParaCumprimentar(user.full_name);
+  return <DashboardClient orgName={activeOrg.name} primeiroNome={primeiroNome} />;
 }
