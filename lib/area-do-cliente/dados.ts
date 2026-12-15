@@ -312,9 +312,14 @@ export function semRepeticao(materiais: Material[]): Material[] {
   return saida;
 }
 
-function nomeDoMaterial(m: MensagemComMidia): string | null {
+export function nomeDoMaterial(m: Pick<MensagemComMidia, "body" | "media_storage_path">): string | null {
   const legenda = (m.body ?? "").replace(/\s+/g, " ").trim();
-  return legenda === "" ? null : legenda.slice(0, 80);
+  if (legenda !== "") return legenda.slice(0, 80);
+  // Sem legenda, o nome do arquivo ("Bonus_02_15_Tiragens_Prontas.pdf" → "Bonus 02 15 Tiragens Prontas"):
+  // três PDFs chamados "Material em PDF" não dizem qual é qual.
+  const arquivo = (m.media_storage_path ?? "").split("/").pop() ?? "";
+  const nome = arquivo.replace(/\.[a-z0-9]{2,5}$/i, "").replace(/[_-]+/g, " ").replace(/\s+/g, " ").trim();
+  return nome.length >= 3 && /[a-zà-ú]/i.test(nome) ? nome.slice(0, 80) : null;
 }
 
 export async function carregarDadosDaArea(
