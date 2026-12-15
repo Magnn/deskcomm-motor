@@ -16,7 +16,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 
 import { GOV_ADMIN, GOV_ORG, countAs, seedGov, sql } from "./gov-helpers";
 
-const SO_DO_SERVIDOR = ["area_codigos", "area_diario", "area_perguntas", "area_presentes", "area_ano_pessoal", "area_leituras", "area_creditos", "area_avisos", "area_perfis", "area_maos", "area_sonhos", "area_mapas", "area_planos", "area_manhas", "area_velas"] as const;
+const SO_DO_SERVIDOR = ["area_codigos", "area_diario", "area_perguntas", "area_presentes", "area_ano_pessoal", "area_leituras", "area_creditos", "area_avisos", "area_perfis", "area_maos", "area_sonhos", "area_mapas", "area_planos", "area_manhas", "area_velas", "area_relatos"] as const;
 
 beforeAll(() => {
   seedGov();
@@ -51,6 +51,12 @@ beforeAll(() => {
       values ('${GOV_ORG}', '${contato}', '{"data": "1990-01-15", "hora": null, "cidade_id": 1}'::jsonb, '{"partes": []}'::jsonb, 1900);
     insert into public.area_velas (organization_id, contact_id, por_quem, pedido, oracao, intencao, dia_acesa)
       values ('${GOV_ORG}', '${contato}', 'a filha', 'paz e caminho', 'Eu peço luz.', 'Que haja paz.', current_date);
+    with compra as (
+      insert into public.revenue_ledger (organization_id, contact_id, event_type, amount_cents, provider, external_event_id)
+        values ('${GOV_ORG}', '${contato}', 'charge', 13000, 'manual', 'relato-${contato}') returning id
+    )
+    insert into public.area_relatos (organization_id, contact_id, compra_id, produto, aconteceu, texto, pode_mostrar)
+      select '${GOV_ORG}', '${contato}', id, 'Abertura do Coração', true, 'ele voltou a me procurar', true from compra;
     insert into public.area_manhas (organization_id, contact_id, dia, texto)
       values ('${GOV_ORG}', '${contato}', current_date, '{"carta": "a", "energia": "b", "gesto": "c"}'::jsonb);
   `);

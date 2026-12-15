@@ -52,6 +52,9 @@ import { caminhoPublicoDaArea, origemDaArea } from "@/lib/area-do-cliente/vocabu
 import { COR_PADRAO_DA_AREA } from "@/lib/area-do-cliente/config";
 import { registrarEvento } from "@/lib/area-do-cliente/eventos";
 import { urlDaMidiaDaArea } from "@/lib/area-do-cliente/midia";
+import { NOME_NA_PAGINA } from "@/lib/area-do-cliente/depoimentos";
+import { MINIMO_PARA_MOSTRAR_BUSCAS, compraParaPerguntar, inicioDoDiaNoFuso } from "@/lib/area-do-cliente/relatos";
+import { buscasDeHoje, comprasRespondidas } from "@/lib/area-do-cliente/relatos-servidor";
 import { nomeDoCookieDaArea, orgDaArea, sessaoDoCookie } from "@/lib/area-do-cliente/sessao";
 import { baseDoStorage } from "@/lib/branding/logo";
 import { tagDaArea, traduzirNaArea } from "@/lib/i18n/area";
@@ -64,7 +67,7 @@ import { duracaoEstimada, meditacaoDaSemana } from "@/lib/area-do-cliente/medita
 import { haVozParaMeditar } from "@/lib/area-do-cliente/meditacao-voz";
 
 import { serifDaArea } from "./_fonte";
-import { textosDaCarteira, textosDaEntrada, textosDaMesa, textosDoAviso, textosDasEtapas, textosDasOfertas, textosDasSimpatias, textosDoGrimorio, textosDaLuaDoMes, textosDoChat, textosDoCatalogo, textosDoNavegador, textosDoRitual, textosDaMao, textosDaManha, textosDaMeditacao, textosDaVela, textosDoSonho, textosDoPlano, textosDoMapa, textosDaLeituraDoMapa } from "./_textos";
+import { textosDaCarteira, textosDaEntrada, textosDaMesa, textosDoAviso, textosDasEtapas, textosDasOfertas, textosDasSimpatias, textosDoGrimorio, textosDaLuaDoMes, textosDoChat, textosDoCatalogo, textosDoNavegador, textosDoRitual, textosDaMao, textosDaManha, textosDaMeditacao, textosDaVela, textosDoAconteceu, textosDoSonho, textosDoPlano, textosDoMapa, textosDaLeituraDoMapa } from "./_textos";
 import { VistaDaArea, VistaDeEntrada } from "./_vista";
 
 export const dynamic = "force-dynamic";
@@ -262,10 +265,14 @@ export default async function AreaDoCliente({ params, searchParams }: Props) {
   const planoDela = cfgDoPlano.ativo ? await lerPlanoSemanal(admin, org.id, sessao.contactId) : null;
   const noPlano = planoDela !== null && planoAtivo(planoDela.validoAte, agora);
   // A vela de 7 dias (0957): a aberta dela e as graças marcadas. Acender pede o plano ou o Círculo.
-  const [velaDela, gracasDela] = await Promise.all([
+  const [velaDela, gracasDela, respondidas, buscasHoje] = await Promise.all([
     velaAberta(admin, org.id, sessao.contactId, hoje),
     gracasRecebidas(admin, org.id, sessao.contactId),
+    comprasRespondidas(admin, org.id, sessao.contactId),
+    buscasDeHoje(admin, org.id, inicioDoDiaNoFuso(hoje, org.fuso)),
   ]);
+  // "Aconteceu?" (0987): a compra de 7 a 60 dias atrás ainda sem resposta.
+  const compraAconteceu = compraParaPerguntar(dados.compras, respondidas, agora);
   const cfgDasLeituras = configDasLeituras(org.config.leituras);
   const mesa = cfgDasLeituras.ativo ? await carregarMesa(admin, { id: org.id, fuso: org.fuso }, sessao.contactId, cfgDasLeituras, noPlano) : null;
   // O Grimório só existe com a Mesa ligada: são as cartas das leituras dela.
@@ -579,6 +586,14 @@ export default async function AreaDoCliente({ params, searchParams }: Props) {
       tmanha={textosDaManha(t)}
       vela={{ aberta: velaDela, gracas: gracasDela, podeAcender: temAManha({ noPlano, noCirculo }) }}
       tvela={textosDaVela(t)}
+      aconteceu={compraAconteceu ? { compraId: compraAconteceu.id, produto: compraAconteceu.produto ?? "" } : null}
+      tac={textosDoAconteceu(t)}
+      buscasHoje={buscasHoje >= MINIMO_PARA_MOSTRAR_BUSCAS ? buscasHoje : null}
+      depoimentos={(org.config.depoimentos ?? [])
+        .filter((d) => !d.quiz)
+        .slice(-3)
+        .reverse()
+        .map((d) => ({ texto: d.texto, nome: d.nome === NOME_NA_PAGINA ? t(NOME_NA_PAGINA) : d.nome, audio: urlDaMidiaDaArea(d.audio, baseDoStorage()) }))}
       luaDoMes={luaDoMes ? { versao: hoje } : null}
       tl={textosDaLuaDoMes(t)}
       perfil={{ feito: perfilR !== null, foco }}

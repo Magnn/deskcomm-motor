@@ -69,17 +69,24 @@ export interface DepoimentoDaPagina {
   quiz?: "sinastria" | "prosperidade" | "caminhos" | "par" | "sombra";
   video?: string;
   audio?: string;
+  /** A história que veio do "Aconteceu?" da área (`area_relatos`, 0987). */
+  relato?: string;
 }
+
+/** O que identifica um depoimento publicado: o áudio ou a história. O cadastrado à mão não tem nenhum dos dois. */
+const chaveDe = (d: DepoimentoDaPagina): string | undefined => d.audio ?? d.relato;
 
 export type Publicacao = { ok: true; lista: DepoimentoDaPagina[] } | { ok: false; motivo: "cheia" };
 
-/** Põe (ou atualiza) o depoimento do áudio na lista da página. */
-export function comODepoimento(lista: readonly DepoimentoDaPagina[], novo: DepoimentoDaPagina & { audio: string }): Publicacao {
-  const outros = lista.filter((d) => d.audio !== novo.audio);
+/** Põe (ou atualiza) o depoimento do áudio — ou da história — na lista da página. */
+export function comODepoimento(lista: readonly DepoimentoDaPagina[], novo: DepoimentoDaPagina & ({ audio: string } | { relato: string })): Publicacao {
+  const chave = chaveDe(novo);
+  const outros = lista.filter((d) => chaveDe(d) !== chave);
   if (outros.length >= MAX_DEPOIMENTOS_NA_PAGINA) return { ok: false, motivo: "cheia" };
   return { ok: true, lista: [...outros, novo] };
 }
 
-export function semODepoimento(lista: readonly DepoimentoDaPagina[], audio: string): DepoimentoDaPagina[] {
-  return lista.filter((d) => d.audio !== audio);
+/** Tira pelo áudio ou pela história; os cadastrados à mão (sem nenhum dos dois) nunca saem por aqui. */
+export function semODepoimento(lista: readonly DepoimentoDaPagina[], chave: string): DepoimentoDaPagina[] {
+  return lista.filter((d) => chaveDe(d) !== chave);
 }

@@ -194,6 +194,8 @@ export const configDaAreaSchema = z.strictObject({
         video: caminhoDaMidiaSchema.optional(),
         /** O áudio que a cliente gravou, publicado pela aba Depoimentos (`lib/area-do-cliente/depoimentos.ts`). */
         audio: caminhoDoAudioDaAreaSchema.optional(),
+        /** A história do "Aconteceu?" (`area_relatos`, 0987) de onde veio o texto. */
+        relato: z.string().uuid().optional(),
       }),
     )
     .max(12)
