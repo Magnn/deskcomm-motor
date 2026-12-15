@@ -22,7 +22,8 @@ describe("catalog-photos — o bucket que o produto supõe", () => {
                   coalesce(array_to_string(allowed_mime_types, ','), 'NULO')
              from storage.buckets where id = 'catalog-photos';`),
     );
-    expect(linha).toBe(`false|${TAMANHO_MAXIMO_DA_FOTO}|image/jpeg,image/png`);
+    // audio/mpeg desde a 0986: a voz da área (meditação, ouvir a leitura) mora neste bucket privado.
+    expect(linha).toBe(`false|${TAMANHO_MAXIMO_DA_FOTO}|image/jpeg,image/png,audio/mpeg`);
   });
 
   it("NENHUMA policy de storage.objects nomeia o bucket — só o service_role lê e grava", () => {
