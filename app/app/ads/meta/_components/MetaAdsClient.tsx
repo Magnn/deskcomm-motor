@@ -19,6 +19,7 @@ import { useTagDeIdioma } from "@/hooks/i18n/useLocaleDeData";
 import type { Idioma } from "@/lib/i18n/idiomas";
 
 import { AnunciosComparados } from "./AnunciosComparados";
+import { PilotoDeTrafego } from "./PilotoDeTrafego";
 import { PublicoEMomento } from "./PublicoEMomento";
 import { ResumoDaConta } from "./ResumoDaConta";
 import { TabelaDeCampanhas } from "./TabelaDeCampanhas";
@@ -271,6 +272,7 @@ export function MetaAdsClient({ contaPadrao, podeGerenciar }: Props) {
       )}
 
       {/* Sinal à parte: se só esta leitura falhar, o resto da tela fica de pé. */}
+      <PilotoDeTrafego />
       {comparados.data && !erro && <AnunciosComparados dados={comparados.data.data} moeda={moeda} />}
 
       {publico.data && !erro && <PublicoEMomento dados={publico.data.data} moeda={moeda} />}

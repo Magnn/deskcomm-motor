@@ -5,8 +5,10 @@
  */
 import type { AnuncioComparado } from "@/lib/anuncio/comparacao-por-anuncio";
 
+import { fraseDoAcerto, type Acerto } from "./avaliacao";
 import { somarPorCampanha, type CampanhaDoPiloto, type DecisaoDoPiloto } from "./decisoes";
 import { fraseDaLinha, importaParaAFicha, mudancaDeVeiculacao, type LinhaDoTempo } from "./linha-do-tempo";
+import { fraseDoTeste, type TesteHistorico } from "./teste-historico";
 
 export const TITULO_DA_FICHA = "Piloto de tráfego";
 
@@ -20,6 +22,12 @@ export interface Ficha {
   alertas: string[];
   mudancas: string[];
   decisoes: DecisaoDoPiloto[];
+  /** O piloto se conferindo: decisões passadas julgadas pelos 7 dias seguintes. */
+  acerto: Acerto | null;
+  /** A regra rodada sobre os últimos 60 dias (refeito uma vez por semana). */
+  testeHistorico: TesteHistorico | null;
+  /** O desfecho da carta no WhatsApp da equipe. */
+  carta?: "enviado" | "sem_configuracao" | "adiado" | "falhou";
 }
 
 const ROTULO: Record<DecisaoDoPiloto["acao"], string> = {
@@ -44,6 +52,8 @@ export function montarFicha(e: {
   /** As últimas 24 h da linha do tempo, mais nova primeiro. */
   linhaDoTempo: readonly LinhaDoTempo[];
   falhas: readonly string[];
+  acerto?: Acerto | null;
+  testeHistorico?: TesteHistorico | null;
 }): { ficha: Ficha; titulo: string; texto: string; severidade: "info" | "warn" | "critical" } {
   let gasto = 0, receita = 0, meta = 0, compradoras = 0;
   for (const a of e.anuncios) {
@@ -91,6 +101,8 @@ export function montarFicha(e: {
       .filter((frase) => !alertas.some((a) => a.startsWith(frase)))
       .slice(0, 12),
     decisoes: [...e.decisoes],
+    acerto: e.acerto ?? null,
+    testeHistorico: e.testeHistorico ?? null,
   };
 
   const [, m, d] = e.dia.split("-");
@@ -104,6 +116,11 @@ export function montarFicha(e: {
   if (e.decisoes.length === 0) linhas.push("• Nada: a conta está dentro do esperado.");
   else linhas.push(...e.decisoes.map((x) => `• ${ROTULO[x.acao]} ${x.objetoNome}. ${x.motivo}`));
 
+  const conferencia = [ficha.acerto ? fraseDoAcerto(ficha.acerto) : null, ficha.testeHistorico ? fraseDoTeste(ficha.testeHistorico) : null].filter(
+    (x): x is string => Boolean(x),
+  );
+  if (conferencia.length) linhas.push("", "Como o piloto vem se saindo:", ...conferencia.map((x) => `• ${x}`));
+
   const critico = alertas.some((a) => a.startsWith("Nenhuma das"));
   return {
     ficha,
@@ -111,4 +128,20 @@ export function montarFicha(e: {
     texto: linhas.join("\n"),
     severidade: critico ? "critical" : alertas.length > 0 ? "warn" : "info",
   };
+}
+
+/** A carta no WhatsApp da equipe: o essencial da ficha, curto; o resto está na Central. */
+export function textoDaCarta(f: Ficha): string {
+  const [, m, d] = f.dia.split("-");
+  const linhas = [
+    `🧭 Piloto de tráfego — ${d}/${m} (modo sombra)`,
+    `14 dias: gastou ${reais(f.totais.gastoCents)}, voltaram ${reais(f.totais.receitaCents)} (${vezes(f.totais.retorno)} real; a Meta diz ${vezes(f.totais.retornoNaPlataforma)}).`,
+  ];
+  if (f.alertas.length) linhas.push("", ...f.alertas.slice(0, 3).map((a) => `⚠️ ${a}`));
+  if (f.decisoes.length) {
+    linhas.push("", "O que eu faria hoje:", ...f.decisoes.slice(0, 4).map((x) => `• ${ROTULO[x.acao]} ${x.objetoNome}`));
+    if (f.decisoes.length > 4) linhas.push(`• e mais ${f.decisoes.length - 4}`);
+  }
+  linhas.push("", "Nada foi alterado na conta. A ficha completa está na Central do painel.");
+  return linhas.join("\n");
 }

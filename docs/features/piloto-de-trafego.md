@@ -1,7 +1,7 @@
 # Piloto de tráfego — desenho
 
-> Estado: **fase 1 em construção** (modo sombra: o piloto observa, lembra e diz o que faria; não mexe
-> em dinheiro). Este documento é o contrato das fases; cada fase entra num PR próprio e atualiza a
+> Estado: **fase 1 completa** (modo sombra: o piloto observa, lembra, diz o que faria, se confere e
+> manda a carta; não mexe em dinheiro). Este documento é o contrato das fases; cada fase entra num PR próprio e atualiza a
 > tabela da seção 9.
 
 ## 1. O que é
@@ -40,7 +40,9 @@ organização (RLS por `organization_id`), escrita só pelo piloto e lida pela t
 | Ritmo | O que faz | Fase |
 |---|---|---|
 | **De hora em hora** | Puxa a linha do tempo da conta | 1 |
-| **Todo dia (manhã)** | Ficha viva + decisões em sombra + aviso na Central | 1 |
+| **Todo dia (manhã)** | Ficha viva + decisões em sombra + aviso na Central + carta no WhatsApp da equipe | 1 |
+| **Todo dia** | Julga as decisões de 8 dias atrás pelos 7 dias seguintes | 1b |
+| **Toda semana** | Teste da regra nos últimos 60 dias | 1b |
 | De hora em hora | Pulso: gasto fora do normal, número caiu, custo por conversa disparou, anúncio reprovado | 2 |
 | Toda semana | Cansaço de criativo, testes que se formaram, próximo teste do laboratório | 4 |
 | Todo mês | Revisão da biblioteca e do manual (o que mudou na Meta) | 5 |
@@ -102,8 +104,8 @@ Meta Ads da organização.
 
 | Fase | Entrega | Estado |
 |---|---|---|
-| **1** | Linha do tempo, ficha viva diária, decisões em sombra, aviso na Central | em construção |
-| 1b | Tela do piloto (ligar/desligar, ficha, linha do tempo), avaliação das decisões, teste nos 60 dias, carta no WhatsApp | — |
+| **1** | Linha do tempo, ficha viva diária, decisões em sombra, aviso na Central | feito (#766) |
+| **1b** | Tela do piloto (ligar/desligar, ficha, linha do tempo), avaliação das decisões, teste nos 60 dias, carta no WhatsApp | feito |
 | 2 | Copiloto: orçamento e pausa/reativação com travas, aprovação pelo WhatsApp, memória do dono | — |
 | 3 | Calendário do dinheiro e capacidade dos números de WhatsApp | — |
 | 4 | Laboratório: ângulos das conversas → criativos (Estúdio) → teste → biblioteca | — |
@@ -117,3 +119,11 @@ Meta Ads da organização.
   a taxa de acerto; o modo copiloto (fase 2) só deve ser oferecido com taxa de acerto medida.
 - **Anti-morte:** cron horário `api/v1/cron/piloto-de-trafego`; falha de leitura vira linha de log e
   alerta na ficha do dia, nunca silêncio.
+
+## 11. Medido no primeiro teste no histórico (15/12/2026, conta Nous)
+
+85 decisões em 8 dias de decisão (um por semana, 60 dias). Só 9 tinham gasto suficiente nos 7 dias
+seguintes para serem julgadas: a conta foi reestruturada muitas vezes (BMs caídas, campanhas
+duplicadas), e anúncio parado depois não deixa veredito. Das 9, 8 se confirmaram; saldo estimado
+R$ 896 a mais que a operação real. A amostra é pequena e a ficha diz isso — o copiloto (fase 2) espera
+a taxa de acerto das decisões REAIS (não do teste) acumular.
