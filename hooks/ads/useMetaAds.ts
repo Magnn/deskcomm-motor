@@ -179,6 +179,9 @@ export interface PilotoResposta {
   modo: ModoDoPiloto;
   carta: boolean;
   laboratorio: boolean;
+  teto_diario_cents: number | null;
+  /** O copiloto só liga com a taxa de acerto medida (`lib/piloto/copiloto.ts`). */
+  copiloto: { liberado: boolean; frase: string };
   /** O diário de testes do laboratório (fase 4); os fechados com aprendizado são a biblioteca. */
   testes: {
     anuncio_original_nome: string | null; estado: string; hipotese: string; regra_de_parada: string; aprendizado: string | null;
@@ -190,7 +193,11 @@ export interface PilotoResposta {
     ocorrido_em: string; evento: string; objeto_nome: string | null; autor: string | null; aplicativo: string | null;
     antes: string | null; depois: string | null; detalhe: Record<string, unknown>;
   }[];
-  decisoes: { dia: string; objeto_tipo: string; objeto_nome: string | null; acao: string; motivo: string; avaliada_em: string | null; acertou: boolean | null }[];
+  decisoes: {
+    id: string; dia: string; objeto_tipo: string; objeto_nome: string | null; acao: string; motivo: string; avaliada_em: string | null; acertou: boolean | null;
+    executada_em: string | null; recusada_em: string | null; motivo_da_recusa: string | null; desfeita_em: string | null; erro_da_execucao: string | null;
+    pode_desfazer: boolean;
+  }[];
 }
 
 /** O piloto de tráfego: modo, ficha do dia, linha do tempo e decisões (`/api/v1/ads/piloto`). */
@@ -207,8 +214,18 @@ export function usePilotoDeTrafego() {
 export function useAlterarPiloto() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (entrada: { modo?: ModoDoPiloto; carta?: boolean; laboratorio?: boolean }) =>
+    mutationFn: (entrada: { modo?: ModoDoPiloto; carta?: boolean; laboratorio?: boolean; teto_diario_cents?: number | null }) =>
       apiClient.patch<{ data: { modo: ModoDoPiloto; carta: boolean; laboratorio: boolean } }>("/api/v1/ads/piloto", entrada),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["ads", "piloto"] }),
+  });
+}
+
+/** Copiloto: aprovar (executa na Meta), recusar (com o motivo) ou desfazer uma proposta do piloto. */
+export function useDecidirProposta() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (e: { id: string; acao: "aprovar" | "recusar" | "desfazer"; motivo?: string }) =>
+      apiClient.post<{ data: { estado: string } }>(`/api/v1/ads/piloto/decisoes/${e.id}`, { acao: e.acao, ...(e.motivo ? { motivo: e.motivo } : {}) }),
+    onSettled: () => qc.invalidateQueries({ queryKey: ["ads", "piloto"] }),
   });
 }

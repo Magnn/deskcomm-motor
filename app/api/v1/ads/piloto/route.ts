@@ -3,7 +3,8 @@
  *
  * GET (manager): o modo, a ficha mais recente, as últimas mudanças da conta e as decisões recentes
  * com o veredito dos 7 dias seguintes, e o diário de testes do laboratório (fase 4). PATCH (admin): liga/desliga
- * o modo sombra, a carta no WhatsApp e o laboratório.
+ * o modo (sombra / copiloto — este só com a taxa de acerto medida), a carta no WhatsApp, o laboratório e o teto
+ * diário de verba do copiloto. Aprovar/recusar/desfazer cada proposta: `decisoes/[id]`.
  *
  * ⚠️ Service role: toda leitura filtra `organization_id` da sessão. A escrita em `organizations` vai
  * pelo admin client pelo mesmo motivo de `/api/v1/settings/routing` (a policy de escrita é só de
@@ -17,10 +18,25 @@ import { fail, ok } from "@/lib/api/wrappers";
 import { audit } from "@/lib/audit";
 import { requireRole } from "@/lib/auth/require-role";
 import { requireSupportWrite } from "@/lib/impersonate/support";
-import { cartaLigada, laboratorioLigado, modoDoPiloto } from "@/lib/piloto/modo";
+import { taxaDeAcerto } from "@/lib/piloto/avaliacao";
+import { copilotoLiberado, podeDesfazer } from "@/lib/piloto/copiloto";
+import { cartaLigada, laboratorioLigado, modoDoPiloto, tetoDiarioCents } from "@/lib/piloto/modo";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export const dynamic = "force-dynamic";
+
+type Admin = ReturnType<typeof createAdminClient>;
+
+/** As decisões julgadas pelos 7 dias seguintes, nos últimos 60 dias: é a régua que libera o copiloto. */
+async function liberacao(admin: Admin, org: string) {
+  const { data } = await admin
+    .from("ads_piloto_decisoes")
+    .select("acertou")
+    .eq("organization_id", org)
+    .not("acertou", "is", null)
+    .gte("dia", new Date(Date.now() - 60 * 86_400_000).toISOString().slice(0, 10));
+  return copilotoLiberado(taxaDeAcerto(((data ?? []) as { acertou: boolean | null }[]).map((x) => x.acertou)));
+}
 
 async function lerSettings(admin: ReturnType<typeof createAdminClient>, org: string): Promise<Record<string, unknown> | null> {
   const { data, error } = await admin.from("organizations").select("settings").eq("id", org).maybeSingle();
@@ -48,7 +64,7 @@ export async function GET(): Promise<Response> {
       .limit(30),
     admin
       .from("ads_piloto_decisoes")
-      .select("dia, objeto_tipo, objeto_nome, acao, motivo, avaliada_em, acertou")
+      .select("id, dia, objeto_tipo, objeto_nome, acao, motivo, avaliada_em, acertou, executada_em, recusada_em, motivo_da_recusa, desfeita_em, erro_da_execucao")
       .eq("organization_id", org)
       .order("dia", { ascending: false })
       .limit(40),
@@ -59,6 +75,7 @@ export async function GET(): Promise<Response> {
       .order("created_at", { ascending: false })
       .limit(30),
   ]);
+  const copiloto = await liberacao(admin, org);
   if (ficha.error || linha.error || decisoes.error || testes.error) return fail("internal_error", "Erro ao ler o piloto.", 500, { requestId });
 
   return ok(
@@ -66,16 +83,28 @@ export async function GET(): Promise<Response> {
       modo: modoDoPiloto(settings),
       carta: cartaLigada(settings),
       laboratorio: laboratorioLigado(settings),
+      teto_diario_cents: tetoDiarioCents(settings),
+      copiloto,
       testes: testes.data ?? [],
       ficha: (ficha.data ?? [])[0] ?? null,
       linha_do_tempo: linha.data ?? [],
-      decisoes: decisoes.data ?? [],
+      decisoes: ((decisoes.data ?? []) as { acao: string; executada_em: string | null; desfeita_em: string | null }[]).map((d) => ({
+        ...d,
+        pode_desfazer: podeDesfazer(d.acao, d.executada_em, d.desfeita_em, new Date()),
+      })),
     },
     { requestId },
   );
 }
 
-const patchSchema = z.object({ modo: z.enum(["desligado", "sombra"]).optional(), carta: z.boolean().optional(), laboratorio: z.boolean().optional() }).strict();
+const patchSchema = z
+  .object({
+    modo: z.enum(["desligado", "sombra", "copiloto"]).optional(),
+    carta: z.boolean().optional(),
+    laboratorio: z.boolean().optional(),
+    teto_diario_cents: z.number().int().min(600).max(100_000_000).nullable().optional(),
+  })
+  .strict();
 
 export async function PATCH(req: NextRequest): Promise<Response> {
   const supportDenied = await requireSupportWrite();
@@ -91,6 +120,10 @@ export async function PATCH(req: NextRequest): Promise<Response> {
   const admin = createAdminClient();
   const settings = await lerSettings(admin, org);
   if (!settings) return fail("internal_error", "Erro ao ler a organização.", 500, { requestId });
+  if (parsed.data.modo === "copiloto" && modoDoPiloto(settings) !== "copiloto") {
+    const l = await liberacao(admin, org);
+    if (!l.liberado) return fail("unprocessable", l.frase, 422, { requestId });
+  }
   const atual = (settings.piloto_trafego && typeof settings.piloto_trafego === "object" ? settings.piloto_trafego : {}) as Record<string, unknown>;
   const novo = { ...atual, ...parsed.data };
 
@@ -104,7 +137,10 @@ export async function PATCH(req: NextRequest): Promise<Response> {
     resourceType: "organization",
     resourceId: authz.org.orgId,
     requestId,
-    metadata: { antes: { modo: modoDoPiloto(settings), carta: cartaLigada(settings), laboratorio: laboratorioLigado(settings) }, depois: parsed.data },
+    metadata: {
+      antes: { modo: modoDoPiloto(settings), carta: cartaLigada(settings), laboratorio: laboratorioLigado(settings), teto_diario_cents: tetoDiarioCents(settings) },
+      depois: parsed.data,
+    },
   });
   const depois = { piloto_trafego: novo };
   return ok({ modo: modoDoPiloto(depois), carta: cartaLigada(depois), laboratorio: laboratorioLigado(depois) }, { requestId });

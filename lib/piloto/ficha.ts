@@ -14,7 +14,7 @@ export const TITULO_DA_FICHA = "Piloto de tráfego";
 
 export interface Ficha {
   dia: string;
-  modo: "sombra";
+  modo: "sombra" | "copiloto";
   recente: { from: string; to: string };
   totais: { gastoCents: number; receitaCents: number; retorno: number | null; retornoNaPlataforma: number | null; compradoras: number };
   campanhasAtivas: number;
@@ -61,6 +61,7 @@ export function montarFicha(e: {
   momento?: string | null;
   capacidade?: string | null;
   seguradas?: readonly string[];
+  modo?: "sombra" | "copiloto";
 }): { ficha: Ficha; titulo: string; texto: string; severidade: "info" | "warn" | "critical" } {
   let gasto = 0, receita = 0, meta = 0, compradoras = 0;
   for (const a of e.anuncios) {
@@ -89,7 +90,7 @@ export function montarFicha(e: {
 
   const ficha: Ficha = {
     dia: e.dia,
-    modo: "sombra",
+    modo: e.modo ?? "sombra",
     recente: e.recente,
     totais: {
       gastoCents: gasto,
@@ -124,7 +125,7 @@ export function montarFicha(e: {
   if (ficha.mudancas.length) linhas.push("", "O que mudou nas últimas 24 h:", ...ficha.mudancas.map((x) => `• ${x}`));
   const dia = [ficha.momento, ficha.capacidade].filter((x): x is string => Boolean(x));
   if (dia.length) linhas.push("", "O dia e o atendimento:", ...dia.map((x) => `• ${x}`));
-  linhas.push("", "O que eu faria (modo sombra — nada foi alterado):");
+  linhas.push("", ficha.modo === "copiloto" ? "O que eu proponho (copiloto — só muda com a sua aprovação na tela do piloto):" : "O que eu faria (modo sombra — nada foi alterado):");
   if (e.decisoes.length === 0) linhas.push("• Nada: a conta está dentro do esperado.");
   else linhas.push(...e.decisoes.map((x) => `• ${ROTULO[x.acao]} ${x.objetoNome}. ${x.motivo}`));
   if (ficha.seguradas?.length) linhas.push(...ficha.seguradas.map((x) => `• ${x}`));
@@ -147,16 +148,21 @@ export function montarFicha(e: {
 export function textoDaCarta(f: Ficha): string {
   const [, m, d] = f.dia.split("-");
   const linhas = [
-    `🧭 Piloto de tráfego — ${d}/${m} (modo sombra)`,
+    `🧭 Piloto de tráfego — ${d}/${m} (${f.modo === "copiloto" ? "copiloto" : "modo sombra"})`,
     `14 dias: gastou ${reais(f.totais.gastoCents)}, voltaram ${reais(f.totais.receitaCents)} (${vezes(f.totais.retorno)} real; a Meta diz ${vezes(f.totais.retornoNaPlataforma)}).`,
   ];
   if (f.alertas.length) linhas.push("", ...f.alertas.slice(0, 3).map((a) => `⚠️ ${a}`));
   if (f.decisoes.length) {
-    linhas.push("", "O que eu faria hoje:", ...f.decisoes.slice(0, 4).map((x) => `• ${ROTULO[x.acao]} ${x.objetoNome}`));
+    linhas.push("", f.modo === "copiloto" ? "O que eu proponho hoje:" : "O que eu faria hoje:", ...f.decisoes.slice(0, 4).map((x) => `• ${ROTULO[x.acao]} ${x.objetoNome}`));
     if (f.decisoes.length > 4) linhas.push(`• e mais ${f.decisoes.length - 4}`);
   }
   if (f.momento) linhas.push("", `📅 ${f.momento}`);
   if (f.seguradas?.length) linhas.push(...f.seguradas.slice(0, 2).map((x) => `✋ ${x}`));
-  linhas.push("", "Nada foi alterado na conta. A ficha completa está na Central do painel.");
+  linhas.push(
+    "",
+    f.modo === "copiloto"
+      ? "Nada muda sem a sua aprovação: aprove ou recuse em Meta Ads › Piloto de tráfego, no painel."
+      : "Nada foi alterado na conta. A ficha completa está na Central do painel.",
+  );
   return linhas.join("\n");
 }

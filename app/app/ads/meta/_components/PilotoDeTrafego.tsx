@@ -6,6 +6,9 @@ import { useState } from "react";
 import { useAlterarPiloto, usePilotoDeTrafego } from "@/hooks/ads/useMetaAds";
 import { useT } from "@/hooks/i18n/useT";
 import { useTagDeIdioma } from "@/hooks/i18n/useLocaleDeData";
+import { ApiError } from "@/lib/api/types";
+
+import { PropostasDoCopiloto } from "./PropostasDoCopiloto";
 
 /**
  * O PILOTO DE TRÁFEGO na tela de Meta Ads: ligar o modo sombra, a ficha do dia (o que ele faria, como
@@ -40,13 +43,16 @@ export function PilotoDeTrafego() {
 
   if (!piloto.data) return null;
   const p = piloto.data.data;
-  const ligado = p.modo === "sombra";
+  const ligado = p.modo !== "desligado";
+  const copiloto = p.modo === "copiloto";
   const quando = (iso: string) => new Date(iso).toLocaleString(tag, { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
   const dia = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString(tag, { day: "2-digit", month: "2-digit" });
 
-  const mudar = (entrada: { modo?: "desligado" | "sombra"; carta?: boolean; laboratorio?: boolean }) => {
+  const mudar = (entrada: { modo?: "desligado" | "sombra" | "copiloto"; carta?: boolean; laboratorio?: boolean; teto_diario_cents?: number | null }) => {
     setErro(null);
-    alterar.mutate(entrada, { onError: () => setErro(t("Só quem administra a organização pode mudar o piloto.")) });
+    alterar.mutate(entrada, {
+      onError: (err) => setErro(err instanceof ApiError && err.status === 422 ? err.message : t("Só quem administra a organização pode mudar o piloto.")),
+    });
   };
 
   const veredito = (d: (typeof p.decisoes)[number]) =>
@@ -69,8 +75,19 @@ export function PilotoDeTrafego() {
               disabled={alterar.isPending}
               onChange={(e) => mudar({ modo: e.target.checked ? "sombra" : "desligado" })}
             />
-            {t("Modo sombra ligado")}
+            {t("Piloto ligado")}
           </label>
+          {ligado && (
+            <label className="flex items-center gap-2 text-sm" title={p.copiloto.frase}>
+              <input
+                type="checkbox"
+                checked={copiloto}
+                disabled={alterar.isPending || (!copiloto && !p.copiloto.liberado)}
+                onChange={(e) => mudar({ modo: e.target.checked ? "copiloto" : "sombra" })}
+              />
+              {t("Copiloto (aprovar e executar)")}
+            </label>
+          )}
           {ligado && (
             <label className="flex items-center gap-2 text-sm">
               <input type="checkbox" checked={p.carta} disabled={alterar.isPending} onChange={(e) => mudar({ carta: e.target.checked })} />
@@ -86,6 +103,26 @@ export function PilotoDeTrafego() {
         </div>
       </div>
       {erro && <p role="alert" className="text-sm text-error-fg">{erro}</p>}
+      {ligado && !copiloto && <p className="text-xs text-muted-foreground">{p.copiloto.frase}</p>}
+      {copiloto && (
+        <label className="flex flex-wrap items-center gap-2 text-sm">
+          {t("Teto diário de verba (R$, campanhas ligadas somadas)")}
+          <input
+            type="number"
+            min={6}
+            step={1}
+            className="w-28 rounded-md border px-2 py-1"
+            defaultValue={p.teto_diario_cents ? p.teto_diario_cents / 100 : ""}
+            placeholder={t("sem teto")}
+            onBlur={(e) => {
+              const v = e.target.value.trim() === "" ? null : Math.round(Number(e.target.value) * 100);
+              if (v === p.teto_diario_cents || (v !== null && !(v >= 600))) return;
+              mudar({ teto_diario_cents: v });
+            }}
+          />
+        </label>
+      )}
+      {copiloto && p.ficha && <PropostasDoCopiloto decisoes={p.decisoes} dia={p.ficha.dia} />}
 
       {ligado && !p.ficha && (
         <p className="text-sm text-muted-foreground">{t("A primeira ficha sai a partir das 7 h do próximo dia.")}</p>
