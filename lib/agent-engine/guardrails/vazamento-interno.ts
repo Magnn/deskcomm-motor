@@ -55,7 +55,7 @@ import { TOOL_CATALOG, catalogEntry } from '@/lib/mcp/tools/catalog';
 import { CHANNEL_CAPABILITIES } from '@/lib/channels/capabilities';
 
 /** Categoria da regra que pegou o termo — vai ao trace (rótulo nosso, nunca o corpo). */
-export type CategoriaVazamento = 'snake_case' | 'tool' | 'papel' | 'arquitetura' | 'erro_cru';
+export type CategoriaVazamento = 'snake_case' | 'tool' | 'papel' | 'arquitetura' | 'erro_cru' | 'marcador';
 
 export interface VazamentoInterno {
   achou: boolean;
@@ -296,6 +296,10 @@ const REGRAS: ReadonlyArray<RegraTexto> = [
   // NOSSO é a barra do caminho (`lib/guardrails/before-send.ts`) ou o erro ao lado —
   // porque o vazamento que interessa é o stack/log cru, não a menção a um arquivo.
   { categoria: 'erro_cru', rotulo: 'arquivo de código', re: RE_ARQUIVO_DE_CODIGO },
+  // MARCADOR DE MOLDE sem preencher: o prompt dá frases-molde ("é [valor], que é pra firmar a vela") e o modelo às
+  // vezes copia o colchete (medido 05, 13 e 14/12/2026: "é [valor]" chegou à cliente). Só colchete simples com a
+  // palavra do molde: `[[PIX: …]]` e `[depoimento de cliente]` não são marcadores e passam.
+  { categoria: 'marcador', re: /(?<!\[)\[(?:valor|preco|nome(?: d[oae]l?[ae]?| d[oa] \w+)?|data|dia|hora|trabalho|produto|link|palavras d?el[ae])\](?!\])/g },
 ];
 
 /**
@@ -467,6 +471,14 @@ export function detectarVazamentoInterno(body: string): VazamentoInterno {
  * empurra o modelo para o veto seguinte não ensina, só empurra o problema.
  */
 export function renderVetoDeVazamento(termos: readonly string[]): string {
+  const marcadores = termos.filter((t) => t.startsWith('['));
+  if (marcadores.length > 0) {
+    return (
+      `Sua mensagem tem marcador de molde sem preencher: ${marcadores.slice(0, 3).join(', ')}. ` +
+      'A cliente leria o colchete literalmente. REESCREVA a MESMA mensagem com o dado real no lugar ' +
+      '(o valor em reais do bloco do turno, o nome que ela disse, a data combinada) ou sem essa parte.'
+    );
+  }
   const partes = termos.slice(0, 3).map((t) => {
     const entrada = catalogEntry(t);
     return entrada === undefined ? `"${t}"` : `"${t}" (é o nome interno de «${entrada.rotulo.toLowerCase()}»)`;

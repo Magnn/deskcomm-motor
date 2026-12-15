@@ -45,3 +45,19 @@ export function blocoDoPagamentoDaEquipe(p: PagamentoRegistrado | null): string 
     "- Não peça comprovante, não cobre este valor de novo e não se despeça antes de entregar. Restante combinado para outra data continua combinado para aquela data.",
   ].join("\n");
 }
+
+/**
+ * A primeira mensagem do turno com pagamento da equipe tem de dizer que caiu. Medido em 14/12/2026: com o aviso no
+ * system e depois no fim do turno, o modelo respondeu "Até segunda" e "a confirmação ainda não apareceu" quatro vezes
+ * — instrução que o modelo pode ignorar vira recusa do envio, que ele não pode. Só o primeiro balão: anunciado ali, o
+ * resto do turno é a entrega. Pura.
+ */
+export function recusaSemAvisoDoPagamento(p: PagamentoRegistrado | null, corpo: string, baloesJaEnviados: number): string | null {
+  if (p === null || baloesJaEnviados > 0 || anunciaPagamentoRecebido(corpo)) return null;
+  const valor = (p.valorCents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+  return (
+    `Envio recusado: o pagamento de ${valor} JÁ CAIU (a equipe conferiu no banco). A primeira mensagem desta resposta diz ` +
+    `isso a ela, com essas palavras ("o seu Pix de ${valor} caiu certinho aqui"), e em seguida você começa a entrega: ` +
+    `a primeira etapa do material, neste turno. Não se despeça e não diga que a confirmação não apareceu.`
+  );
+}

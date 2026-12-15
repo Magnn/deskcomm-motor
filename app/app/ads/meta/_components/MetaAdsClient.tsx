@@ -13,11 +13,12 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useT } from "@/hooks/i18n/useT";
-import { useMetaAdAccounts, useMetaCampaigns, useMetaResumo } from "@/hooks/ads/useMetaAds";
+import { useMetaAdAccounts, useMetaCampaigns, useMetaPublico, useMetaResumo } from "@/hooks/ads/useMetaAds";
 import { ApiError } from "@/lib/api/types";
 import { useTagDeIdioma } from "@/hooks/i18n/useLocaleDeData";
 import type { Idioma } from "@/lib/i18n/idiomas";
 
+import { PublicoEMomento } from "./PublicoEMomento";
 import { ResumoDaConta } from "./ResumoDaConta";
 import { TabelaDeCampanhas } from "./TabelaDeCampanhas";
 
@@ -135,6 +136,7 @@ export function MetaAdsClient({ contaPadrao, podeGerenciar }: Props) {
   });
 
   const resumo = useMetaResumo({ contaId: contaEfetiva, de: intervalo.de, ate: intervalo.ate, moeda: contaAtual?.moeda });
+  const publico = useMetaPublico({ contaId: contaEfetiva, de: intervalo.de, ate: intervalo.ate });
 
   function trocarPreset(valor: string) {
     setPreset(valor);
@@ -232,6 +234,7 @@ export function MetaAdsClient({ contaPadrao, podeGerenciar }: Props) {
           onClick={() => {
             void resumo.refetch();
             void campanhas.refetch();
+            void publico.refetch();
           }}
           disabled={carregando || !contaEfetiva}
         >
@@ -263,6 +266,9 @@ export function MetaAdsClient({ contaPadrao, podeGerenciar }: Props) {
           podeGerenciar={podeGerenciar}
         />
       )}
+
+      {/* Sinal à parte: se só esta leitura falhar, o resto da tela fica de pé. */}
+      {publico.data && !erro && <PublicoEMomento dados={publico.data.data} moeda={moeda} />}
 
       {campanhas.data && !erro && (
         <>
