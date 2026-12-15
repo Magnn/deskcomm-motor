@@ -16873,7 +16873,7 @@ export const DICIONARIO: Traducoes = {
   "Idade": { es: "Edad" },
   "Gasto × receita": { es: "Gasto × ingresos" },
   "Compras na Meta": { es: "Compras en Meta" },
-  "lead": { es: "lead" },
+  "por lead": { es: "por lead" },
   "parte do gasto": { es: "parte del gasto" },
   "parte da receita": { es: "parte de los ingresos" },
   "Hora em que o lead chega": { es: "Hora en que llega el lead" },

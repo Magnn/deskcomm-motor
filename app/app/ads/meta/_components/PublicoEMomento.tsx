@@ -171,7 +171,7 @@ function Momento({
                   {b.receitaPorLeadCents === null ? (
                     <span className="text-muted-foreground">{t("pouco dado")}</span>
                   ) : (
-                    <>{f.centavos(b.receitaPorLeadCents)} <span className="text-muted-foreground">/ {t("lead")}</span></>
+                    <>{f.centavos(b.receitaPorLeadCents)} <span className="text-muted-foreground">{t("por lead")}</span></>
                   )}
                 </span>
               </div>
