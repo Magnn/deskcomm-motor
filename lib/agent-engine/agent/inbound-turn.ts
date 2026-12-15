@@ -210,7 +210,7 @@ import { PAUSA_ANTES_DA_PRIMEIRA, RITMO_PADRAO, pausaEntreBolhas, sinalizaDigita
 import { buscaRestanteCombinado, buscaValorCombinado, criaRetornoDbPg, falasDesdeORetorno } from '@/lib/followup/retorno-pg';
 import { anunciaCobrancaSemCobranca, RECUSA_DA_COBRANCA_ANUNCIADA, RECUSA_DA_COBRANCA_NO_TOQUE, trazCobranca } from '@/lib/pagamentos/cobranca-anunciada';
 import { anunciaPagamentoRecebido, pagamentoNaoConfere, RECUSA_DO_PAGAMENTO_ANUNCIADO, ultimaCobrancaOuOferta } from '@/lib/pagamentos/pagamento-anunciado';
-import { blocoDoPagamentoDaEquipe, pagamentoDaEquipeSemAviso } from '@/lib/pagamentos/pagamento-da-equipe';
+import { blocoDoPagamentoDaEquipe, recusaSemAvisoDoPagamento, pagamentoDaEquipeSemAviso } from '@/lib/pagamentos/pagamento-da-equipe';
 import { lerRaizesDitas, registrarRaizDita, semAMarcaDaRaiz, temMarcaDaRaiz } from '@/lib/leitura/raiz-registrada';
 import { MARCA_DO_RESTANTE, blocoDoRestante, temMarcaDoRestante } from '@/lib/preco/restante';
 import { blocoDaEntregaNaConversa, blocoDaOfertaDoCatalogo } from '@/lib/catalogo/bloco-do-prompt';
@@ -5136,6 +5136,11 @@ async function executarTurnoDoAgente(
           if (caiuSemConferir) {
             runLog.warn('comprovante em dúvida, mas a mensagem diz que caiu — envio recusado', {});
             return { ok: false, error: { code: 'pagamento_em_duvida_confirmado', message: caiuSemConferir } };
+          }
+          const semAvisoDoPagamento = recusaSemAvisoDoPagamento(pagamentoDaEquipeNoTurno, corpoDaAgente, corposEnviados.length);
+          if (semAvisoDoPagamento) {
+            runLog.warn('pagamento da equipe sem aviso na primeira mensagem — envio recusado', {});
+            return { ok: false, error: { code: 'pagamento_da_equipe_sem_aviso', message: semAvisoDoPagamento } };
           }
           if (pagamentoNaoConfereNoTurno && !comprovanteConfirmado && anunciaPagamentoRecebido(corpoDaAgente)) {
             runLog.warn('a mensagem diz que o pagamento caiu, sem pagamento novo — envio recusado', {});
