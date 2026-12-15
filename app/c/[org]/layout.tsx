@@ -10,11 +10,13 @@
  * A base dos endereços absolutos (`og:image`) é o domínio por onde a pessoa chegou: a área responde também
  * pelo domínio próprio da empresa, e a prévia não deve apontar para o domínio do sistema.
  */
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { headers } from "next/headers";
 
 import { orgDaArea } from "@/lib/area-do-cliente/sessao";
 import { createAdminClient } from "@/lib/supabase/admin";
+
+import { COR_DA_BARRA_DA_AREA } from "./_tema";
 
 type Props = { params: Promise<{ org: string }>; children: React.ReactNode };
 
@@ -47,6 +49,9 @@ export async function generateMetadata({ params }: Omit<Props, "children">): Pro
     icons,
   };
 }
+
+/** A barra do celular é a noite do céu do topo, não a régua clara/escura do painel herdada do layout raiz. */
+export const viewport: Viewport = { themeColor: COR_DA_BARRA_DA_AREA, colorScheme: "dark" };
 
 export default function LayoutDaArea({ children }: Props) {
   return children;
