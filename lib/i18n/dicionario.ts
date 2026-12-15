@@ -16956,6 +16956,8 @@ export const DICIONARIO: Traducoes = {
   "carta enviada no WhatsApp": { es: "carta enviada por WhatsApp" },
   "Decisões e o que aconteceu depois": { es: "Decisiones y lo que pasó después" },
   "Linha do tempo da conta": { es: "Línea de tiempo de la cuenta" },
+  "A carta não saiu: falta o WhatsApp da equipe.": { es: "La carta no salió: falta el WhatsApp del equipo." },
+  "Configurar o WhatsApp da equipe": { es: "Configurar el WhatsApp del equipo" },
 };
 
 /**
