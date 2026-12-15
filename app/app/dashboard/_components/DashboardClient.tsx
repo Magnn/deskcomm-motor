@@ -226,7 +226,7 @@ interface DashboardData {
 /** Valor da opção que liga e desliga páginas e quizzes no painel (`painel.fora_do_painel`). */
 const ALTERNAR_FORA = "__alternar_fora";
 
-export function DashboardClient({ orgName }: { orgName: string }) {
+export function DashboardClient({ orgName, primeiroNome }: { orgName: string; primeiroNome?: string | null }) {
   const t = useT();
   const tagDoIdioma = useTagDeIdioma();
   const [activeTab, setActiveTab] = useState<"vendas" | "fora" | "atendimento" | "receita">("vendas");
@@ -241,7 +241,6 @@ export function DashboardClient({ orgName }: { orgName: string }) {
   const [loading, setLoading] = useState<boolean>(true);
   const [data, setData] = useState<DashboardData | null>(null);
   const [atualizadoEm, setAtualizadoEm] = useState<Date | null>(null);
-  const [showBanner, setShowBanner] = useState<boolean>(true);
   const [graphMode, setGraphMode] = useState<"valor" | "qtd">("valor");
   const [prodGraphMode, setProdGraphMode] = useState<"valor" | "qtd">("valor");
   const [hoveredPoint, setHoveredPoint] = useState<VendaPeriodo | null>(null);
@@ -418,7 +417,7 @@ export function DashboardClient({ orgName }: { orgName: string }) {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-surface p-5 rounded-2xl border border-border shadow-sm">
         <div>
           <h1 className="text-xl md:text-2xl font-bold tracking-tight text-text dark:text-white flex items-center gap-2">
-            {saudacao.texto}, {orgName}! {saudacao.emoji}
+            {primeiroNome ? `${saudacao.texto}, ${primeiroNome}!` : `${saudacao.texto}!`} {saudacao.emoji}
           </h1>
           <p className="text-sm text-text-muted mt-1">
             {t("Operação")} <strong className="text-text">{orgName}</strong> •{" "}
@@ -434,30 +433,6 @@ export function DashboardClient({ orgName }: { orgName: string }) {
           </span>
         </div>
       </div>
-
-      {/* ── BANNER DE AVISO / DESTAQUE ────────────────────────────────────── */}
-      {showBanner && (
-        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-indigo-900 via-indigo-950 to-slate-950 p-5 text-white border border-indigo-800/40 shadow-md">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 relative z-10">
-            <div className="space-y-1">
-              <div className="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-500/20 text-indigo-300 border border-indigo-400/30">
-                {t("🚀 Conversão no X1")}
-              </div>
-              <h2 className="text-lg font-bold">{t("Automatize suas Vendas e Acompanhe o ROI em Tempo Real")}</h2>
-              <p className="text-xs text-indigo-200/80 max-w-xl">
-                {t("Seus fluxos agora disparam sem travas de volume para todos os leads dos seus anúncios. Conecte mais instâncias para escalar suas conversões.")}
-              </p>
-            </div>
-            <button
-              onClick={() => setShowBanner(false)}
-              className="absolute top-2 right-2 p-1.5 text-indigo-300 hover:text-white rounded-lg hover:bg-white/10 transition-colors"
-              title="Fechar banner"
-            >
-              <X size={16} />
-            </button>
-          </div>
-        </div>
-      )}
 
       {/* ── BARRA SUPERIOR DE ABAS E FILTROS ──────────────────────────────── */}
       <div className="bg-surface p-3 rounded-2xl border border-border shadow-sm flex flex-wrap items-center justify-between gap-3">
@@ -682,7 +657,7 @@ export function DashboardClient({ orgName }: { orgName: string }) {
                   data-testid="kpi-roas"
                   title={roasDoPeriodo === null ? t("Sem gasto de anúncio conhecido no período, não há ROAS.") : undefined}
                 >
-                  {roasDoPeriodo === null ? "—" : roasDoPeriodo.toFixed(2)}
+                  {roasDoPeriodo === null ? "—" : roasDoPeriodo.toLocaleString(tagDoIdioma, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 </div>
                 <div className="text-xs text-text-muted flex items-center justify-between mt-1">
                   <span>ROAS</span>
@@ -706,7 +681,7 @@ export function DashboardClient({ orgName }: { orgName: string }) {
               </div>
               <div className="mt-3">
                 <div className="text-2xl font-bold text-text dark:text-white">
-                  {(data?.kpis.taxaConversao?.valor ?? 0).toFixed(2)}%
+                  {(data?.kpis.taxaConversao?.valor ?? 0).toLocaleString(tagDoIdioma, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%
                 </div>
                 <div className="text-xs text-text-muted flex items-center justify-between mt-1">
                   <span>{t("Taxa de Conversão")}</span>

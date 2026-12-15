@@ -21,6 +21,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 
 import { escolherModeloNoCatalogo } from "@/lib/ai/agents/escolher-modelo";
+import { NOME_PROVISORIO_DO_DONO } from "@/lib/auth/nome-provisorio";
 
 /** Lê env do processo; completa com .env / .env.local se rodando localmente. */
 function loadEnv(): Record<string, string> {
@@ -99,7 +100,7 @@ async function ensureOwnerUser(): Promise<string> {
     email_confirm: true,
     // O dono também nasce com a preferência: ele é o único que entra antes de
     // existir organização resolvida na sessão, no primeiro login.
-    user_metadata: { full_name: "Dono", locale: APP_LOCALE },
+    user_metadata: { full_name: NOME_PROVISORIO_DO_DONO, locale: APP_LOCALE },
   });
   if (error || !data?.user) throw new Error(`criar dono: ${error?.message}`);
   console.log(`[bootstrap] dono criado: ${data.user.id}`);

@@ -139,6 +139,9 @@ CRONS="
 # DIAS. Diária e de madrugada porque o estado que ela lê muda em dias — de 5 em
 # 5 minutos seriam 288 varreduras para nada, e o aviso chegaria na mesma hora.
 50 5 * * *|60|api/v1/cron/canal-mudo-watcher
+# O AVISO JÁ SUPERADO: o de alguém sem resposta fecha quando a conversa recebe resposta depois dele.
+# De 30 em 30 minutos, minuto 17/47; varredura de banco, sem rede.
+17,47 * * * *|60|api/v1/cron/central-superada
 # O TOKEN DO INSTAGRAM vale 60 dias. Diária, de madrugada: renova quem vence nos
 # próximos 15 dias — sem isto a regra de comentou-recebe-direct para de
 # responder dois meses depois de a conta ser conectada, sem ninguém ter mexido.
