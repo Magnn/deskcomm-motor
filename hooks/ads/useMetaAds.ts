@@ -1,6 +1,7 @@
 "use client";
 import { useQuery } from "@tanstack/react-query";
 
+import type { PublicoEMomento } from "@/lib/anuncio/publico-e-momento";
 import type { ResumoDaConta } from "@/lib/anuncio/resumo-da-conta";
 import type { CapacidadeDeHoje } from "@/lib/anuncio/capacidade-de-hoje";
 import type { MetaErrada } from "@/lib/anuncio/conferencia-de-meta";
@@ -119,6 +120,28 @@ export function useMetaResumo({ contaId, de, ate, moeda }: ParametrosDeCampanhas
       const qs = new URLSearchParams({ account_id: contaId as string, from: de, to: ate, ...(moeda ? { moeda } : {}) });
       // Mesma razão do timeout das campanhas: várias leituras da plataforma por pedido.
       return apiClient.get<{ data: ResumoResposta }>(`/api/v1/ads/meta/resumo?${qs}`, { timeoutMs: 45_000 });
+    },
+    enabled: Boolean(contaId),
+    staleTime: 0,
+    retry: false,
+    refetchOnWindowFocus: false,
+  });
+}
+
+export interface PublicoResposta extends PublicoEMomento {
+  periodo: { from: string; to: string };
+  fuso: string;
+  lido_em: string;
+}
+
+/** Quem compra e quando: idade, hora, dia da semana e dia do mês. */
+export function useMetaPublico({ contaId, de, ate }: ParametrosDeCampanhas) {
+  return useQuery({
+    queryKey: ["ads", "meta", "publico", contaId, de, ate],
+    queryFn: async () => {
+      const qs = new URLSearchParams({ account_id: contaId as string, from: de, to: ate });
+      // Duas leituras quebradas da plataforma: mesmo teto das outras.
+      return apiClient.get<{ data: PublicoResposta }>(`/api/v1/ads/meta/publico?${qs}`, { timeoutMs: 45_000 });
     },
     enabled: Boolean(contaId),
     staleTime: 0,

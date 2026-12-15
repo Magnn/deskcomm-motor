@@ -727,3 +727,73 @@ export async function lerMiniaturas(token: string, anuncios: readonly string[]):
   }
   return miniaturas;
 }
+
+// ─── Gasto por IDADE e por HORA da conta ───────────────────────────────────
+
+/** Por onde a plataforma quebra a conta: faixa de idade ou hora do dia no fuso da conta. */
+export type QuebraDaConta = "idade" | "hora";
+
+const CAMPO_DA_QUEBRA: Record<QuebraDaConta, string> = {
+  idade: "age",
+  hora: "hourly_stats_aggregated_by_advertiser_time_zone",
+};
+
+/** Conversa aberta no WhatsApp e compra que a plataforma atribuiu, como o Gerenciador as conta. */
+const ACAO_CONVERSA = /^onsite_conversion\.messaging_conversation_started_7d$/;
+const ACAO_COMPRA = /^(onsite_conversion\.purchase|omni_purchase)$/;
+
+function maiorAcao(acoes: AcaoDaPlataforma[] | undefined, re: RegExp): number {
+  // `omni_purchase` e `onsite_conversion.purchase` contam a MESMA compra: soma dobraria.
+  return (acoes ?? []).filter((a) => a.action_type && re.test(a.action_type)).reduce((m, a) => Math.max(m, Number(a.value) || 0), 0);
+}
+
+export interface LinhaDaQuebra {
+  /** "45-54", "65+" para idade; 0–23 (texto) para hora. */
+  chave: string;
+  gastoCents: number;
+  conversas: number;
+  compras: number;
+}
+
+/**
+ * O gasto da conta no período quebrado por idade ou por hora, com as conversas e as compras que a
+ * plataforma atribuiu. A plataforma não sabe quem pagou de verdade — é o lado dela, para pôr ao lado
+ * do que o banco mediu (`fn_publico_e_momento`).
+ */
+export async function lerQuebraDaConta(
+  token: string,
+  contaId: string,
+  de: string,
+  ate: string,
+  quebra: QuebraDaConta,
+): Promise<ResultadoDeLeitura<LinhaDaQuebra[]>> {
+  const campo = CAMPO_DA_QUEBRA[quebra];
+  const leitura = await buscarPaginado<{ spend?: string; actions?: AcaoDaPlataforma[] } & Record<string, unknown>>(
+    montarUrl(`${encodeURIComponent(contaId)}/insights`, {
+      level: "account",
+      breakdowns: campo,
+      fields: "spend,actions",
+      time_range: JSON.stringify({ since: de, until: ate }),
+      limit: "100",
+    }),
+    token,
+    `quebra_${quebra}`,
+  );
+  if (!leitura.ok) return leitura;
+  return {
+    ok: true,
+    dados: leitura.dados
+      .filter((l) => typeof l[campo] === "string")
+      .map((l) => {
+        const bruto = l[campo] as string;
+        const gasto = Number(l.spend);
+        return {
+          // A hora vem como "18:00:00 - 18:59:59".
+          chave: quebra === "hora" ? String(Number(bruto.slice(0, 2))) : bruto,
+          gastoCents: Number.isFinite(gasto) && gasto > 0 ? Math.round(gasto * 100) : 0,
+          conversas: maiorAcao(l.actions, ACAO_CONVERSA),
+          compras: maiorAcao(l.actions, ACAO_COMPRA),
+        };
+      }),
+  };
+}
