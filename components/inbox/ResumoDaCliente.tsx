@@ -13,6 +13,8 @@ import { useT } from "@/hooks/i18n/useT";
 import { apiClient } from "@/lib/api/client";
 import { CalendarCheck, CalendarDots, Cpu, DeviceMobile, Gauge, Gift, Lightbulb } from "@/lib/ui/icons";
 
+import { LucroDaCliente } from "./LucroDaCliente";
+
 interface Compra {
   produto: string | null;
   valor_cents: number;
@@ -189,6 +191,7 @@ export function ResumoDaCliente({ contactId }: { contactId: string }) {
               {r.compras > 0 ? ` · ${t("média")} ${reais(Math.round(r.faturamento_cents / r.compras))}` : ""}
             </div>
           </div>
+          <LucroDaCliente contactId={contactId} />
         </div>
 
         <Linha rotulo={t("Entrada")} icone={<Gift size={15} />} testId="resumo-entrada">

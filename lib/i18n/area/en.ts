@@ -1430,4 +1430,5 @@ export const AREA_EN: Record<string, string> = {
   "Copiar meu link": "Copy my link",
   "Link copiado": "Link copied",
   "imagem": "image",
+  "lead": "lead",
 };
