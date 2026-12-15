@@ -117,6 +117,42 @@ export function buttonsPayload(env: OutboundEnvelope): Record<string, unknown> |
 }
 
 /**
+ * A cobrança como cartão de pagamento nativo (`order_details` com `pix_dynamic_code`, "Pagamentos com Pix fora do
+ * site"). `null` = este envio não é um. O texto do balão vai como corpo do cartão (teto 1.024, como o dos botões).
+ */
+export function pedidoPixPayload(env: OutboundEnvelope): Record<string, unknown> | null {
+  const p = env.pedidoPix;
+  const corpo = env.body ?? "";
+  if (!p || env.kind !== "text" || corpo.trim() === "" || corpo.length > 1024) return null;
+  const valor = { value: p.valorCentavos, offset: 100 };
+  return {
+    type: "interactive",
+    interactive: {
+      type: "order_details",
+      body: { text: corpo },
+      action: {
+        name: "review_and_pay",
+        parameters: {
+          reference_id: p.referencia,
+          type: "digital-goods",
+          payment_type: "br",
+          payment_settings: [
+            { type: "pix_dynamic_code", pix_dynamic_code: { code: p.codigo, merchant_name: p.titular, key: p.chave, key_type: p.tipoChave } },
+          ],
+          currency: "BRL",
+          total_amount: valor,
+          order: {
+            status: "pending",
+            items: [{ retailer_id: p.referencia, name: p.produto.slice(0, 60), amount: valor, quantity: 1 }],
+            subtotal: valor,
+          },
+        },
+      },
+    },
+  };
+}
+
+/**
  * `mediaId` = o arquivo já subido para a Meta (`subirMidiaNaMeta`): ela não precisa vir buscá-lo. Sem ele, `link`
  * (o caminho do canal parceiro, que fala o mesmo dialeto).
  */
@@ -424,8 +460,29 @@ export const metaCloudAdapter: ChannelAdapter = {
     const corpo =
       contactPayload(envelope) ??
       mediaPayload(envelope, envelope.media ? await subirMidiaNaMeta(creds, envelope.media) : null) ??
+      pedidoPixPayload(envelope) ??
       buttonsPayload(envelope) ??
       { type: "text", text: { body: envelope.body ?? "" } };
+    try {
+      return await postarNaMeta(creds, envelope, corpo);
+    } catch (err) {
+      // O cartão de pagamento é enfeite da cobrança, nunca condição: recusado (conta sem o recurso, código fora do
+      // formato), a mesma cobrança sai como o texto de sempre — o corpo do balão já é ela inteira.
+      if (corpo.type !== "interactive" || !envelope.pedidoPix || !/^meta_/.test(err instanceof Error ? err.message : "")) throw err;
+      console.warn("[meta-cloud] cartão de pagamento recusado — a cobrança sai como texto", {
+        organization_id: envelope.organizationId,
+        erro: (err instanceof Error ? err.message : String(err)).slice(0, 160),
+      });
+      return await postarNaMeta(creds, { ...envelope, pedidoPix: undefined }, buttonsPayload(envelope) ?? { type: "text", text: { body: envelope.body ?? "" } });
+    }
+  },
+};
+
+async function postarNaMeta(
+  creds: { phoneNumberId: string; token: string; graphVersion: string },
+  envelope: OutboundEnvelope,
+  corpo: Record<string, unknown>,
+): Promise<{ externalId: string | null }> {
 
     await envelope.beforeSend?.();
     const url = `https://graph.facebook.com/${creds.graphVersion}/${creds.phoneNumberId}/messages`;
@@ -478,8 +535,7 @@ export const metaCloudAdapter: ChannelAdapter = {
 
       return { externalId: body.messages?.[0]?.id ?? null };
     }
-  },
-};
+}
 
 /** Teto da subida do arquivo para a Meta; estourou, o envio segue pelo link. */
 const TETO_DA_SUBIDA_MS = 20_000;

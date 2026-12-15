@@ -14,13 +14,14 @@
  *
  * Sem o provedor conectado a regra não se aplica: quem chama mantém o comportamento de antes.
  */
+import { referenciaDoPedido, tipoDoPedido, type PedidoPix } from '@/lib/channels/pedido-pix';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 import { lerConexaoStripe, type ConexaoStripe } from '@/lib/pagamentos/conexao-stripe';
 import { VALIDADE_DO_PIX_S, linksDePagamentoDaConfig, pagamentosRecentesDoContato, referenciaDoPix, type LinkDePagamentoConhecido } from '@/lib/pagamentos/pix-na-conversa';
 import { codigoPixEstatico } from '@/lib/pagamentos/pix-estatico';
 import { criarClienteStripe, type LinkCriado, type PedidoDeLink, type PedidoDePix, type PixCriado } from '@/lib/pagamentos/stripe';
-import { chaveParaCopiar, chavePrincipal, tipoDaChave } from '@/lib/preco/chave-pix';
+import { chaveParaCopiar, chavePrincipal, codigoDaChave, tipoDaChave, type ChavePixDaEmpresa } from '@/lib/preco/chave-pix';
 import { reais, type PricingConfig } from '@/lib/preco/tipos';
 import { baloesPelaChave, instrucaoDoPixCopiaECola, linhaDoLinkDePagamento, linhaSoDoCartao, PEDIDO_DO_COMPROVANTE } from "@/lib/pagamentos/como-pagar-pix";
 
@@ -46,7 +47,38 @@ export interface EntradaDaCobrancaPeloProvedor {
   agora?: Date;
 }
 
-export type SaidaDaCobrancaPeloProvedor = { corpo: string } | { recusa: string } | { semProvedor: true };
+/** `pedidoPix` + `ancora`: o balão cujo texto é exatamente `ancora` sai como cartão de pagamento (`pricing.pix_key.cartao_nativo`). */
+export type SaidaDaCobrancaPeloProvedor =
+  | { corpo: string; pedidoPix?: { pedido: PedidoPix; ancora: string } }
+  | { recusa: string }
+  | { semProvedor: true };
+
+/** O pedido do cartão nativo para a cobrança pela chave principal. `null` = opção desligada ou chave sem código. Pura. */
+export function pedidoDaChave(
+  principal: ChavePixDaEmpresa,
+  link: LinkDePagamentoConhecido,
+  ancora: string,
+  conversationId: string,
+  agora: Date,
+): { pedido: PedidoPix; ancora: string } | null {
+  if (principal.cartao_nativo !== true) return null;
+  const tipo = tipoDoPedido(tipoDaChave(principal));
+  const codigo = codigoDaChave(principal, link.valorCentavos, conversationId);
+  if (tipo === null || codigo === null) return null;
+  return {
+    ancora,
+    pedido: {
+      // A conversa + o instante: único por cobrança, e cabe nos 35 caracteres da plataforma.
+      referencia: referenciaDoPedido(`${conversationId.replace(/-/g, '').slice(0, 20)}${agora.getTime().toString(36)}`),
+      valorCentavos: link.valorCentavos,
+      codigo,
+      titular: principal.holder,
+      chave: ancora,
+      tipoChave: tipo,
+      produto: link.produto || 'Pagamento',
+    },
+  };
+}
 
 const escapar = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const noCorpo = (corpo: string, url: string): boolean => new RegExp(`${escapar(url)}(?![\\w-])`).test(corpo);
@@ -137,7 +169,8 @@ export async function cobrancaPeloProvedorNoLugarDoLink(e: EntradaDaCobrancaPelo
     e.log.info('cobrança pela chave principal no lugar do link', { conversation_id: e.conversationId, valor_centavos: link.valorCentavos });
     // Decisão do dono, 02/12/2026: a chave Pix de celular é SEMPRE a preferência; o link de cartão só vai a quem pede cartão (`lib/preco/pediu-cartao.ts`).
     const baloes = baloesPelaChave(reais(link.valorCentavos), chave, principal.holder, tipoDaChave(principal));
-    return { corpo: corpoComCobranca(e.corpo, link, baloes) };
+    const pedidoPix = pedidoDaChave(principal, link, chave, e.conversationId, e.agora ?? new Date());
+    return { corpo: corpoComCobranca(e.corpo, link, baloes), ...(pedidoPix ? { pedidoPix } : {}) };
   }
 
   let conexao: ConexaoStripe | null;

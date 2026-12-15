@@ -276,6 +276,12 @@ export const pricingSchema = z
          * reais passa pelo provedor, e cada um é confirmado por uma pessoa. O cartão segue pelo provedor.
          */
         primary: z.boolean().optional(),
+        /**
+         * No canal oficial, o balão da chave sai como CARTÃO DE PAGAMENTO nativo ("Revisar e pagar", "Copiar código
+         * Pix"), com o nome de quem recebe e o valor (`lib/channels/pedido-pix.ts`). Ausente = a chave em texto, como
+         * sempre. Canal sem o cartão, ou cartão recusado pela plataforma, manda o texto.
+         */
+        cartao_nativo: z.boolean().optional(),
       })
       .optional(),
     /**

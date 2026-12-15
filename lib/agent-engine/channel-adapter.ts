@@ -1,3 +1,4 @@
+import type { PedidoPix } from '@/lib/channels/pedido-pix';
 import type { AgentOperationContext } from '@/lib/ai/agents/operation';
 import type { JobClaim } from './queue/claim';
 /**
@@ -62,6 +63,8 @@ export interface ChannelSendInput {
    * canal (`lib/area-do-cliente/canal-da-resposta.ts`). Ausente = como sempre.
    */
   entregaDoTrabalho?: boolean;
+  /** A cobrança como cartão de pagamento nativo (`lib/channels/pedido-pix.ts`). Canal sem o cartão manda só o texto. */
+  pedidoPix?: PedidoPix;
 }
 
 /**
