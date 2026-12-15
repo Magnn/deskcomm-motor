@@ -107,7 +107,7 @@ Meta Ads da organização.
 | **1** | Linha do tempo, ficha viva diária, decisões em sombra, aviso na Central | feito (#766) |
 | **1b** | Tela do piloto (ligar/desligar, ficha, linha do tempo), avaliação das decisões, teste nos 60 dias, carta no WhatsApp | feito |
 | 2 | Copiloto: orçamento e pausa/reativação com travas, aprovação pelo WhatsApp, memória do dono | — |
-| 3 | Calendário do dinheiro e capacidade dos números de WhatsApp | — |
+| **3** | Calendário do dinheiro (força de cada dia da semana e do mês, medida nos últimos 91 dias do livro de vendas — nada fixo de nicho) e capacidade dos números (orçamento de leads do rodízio contra o ritmo dos anúncios com +20%): seguram subir verba em dia fraco ou com números cheios e baixar verba em dia forte; aparecem na ficha e na carta (`lib/piloto/momento.ts`) | feito |
 | **4** | Laboratório: decisão "trocar criativo" → variação no Estúdio (voz das clientes + biblioteca) → anúncio PAUSADO ao lado do original → julgado pela receita real em 7 dias → aprendizado (`ads_piloto_testes`, migration 0984; regra em `lib/piloto/laboratorio.ts`). Liga por `piloto_trafego.laboratorio` | feito |
 | 5 | Piloto completo, "organizar a conta com um clique", grupo de comparação | — |
 
