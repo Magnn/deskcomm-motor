@@ -593,9 +593,10 @@ export default async function AreaDoCliente({ params, searchParams }: Props) {
       chat={{
         inicial: chat,
         podeEscrever: chatAberto,
-        // As perguntas prontas do chat: a primeira fala da carta que ela tirou hoje.
+        // As perguntas prontas do chat: a primeira fala da carta que ela tirou hoje — só depois de revelada,
+        // senão a sugestão entrega a carta antes do ritual.
         sugestoes: [
-          carta ? `${t("Me ajuda a entender a minha carta de hoje")}: ${t(carta.nome)}` : t("Me ajuda a entender o meu momento"),
+          carta && cartaJaRevelada ? `${t("Me ajuda a entender a minha carta de hoje")}: ${t(carta.nome)}` : t("Me ajuda a entender o meu momento"),
           t("Quero fazer uma pergunta às cartas"),
           t("Como está a minha energia no amor?"),
         ],

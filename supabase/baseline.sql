@@ -41530,3 +41530,10 @@ create index if not exists ads_piloto_decisoes_recusas_idx
 
 comment on column public.ads_piloto_decisoes.motivo_da_recusa is
   'Copiloto (migration 0985): por que a pessoa recusou a proposta. A mesma proposta (objeto + ação) não volta por 7 dias, e a ficha cita este motivo.';
+
+-- ---- voz da área aceita no bucket catalog-photos (migration 0986) ----
+update storage.buckets
+   set allowed_mime_types = array_append(coalesce(allowed_mime_types, array[]::text[]), 'audio/mpeg')
+ where id = 'catalog-photos'
+   and allowed_mime_types is not null
+   and not ('audio/mpeg' = any (allowed_mime_types));
