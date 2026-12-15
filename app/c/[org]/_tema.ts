@@ -17,6 +17,10 @@ export const SERIF = "font-[family-name:var(--font-area-serif)] [font-variation-
  * O fundo da página e a tinta do texto. A área inteira é NOITE (desde 20/10/2026): antes, o céu do topo era
  * noite e o resto era papel marfim com botão na cor da empresa, e as duas identidades brigavam na mesma tela.
  */
+/** As mesmas noites fora da página: barra do celular (céu do topo) e abertura do app instalado (fundo). */
+export const COR_DA_BARRA_DA_AREA = "#140f26";
+export const COR_DO_FUNDO_DA_AREA = "#110c20";
+
 export const PAGINA = "min-h-screen bg-[#110c20] text-[#f6f0e4] selection:bg-[#e2c47a]/25 selection:text-[#fff7e3]";
 
 /** O céu do topo: noite funda com um brilho da cor da empresa e estrelas. */
