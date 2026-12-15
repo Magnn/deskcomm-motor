@@ -90,3 +90,34 @@ const PROVEDORES_COM_PEDIDO_PIX: ReadonlySet<string> = new Set(["meta_cloud"]);
 export function canalTemPedidoPix(provider: string | null | undefined): boolean {
   return typeof provider === "string" && PROVEDORES_COM_PEDIDO_PIX.has(provider);
 }
+
+/**
+ * O AVISO DE PAGO: no Pix copia e cola, só a empresa sabe que o dinheiro entrou, e o cartão segue "pendente" na
+ * conversa até ela avisar (`order_status` com pagamento `captured`). Viaja em `metadata.status_do_pedido`.
+ */
+export interface StatusDoPedido {
+  referencia: string;
+}
+
+export function lerStatusDoPedido(metadata: Record<string, unknown> | null | undefined): StatusDoPedido | null {
+  const c = metadata?.status_do_pedido as Record<string, unknown> | undefined;
+  const referencia = typeof c?.referencia === "string" ? c.referencia : null;
+  return referencia && REFERENCIA.test(referencia) ? { referencia } : null;
+}
+
+/**
+ * Qual cartão o pagamento confirma: o mais recente com o MESMO valor, entre os enviados (`mensagens` do mais novo
+ * para o mais velho). Valor diferente não confirma nada: marcar como pago o cartão errado é pior que deixá-lo
+ * pendente. Já confirmado (`confirmadas`) também não. Pura.
+ */
+export function pedidoParaConfirmar(
+  mensagens: readonly { metadata: Record<string, unknown> | null }[],
+  valorCentavos: number,
+  confirmadas: ReadonlySet<string>,
+): string | null {
+  for (const m of mensagens) {
+    const p = lerPedidoPix(m.metadata);
+    if (p && p.valorCentavos === valorCentavos && !confirmadas.has(p.referencia)) return p.referencia;
+  }
+  return null;
+}
