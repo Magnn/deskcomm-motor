@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 
 import { useAlterarPiloto, usePilotoDeTrafego } from "@/hooks/ads/useMetaAds";
@@ -81,6 +82,12 @@ export function PilotoDeTrafego() {
             {p.ficha.ficha.carta === "enviado" ? ` · ${t("carta enviada no WhatsApp")}` : ""}
           </p>
           <div className="whitespace-pre-line rounded-lg bg-muted/40 p-3 text-sm">{p.ficha.texto}</div>
+          {p.carta && (p.ficha.ficha.carta === "sem_configuracao" || p.ficha.ficha.carta === "falhou") && (
+            <p className="text-sm text-warning-fg">
+              {t("A carta não saiu: falta o WhatsApp da equipe.")}{" "}
+              <Link href="/app/ai/cases/avisos" className="underline">{t("Configurar o WhatsApp da equipe")}</Link>
+            </p>
+          )}
         </div>
       )}
 
