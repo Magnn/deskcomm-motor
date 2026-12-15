@@ -16,6 +16,7 @@ import { randomUUID } from "node:crypto";
 import { type NextRequest } from "next/server";
 
 import { ok, fail } from "@/lib/api/wrappers";
+import { idDoAnuncio } from "@/lib/contacts/origem-do-contato";
 import { resolverHierarquiaDoContato } from "@/lib/plataformas-de-anuncio/hierarquia-do-contato";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
@@ -57,7 +58,7 @@ export async function GET(
     contato.source_metadata && typeof contato.source_metadata === "object"
       ? (contato.source_metadata as Record<string, unknown>)
       : {};
-  const adId = typeof meta.ad_id === "string" && meta.ad_id.trim() !== "" ? meta.ad_id.trim() : null;
+  const adId = idDoAnuncio(meta);
 
   // Sem id de anúncio não há pergunta a fazer. 200 com nulos, e não 404: "este
   // contato não veio de anúncio" é uma resposta, não uma falha.

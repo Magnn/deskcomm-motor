@@ -23,7 +23,7 @@ const conversation = {
 
 const get = vi.fn();
 // O resumo da cliente tem teste próprio (`components/inbox/ResumoDaCliente.test.tsx`) e chamada própria.
-vi.mock("@/components/inbox/ResumoDaCliente", () => ({ ResumoDaCliente: () => null }));
+vi.mock("@/components/inbox/ResumoDaCliente", () => ({ ResumoDaCliente: () => null, useResumoDaCliente: () => ({ data: undefined }) }));
 vi.mock("@/lib/api/client", () => ({
   apiClient: { get: (...args: unknown[]) => get(...args), post: vi.fn(), patch: vi.fn() },
 }));

@@ -41389,3 +41389,11 @@ revoke insert, update, delete, truncate on public.criativos from authenticated;
 
 comment on table public.criativos is
   'O estúdio de criativos (migration 0979): cada ângulo gerado em /app/criativos, com código CR-XXXXX que vai no nome do anúncio criado (pausado) na Meta. Escrita só pela API (service role).';
+
+-- ---- Custo de IA por contato: índice (migration 0981) ----
+-- O resumo da cliente no painel da conversa soma `llm_calls` de UM contato. Sem este índice a soma
+-- varria a tabela inteira da organização (1,27 milhão de linhas medidas em 15/12/2026) a cada painel aberto.
+-- Em produção grande, crie antes com `create index concurrently if not exists` (mesmo nome): aqui vira no-op.
+create index if not exists llm_calls_contato_idx
+  on public.llm_calls (organization_id, contact_id)
+  where contact_id is not null;
