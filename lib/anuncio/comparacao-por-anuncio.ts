@@ -41,6 +41,7 @@ export interface Janela {
 export interface AnuncioComparado {
   adId: string;
   nome: string;
+  campanhaId: string | null;
   campanha: string | null;
   veiculacao: string | null;
   total: Janela;
@@ -99,6 +100,7 @@ export function compararAnuncios(entrada: {
       return {
         adId: a.adId,
         nome: a.nome ?? fRecente.get(a.adId)?.titulo ?? a.adId,
+        campanhaId: a.campanhaId,
         campanha: a.campanha,
         veiculacao: entrada.veiculacao.get(a.adId) ?? null,
         total: t,
