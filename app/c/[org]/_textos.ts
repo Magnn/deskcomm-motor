@@ -4,6 +4,7 @@
  */
 import { FOCOS, NOME_DO_FOCO } from "@/lib/area-do-cliente/perfil";
 
+import type { TextosDoAconteceu } from "./_aconteceu";
 import type { TextosDoAviso } from "./_aviso";
 import type { TextosDoMapa } from "./_mapa";
 import type { TextosDaLeituraDoMapa } from "./_leitura-do-mapa";
@@ -478,6 +479,23 @@ export function textosDaManha(t: (s: string) => string): TextosDaManha {
 }
 
 /** Por quem eu peço (`_vela.tsx`). */
+export function textosDoAconteceu(t: (s: string) => string): TextosDoAconteceu {
+  return {
+    sobretitulo: t("Aconteceu?"),
+    pergunta: t("Desde o seu trabalho de {produto}, alguma coisa mudou?"),
+    sim: t("Sim, aconteceu"),
+    aindaNao: t("Ainda não"),
+    conte: t("Conte em uma frase o que aconteceu"),
+    conteExemplo: t("Ex.: ele voltou a me procurar e conversamos com calma"),
+    autorizo: t("Pode mostrar a minha história, sem o meu nome, para quem está passando pelo mesmo"),
+    guardar: t("Guardar"),
+    guardando: t("Guardando…"),
+    obrigado: t("Que alegria! Guardei a sua história com carinho."),
+    tempo: t("Cada caminho tem o seu tempo. Quer conversar sobre o que está sentindo?"),
+    conversar: t("Conversar agora"),
+  };
+}
+
 export function textosDaVela(t: (s: string) => string): TextosDaVela {
   return {
     sobretitulo: t("Por quem eu peço"),

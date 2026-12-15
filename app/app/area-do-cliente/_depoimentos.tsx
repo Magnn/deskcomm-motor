@@ -104,6 +104,80 @@ function Item({ d }: { d: DepoimentoDoPainel }) {
   );
 }
 
+interface RelatoDoPainel {
+  id: string;
+  produto: string;
+  texto: string;
+  quando: string;
+  publicado: boolean;
+}
+
+const CHAVE_RELATOS = ["area", "relatos"];
+
+/** Uma história do "Aconteceu?": ler, ajustar e pôr na página (loja da área e quizzes). */
+function Relato({ r }: { r: RelatoDoPainel }) {
+  const t = useT();
+  const qc = useQueryClient();
+  const [texto, setTexto] = useState(r.texto);
+  const gravar = useMutation({
+    mutationFn: (publicar: boolean) =>
+      apiClient.post("/api/v1/area/relatos", publicar ? { publicar: true, relato_id: r.id, texto: texto.trim() } : { publicar: false, relato_id: r.id }),
+    onSuccess: (_r, publicar) => {
+      void qc.invalidateQueries({ queryKey: CHAVE_RELATOS });
+      toast.success(publicar ? t("Depoimento na página.") : t("Depoimento tirado da página."));
+    },
+    onError: showApiError,
+  });
+  return (
+    <Card className="space-y-3 p-4" data-testid="area-relato">
+      <div className="flex flex-wrap items-center gap-2">
+        <Badge variant="neutral">{r.produto}</Badge>
+        <Badge variant={r.publicado ? "success" : "neutral"}>{r.publicado ? t("Na página") : t("Fora da página")}</Badge>
+        <span className="text-xs text-muted-foreground">{r.quando.slice(0, 10).split("-").reverse().join("/")}</span>
+      </div>
+      <div className="space-y-1">
+        <Label htmlFor={`relato-${r.id}`}>{t("O que ela contou (confira se não tem nome nem detalhe pessoal)")}</Label>
+        <Textarea id={`relato-${r.id}`} value={texto} maxLength={400} onChange={(e) => setTexto(e.target.value)} />
+      </div>
+      <div className="flex flex-wrap gap-3">
+        <Button disabled={gravar.isPending || texto.trim().length < 3} onClick={() => gravar.mutate(true)}>
+          {r.publicado ? t("Atualizar na página") : t("Mostrar na página")}
+        </Button>
+        {r.publicado ? (
+          <Button variant="outline" disabled={gravar.isPending} onClick={() => gravar.mutate(false)}>
+            {t("Tirar da página")}
+          </Button>
+        ) : null}
+      </div>
+    </Card>
+  );
+}
+
+function HistoriasDoApp() {
+  const t = useT();
+  const lista = useQuery({
+    queryKey: CHAVE_RELATOS,
+    queryFn: () => apiClient.get<{ data: { relatos: RelatoDoPainel[] } }>("/api/v1/area/relatos"),
+  });
+  if (lista.isLoading) return <Skeleton className="h-24 w-full" />;
+  const itens = lista.data?.data.relatos ?? [];
+  return (
+    <div className="space-y-3">
+      <h3 className="text-sm font-semibold">{t("Histórias que chegaram pelo app")}</h3>
+      <p className="text-sm text-muted-foreground">
+        {t("Sete dias depois de comprar, a área pergunta se aconteceu. Quem diz que sim conta em uma frase e pode autorizar mostrar sem o nome. Elas aparecem aqui; nada vai para a página sem você.")}
+      </p>
+      {itens.length === 0 ? (
+        <Card className="p-6 text-sm text-muted-foreground" data-testid="area-relatos-vazio">
+          {t("Nenhuma história autorizada ainda.")}
+        </Card>
+      ) : (
+        itens.map((r) => <Relato key={r.id} r={r} />)
+      )}
+    </div>
+  );
+}
+
 export function AbaDepoimentos() {
   const t = useT();
   const lista = useQuery({
@@ -114,6 +188,8 @@ export function AbaDepoimentos() {
   const itens = lista.data?.data.depoimentos ?? [];
   return (
     <div className="space-y-4 pt-4">
+      <HistoriasDoApp />
+      <h3 className="pt-2 text-sm font-semibold">{t("Áudios coletados na conversa")}</h3>
       <p className="text-sm text-muted-foreground">
         {t("Os áudios que as clientes gravaram contando como estão depois do trabalho, e autorizaram mostrar sem o nome delas. A agente pede o áudio sozinha, uma vez, a quem comprou há alguns dias. Ouça antes de pôr na página: o áudio pode ter nome ou detalhe que não deve ficar aberto.")}
       </p>

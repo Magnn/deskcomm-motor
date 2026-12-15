@@ -35,6 +35,7 @@ import type { GuiaDoCatalogo } from "@/lib/area-do-cliente/guias";
 import { SimboloDaArea } from "./_simbolo";
 import { ChatDaArea, type TextosDoChat } from "./_chat";
 import { CreditosNoTopo, RitualDeHoje, type TextosDoRitual } from "./_ritual";
+import { Aconteceu, type TextosDoAconteceu } from "./_aconteceu";
 import { AvisoDiario, type TextosDoAviso } from "./_aviso";
 import { CarteiraDeCreditos, type CarteiraInicial, type TextosDaCarteira } from "./_carteira";
 import { CirculoDoCliente } from "./_circulo";
@@ -224,6 +225,13 @@ export interface VistaDaAreaProps {
   /** Por quem eu peço (`_vela.tsx`, 0957): a vela aberta, as graças marcadas e se ela pode acender (plano ou Círculo). */
   vela: { aberta: VelaNaArea | null; gracas: number; podeAcender: boolean };
   tvela: TextosDaVela;
+  /** "Aconteceu?" (0987): a compra a perguntar hoje; `null` = nenhuma. */
+  aconteceu: { compraId: string; produto: string } | null;
+  tac: TextosDoAconteceu;
+  /** Quantas pessoas escreveram hoje — só quando o número diz alguma coisa (`MINIMO_PARA_MOSTRAR_BUSCAS`). */
+  buscasHoje: number | null;
+  /** Os depoimentos publicados (sem quiz), para a loja: quem vai comprar ouve quem já comprou. */
+  depoimentos: Array<{ texto: string; nome: string; audio: string | null }>;
   /** A meditação da semana falada (`lib/area-do-cliente/meditacao.ts`); `null` = sem voz no servidor ou fora do português. */
   meditacao: MeditacaoNaArea | null;
   tmd: TextosDaMeditacao;
@@ -384,6 +392,9 @@ export function VistaDaArea(p: VistaDaAreaProps) {
           </section>
         ) : null}
 
+        {/* O pico da jornada: o resultado. Vem antes do ritual, porque é o que ela mais quer contar. */}
+        {p.aconteceu ? <Aconteceu slug={slug} compraId={p.aconteceu.compraId} produto={p.aconteceu.produto} cor={cor} ta={p.tac} tx={tx} /> : null}
+
         {/* O RITUAL DE HOJE: 1 carta · 2 diário · 3 conversa, um cartão por vez (`_ritual.tsx`). */}
         <RitualDeHoje
           inicial={p.ritual.passos}
@@ -412,6 +423,14 @@ export function VistaDaArea(p: VistaDaAreaProps) {
             />
           }
         />
+
+        {p.buscasHoje ? (
+          // Número real (conversas com mensagem dela hoje), nunca inventado: ela não está sozinha nisso.
+          <p className="text-center text-[13px] text-[#c3bad3]" data-testid="area-buscas-hoje">
+            <span aria-hidden className="mr-1">🕯</span>
+            {t("Hoje, {n} pessoas buscaram orientação aqui.").replace("{n}", new Intl.NumberFormat(tag).format(p.buscasHoje))}
+          </p>
+        ) : null}
 
         <section className="grid grid-cols-2 gap-3" aria-label={t("Atalhos da sua área")} data-testid="area-atalhos-pessoais">
           <BotaoIrParaAba aba="trabalho" className="group flex min-h-24 items-center gap-3 rounded-3xl border border-[#b89cff]/20 bg-[#b89cff]/[0.06] p-4 text-[#e6dbfa]">
@@ -741,6 +760,20 @@ export function VistaDaArea(p: VistaDaAreaProps) {
         {vitrine.length > 0 ? (
           <VitrineObservada slug={slug}>
             <div data-testid="area-vitrine" className="space-y-8">
+              {p.depoimentos.length > 0 ? (
+                <section aria-label={t("Quem já passou por aqui")} data-testid="area-depoimentos-da-loja">
+                  <p className={SOBRETITULO}>{t("Quem já passou por aqui")}</p>
+                  <div className="mt-3 space-y-3">
+                    {p.depoimentos.map((d, i) => (
+                      <figure key={i} className="rounded-3xl border border-[#c9a54e]/20 bg-[#1a1430] p-5">
+                        <blockquote className={`${SERIF} text-[18px] leading-snug text-[#efe7f7]`}>“{d.texto}”</blockquote>
+                        {d.audio ? <audio controls preload="none" src={d.audio} className="mt-3 w-full" /> : null}
+                        <figcaption className={`mt-2 ${DETALHE}`}>— {d.nome}</figcaption>
+                      </figure>
+                    ))}
+                  </div>
+                </section>
+              ) : null}
               {destaqueDaLoja ? (
                 <DestaqueDaLoja
                   sobretitulo={destaqueDaLoja.destaque ? t("Para você") : t("Em destaque")}

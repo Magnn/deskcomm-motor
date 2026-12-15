@@ -39,3 +39,15 @@ describe("os depoimentos da página", () => {
     expect(semODepoimento([um, { nome: "M", texto: "manual" }], "x.ogg")).toEqual([{ nome: "M", texto: "manual" }]);
   });
 });
+
+describe("depoimento vindo do 'Aconteceu?'", () => {
+  it("publica, atualiza e tira pela história, sem mexer no áudio nem no cadastrado à mão", () => {
+    const audio = { nome: "Cliente", texto: "a", audio: "x.ogg" };
+    const manual = { nome: "M", texto: "manual" };
+    const r = comODepoimento([audio, manual], { nome: "Cliente", texto: "ele voltou", relato: "r1" });
+    expect(r.ok && r.lista).toHaveLength(3);
+    const r2 = comODepoimento(r.ok ? r.lista : [], { nome: "Cliente", texto: "ele voltou e casamos", relato: "r1" });
+    expect(r2.ok && r2.lista.filter((d) => d.relato === "r1").map((d) => d.texto)).toEqual(["ele voltou e casamos"]);
+    expect(semODepoimento(r2.ok ? r2.lista : [], "r1")).toEqual([audio, manual]);
+  });
+});
