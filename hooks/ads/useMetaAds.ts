@@ -1,6 +1,7 @@
 "use client";
 import { useQuery } from "@tanstack/react-query";
 
+import type { AnuncioComparado } from "@/lib/anuncio/comparacao-por-anuncio";
 import type { PublicoEMomento } from "@/lib/anuncio/publico-e-momento";
 import type { ResumoDaConta } from "@/lib/anuncio/resumo-da-conta";
 import type { CapacidadeDeHoje } from "@/lib/anuncio/capacidade-de-hoje";
@@ -143,6 +144,28 @@ export function useMetaPublico({ contaId, de, ate }: ParametrosDeCampanhas) {
       // Duas leituras quebradas da plataforma: mesmo teto das outras.
       return apiClient.get<{ data: PublicoResposta }>(`/api/v1/ads/meta/publico?${qs}`, { timeoutMs: 45_000 });
     },
+    enabled: Boolean(contaId),
+    staleTime: 0,
+    retry: false,
+    refetchOnWindowFocus: false,
+  });
+}
+
+export interface AnunciosComparadosResposta {
+  anuncios: AnuncioComparado[];
+  recente: { from: string; to: string };
+  lido_em: string;
+}
+
+/** Cada anúncio: período todo × últimos 14 dias. Não depende do período escolhido na tela. */
+export function useMetaAnunciosComparados(contaId: string | null) {
+  return useQuery({
+    queryKey: ["ads", "meta", "anuncios-comparados", contaId],
+    queryFn: async () =>
+      apiClient.get<{ data: AnunciosComparadosResposta }>(
+        `/api/v1/ads/meta/anuncios-comparados?${new URLSearchParams({ account_id: contaId as string })}`,
+        { timeoutMs: 45_000 },
+      ),
     enabled: Boolean(contaId),
     staleTime: 0,
     retry: false,
