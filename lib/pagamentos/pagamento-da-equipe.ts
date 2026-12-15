@@ -34,8 +34,8 @@ export function pagamentoDaEquipeSemAviso(
 export function blocoDoPagamentoDaEquipe(p: PagamentoRegistrado | null): string {
   if (p === null) return "";
   const valor = (p.valorCents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-  // Mesmo molde e mesmo lugar da entrega da cobrança avulsa (`blocoDaEntregaPendente`): entre os blocos de preço, lá
-  // no meio do contexto, o aviso perdia para o fim da conversa — a Elaine ouviu "até segunda" duas vezes.
+  // Entra no FIM da mensagem do turno (inbound-turn, `openingSuffixes`), não no system: lá, mesmo junto da entrega
+  // pendente, o aviso perdia para a despedida com que a conversa terminou — a Elaine ouviu "até segunda" três vezes.
   return [
     "",
     "",

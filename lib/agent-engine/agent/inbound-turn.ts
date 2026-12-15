@@ -3663,7 +3663,6 @@ async function executarTurnoDoAgente(
     blocoDoPedidoDeDepoimento(pedidoDeDepoimentoNoTurno) +
     blocoDaOfertaAtiva(ofertaAtivaNoTurno, trabalhoLiberadoNoTurno) +
     blocoDaEntregaPendente(entregaPendenteDoTurno) +
-    blocoDoPagamentoDaEquipe(pagamentoDaEquipeNoTurno) +
     blocoDaRespostaAtropelada(atropeladaNoTurno) +
     blocoDaConfirmacaoCurta(soConfirmouNoTurno) +
     blocoDaRecusa(recusouNaRodada) +
@@ -6802,6 +6801,8 @@ Nasceu numa conversa com um cliente. Para mudar o valor, o texto ou desligar: Ag
       caseAwaitingLeadBlock,
       roteiro?.bloco ?? '',
       preview?.feedback ? '## Revisão humana deste atendimento\n' + preview.feedback : '',
+      // Última coisa antes da resposta: no system, o aviso perdia para a despedida com que a conversa terminou (Elaine, 14/12, três "até segunda").
+      blocoDoPagamentoDaEquipe(pagamentoDaEquipeNoTurno).trim(),
     ].filter((b) => b !== '');
     const openingText =
       openingSuffixes.length === 0
