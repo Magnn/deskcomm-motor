@@ -11,8 +11,8 @@ vi.mock("@/lib/channels/meta/credentials", async (orig) => ({
 }));
 
 import { pedidoDaChave } from "@/lib/agent-engine/agent/cobranca-pelo-provedor-no-envio";
-import { metaCloudAdapter } from "@/lib/channels/adapters/meta-cloud";
-import { canalTemPedidoPix, lerPedidoPix, pedidoPixNoMetadata, tipoDoPedido, type PedidoPix } from "@/lib/channels/pedido-pix";
+import { metaCloudAdapter, statusDoPedidoPayload } from "@/lib/channels/adapters/meta-cloud";
+import { canalTemPedidoPix, lerPedidoPix, lerStatusDoPedido, pedidoParaConfirmar, pedidoPixNoMetadata, tipoDoPedido, type PedidoPix } from "@/lib/channels/pedido-pix";
 import type { OutboundEnvelope } from "@/lib/channels/types";
 
 const PEDIDO: PedidoPix = {
@@ -82,5 +82,34 @@ describe("canal oficial", () => {
     await expect(metaCloudAdapter.send(envelope)).resolves.toEqual({ externalId: "wamid.2" });
     const [, segundo] = corposEnviados(f);
     expect(segundo).toMatchObject({ type: "text", text: { body: "62917956000100" } });
+  });
+});
+
+describe("aviso de pago", () => {
+  const msg = (p: PedidoPix) => ({ metadata: { pedido_pix: pedidoPixNoMetadata(p) } });
+  const outro = { ...PEDIDO, referencia: "velho1", valorCentavos: 2700 };
+
+  it("confirma o cartão mais recente do MESMO valor, uma vez só", () => {
+    const enviadas = [{ metadata: { idempotency_key: "x" } }, msg(PEDIDO), msg(outro)];
+    expect(pedidoParaConfirmar(enviadas, 13000, new Set())).toBe("abc123");
+    expect(pedidoParaConfirmar(enviadas, 2700, new Set())).toBe("velho1");
+    expect(pedidoParaConfirmar(enviadas, 13000, new Set(["abc123"]))).toBeNull();
+    // Valor diferente nunca marca outro cartão como pago.
+    expect(pedidoParaConfirmar(enviadas, 6500, new Set())).toBeNull();
+  });
+
+  it("order_status com pagamento captured e pedido completed", () => {
+    expect(lerStatusDoPedido({ status_do_pedido: { referencia: "abc123" } })).toEqual({ referencia: "abc123" });
+    expect(lerStatusDoPedido({ status_do_pedido: { referencia: "com espaço" } })).toBeNull();
+    const env = { kind: "text", body: "Pagamento recebido ✅", statusDoPedido: { referencia: "abc123" } } as unknown as OutboundEnvelope;
+    expect(statusDoPedidoPayload(env)).toEqual({
+      type: "interactive",
+      interactive: {
+        type: "order_status",
+        body: { text: "Pagamento recebido ✅" },
+        action: { name: "review_order", parameters: { reference_id: "abc123", order: { status: "completed" }, payment: { status: "captured" } } },
+      },
+    });
+    expect(statusDoPedidoPayload({ ...env, statusDoPedido: undefined } as OutboundEnvelope)).toBeNull();
   });
 });

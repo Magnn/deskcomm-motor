@@ -3,7 +3,7 @@
 // TIPO atravessa (`import type` some na compilação) — o seam não carrega código
 // do provider. Quando a Fase 3 absorver `lib/waha/`, este é o único ponteiro a
 // mudar de casa.
-import type { PedidoPix } from "./pedido-pix";
+import type { PedidoPix, StatusDoPedido } from "./pedido-pix";
 import type { SendMessageInput } from "@/lib/schemas";
 import type { FetchedMedia } from "@/lib/messaging/media/types";
 import type { OutboundMedia } from "@/lib/waha/media-send";
@@ -177,6 +177,8 @@ export interface OutboundEnvelope extends ChannelTenantScope {
    * o texto do cartão. Adapter que não conhece o campo manda o `body` como texto, que já é a cobrança inteira.
    */
   pedidoPix?: PedidoPix;
+  /** O aviso de que o pedido `referencia` foi pago (`lib/channels/pedido-pix.ts`). Só canal com cartão de pagamento. */
+  statusDoPedido?: StatusDoPedido;
 }
 
 /**

@@ -50,6 +50,7 @@ export {
 } from "./pagamento-recebido-tipos";
 import { liberarCompraDaArea } from "@/lib/area-do-cliente/compras-da-area";
 import { EXTRA_DO_CIRCULO, ativarCirculo } from "@/lib/area-do-cliente/circulo";
+import { marcarPedidoPixComoPago } from "./pedido-pix-pago";
 
 export interface DepsDoPagamento extends Pick<DepsDaCompra, "gravarCompra" | "registrarValorNoNegocio" | "pararFluxosVivos" | "acharFluxoDeEntrega" | "inscrever"> {
   lerContato(contatoId: string): Promise<{ id: string; tags: string[] } | null>;
@@ -73,6 +74,8 @@ export interface DepsDoPagamento extends Pick<DepsDaCompra, "gravarCompra" | "re
    * Sem isto, o Círculo vendido pela agente e pago pela chave entrava no livro e o app seguia fechado. Nunca lança.
    */
   liberarNaArea?(contatoId: string, compra: { chave: string; extra: string; metodo: string }): Promise<void>;
+  /** Marca como pago o cartão Pix nativo do mesmo valor, se a agente mandou um (`pedido-pix-pago.ts`). Nunca lança. */
+  marcarCartaoPixPago?(contatoId: string, valorCentavos: number): Promise<void>;
   /** Acorda a agente na conversa, para ela entregar a cobrança avulsa paga. Falha aqui não desfaz o registro. */
   pedirTurnoDaAgente(contatoId: string, conversaId: string): Promise<void>;
   /** A cobrança já no livro que parece ser este mesmo pagamento: mesmo contato, valor próximo, até 2 dias. */
@@ -129,6 +132,7 @@ export async function registrarPagamentoRecebido(
     );
     await deps.reportarAvulsa(contato.id, { chave: pagamento.chave, valorCentavos: pagamento.valor_cents, produto: pagamento.produto, pagoEm });
     await deps.liberarNaArea?.(contato.id, { chave: pagamento.chave, extra: pagamento.extra, metodo: pagamento.metodo });
+    await deps.marcarCartaoPixPago?.(contato.id, pagamento.valor_cents);
     if (conversaId === undefined) return { resultado: "registrado", negocio: "sem_negocio", entrega: "nao_pedida" };
     await deps.pedirTurnoDaAgente(contato.id, conversaId);
     return { resultado: "registrado", negocio: "sem_negocio", entrega: "iniciada" };
@@ -177,6 +181,8 @@ export async function registrarPagamentoRecebido(
     await deps.reportarAvulsa(contato.id, { chave: pagamento.chave, valorCentavos: pagamento.valor_cents, produto: pagamento.produto, pagoEm });
   }
 
+  await deps.marcarCartaoPixPago?.(contato.id, pagamento.valor_cents);
+
   // Quem pagou não pode continuar recebendo "quer continuar?".
   await deps.pararFluxosVivos(contato.id, "compra_aprovada");
 
@@ -218,6 +224,10 @@ export function depsReaisDoPagamento(
           error: err instanceof Error ? err.message : String(err),
         });
       }
+    },
+
+    async marcarCartaoPixPago(contatoId, valorCentavos) {
+      await marcarPedidoPixComoPago(admin, organizationId, contatoId, valorCentavos);
     },
 
     async lerContato(contatoId) {

@@ -117,6 +117,27 @@ export function buttonsPayload(env: OutboundEnvelope): Record<string, unknown> |
 }
 
 /**
+ * O aviso de pago de um cartão Pix (`order_status`): pagamento `captured` e pedido `completed`, que é final — depois
+ * de pago, nada de `pending`/`failed`, que tirariam o rótulo "pago". `null` = este envio não é um.
+ */
+export function statusDoPedidoPayload(env: OutboundEnvelope): Record<string, unknown> | null {
+  const s = env.statusDoPedido;
+  const corpo = env.body ?? "";
+  if (!s || env.kind !== "text" || corpo.trim() === "" || corpo.length > 1024) return null;
+  return {
+    type: "interactive",
+    interactive: {
+      type: "order_status",
+      body: { text: corpo },
+      action: {
+        name: "review_order",
+        parameters: { reference_id: s.referencia, order: { status: "completed" }, payment: { status: "captured" } },
+      },
+    },
+  };
+}
+
+/**
  * A cobrança como cartão de pagamento nativo (`order_details` com `pix_dynamic_code`, "Pagamentos com Pix fora do
  * site"). `null` = este envio não é um. O texto do balão vai como corpo do cartão (teto 1.024, como o dos botões).
  */
@@ -460,6 +481,7 @@ export const metaCloudAdapter: ChannelAdapter = {
     const corpo =
       contactPayload(envelope) ??
       mediaPayload(envelope, envelope.media ? await subirMidiaNaMeta(creds, envelope.media) : null) ??
+      statusDoPedidoPayload(envelope) ??
       pedidoPixPayload(envelope) ??
       buttonsPayload(envelope) ??
       { type: "text", text: { body: envelope.body ?? "" } };

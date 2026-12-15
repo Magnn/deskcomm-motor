@@ -57,6 +57,16 @@ describe("registrarPagamentoRecebido", () => {
     expect(liberadas).toEqual([{ chave: CHAVE, extra: "circulo", metodo: "pix" }]);
   });
 
+  it("⭐ o cartão Pix nativo do mesmo valor é marcado como pago, no principal e na cobrança avulsa", async () => {
+    const d = dublês();
+    const marcados: number[] = [];
+    d.deps.marcarCartaoPixPago = async (_id, valor) => { marcados.push(valor); };
+    await registrarPagamentoRecebido(d.deps, { contatoId: "contato-1", pagamento: PAGAMENTO, agora: AGORA });
+    const avulsa = pagamentoRecebidoSchema.parse({ chave: "7b1b6f0e-3c1d-4d0a-9c53-9d0a2f6b1e12", valor_cents: 2900, produto: "Círculo", extra: "circulo" });
+    await registrarPagamentoRecebido(d.deps, { contatoId: "contato-1", pagamento: avulsa, agora: AGORA });
+    expect(marcados).toEqual([13000, 2900]);
+  });
+
   it("⭐ marca como pago, grava o valor e SÓ ENTÃO fecha o negócio aberto", async () => {
     const d = dublês();
     const r = await registrarPagamentoRecebido(d.deps, { contatoId: "contato-1", pagamento: PAGAMENTO, agora: AGORA });
