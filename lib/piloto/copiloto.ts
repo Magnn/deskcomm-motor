@@ -60,7 +60,8 @@ export function aplicarTravas(
       (r) => r.objetoId === d.objetoId && r.acao === d.acao && e.agora.getTime() - new Date(r.recusadaEm).getTime() < DIAS_DE_MEMORIA_DA_RECUSA * 24 * H,
     );
     if (recusa) {
-      const quando = new Date(recusa.recusadaEm).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", timeZone: "UTC" });
+      const [, mes, dia] = new Date(recusa.recusadaEm).toISOString().slice(0, 10).split("-");
+      const quando = `${dia}/${mes}`;
       seguradas.push(`Não proponho de novo para ${d.objetoNome}: você recusou em ${quando}${recusa.motivo ? ` ("${recusa.motivo}")` : ""}.`);
       continue;
     }
