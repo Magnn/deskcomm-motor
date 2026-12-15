@@ -11,13 +11,10 @@ import Link from "next/link";
 import { useT } from "@/hooks/i18n/useT";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { format } from "date-fns";
-import { ChipDeEtiqueta } from "@/components/tags/ChipDeEtiqueta";
-import { Card } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Separator } from "@/components/ui/separator";
-import { Tag, Receipt, Users, ArrowRight } from "@/lib/ui/icons";
+import { Tag, Receipt, Users, ArrowRight, Brain, CalendarPlus, ClockCounterClockwise, Kanban, ListChecks, SlidersHorizontal } from "@/lib/ui/icons";
+import { CartaoDoContato, Secao } from "./PainelPecas";
 import { apiClient } from "@/lib/api/client";
 import { toast } from "sonner";
 import type { ConversationWithContact } from "@/hooks/inbox/useConversationsRealtime";
@@ -607,67 +604,71 @@ export function CRMSidePanel({ conversation }: Props) {
     );
   }
 
+  const btnAcao = "h-9 w-full justify-start gap-2 bg-surface px-2.5 text-xs font-medium";
+  const nDemandas = demandas?.length ?? null;
+  const demandaSemPasso = (demandas ?? []).some((d) => !d.proximo_passo);
+
   return (
-    <aside className="flex h-full flex-col gap-4 overflow-y-auto border-l border-border bg-background p-4">
-      <section>
-        <h3 className="text-xs font-semibold text-text">
-          {t("Contato")}
-        </h3>
-        <Card className="mt-2 space-y-2 p-3 text-sm">
-          <div className="font-medium">{displayName}</div>
-          {contact?.phone_number && (
-            <div className="text-xs text-muted-foreground">{phoneForDisplay(contact.phone_number)}</div>
-          )}
-          {tags.length > 0 && (
-            <div className="flex flex-wrap gap-1">
-              {tags.map((t) => (
-                <ChipDeEtiqueta key={t} tag={t} className="h-4 px-1.5 text-[10px]" />
-              ))}
-            </div>
-          )}
-          <div className="flex flex-wrap gap-2 pt-1">
-            {contactId&&conversation?<Link className="underline" href={`/app/agenda?contato=${contactId}&conversa=${conversation.id}`}>{t("Marcar compromisso")}</Link>:null}
+    <aside className="flex h-full flex-col gap-3 overflow-y-auto border-l border-border bg-background p-3">
+      <CartaoDoContato
+        nome={displayName}
+        telefone={contact?.phone_number ? phoneForDisplay(contact.phone_number) : null}
+        tags={tags}
+        acoes={
+          <>
+            {contactId && conversation ? (
+              <Button asChild size="sm" variant="outline" className={btnAcao}>
+                <Link href={`/app/agenda?contato=${contactId}&conversa=${conversation.id}`}>
+                  <CalendarPlus size={15} weight="regular" aria-hidden className="text-accent" />
+                  {t("Marcar compromisso")}
+                </Link>
+              </Button>
+            ) : null}
             <Button
               size="sm"
               variant="outline"
-              className="h-7 px-2 text-xs"
+              className={cn(btnAcao, tagEditorOpen && "border-accent bg-accent-soft")}
               disabled={readonly || !contactId}
               aria-pressed={tagEditorOpen}
               onClick={() => setTagEditorOpen((v) => !v)}
             >
-              <Tag size={12} className="mr-1" weight="regular" aria-hidden /> {t("Tags do contato")}
+              <Tag size={15} weight="regular" aria-hidden className="text-accent" /> {t("Tags do contato")}
             </Button>
             <Button
               size="sm"
               variant="outline"
-              className="h-7 px-2 text-xs"
+              className={btnAcao}
               disabled={readonly || !contactId || (leadDialogOpen && defaultPipeline.isLoading)}
               onClick={() => setLeadDialogOpen(true)}
             >
-              <Users size={12} className="mr-1" weight="regular" aria-hidden />
+              <Users size={15} weight="regular" aria-hidden className="text-accent" />
               {leadDialogOpen && defaultPipeline.isLoading ? t("Carregando…") : t("Novo Lead")}
             </Button>
             {contactId && (
-              <Button asChild size="sm" variant="ghost" className="h-7 px-2 text-xs">
+              <Button asChild size="sm" variant="outline" className={btnAcao}>
                 <Link href={`/app/contacts/${contactId}`}>
+                  <ArrowRight size={15} weight="regular" aria-hidden className="text-accent" />
                   {t("Ver contato")}
-                  <ArrowRight size={12} className="ml-1" weight="regular" aria-hidden />
                 </Link>
               </Button>
             )}
-          </div>
-          {tagEditorOpen && contactId && <ContactTagsEditor contactId={contactId} orgId={conversation.organization_id} tags={tags} />}
-        </Card>
-      </section>
+          </>
+        }
+        editor={tagEditorOpen && contactId ? <ContactTagsEditor contactId={contactId} orgId={conversation.organization_id} tags={tags} /> : undefined}
+      />
 
       {contactId && !contact?.is_anonymized ? <ResumoDaCliente key={contactId} contactId={contactId} /> : null}
 
-      <LeadEnrichment
-        data={summaryContactId === contactId && !erro && !contact?.is_anonymized ? enrichment : null}
-        loading={sectionsLoading}
-        error={erro || (summaryContactId === contactId && enrichmentError)}
-        onRetry={recarregar}
-      />
+      {/* Só aparece quando há o que dizer: o cartão vazio "sem dados de enriquecimento" era ruído
+          para quem atende (pedido de 14/12). O erro continua visível, com a saída de tentar de novo. */}
+      {(enrichment && summaryContactId === contactId && !erro && !contact?.is_anonymized) || erro || (summaryContactId === contactId && enrichmentError) ? (
+        <LeadEnrichment
+          data={summaryContactId === contactId && !erro && !contact?.is_anonymized ? enrichment : null}
+          loading={false}
+          error={erro || (summaryContactId === contactId && enrichmentError)}
+          onRetry={recarregar}
+        />
+      ) : null}
 
       {contactId && defaultPipeline.data && (
         <NewLeadDialog
@@ -683,30 +684,23 @@ export function CRMSidePanel({ conversation }: Props) {
         />
       )}
 
-      <Separator />
-
-      {!readonly && <ConversationTagsEditor
-        conversationId={conversation.id}
-        orgId={conversation.organization_id}
-        tags={conversation.tags ?? []}
-      />}
-
-      {!readonly && <ConversaComoConhecimento conversationId={conversation.id} />}
-
-      <Separator />
-
       {/* ANTES dos negócios de propósito (doutrina cap. 5): lead é o negócio,
           conversa é o canal, demanda é o que precisa acabar. Quem abre esta
           conversa está atendendo alguém que pediu alguma coisa — a primeira
-          pergunta a responder é o que ainda está pendente, não quanto vale. */}
-      <section data-testid="inbox-demandas">
-        <h3 className="text-xs font-semibold text-text">
-          {t("Demandas abertas")}
-        </h3>
+          pergunta a responder é o que ainda está pendente, não quanto vale.
+          Por isso é a única seção que nasce aberta. */}
+      <Secao
+        titulo={t("Demandas abertas")}
+        icone={<ListChecks size={15} />}
+        contagem={sectionsLoading ? null : nDemandas}
+        destaque={demandaSemPasso}
+        aberta
+        testId="inbox-demandas"
+      >
         {sectionsLoading ? (
-          <Skeleton className="mt-2 h-14 w-full" />
+          <Skeleton className="mt-1 h-14 w-full" />
         ) : demandas && demandas.length > 0 ? (
-          <ul className="mt-2 space-y-1.5">
+          <ul className="space-y-2">
             {demandas.map((d) => {
               const semPasso = !d.proximo_passo;
               return (
@@ -714,36 +708,36 @@ export function CRMSidePanel({ conversation }: Props) {
                   key={d.id}
                   data-testid={semPasso ? "demanda-sem-proximo-passo" : "demanda-com-proximo-passo"}
                   className={cn(
-                    "rounded-md border p-2 text-xs",
-                    semPasso ? "border-warning-border bg-warning-bg/40" : "border-border",
+                    "rounded-lg border p-2.5 text-xs",
+                    semPasso ? "border-warning/40 bg-warning-bg/50" : "border-border bg-surface",
                   )}
                 >
                   <div className="flex items-baseline justify-between gap-2">
-                    <span className="truncate font-medium">
+                    <span className="truncate font-semibold text-text">
                       {t(ESTADO_LEGIVEL[d.estado] ?? d.estado)}
                     </span>
-                    <span className="shrink-0 tabular-nums text-muted-foreground">
+                    <span className="shrink-0 tabular-nums text-text-muted">
                       {t("há")} {horasDesde(d.aberta_em)}h
                     </span>
                   </div>
                   {/* O invariante 4 na frase, não só na cor: quem enxerga mal
                       cor precisa ler a mesma informação. */}
-                  <div className={cn("mt-0.5", semPasso ? "font-medium" : "text-muted-foreground")}>
+                  <div className={cn("mt-0.5", semPasso ? "font-medium" : "text-text-muted")}>
                     {d.proximo_passo ?? t("Sem próximo passo definido")}
                   </div>
                   {/* A SAÍDA. Sem ela esta seção só denunciava: o atendente via o
-                      vazamento e tinha de sair da tela para resolver — peça que
-                      só recebe é ilha pelo invariante 1, e foi o gate dos mapas
-                      de arquitetura que apontou isso. */}
-                  {d.id === conversation.current_demanda_id && <Badge variant="outline">{t("Demanda vigente neste canal")}</Badge>}
-                  {!readonly && <EncerrarDemanda
-                    draft={desfechoDraft?.conversationId === conversation.id && desfechoDraft.contactId === contactId && desfechoDraft.demandaId === d.id ? desfechoDraft : null}
-                    onAbrir={() => { if (contactId) setDesfechoDraft({ conversationId: conversation.id, contactId, demandaId: d.id, revision: d.revision, desfecho: "resolvida", salvando: false }); }}
-                    onAlterar={(patch) => setDesfechoDraft((current) => current?.conversationId === conversation.id && current.contactId === contactId && current.demandaId === d.id ? { ...current, ...patch } : current)}
-                    onFechar={() => setDesfechoDraft((current) => current?.conversationId === conversation.id && current.contactId === contactId && current.demandaId === d.id ? null : current)}
-                    onPronto={recarregar}
-                  />}
-                  {semPasso && !readonly ? <MarcarProximoPasso demandaId={d.id} onPronto={recarregar} /> : null}
+                      vazamento e tinha de sair da tela para resolver. */}
+                  {d.id === conversation.current_demanda_id && <div className="mt-1 inline-flex items-center gap-1 text-[11px] text-text-muted"><span className="h-1.5 w-1.5 rounded-full bg-accent" aria-hidden />{t("Demanda vigente neste canal")}</div>}
+                  <div className="mt-1 flex flex-wrap items-center gap-1">
+                    {semPasso && !readonly ? <MarcarProximoPasso demandaId={d.id} onPronto={recarregar} /> : null}
+                    {!readonly && <EncerrarDemanda
+                      draft={desfechoDraft?.conversationId === conversation.id && desfechoDraft.contactId === contactId && desfechoDraft.demandaId === d.id ? desfechoDraft : null}
+                      onAbrir={() => { if (contactId) setDesfechoDraft({ conversationId: conversation.id, contactId, demandaId: d.id, revision: d.revision, desfecho: "resolvida", salvando: false }); }}
+                      onAlterar={(patch) => setDesfechoDraft((current) => current?.conversationId === conversation.id && current.contactId === contactId && current.demandaId === d.id ? { ...current, ...patch } : current)}
+                      onFechar={() => setDesfechoDraft((current) => current?.conversationId === conversation.id && current.contactId === contactId && current.demandaId === d.id ? null : current)}
+                      onPronto={recarregar}
+                    />}
+                  </div>
                 </li>
               );
             })}
@@ -755,25 +749,28 @@ export function CRMSidePanel({ conversation }: Props) {
             onTentarDeNovo={() => setTentativa((n) => n + 1)}
           />
         )}
-      </section>
+      </Secao>
 
-      <Separator />
+      <Secao
+        titulo={t("Memória do contato")}
+        icone={<Brain size={15} />}
+        contagem={sectionsLoading ? null : fatos.length}
+        testId="inbox-memoria"
+      >
+        <p className="text-xs text-text-muted">{t("Fatos duráveis registrados nas notas. Pendências pertencem à demanda vigente.")}</p>
+        {!sectionsLoading && fatos.map((f) => <details key={f.id} className="mt-2 rounded-md bg-surface-elevated px-2 py-1.5 text-xs"><summary className="cursor-pointer font-medium">{f.headline}</summary><p className="mt-1 whitespace-pre-wrap text-text-muted">{f.body}</p></details>)}
+        {!sectionsLoading && fatos.length === 0 && <p className="mt-2 text-xs text-text-muted">{t("Nenhum fato durável registrado.")}</p>}
+        {!sectionsLoading && historico.length > 0 && <div className="mt-3 text-xs"><h4 className="font-medium">{t("Histórico encerrado — sem tarefas pendentes")}</h4>{historico.map((h) => <p key={h.id} className="text-text-muted">{t(DESFECHO_LEGIVEL[h.desfecho] ?? h.desfecho)}{h.fechada_em ? ` · ${shortDate(h.fechada_em, localeDaData)}` : ""}</p>)}</div>}
+      </Secao>
 
-      <section data-testid="inbox-memoria">
-        <h3 className="text-xs font-semibold">{t("Memória do contato")}</h3>
-        <p className="mt-1 text-xs text-muted-foreground">{t("Fatos duráveis registrados nas notas. Pendências pertencem à demanda vigente.")}</p>
-        {!sectionsLoading && fatos.map((f) => <details key={f.id} className="mt-2 text-xs"><summary>{f.headline}</summary><p className="mt-1 whitespace-pre-wrap">{f.body}</p></details>)}
-        {!sectionsLoading && fatos.length === 0 && <p className="mt-2 text-xs text-muted-foreground">{t("Nenhum fato durável registrado.")}</p>}
-        {!sectionsLoading && historico.length > 0 && <div className="mt-3 text-xs"><h4>{t("Histórico encerrado — sem tarefas pendentes")}</h4>{historico.map((h) => <p key={h.id}>{t(DESFECHO_LEGIVEL[h.desfecho] ?? h.desfecho)}{h.fechada_em ? ` · ${shortDate(h.fechada_em, localeDaData)}` : ""}</p>)}</div>}
-      </section>
-      <Separator />
-
-      <section data-testid="inbox-campos-lead">
-        <h3 className="text-xs font-semibold text-text">
-          {t("Leads recentes")}
-        </h3>
+      <Secao
+        titulo={t("Leads recentes")}
+        icone={<Kanban size={15} />}
+        contagem={sectionsLoading ? null : (leads?.length ?? null)}
+        testId="inbox-campos-lead"
+      >
         {sectionsLoading ? (
-          <Skeleton className="mt-2 h-14 w-full" />
+          <Skeleton className="mt-1 h-14 w-full" />
         ) : leads && leads.length > 0 ? (
           <fieldset disabled={readonly}><InboxLeadEditor
             leads={leads}
@@ -784,80 +781,73 @@ export function CRMSidePanel({ conversation }: Props) {
         ) : (
           <SemLista vazio="Sem leads." erro={erro} onTentarDeNovo={() => setTentativa((n) => n + 1)} />
         )}
-      </section>
+      </Secao>
 
-      <Separator />
-
-      <section>
-        <h3 className="text-xs font-semibold text-text">
-          {t("Pedidos recentes")}
-        </h3>
+      <Secao titulo={t("Pedidos recentes")} icone={<Receipt size={15} />} contagem={sectionsLoading ? null : (orders?.length ?? null)}>
         {sectionsLoading ? (
-          <Skeleton className="mt-2 h-14 w-full" />
+          <Skeleton className="mt-1 h-14 w-full" />
         ) : orders && orders.length > 0 ? (
-          <ul className="mt-2 space-y-1.5">
+          <ul className="space-y-1.5">
             {orders.map((o) => (
               <li
                 key={o.id}
-                className="flex items-center justify-between rounded-md border border-border p-2 text-xs"
+                className="flex items-center justify-between rounded-lg border border-border p-2 text-xs"
               >
                 <div className="min-w-0">
-                  <div className="flex items-center gap-1 truncate font-medium">
-                    <Receipt size={11} weight="regular" aria-hidden />
-                    {o.external_id ?? o.id.slice(0, 8)}
-                  </div>
-                  <div className="text-muted-foreground">
-                    {o.status ?? "—"} · {formatMoney(o.total_cents, o.currency)}
-                  </div>
+                  <div className="truncate font-medium">{o.external_id ?? o.id.slice(0, 8)}</div>
+                  <div className="text-text-muted">{o.status ?? "—"}</div>
                 </div>
+                <div className="shrink-0 font-mono font-semibold">{formatMoney(o.total_cents, o.currency)}</div>
               </li>
             ))}
           </ul>
         ) : (
           <SemLista vazio="Sem pedidos." erro={erro} onTentarDeNovo={() => setTentativa((n) => n + 1)} />
         )}
-      </section>
+      </Secao>
 
-      <Separator />
-
-      <section>
-        <h3 className="text-xs font-semibold text-text">
-          {t("Atividade")}
-        </h3>
+      <Secao titulo={t("Atividade")} icone={<ClockCounterClockwise size={15} />} contagem={sectionsLoading ? null : (activities?.length ?? null)}>
         {sectionsLoading ? (
-          <Skeleton className="mt-2 h-14 w-full" />
+          <Skeleton className="mt-1 h-14 w-full" />
         ) : activities && activities.length > 0 ? (
-          <ul className="mt-2 space-y-1.5">
+          <ol className="relative ml-1.5 space-y-3 border-l border-border pl-4">
             {activities.map((a) => (
-              <li key={a.id} className="rounded-md border border-border p-2 text-xs">
-                {/* Rótulo do vocabulário único (activity-vocabulary), nunca o
-                    tipo cru: a tela e o banco divergiram justamente por manter
-                    duas listas. Marcador por ator, forma e não cor (§5). */}
-                <div className="flex items-center gap-1.5 font-medium">
-                  <span
-                    className={cn(
-                      "h-2 w-2 shrink-0",
-                      actorShape(a.actor_kind) === "filled" && "rounded-full bg-accent",
-                      actorShape(a.actor_kind) === "ring" &&
-                        "rounded-full border border-accent bg-surface",
-                      actorShape(a.actor_kind) === "dashed" &&
-                        "rounded-full border border-dashed border-border-strong",
-                    )}
-                    aria-hidden
-                  />
-                  {t(activityLabel(a.type))}
-                </div>
-                {a.reason && <div className="mt-0.5 truncate text-muted-foreground">{t(a.reason)}</div>}
-                <div className="text-muted-foreground">
+              <li key={a.id} className="relative text-xs">
+                {/* Marcador por ator, forma e não cor (§5), agora na linha do tempo. */}
+                <span
+                  className={cn(
+                    "absolute -left-[21px] top-1 h-2.5 w-2.5 rounded-full",
+                    actorShape(a.actor_kind) === "filled" && "bg-accent",
+                    actorShape(a.actor_kind) === "ring" && "border-2 border-accent bg-surface",
+                    actorShape(a.actor_kind) === "dashed" && "border border-dashed border-border-strong bg-surface",
+                  )}
+                  aria-hidden
+                />
+                <div className="font-medium text-text">{t(activityLabel(a.type))}</div>
+                {a.reason && <div className="mt-0.5 truncate text-text-muted">{t(a.reason)}</div>}
+                <div className="text-text-subtle">
                   {a.performed_by_name ?? t(actorLabel(a.actor_kind))} · {shortDate(a.performed_at, localeDaData)}
                 </div>
               </li>
             ))}
-          </ul>
+          </ol>
         ) : (
           <SemLista vazio="Sem atividade." erro={erro} onTentarDeNovo={() => setTentativa((n) => n + 1)} />
         )}
-      </section>
+      </Secao>
+
+      {!readonly && (
+        <Secao titulo={t("Ferramentas da conversa")} icone={<SlidersHorizontal size={15} />} contagem={(conversation.tags ?? []).length || null}>
+          <div className="space-y-4">
+            <ConversationTagsEditor
+              conversationId={conversation.id}
+              orgId={conversation.organization_id}
+              tags={conversation.tags ?? []}
+            />
+            <ConversaComoConhecimento conversationId={conversation.id} />
+          </div>
+        </Secao>
+      )}
     </aside>
   );
 }
