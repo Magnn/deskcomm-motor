@@ -314,7 +314,7 @@ import { loadChannelKnobs, loadPacingState } from '../pacing/store';
 import { avisarJanelaFechada, resolverAvisoDeJanela } from '../pacing/aviso-de-janela';
 import { resolveConversationTurn, type TurnAgentResolution } from './resolve-turn-agent';
 import { INSTRUCAO_DE_BALOES, medirContextoDoTurno, RECUSA_DA_SEGUNDA_RESPOSTA, recusaSegundaResposta } from './dieta-de-contexto';
-import { etapaDaConversa, roteiroDaEtapa } from './roteiro-por-etapa';
+import { etapaDaConversa, PRECO_DITO_SQL, roteiroDaEtapa } from './roteiro-por-etapa';
 import {
   hasOpenCaseForContact,
   getCaseAwaitingLead,
@@ -2721,9 +2721,31 @@ async function executarTurnoDoAgente(
   const tagsDoContato = openingContext.context.contact.tags ?? [];
   // O ROTEIRO POR ETAPA (`roteiro-por-etapa.ts`): o capítulo da etapa da conversa inteiro, os outros em uma linha.
   // Prévia (painel de Teste) lê o roteiro inteiro: quem testa precisa ver tudo o que o agente sabe.
+  // Os fatos vêm do HISTÓRICO INTEIRO, não da janela do turno (ver `etapaDaConversa`), e só são lidos quando o
+  // roteiro tem marcas — quem não usa o recurso não paga a consulta. Falhou a leitura: a janela decide, como antes.
+  let fatosDaEtapa = { comprou: false, precoDito: false };
+  if (!preview && leadId && (agentConfig?.roteiroComEtapas ?? '').includes('[[ETAPA:')) {
+    try {
+      const { rows } = await pool.query<{ comprou: boolean; preco_dito: boolean }>(
+        `select exists (select 1 from revenue_ledger where organization_id = $1 and contact_id = $2 and event_type = 'charge') as comprou,
+                exists (select 1 from messages where organization_id = $1 and contact_id = $2 and direction = 'outbound'
+                          and body ~ $3) as preco_dito`,
+        [tenantId, leadId, PRECO_DITO_SQL],
+      );
+      fatosDaEtapa = { comprou: rows[0]?.comprou === true, precoDito: rows[0]?.preco_dito === true };
+    } catch (err) {
+      runLog.warn('não consegui ler o histórico para a etapa do roteiro — vale a janela do turno', {
+        error: (err instanceof Error ? err.message : String(err)).slice(0, 120),
+      });
+    }
+  }
   const etapaDoRoteiro = preview
     ? null
-    : etapaDaConversa({ comprou: tagsDoContato.includes('pago'), mensagens: openingContext.context.messages });
+    : etapaDaConversa({
+        comprou: tagsDoContato.includes('pago') || fatosDaEtapa.comprou,
+        mensagens: openingContext.context.messages,
+        precoDitoNoBanco: fatosDaEtapa.precoDito,
+      });
   const roteiroDoTurno =
     agentConfig !== null ? roteiroDaEtapa(agentConfig.roteiroComEtapas ?? agentConfig.systemPrompt, etapaDoRoteiro) : '';
   if (agentConfig !== null && roteiroDoTurno.length !== agentConfig.systemPrompt.length) {

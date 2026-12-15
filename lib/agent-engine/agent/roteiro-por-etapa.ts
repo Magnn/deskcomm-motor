@@ -59,13 +59,23 @@ export function semMarcas(roteiro: string): string {
 
 const PRECO_DITO = /R\$\s?\d/;
 
-/** Em que etapa a conversa está: quem já pagou é cliente; senão, se um valor já foi dito por nós. Pura. */
+/**
+ * Em que etapa a conversa está: quem já pagou é cliente; senão, se um valor já foi dito por nós. Pura.
+ *
+ * `precoDitoNoBanco` existe porque `mensagens` é só a janela do turno (80 mensagens / 8 mil tokens). Medido em
+ * 15/12/2026: em 36% dos turnos depois do preço, o último valor dito estava a mais de 40 mensagens — fora da janela,
+ * a conversa caía em `antes_do_preco` no meio da negociação. Quem chama lê o histórico inteiro e passa o fato.
+ */
 export function etapaDaConversa(p: {
   comprou: boolean;
   mensagens: readonly { direction: string; body: string | null }[];
+  precoDitoNoBanco?: boolean;
 }): EtapaDoRoteiro {
   if (p.comprou) return 'cliente';
-  return p.mensagens.some((m) => m.direction === 'outbound' && PRECO_DITO.test(m.body ?? ''))
+  return p.precoDitoNoBanco === true || p.mensagens.some((m) => m.direction === 'outbound' && PRECO_DITO.test(m.body ?? ''))
     ? 'depois_do_preco'
     : 'antes_do_preco';
 }
+
+/** A mesma régua de `PRECO_DITO`, em SQL (POSIX), para ler o histórico inteiro. */
+export const PRECO_DITO_SQL = 'R\\$[[:space:]]?[0-9]';
