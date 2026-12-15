@@ -167,7 +167,7 @@ export function CreditosNoTopo({ inicial, rotulo }: { inicial: number; rotulo: s
   return (
     <BotaoIrParaAba
       aba="explorar"
-      className="inline-flex h-8 items-center gap-1.5 rounded-full border border-[#c9a54e]/35 bg-[#1b1433]/70 px-3 text-[12.5px] font-semibold text-[#f0dca8] backdrop-blur"
+      className="inline-flex h-10 items-center gap-1.5 rounded-full border border-[#c9a54e]/35 bg-[#1b1433]/70 px-3 text-[12.5px] font-semibold text-[#f0dca8] backdrop-blur"
     >
       <span aria-hidden>✦</span>
       <span data-testid="area-creditos-no-topo">

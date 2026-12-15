@@ -61,6 +61,12 @@ export const configDaAreaSchema = z.strictObject({
    */
   carta_do_dia: z.boolean().optional(),
   /**
+   * Mostra no Catálogo os números de WhatsApp ativos (nome e foto do perfil de cada um). Ausente = mostra,
+   * como sempre foi. Desligar serve a quem tem vários números da MESMA guia: três cartões com nomes e rostos
+   * diferentes confundem quem acabou de conhecer a guia no cartão grande.
+   */
+  catalogo_whatsapp: z.boolean().optional(),
+  /**
    * O Círculo: a assinatura mensal da área (conteúdo do mês + uma pergunta por
    * mês, pela IA). Cobra pela Stripe da organização; desligado por padrão.
    */

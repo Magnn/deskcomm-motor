@@ -604,7 +604,7 @@ export default async function AreaDoCliente({ params, searchParams }: Props) {
       tch={textosDoChat(t)}
       catalogo={{
         guia: chatAberto ? { nome: org.config.guia?.nome || titulo, foto: urlDaMidiaDaArea(org.config.guia?.foto, baseDoStorage()) } : null,
-        guias,
+        guias: org.config.catalogo_whatsapp === false ? [] : guias,
       }}
       tcat={textosDoCatalogo(t)}
       ritual={ritual}

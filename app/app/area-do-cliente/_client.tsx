@@ -827,6 +827,7 @@ function AbaConfig({ inicial }: { inicial: ConfigDaArea }) {
   const [dominio, setDominio] = useState(inicial.dominio ?? "");
   const [cor, setCor] = useState(inicial.cor ?? "");
   const [cartaDoDia, setCartaDoDia] = useState(inicial.carta_do_dia ?? false);
+  const [catalogoWhatsapp, setCatalogoWhatsapp] = useState(inicial.catalogo_whatsapp ?? true);
   const [circuloAtivo, setCirculoAtivo] = useState(inicial.circulo?.ativo ?? false);
   const [planoAtivo, setPlanoAtivo] = useState(inicial.plano_semanal?.ativo ?? false);
   const [planoNome, setPlanoNome] = useState(inicial.plano_semanal?.nome ?? "Plano da Semana");
@@ -887,6 +888,7 @@ function AbaConfig({ inicial }: { inicial: ConfigDaArea }) {
         ...inicial,
         ativo,
         carta_do_dia: cartaDoDia,
+        catalogo_whatsapp: catalogoWhatsapp,
         presente: { ativo: presenteAtivo, preco_cents: centavos(presentePreco, 1700) },
         ano_pessoal: { ativo: anoAtivo, preco_cents: centavos(anoPreco, 4700) },
         simpatias: { ativo: simpatiasAtivas, preco_feita_cents: centavos(simpatiaPreco, 2700), so_assinantes: simpatiasSoAssinantes },
@@ -1005,6 +1007,13 @@ function AbaConfig({ inicial }: { inicial: ConfigDaArea }) {
           <p className="text-xs text-muted-foreground">{t("Usa as fotos do baralho da leitura. Ligue só se elas estiverem cadastradas.")}</p>
         </div>
         <Switch id="area-carta" checked={cartaDoDia} onCheckedChange={setCartaDoDia} />
+      </div>
+      <div className="flex items-center justify-between">
+        <div>
+          <Label htmlFor="area-catalogo-whatsapp">{t("Números de WhatsApp no Catálogo")}</Label>
+          <p className="text-xs text-muted-foreground">{t("Mostra um cartão por número ativo, com o nome e a foto do perfil. Desligue se forem números da mesma guia.")}</p>
+        </div>
+        <Switch id="area-catalogo-whatsapp" checked={catalogoWhatsapp} onCheckedChange={setCatalogoWhatsapp} />
       </div>
       <div className="space-y-2 rounded-md border border-border p-3">
         <div className="flex items-center justify-between gap-3">
