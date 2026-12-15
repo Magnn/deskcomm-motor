@@ -17,7 +17,7 @@ import { normalizarIdioma } from "@/lib/i18n/idiomas";
 import { logger } from "@/lib/logger";
 
 import type { DepsDoAlerta, DesfechoDoWhatsapp, PassagemEmAberto, TextoDoAlerta } from "./alerta-de-risco";
-import { createSupabaseAvisoDb } from "./aviso-ao-suporte";
+import { corpoEmUmaLinha, createSupabaseAvisoDb, MODELO_DO_AVISO_DA_EQUIPE } from "./aviso-ao-suporte";
 import { criarTransporteDoAviso } from "./aviso-ao-suporte.handler";
 
 /** Teto por rodada; a sobra entra na seguinte. */
@@ -73,9 +73,10 @@ export async function enviarWhatsappDaEquipe(admin: SupabaseClient, orgId: strin
   if (!cfg?.ligado || !cfg.channel_session_id) return "sem_configuracao";
 
   const canal = await db.carregaCanal(orgId, cfg.channel_session_id);
-  if (!canal || canal.archived_at || !canal.aceitaMensagemLivre || canal.status !== "WORKING") return "falhou";
+  if (!canal || canal.archived_at || canal.status !== "WORKING") return "falhou";
 
   const transporte = await criarTransporteDoAviso(admin);
+  if (!canal.aceitaMensagemLivre && !transporte.enviaModelo) return "falhou";
   if (!(await transporte.configurado(orgId, canal))) return "falhou";
 
   const pacing = await criarPacingDoCanal(admin);
@@ -85,7 +86,8 @@ export async function enviarWhatsappDaEquipe(admin: SupabaseClient, orgId: strin
 
   const destino = cfg.destino_jid ?? (await transporte.resolveDestino(orgId, canal, cfg.telefone_destino));
   if (!destino) return "falhou";
-  await transporte.envia(orgId, canal, destino, corpo);
+  if (canal.aceitaMensagemLivre) await transporte.envia(orgId, canal, destino, corpo);
+  else await transporte.enviaModelo!(orgId, canal, destino, { ...MODELO_DO_AVISO_DA_EQUIPE, values: { "1": corpoEmUmaLinha(corpo) } });
   await pacing.registraEnvio(orgId, canal.id, agora);
   return "enviado";
 }
