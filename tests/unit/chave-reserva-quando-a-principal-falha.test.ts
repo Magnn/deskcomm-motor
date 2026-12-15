@@ -279,9 +279,78 @@ describe("chave reserva no seam", () => {
     expect(linhasDeLlmCalls(consultas).map((l) => l.falha)).toEqual([true, false]);
   });
 
+  // 15/12/2026: o `stepMs` do AI SDK contava a execução das ferramentas, e o `send_message` no ritmo
+  // "humano" dorme 5–55 s entre balões — ~70 turnos/dia cortados aos 90 s, no meio da oferta.
+  function modeloQuePedeAFerramenta(geracoes: { n: number }) {
+    return {
+      deepseek: (_apiKey: string, modelId: string) =>
+        ({
+          specificationVersion: "v3",
+          provider: "deepseek",
+          modelId,
+          doGenerate: async () => {
+            geracoes.n += 1;
+            if (geracoes.n > 1) return RESPOSTA_OK;
+            return {
+              ...RESPOSTA_OK,
+              content: [{ type: "tool-call", toolCallId: "t1", toolName: "enviar", input: "{}" }],
+              finishReason: { unified: "tool-calls", raw: undefined },
+            };
+          },
+        }) as never,
+    };
+  }
+
+  it("ferramenta que demora MAIS que o limite do passo (pausa entre balões) não derruba o turno", async () => {
+    const { pool, consultas } = poolFalso([]);
+    const geracoes = { n: 0 };
+    const { tool } = await import("@/lib/agent-engine/edge/llm/run-model-call");
+    const { z } = await import("zod");
+    const execute = vi.fn(async () => {
+      await new Promise((r) => setTimeout(r, 150)); // 3× o limite do passo
+      return { ok: true };
+    });
+
+    const r = await runModelCall(
+      pool,
+      cfg,
+      { ...entrada, maxSteps: 4, tools: { enviar: tool({ description: "envia", inputSchema: z.object({}), execute }) } },
+      { registry: modeloQuePedeAFerramenta(geracoes) as never, limiteDoPassoMs: 50 },
+    );
+
+    expect(execute).toHaveBeenCalledTimes(1);
+    expect(geracoes.n).toBe(2);
+    expect(r.provider).toBe("deepseek");
+    expect(linhasDeLlmCalls(consultas).map((l) => l.falha)).toEqual([false]);
+  });
+
+  it("controle: ferramenta PENDURADA ainda é cortada, pelo teto do turno inteiro", async () => {
+    const { pool } = poolFalso([]);
+    const { tool } = await import("@/lib/agent-engine/edge/llm/run-model-call");
+    const { z } = await import("zod");
+    // Pendurada, mas como as do motor: ouve o sinal de cancelamento que o SDK entrega.
+    const execute = vi.fn(
+      (_: unknown, { abortSignal }: { abortSignal?: AbortSignal }) =>
+        new Promise((_ok, falha) => abortSignal?.addEventListener("abort", () => falha(abortSignal.reason))),
+    );
+
+    const { esgotouOTempo } = await import("@/lib/agent-engine/edge/llm/run-model-call");
+    const erro = await runModelCall(
+      pool,
+      cfg,
+      { ...entrada, maxSteps: 4, tools: { enviar: tool({ description: "envia", inputSchema: z.object({}), execute }) } },
+      { registry: modeloQuePedeAFerramenta({ n: 0 }) as never, limiteDoPassoMs: 50, limiteDoTurnoMs: 200 },
+    ).then(() => null, (e: unknown) => e);
+
+    expect(execute).toHaveBeenCalledTimes(1);
+    expect(esgotouOTempo(erro)).toBe(true);
+  });
+
   it("controle: o limite de produção é de 90 s e o erro do AI SDK é reconhecido", async () => {
     const { LIMITE_DO_PASSO_MS, esgotouOTempo } = await import("@/lib/agent-engine/edge/llm/run-model-call");
     expect(LIMITE_DO_PASSO_MS).toBe(90_000);
+    const { LIMITE_DO_TURNO_MS } = await import("@/lib/agent-engine/edge/llm/run-model-call");
+    expect(LIMITE_DO_TURNO_MS).toBe(300_000);
     expect(esgotouOTempo(new DOMException("Step timeout of 90000ms exceeded", "TimeoutError"))).toBe(true);
     expect(esgotouOTempo(erroDoProvedor(503, "Service Unavailable"))).toBe(false);
   });

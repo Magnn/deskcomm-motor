@@ -45,6 +45,7 @@ import {
   type ChaveDeOrcamento,
 } from './orcamento';
 import { resumoDosPassos } from './passos-do-turno';
+import { comLimiteDeEspera } from './limite-da-espera';
 import { costCents } from './pricing';
 import { chaveDeOrcamentoDaInstalacao } from '../../../instalacao/comportamento';
 import { createDefaultRegistry, type ProviderRegistry } from './providers';
@@ -252,6 +253,8 @@ export interface RunModelCallDeps {
   agora?: Date;
   /** Limite de cada passo (uma ida ao provedor), injetável só para teste. */
   limiteDoPassoMs?: number;
+  /** Teto da chamada inteira (modelo + ferramentas), injetável só para teste. */
+  limiteDoTurnoMs?: number;
 }
 
 /**
@@ -262,6 +265,14 @@ export interface RunModelCallDeps {
  * Estourado o limite, a chave reserva (se houver) assume; senão o job falha e a fila tenta de novo.
  */
 export const LIMITE_DO_PASSO_MS = 90_000;
+
+/**
+ * TETO DA CHAMADA INTEIRA, ferramentas incluídas: o que antes o limite do passo cobria por tabela.
+ * Ferramenta pendurada (envio que não volta) não pode segurar o turno até a posse do job (10 min)
+ * vencer — a fila o entregaria de novo. 5 min cabem o ritmo mais lento (3 balões longos ≈ 2,5 min)
+ * com folga, e ficam abaixo da posse.
+ */
+export const LIMITE_DO_TURNO_MS = 300_000;
 
 /** O erro que o AI SDK lança quando o limite do passo estoura (`DOMException` "TimeoutError"). */
 export function esgotouOTempo(err: unknown): boolean {
@@ -699,11 +710,13 @@ export async function runModelCall(db: pg.Pool, cfg: LlmEdgeConfig, input: RunMo
   let passosConcluidos = 0;
   const chamar = (modelo: Parameters<typeof generateText>[0]['model']) =>
     generateText({
-      model: modelo,
+      // O limite cerca só a ida ao provedor (`./limite-da-espera`); as ferramentas — `send_message`
+      // dorme de propósito no ritmo "humano" — ficam só sob o teto do turno inteiro.
+      model: comLimiteDeEspera(modelo, deps.limiteDoPassoMs ?? LIMITE_DO_PASSO_MS),
       system: prefix.system,
       messages: input.messages,
       abortSignal: input.abortSignal,
-      timeout: { stepMs: deps.limiteDoPassoMs ?? LIMITE_DO_PASSO_MS },
+      timeout: { totalMs: deps.limiteDoTurnoMs ?? LIMITE_DO_TURNO_MS },
       tools: input.toolChoice === 'none' ? semExecutar(prefix.tools) : guardServiceTools(prefix.tools),
       ...(input.toolChoice ? { toolChoice: input.toolChoice } : {}),
       stopWhen:
