@@ -173,7 +173,7 @@ export function CartaoDoContato({
               </summary>
               <div className="mt-1.5 flex flex-wrap gap-1">
                 {e.tecnicas.map((tag) => (
-                  <span key={tag} className="max-w-full truncate rounded bg-surface-elevated px-1.5 py-0.5 font-mono text-[10px]" title={tag}>
+                  <span key={tag} className="max-w-full truncate rounded-md bg-surface-elevated px-1.5 py-0.5 font-mono text-[10px]" title={tag}>
                     {tag}
                   </span>
                 ))}
