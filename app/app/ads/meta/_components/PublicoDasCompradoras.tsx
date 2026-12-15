@@ -24,7 +24,7 @@ export function PublicoDasCompradoras() {
       setFeito(r.data);
       toast.success(t("Compradoras enviadas à Meta."));
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : t("Não foi possível enviar agora. Tente de novo."));
+      toast.error(err instanceof ApiError ? err.message : t("Não consegui enviar o público agora. Tente de novo."));
     } finally {
       setEnviando(false);
     }
