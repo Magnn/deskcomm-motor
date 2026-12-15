@@ -11,7 +11,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useTagDeIdioma } from "@/hooks/i18n/useLocaleDeData";
 import { useT } from "@/hooks/i18n/useT";
 import { apiClient } from "@/lib/api/client";
-import { CalendarDots, Gift, Lightbulb } from "@/lib/ui/icons";
+import { CalendarDots, Gauge, Gift, Lightbulb } from "@/lib/ui/icons";
 
 interface Compra {
   produto: string | null;
@@ -113,9 +113,12 @@ export function ResumoDaCliente({ contactId }: { contactId: string }) {
   const s = r.sugestao;
 
   return (
-    <section data-testid="resumo-da-cliente">
-      <h3 className="text-xs font-semibold text-text">{t("Resumo da cliente")}</h3>
-      <Card className="mt-2 space-y-3.5 p-3">
+    <section data-testid="resumo-da-cliente" className="rounded-2xl border border-border bg-surface shadow-sm">
+      <div className="flex items-center gap-2.5 px-3 pt-3">
+        <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-accent-soft text-accent" aria-hidden><Gauge size={15} /></span>
+        <h3 className="text-sm font-semibold text-text">{t("Resumo da cliente")}</h3>
+      </div>
+      <div className="space-y-3.5 p-3">
         <div className="space-y-3 rounded-lg border border-border bg-surface p-3">
           <div data-testid="resumo-temperatura" className="flex items-center gap-3" title={r.temperatura?.motivo ?? undefined}>
             <Termometro grau={r.temperatura?.probabilidade ?? null} faixa={r.temperatura?.faixa} />
@@ -195,7 +198,7 @@ export function ResumoDaCliente({ contactId }: { contactId: string }) {
             <span className="text-text-muted">{"porque" in s ? (porques[s.porque] ?? s.porque) : null}</span>
           )}
         </Linha>
-      </Card>
+      </div>
     </section>
   );
 }
