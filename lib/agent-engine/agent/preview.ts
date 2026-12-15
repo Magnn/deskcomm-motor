@@ -32,6 +32,8 @@ export interface TurnPreview {
   previous?: LeadCheckpointRow | null;
   notes?: Array<{ headline: string; body: string }>;
   feedback?: string;
+  /** O pedido de quem atende para ESTA sugestão (ex.: a oferta escolhida no painel). Só no modo assistido. */
+  diretiva?: string;
   /** Null means a scenario, never a synthetic identifier passed to SQL. */
   contactId: string | null;
   channelId: string | null;

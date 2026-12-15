@@ -102,7 +102,9 @@ export function CartaoDoContato({
   const comprou = e.produtos.length > 0 || e.extras.length > 0;
 
   return (
-    <section data-testid="inbox-contato" className="overflow-hidden rounded-2xl border border-border bg-surface shadow-sm">
+    // `shrink-0`: o painel é uma coluna flex de altura fixa; com `overflow-hidden` o cartão era ESPREMIDO (e cortava os
+    // botões) em vez de a coluna rolar, quando o conteúdo passava da altura da tela.
+    <section data-testid="inbox-contato" className="shrink-0 overflow-hidden rounded-2xl border border-border bg-surface shadow-sm">
       <div className="bg-gradient-to-b from-accent-soft/60 to-surface px-4 pb-3 pt-4">
         <div className="flex items-start gap-3">
           <div
