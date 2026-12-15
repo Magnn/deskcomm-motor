@@ -66,3 +66,16 @@ export async function subirPausado(token: string, e: { anuncioBase: string; nome
   });
   return anuncio.id;
 }
+
+/** O texto que um anúncio tem no ar (título e texto principal). Puro sobre o `object_story_spec`. */
+export function textoDoSpec(spec: Spec | null | undefined): { titulo: string | null; texto: string | null } {
+  const d = spec?.link_data ?? spec?.video_data;
+  const s = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : null);
+  return { titulo: s(d?.name ?? d?.title), texto: s(d?.message) };
+}
+
+/** Lê o texto de um anúncio na Meta, para a variação saber o que não repetir. */
+export async function lerTextoDoAnuncio(token: string, adId: string): Promise<{ titulo: string | null; texto: string | null }> {
+  const a = await graph<{ creative?: { object_story_spec?: Spec } }>(`${adId}?fields=creative{object_story_spec}`, token);
+  return textoDoSpec(a.creative?.object_story_spec);
+}

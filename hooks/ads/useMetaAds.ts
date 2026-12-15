@@ -178,6 +178,13 @@ export function useMetaAnunciosComparados(contaId: string | null) {
 export interface PilotoResposta {
   modo: ModoDoPiloto;
   carta: boolean;
+  laboratorio: boolean;
+  /** O diário de testes do laboratório (fase 4); os fechados com aprendizado são a biblioteca. */
+  testes: {
+    anuncio_original_nome: string | null; estado: string; hipotese: string; regra_de_parada: string; aprendizado: string | null;
+    no_ar_em: string | null; encerrado_em: string | null; created_at: string; numeros: Record<string, unknown>;
+    criativos: { codigo: string; nome: string | null } | null;
+  }[];
   ficha: { dia: string; conta_id: string; texto: string; ficha: Ficha; created_at: string } | null;
   linha_do_tempo: {
     ocorrido_em: string; evento: string; objeto_nome: string | null; autor: string | null; aplicativo: string | null;
@@ -200,8 +207,8 @@ export function usePilotoDeTrafego() {
 export function useAlterarPiloto() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (entrada: { modo?: ModoDoPiloto; carta?: boolean }) =>
-      apiClient.patch<{ data: { modo: ModoDoPiloto; carta: boolean } }>("/api/v1/ads/piloto", entrada),
+    mutationFn: (entrada: { modo?: ModoDoPiloto; carta?: boolean; laboratorio?: boolean }) =>
+      apiClient.patch<{ data: { modo: ModoDoPiloto; carta: boolean; laboratorio: boolean } }>("/api/v1/ads/piloto", entrada),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["ads", "piloto"] }),
   });
 }

@@ -17,7 +17,7 @@ export const novoCodigo = (): string => `CR-${Array.from({ length: 5 }, () => AL
 
 export async function guardarAngulos(
   admin: Admin,
-  e: { organizationId: string; userId: string; briefing: Briefing; angulos: Angulo[] },
+  e: { organizationId: string; userId: string | null; briefing: Briefing; angulos: Angulo[] },
 ): Promise<{ id: string; codigo: string }[]> {
   const linhas = e.angulos.map((a) => ({
     organization_id: e.organizationId,

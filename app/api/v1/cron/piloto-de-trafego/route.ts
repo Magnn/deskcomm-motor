@@ -10,6 +10,9 @@
  *     (`ads_piloto_decisoes`, nenhuma executada), abre o aviso na Central e manda a carta ao WhatsApp
  *     da equipe (o destino de "aviso ao suporte"); carta adiada pelo ritmo do número sai na hora seguinte.
  *
+ *  4. com o laboratório ligado (`settings.piloto_trafego.laboratorio`), a rodada da fase 4 (`lib/piloto/laboratorio-rodada.ts`):
+ *     acompanha e julga os testes de criativo e abre no máximo um por hora, sempre com a variação PAUSADA.
+ *
  * Idempotente: a linha do tempo é única por chave do evento; a ficha, por conta e dia. Audita só quando
  * houve efeito (linha nova ou ficha nova).
  */
@@ -26,7 +29,8 @@ import { avaliar, DIAS_DE_AVALIACAO, taxaDeAcerto } from "@/lib/piloto/avaliacao
 import { decidir, type CampanhaDoPiloto } from "@/lib/piloto/decisoes";
 import { montarFicha, textoDaCarta, type Ficha } from "@/lib/piloto/ficha";
 import { daAtividade, mudancaDeVeiculacao, type LinhaDoTempo } from "@/lib/piloto/linha-do-tempo";
-import { cartaLigada, modoDoPiloto } from "@/lib/piloto/modo";
+import { rodadaDoLaboratorio } from "@/lib/piloto/laboratorio-rodada";
+import { cartaLigada, laboratorioLigado, modoDoPiloto } from "@/lib/piloto/modo";
 import { funilDe, resultadoDepois, rodarTesteHistorico, somaDias, type TesteHistorico } from "@/lib/piloto/teste-historico";
 import { lerCredencialDeLeitura } from "@/lib/plataformas-de-anuncio/credenciais-de-leitura";
 import { lerAnunciosComCompras, lerAtividadesDaConta, lerCampanhas } from "@/lib/plataformas-de-anuncio/meta/insights";
@@ -34,6 +38,8 @@ import { diaNoFuso, lerFusoDaOrganizacao } from "@/lib/resultado/periodo";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export const dynamic = "force-dynamic";
+// A variação do laboratório é uma geração longa de IA.
+export const maxDuration = 300;
 
 const HORA_MS = 3_600_000;
 /** Primeira leitura (ou depois de muito tempo parado): até 48 h para trás. */
@@ -268,6 +274,8 @@ async function handle(req: NextRequest): Promise<Response> {
   let linhasNovas = 0;
   let fichas = 0;
   let julgadas = 0;
+  let testesAbertos = 0;
+  let testesMudaram = 0;
   const { data: orgs, error } = await admin.from("organizations").select("id, settings").not("settings->piloto_trafego", "is", null);
   if (error) {
     logger.error("[cron.piloto-de-trafego] organizações não lidas", { requestId, erro: error.message });
@@ -281,18 +289,25 @@ async function handle(req: NextRequest): Promise<Response> {
       if (!cred.ok || !cred.credencial.contaPadrao) continue;
       const { accessToken: token, contaPadrao: contaId } = cred.credencial;
       linhasNovas += await puxarLinhaDoTempo(admin, o.id, token, contaId, agora);
-      julgadas += await avaliarPendentes(admin, o.id, token, contaId, diaNoFuso(agora, await lerFusoDaOrganizacao(admin, o.id)));
+      const fuso = await lerFusoDaOrganizacao(admin, o.id);
+      julgadas += await avaliarPendentes(admin, o.id, token, contaId, diaNoFuso(agora, fuso));
       if (await fichaDoDia(admin, o.id, token, contaId, agora, cartaLigada(o.settings))) fichas += 1;
+      if (laboratorioLigado(o.settings)) {
+        const lab = await rodadaDoLaboratorio(admin, { org: o.id, token, contaId, fuso, agora });
+        testesAbertos += lab.abertos;
+        testesMudaram += lab.mudaram;
+      }
     } catch (err) {
       // Uma organização com problema não derruba as outras.
       logger.error("[cron.piloto-de-trafego] organização falhou", { requestId, org: o.id, erro: err instanceof Error ? err.message : String(err) });
     }
   }
 
-  if (linhasNovas > 0 || fichas > 0 || julgadas > 0) {
-    void audit({ action: "cron.piloto_de_trafego", requestId, bypassedRls: true, metadata: { linhas_novas: linhasNovas, fichas, decisoes_julgadas: julgadas } });
+  const resumo = { linhas_novas: linhasNovas, fichas, decisoes_julgadas: julgadas, testes_abertos: testesAbertos, testes_mudaram: testesMudaram };
+  if (Object.values(resumo).some((n) => n > 0)) {
+    void audit({ action: "cron.piloto_de_trafego", requestId, bypassedRls: true, metadata: resumo });
   }
-  return ok({ linhas_novas: linhasNovas, fichas, decisoes_julgadas: julgadas }, { requestId });
+  return ok(resumo, { requestId });
 }
 
 export async function GET(req: NextRequest): Promise<Response> {

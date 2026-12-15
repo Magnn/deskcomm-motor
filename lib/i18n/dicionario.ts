@@ -16983,6 +16983,18 @@ export const DICIONARIO: Traducoes = {
   "Linha do tempo da conta": { es: "Línea de tiempo de la cuenta" },
   "A carta não saiu: falta o WhatsApp da equipe.": { es: "La carta no salió: falta el WhatsApp del equipo." },
   "Configurar o WhatsApp da equipe": { es: "Configurar el WhatsApp del equipo" },
+  "Laboratório de criativos": { es: "Laboratorio de creativos" },
+  "Laboratório ligado: quando um anúncio que vendia cansar, o piloto cria uma variação no Estúdio e a deixa pausada na Meta para você ligar.": { es: "Laboratorio activado: cuando un anuncio que vendía se canse, el piloto crea una variación en el Estudio y la deja pausada en Meta para que la actives." },
+  "Laboratório: testes de criativo": { es: "Laboratorio: pruebas de creativos" },
+  "contra": { es: "contra" },
+  "pausada, esperando ligar": { es: "pausada, esperando activación" },
+  "no ar": { es: "al aire" },
+  "venceu": { es: "ganó" },
+  "perdeu": { es: "perdió" },
+  "empatou": { es: "empató" },
+  "sem veredito": { es: "sin veredicto" },
+  "não saiu": { es: "no salió" },
+  "Está pausada: ligue no Gerenciador para o teste começar.": { es: "Está pausada: actívala en el Administrador para que empiece la prueba." },
 };
 
 /**

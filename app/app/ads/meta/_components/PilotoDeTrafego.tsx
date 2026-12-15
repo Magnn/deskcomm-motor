@@ -21,6 +21,16 @@ const ACAO: Record<string, string> = {
   avisar_campanha_boa_parada: "Campanha boa parada",
 };
 
+const ESTADO_DO_TESTE: Record<string, string> = {
+  pronto: "pausada, esperando ligar",
+  no_ar: "no ar",
+  venceu: "venceu",
+  perdeu: "perdeu",
+  empatou: "empatou",
+  sem_dado: "sem veredito",
+  falhou: "não saiu",
+};
+
 export function PilotoDeTrafego() {
   const t = useT();
   const tag = useTagDeIdioma();
@@ -34,7 +44,7 @@ export function PilotoDeTrafego() {
   const quando = (iso: string) => new Date(iso).toLocaleString(tag, { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
   const dia = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString(tag, { day: "2-digit", month: "2-digit" });
 
-  const mudar = (entrada: { modo?: "desligado" | "sombra"; carta?: boolean }) => {
+  const mudar = (entrada: { modo?: "desligado" | "sombra"; carta?: boolean; laboratorio?: boolean }) => {
     setErro(null);
     alterar.mutate(entrada, { onError: () => setErro(t("Só quem administra a organização pode mudar o piloto.")) });
   };
@@ -65,6 +75,12 @@ export function PilotoDeTrafego() {
             <label className="flex items-center gap-2 text-sm">
               <input type="checkbox" checked={p.carta} disabled={alterar.isPending} onChange={(e) => mudar({ carta: e.target.checked })} />
               {t("Carta diária no WhatsApp da equipe")}
+            </label>
+          )}
+          {ligado && (
+            <label className="flex items-center gap-2 text-sm">
+              <input type="checkbox" checked={p.laboratorio} disabled={alterar.isPending} onChange={(e) => mudar({ laboratorio: e.target.checked })} />
+              {t("Laboratório de criativos")}
             </label>
           )}
         </div>
@@ -103,6 +119,35 @@ export function PilotoDeTrafego() {
                 <span className="text-xs text-muted-foreground">
                   {d.motivo} — <em>{veredito(d)}</em>
                 </span>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+
+      {ligado && p.laboratorio && p.testes.length === 0 && (
+        <p className="text-sm text-muted-foreground">
+          {t("Laboratório ligado: quando um anúncio que vendia cansar, o piloto cria uma variação no Estúdio e a deixa pausada na Meta para você ligar.")}
+        </p>
+      )}
+
+      {p.testes.length > 0 && (
+        <details className="text-sm" open={p.testes.some((x) => x.estado === "pronto")}>
+          <summary className="cursor-pointer font-medium">{t("Laboratório: testes de criativo")} ({p.testes.length})</summary>
+          <ul className="mt-2 flex flex-col gap-2">
+            {p.testes.map((x, i) => (
+              <li key={`${x.created_at}-${i}`} className="flex flex-col gap-0.5 border-t pt-2">
+                <span>
+                  <strong>{x.criativos?.codigo ?? "—"}</strong> {x.criativos?.nome ? `“${x.criativos.nome}”` : ""} · {t("contra")} {x.anuncio_original_nome} ·{" "}
+                  <em>{t(ESTADO_DO_TESTE[x.estado] ?? x.estado)}</em>
+                </span>
+                <span className="text-xs text-muted-foreground">{x.aprendizado ?? x.hipotese}</span>
+                {x.estado === "pronto" && (
+                  <span className="text-xs text-warning-fg">{t("Está pausada: ligue no Gerenciador para o teste começar.")}</span>
+                )}
+                {x.estado === "falhou" && typeof x.numeros.motivo === "string" && (
+                  <span className="text-xs text-muted-foreground">{x.numeros.motivo}</span>
+                )}
               </li>
             ))}
           </ul>

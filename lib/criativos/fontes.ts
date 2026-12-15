@@ -129,3 +129,19 @@ export async function vencedores(admin: Admin, organizationId: string, dias: num
   }
   return rankearAnuncios((contatos ?? []) as ContatoDoAnuncio[], receita);
 }
+
+/**
+ * A biblioteca do laboratório do piloto (`ads_piloto_testes`, migration 0984): o que os testes fechados ensinaram —
+ * ângulo que venceu, que perdeu, contra quem. O Estúdio lê antes de gerar, para não repetir o que já perdeu.
+ */
+export async function aprendizados(admin: Admin, organizationId: string, quantos = 12): Promise<string[]> {
+  const { data, error } = await admin
+    .from("ads_piloto_testes")
+    .select("aprendizado")
+    .eq("organization_id", organizationId)
+    .not("aprendizado", "is", null)
+    .order("encerrado_em", { ascending: false })
+    .limit(quantos);
+  if (error) return [];
+  return ((data ?? []) as { aprendizado: string }[]).map((x) => x.aprendizado);
+}
