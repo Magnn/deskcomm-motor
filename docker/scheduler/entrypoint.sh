@@ -82,7 +82,7 @@ CRONS="
 # O PILOTO DE TRAFEGO (modo sombra). De hora em hora: puxa as mudancas da conta de anuncios para a
 # linha do tempo e, uma vez por dia a partir das 7 h locais, abre a ficha viva com o que o piloto
 # faria. Barato para quem nao ligou: uma consulta vazia.
-23 * * * *|120|api/v1/cron/piloto-de-trafego
+23 * * * *|300|api/v1/cron/piloto-de-trafego
 # OS LANÇAMENTOS EM GRUPOS. Minuto a minuto: é a rodada que manda os disparos
 # vencidos aos grupos (com pausa entre um grupo e outro, dentro do orçamento de
 # tempo) e a que abre o próximo grupo quando as vagas estão no fim. Barato quando

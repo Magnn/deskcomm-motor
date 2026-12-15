@@ -1,7 +1,9 @@
 "use client";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import type { AnuncioComparado } from "@/lib/anuncio/comparacao-por-anuncio";
+import type { Ficha } from "@/lib/piloto/ficha";
+import type { ModoDoPiloto } from "@/lib/piloto/modo";
 import type { PublicoEMomento } from "@/lib/anuncio/publico-e-momento";
 import type { ResumoDaConta } from "@/lib/anuncio/resumo-da-conta";
 import type { CapacidadeDeHoje } from "@/lib/anuncio/capacidade-de-hoje";
@@ -170,5 +172,36 @@ export function useMetaAnunciosComparados(contaId: string | null) {
     staleTime: 0,
     retry: false,
     refetchOnWindowFocus: false,
+  });
+}
+
+export interface PilotoResposta {
+  modo: ModoDoPiloto;
+  carta: boolean;
+  ficha: { dia: string; conta_id: string; texto: string; ficha: Ficha; created_at: string } | null;
+  linha_do_tempo: {
+    ocorrido_em: string; evento: string; objeto_nome: string | null; autor: string | null; aplicativo: string | null;
+    antes: string | null; depois: string | null; detalhe: Record<string, unknown>;
+  }[];
+  decisoes: { dia: string; objeto_tipo: string; objeto_nome: string | null; acao: string; motivo: string; avaliada_em: string | null; acertou: boolean | null }[];
+}
+
+/** O piloto de tráfego: modo, ficha do dia, linha do tempo e decisões (`/api/v1/ads/piloto`). */
+export function usePilotoDeTrafego() {
+  return useQuery({
+    queryKey: ["ads", "piloto"],
+    queryFn: async () => apiClient.get<{ data: PilotoResposta }>("/api/v1/ads/piloto"),
+    staleTime: 60_000,
+    retry: false,
+    refetchOnWindowFocus: false,
+  });
+}
+
+export function useAlterarPiloto() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (entrada: { modo?: ModoDoPiloto; carta?: boolean }) =>
+      apiClient.patch<{ data: { modo: ModoDoPiloto; carta: boolean } }>("/api/v1/ads/piloto", entrada),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["ads", "piloto"] }),
   });
 }

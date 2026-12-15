@@ -63,7 +63,11 @@ async function enviarEmail(admin: SupabaseClient, orgId: string, alerta: TextoDo
   return r.ok;
 }
 
-async function enviarWhatsapp(admin: SupabaseClient, orgId: string, corpo: string): Promise<DesfechoDoWhatsapp> {
+/**
+ * Uma mensagem ao WhatsApp da equipe (o destino de "aviso ao suporte"), com o espaçamento e o teto do
+ * número. Também é a porta da carta diária do piloto de tráfego (`app/api/v1/cron/piloto-de-trafego`).
+ */
+export async function enviarWhatsappDaEquipe(admin: SupabaseClient, orgId: string, corpo: string): Promise<DesfechoDoWhatsapp> {
   const db = createSupabaseAvisoDb(admin);
   const cfg = await db.carregaConfig(orgId);
   if (!cfg?.ligado || !cfg.channel_session_id) return "sem_configuracao";
@@ -118,7 +122,7 @@ export function criarDepsDoAlerta(admin: SupabaseClient): DepsDoAlerta {
     },
 
     enviarEmail: (orgId, alerta) => enviarEmail(admin, orgId, alerta),
-    enviarWhatsapp: (orgId, corpo) => enviarWhatsapp(admin, orgId, corpo),
+    enviarWhatsapp: (orgId, corpo) => enviarWhatsappDaEquipe(admin, orgId, corpo),
 
     async registrarAlerta(p: PassagemEmAberto, ids, tentativa, quando) {
       const { error } = await admin

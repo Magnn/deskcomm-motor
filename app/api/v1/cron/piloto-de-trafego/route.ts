@@ -4,8 +4,11 @@
  * De hora em hora, para cada organização com `settings.piloto_trafego.modo = "sombra"` e conta padrão
  * de Meta Ads:
  *  1. puxa o histórico de atividades da conta para a linha do tempo (`ads_linha_do_tempo`);
- *  2. uma vez por dia, a partir das 7 h no fuso da organização: monta a ficha viva, guarda as decisões
- *     que o piloto TOMARIA (`ads_piloto_decisoes`, nenhuma executada) e abre o aviso na Central.
+ *  2. julga as decisões de 8 dias atrás ou mais pelos 7 dias que vieram depois delas (laço de retorno);
+ *  3. uma vez por dia, a partir das 7 h no fuso da organização: monta a ficha viva (com a taxa de acerto
+ *     e, uma vez por semana, o teste nos últimos 60 dias), guarda as decisões que o piloto TOMARIA
+ *     (`ads_piloto_decisoes`, nenhuma executada), abre o aviso na Central e manda a carta ao WhatsApp
+ *     da equipe (o destino de "aviso ao suporte"); carta adiada pelo ritmo do número sai na hora seguinte.
  *
  * Idempotente: a linha do tempo é única por chave do evento; a ficha, por conta e dia. Audita só quando
  * houve efeito (linha nova ou ficha nova).
@@ -18,12 +21,15 @@ import { fail, ok } from "@/lib/api/wrappers";
 import { audit } from "@/lib/audit";
 import { autorizaCron } from "@/lib/auth/cron-auth";
 import { logger } from "@/lib/logger";
+import { enviarWhatsappDaEquipe } from "@/lib/escalacao/alerta-de-risco.producao";
+import { avaliar, DIAS_DE_AVALIACAO, taxaDeAcerto } from "@/lib/piloto/avaliacao";
 import { decidir, type CampanhaDoPiloto } from "@/lib/piloto/decisoes";
-import { montarFicha } from "@/lib/piloto/ficha";
+import { montarFicha, textoDaCarta, type Ficha } from "@/lib/piloto/ficha";
 import { daAtividade, mudancaDeVeiculacao, type LinhaDoTempo } from "@/lib/piloto/linha-do-tempo";
-import { modoDoPiloto } from "@/lib/piloto/modo";
+import { cartaLigada, modoDoPiloto } from "@/lib/piloto/modo";
+import { funilDe, resultadoDepois, rodarTesteHistorico, somaDias, type TesteHistorico } from "@/lib/piloto/teste-historico";
 import { lerCredencialDeLeitura } from "@/lib/plataformas-de-anuncio/credenciais-de-leitura";
-import { lerAtividadesDaConta, lerCampanhas } from "@/lib/plataformas-de-anuncio/meta/insights";
+import { lerAnunciosComCompras, lerAtividadesDaConta, lerCampanhas } from "@/lib/plataformas-de-anuncio/meta/insights";
 import { diaNoFuso, lerFusoDaOrganizacao } from "@/lib/resultado/periodo";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -92,8 +98,66 @@ async function puxarLinhaDoTempo(admin: Admin, org: string, token: string, conta
   return (data ?? []).length;
 }
 
-/** Passo 2: a ficha do dia, as decisões em sombra e o aviso. Devolve se abriu a ficha. */
-async function fichaDoDia(admin: Admin, org: string, token: string, contaId: string, agora: Date): Promise<boolean> {
+/** Passo 2: julga as decisões cujos 7 dias seguintes já fecharam. Devolve quantas julgou. */
+async function avaliarPendentes(admin: Admin, org: string, token: string, contaId: string, hoje: string): Promise<number> {
+  const { data } = await admin
+    .from("ads_piloto_decisoes")
+    .select("id, dia, objeto_tipo, objeto_id, acao, numeros")
+    .eq("organization_id", org)
+    .eq("conta_id", contaId)
+    .is("avaliada_em", null)
+    .lte("dia", somaDias(hoje, -(DIAS_DE_AVALIACAO + 1)))
+    .order("dia")
+    .limit(300);
+  const pendentes = (data ?? []) as { id: string; dia: string; objeto_tipo: "anuncio" | "campanha"; objeto_id: string; acao: string; numeros: Record<string, unknown> }[];
+  let julgadas = 0;
+  for (const d of [...new Set(pendentes.map((p) => p.dia))]) {
+    const fim = somaDias(d, DIAS_DE_AVALIACAO - 1);
+    const [depois, funil] = await Promise.all([lerAnunciosComCompras(token, contaId, { de: d, ate: fim }), funilDe(admin, org, d, somaDias(fim, 1))]);
+    if (!depois.ok || !funil) continue;
+    for (const p of pendentes.filter((x) => x.dia === d)) {
+      const r = resultadoDepois({ objetoTipo: p.objeto_tipo, objetoId: p.objeto_id }, depois.dados, funil);
+      const { error } = await admin
+        .from("ads_piloto_decisoes")
+        .update({
+          avaliada_em: new Date().toISOString(),
+          acertou: avaliar(p.acao, r),
+          numeros: { ...p.numeros, depois_gasto_cents: r?.gastoCents ?? 0, depois_receita_cents: r?.receitaCents ?? 0 },
+        })
+        .eq("organization_id", org)
+        .eq("id", p.id);
+      if (!error) julgadas += 1;
+    }
+  }
+  return julgadas;
+}
+
+/** O teste nos 60 dias: reaproveita o da última semana; senão, roda de novo. */
+async function testeDaSemana(admin: Admin, org: string, token: string, contaId: string, ontem: string, agora: Date): Promise<TesteHistorico | null> {
+  const { data } = await admin
+    .from("ads_piloto_fichas")
+    .select("ficha")
+    .eq("organization_id", org)
+    .eq("conta_id", contaId)
+    .order("dia", { ascending: false })
+    .limit(7);
+  for (const f of (data ?? []) as { ficha: Partial<Ficha> }[]) {
+    const t = f.ficha.testeHistorico;
+    if (t && agora.getTime() - new Date(t.rodadoEm).getTime() < 7 * 24 * HORA_MS) return t;
+  }
+  const t = await rodarTesteHistorico(admin, { org, token, contaId, ontem });
+  if (!t) logger.warn("[cron.piloto-de-trafego] teste no histórico não rodou", { org });
+  return t;
+}
+
+/** A carta no WhatsApp da equipe, e o desfecho gravado na ficha (adiada sai na próxima hora). */
+async function mandarCarta(admin: Admin, org: string, fichaId: string, ficha: Ficha): Promise<void> {
+  const desfecho = await enviarWhatsappDaEquipe(admin, org, textoDaCarta(ficha)).catch(() => "falhou" as const);
+  await admin.from("ads_piloto_fichas").update({ ficha: { ...ficha, carta: desfecho } }).eq("organization_id", org).eq("id", fichaId);
+}
+
+/** Passo 3: a ficha do dia, as decisões em sombra e o aviso. Devolve se abriu a ficha. */
+async function fichaDoDia(admin: Admin, org: string, token: string, contaId: string, agora: Date, carta: boolean): Promise<boolean> {
   const fuso = await lerFusoDaOrganizacao(admin, org);
   const hora = Number(new Date(agora).toLocaleString("en-US", { timeZone: fuso, hour: "2-digit", hourCycle: "h23" }));
   if (hora < HORA_DA_FICHA) return false;
@@ -101,15 +165,19 @@ async function fichaDoDia(admin: Admin, org: string, token: string, contaId: str
 
   const { data: existente } = await admin
     .from("ads_piloto_fichas")
-    .select("id")
+    .select("id, ficha")
     .eq("organization_id", org)
     .eq("conta_id", contaId)
     .eq("dia", dia)
     .limit(1);
-  if ((existente ?? []).length > 0) return false;
+  const jaFeita = (existente as { id: string; ficha: Ficha }[] | null)?.[0];
+  if (jaFeita) {
+    if (carta && jaFeita.ficha.carta === "adiado") await mandarCarta(admin, org, jaFeita.id, jaFeita.ficha);
+    return false;
+  }
 
   const falhas: string[] = [];
-  const [comparacao, campanhasLidas, linhaRecente] = await Promise.all([
+  const [comparacao, campanhasLidas, linhaRecente, julgadas, teste] = await Promise.all([
     lerComparacaoDaConta(admin, { org, token, contaId, fuso, agora: agora.getTime() }),
     lerCampanhas(token, contaId),
     admin
@@ -120,6 +188,14 @@ async function fichaDoDia(admin: Admin, org: string, token: string, contaId: str
       .gte("ocorrido_em", new Date(agora.getTime() - 14 * 24 * HORA_MS).toISOString())
       .order("ocorrido_em", { ascending: false })
       .limit(500),
+    admin
+      .from("ads_piloto_decisoes")
+      .select("acertou")
+      .eq("organization_id", org)
+      .eq("conta_id", contaId)
+      .not("acertou", "is", null)
+      .gte("dia", somaDias(dia, -60)),
+    testeDaSemana(admin, org, token, contaId, somaDias(dia, -1), agora),
   ]);
   if (!comparacao.ok) {
     // Sem os números, não há decisão: o dia fica sem ficha e a próxima hora tenta de novo.
@@ -151,12 +227,16 @@ async function fichaDoDia(admin: Admin, org: string, token: string, contaId: str
   const montada = montarFicha({
     dia, fuso, recente: comparacao.dados.recente, anuncios: comparacao.dados.anuncios, campanhas, decisoes,
     linhaDoTempo: ultimas24h, falhas,
+    acerto: taxaDeAcerto(((julgadas.data ?? []) as { acertou: boolean | null }[]).map((x) => x.acertou)),
+    testeHistorico: teste,
   });
 
   // A ficha primeiro: a constraint única por dia é a trava contra duas rodadas simultâneas.
-  const { error: erroFicha } = await admin
+  const { data: inserida, error: erroFicha } = await admin
     .from("ads_piloto_fichas")
-    .insert({ organization_id: org, conta_id: contaId, dia, modo: "sombra", ficha: montada.ficha, texto: montada.texto });
+    .insert({ organization_id: org, conta_id: contaId, dia, modo: "sombra", ficha: montada.ficha, texto: montada.texto })
+    .select("id")
+    .single();
   if (erroFicha) {
     if (erroFicha.code === "23505") return false;
     throw new Error(`ficha: ${erroFicha.message}`);
@@ -175,6 +255,7 @@ async function fichaDoDia(admin: Admin, org: string, token: string, contaId: str
     organization_id: org, kind: "other", severity: montada.severidade, title: montada.titulo, body: montada.texto, ref_kind: null, ref_id: null,
   });
   if (erroAviso) throw new Error(`aviso: ${erroAviso.message}`);
+  if (carta && inserida) await mandarCarta(admin, org, (inserida as { id: string }).id, montada.ficha);
   return true;
 }
 
@@ -186,6 +267,7 @@ async function handle(req: NextRequest): Promise<Response> {
   const agora = new Date();
   let linhasNovas = 0;
   let fichas = 0;
+  let julgadas = 0;
   const { data: orgs, error } = await admin.from("organizations").select("id, settings").not("settings->piloto_trafego", "is", null);
   if (error) {
     logger.error("[cron.piloto-de-trafego] organizações não lidas", { requestId, erro: error.message });
@@ -199,17 +281,18 @@ async function handle(req: NextRequest): Promise<Response> {
       if (!cred.ok || !cred.credencial.contaPadrao) continue;
       const { accessToken: token, contaPadrao: contaId } = cred.credencial;
       linhasNovas += await puxarLinhaDoTempo(admin, o.id, token, contaId, agora);
-      if (await fichaDoDia(admin, o.id, token, contaId, agora)) fichas += 1;
+      julgadas += await avaliarPendentes(admin, o.id, token, contaId, diaNoFuso(agora, await lerFusoDaOrganizacao(admin, o.id)));
+      if (await fichaDoDia(admin, o.id, token, contaId, agora, cartaLigada(o.settings))) fichas += 1;
     } catch (err) {
       // Uma organização com problema não derruba as outras.
       logger.error("[cron.piloto-de-trafego] organização falhou", { requestId, org: o.id, erro: err instanceof Error ? err.message : String(err) });
     }
   }
 
-  if (linhasNovas > 0 || fichas > 0) {
-    void audit({ action: "cron.piloto_de_trafego", requestId, bypassedRls: true, metadata: { linhas_novas: linhasNovas, fichas } });
+  if (linhasNovas > 0 || fichas > 0 || julgadas > 0) {
+    void audit({ action: "cron.piloto_de_trafego", requestId, bypassedRls: true, metadata: { linhas_novas: linhasNovas, fichas, decisoes_julgadas: julgadas } });
   }
-  return ok({ linhas_novas: linhasNovas, fichas }, { requestId });
+  return ok({ linhas_novas: linhasNovas, fichas, decisoes_julgadas: julgadas }, { requestId });
 }
 
 export async function GET(req: NextRequest): Promise<Response> {
