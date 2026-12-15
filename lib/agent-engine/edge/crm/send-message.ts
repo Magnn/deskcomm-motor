@@ -1,3 +1,4 @@
+import { pedidoPixNoMetadata, type PedidoPix } from '@/lib/channels/pedido-pix';
 import { assertAgentOperationPg } from '@/lib/ai/agents/operation';
 import { MARCA_DA_ENTREGA_DO_TRABALHO } from '@/lib/area-do-cliente/marcas';
 import type { AgentOperationContext } from '@/lib/ai/agents/operation';
@@ -84,6 +85,8 @@ export interface SendMessageInput {
    * canal (`lib/area-do-cliente/canal-da-resposta.ts`). Ausente = como sempre.
    */
   entregaDoTrabalho?: boolean;
+  /** A cobrança como cartão de pagamento nativo (`lib/channels/pedido-pix.ts`). Canal sem o cartão manda só o texto. */
+  pedidoPix?: PedidoPix;
 }
 
 /**
@@ -131,6 +134,7 @@ export function corpoDoEnvio(
         ? { reply_buttons: input.replyButtons }
         : {}),
       ...(input.entregaDoTrabalho ? { [MARCA_DA_ENTREGA_DO_TRABALHO]: true } : {}),
+      ...(input.pedidoPix && !input.contact && !input.media && !input.template ? { pedido_pix: pedidoPixNoMetadata(input.pedidoPix) } : {}),
     },
   };
 }

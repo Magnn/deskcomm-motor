@@ -1,3 +1,4 @@
+import { canalTemPedidoPix, lerPedidoPix } from "@/lib/channels/pedido-pix";
 import { assertProspectingDelivery } from "@/lib/prospecting/guard";
 import { assertAgentOperationSupabase } from "@/lib/ai/agents/operation";
 import {
@@ -507,6 +508,10 @@ export async function sendMessageHandler(
     input = { ...input, ...(saida ? { body: `${input.body ?? ""}\n\n${LINHA_SEM_BOTAO}`.trim() } : {}), metadata: resto };
   }
 
+  // O CARTÃO DE PAGAMENTO (`lib/channels/pedido-pix.ts`): só canal que sabe mostrar leva; o corpo já é a cobrança.
+  const pedidoPix =
+    input.type === "text" && canalTemPedidoPix(c.channel_sessions?.provider ?? DEFAULT_CHANNEL_PROVIDER) ? lerPedidoPix(input.metadata) : null;
+
   // A CHAVE CERTA EM TODO ENVIO (`lib/pagamentos/chave-certa-no-envio.ts`): com chave Pix principal configurada, uma
   // chave que não é ela (o CNPJ antigo num fluxo, no roteiro ou digitado de memória) vira a principal antes de gravar
   // e de sair. Sem chave principal, ou se a leitura falhar, o texto segue como veio.
@@ -971,6 +976,7 @@ export async function sendMessageHandler(
           body: input.body ?? "",
           replyToExternalId: citada?.external_id ?? null,
           ...(botoesDeResposta ? { replyButtons: botoesDeResposta } : {}),
+          ...(pedidoPix ? { pedidoPix } : {}),
         }));
       }
 

@@ -80,6 +80,7 @@ import { pixDoExtraNoLugarDaMarca } from './pix-do-extra-no-envio';
 import { relatorioNoLugarDaMarca, type DocumentoDoTurno } from './relatorio-no-envio';
 import { temMarcaDeRelatorio } from '@/lib/preco/relatorio-pronto';
 import { pixNoLugarDoLink } from './pix-no-envio';
+import type { PedidoPix } from '@/lib/channels/pedido-pix';
 import { cobrancaPeloProvedorNoLugarDoLink } from './cobranca-pelo-provedor-no-envio';
 import { blocoDaConfirmacaoCurta, rodadaSoDeConfirmacao } from './confirmacao-curta';
 import { blocoDaRecusa, recusouNoTurno } from './recusa-da-oferta';
@@ -4603,6 +4604,8 @@ async function executarTurnoDoAgente(
         const marcaDosBotoes = separarBotoesDaMarca(body);
         body = marcaDosBotoes.texto;
         const botoesDoEnvio = marcaDosBotoes.botoes;
+        // O CARTÃO DE PAGAMENTO (`pricing.pix_key.cartao_nativo`): o balão da chave sai como pedido Pix nativo.
+        let pedidoPixDoEnvio: { pedido: PedidoPix; ancora: string } | null = null;
         // REAÇÃO (`[[REAGIR: 🙏]]`): o emoji vai no balão da pessoa ANTES da resposta, como quem lê, reage e responde.
         // Decoração: canal sem reação, falha ou prévia só tiram a marca do texto; a resposta segue sempre.
         const marcaDaReacao = separarReacaoDaMarca(body);
@@ -5292,7 +5295,10 @@ async function executarTurnoDoAgente(
           if ('recusa' in peloProvedor) {
             return { ok: false, error: { code: 'cobranca_indisponivel', message: peloProvedor.recusa } };
           }
-          if ('corpo' in peloProvedor) body = peloProvedor.corpo;
+          if ('corpo' in peloProvedor) {
+            body = peloProvedor.corpo;
+            pedidoPixDoEnvio = peloProvedor.pedidoPix ?? null;
+          }
           else body = await pixNoLugarDoLink({
             corpo: body,
             pricing: agentConfig.pricing,
@@ -5665,6 +5671,7 @@ async function executarTurnoDoAgente(
                   body: corpo,
                   ...(media ? { media } : {}),
                   ...(ultima && !media && botoesDoEnvio ? { replyButtons: botoesDoEnvio } : {}),
+                  ...(!media && pedidoPixDoEnvio && corpo.trim() === pedidoPixDoEnvio.ancora ? { pedidoPix: pedidoPixDoEnvio.pedido } : {}),
                   });
                 } finally {
                   ultimoEnvioDoTurnoEm = Date.now();
