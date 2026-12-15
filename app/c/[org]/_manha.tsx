@@ -89,7 +89,7 @@ export function ConviteDaManha({ cor, tm }: { cor: string; tm: TextosDaManha }) 
         {tm.sobretitulo}
       </p>
       <p className={`${SERIF} mt-2 text-[18px] leading-snug text-[#efe7f7]`}>{tm.convite}</p>
-      <BotaoIrParaAba aba="explorar" className="mt-3 inline-block text-[15px] font-semibold underline underline-offset-4" style={{ color: cor }}>
+      <BotaoIrParaAba aba="explorar" className="mt-1 inline-flex min-h-11 items-center text-[15px] font-semibold underline underline-offset-4" style={{ color: cor }}>
         {tm.verPlano}
       </BotaoIrParaAba>
     </section>

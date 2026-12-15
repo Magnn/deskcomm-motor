@@ -1432,4 +1432,5 @@ export const AREA_DE: Record<string, string> = {
   "imagem": "Bild",
   "lead": "lead",
   "recusada": "abgelehnt",
+  "Trabalhos e leituras": "Rituale und Deutungen",
 };

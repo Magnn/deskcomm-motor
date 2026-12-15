@@ -29,7 +29,7 @@ export function SeletorDeIdiomaDaArea({ atual }: { atual: IdiomaDaArea }) {
           document.cookie = `area_idioma=${e.target.value}; path=/; max-age=31536000; samesite=lax`;
           window.location.reload();
         }}
-        className="rounded-md bg-transparent py-0.5 text-xs text-[#c3bad3] outline-hidden"
+        className="min-h-11 rounded-md bg-transparent py-2 text-xs text-[#c3bad3] outline-hidden"
         data-testid="area-idioma"
       >
         {IDIOMAS_DA_AREA.map((i) => (

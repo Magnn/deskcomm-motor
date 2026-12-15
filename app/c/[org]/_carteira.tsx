@@ -247,7 +247,7 @@ export function CarteiraDeCreditos({
 
       {inicial.indicacao ? <Indicacao tc={tc} link={inicial.indicacao.link} creditos={inicial.indicacao.creditos} /> : null}
 
-      <button type="button" onClick={() => setVerExtrato((v) => !v)} className="mt-4 text-sm text-[#b7aecb] underline underline-offset-4">
+      <button type="button" onClick={() => setVerExtrato((v) => !v)} className="mt-2 inline-flex min-h-11 items-center text-sm text-[#b7aecb] underline underline-offset-4">
         {tc.extrato}
       </button>
       {verExtrato ? (

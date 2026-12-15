@@ -642,6 +642,21 @@ export function VistaDaArea(p: VistaDaAreaProps) {
       {topo(t("Catálogo"))}
       <div className={corpo}>
         <CatalogoDeGuias guia={p.catalogo.guia} guias={p.catalogo.guias} cor={cor} tc={p.tcat} />
+        {vitrine.length > 0 ? (
+          // A loja mora em Leituras; aqui, uma porta para ela — o Catálogo não fica só com a guia.
+          <BotaoIrParaAba
+            aba="explorar"
+            className="mt-7 flex w-full items-center justify-between gap-4 rounded-3xl border border-[#c9a54e]/25 bg-gradient-to-br from-[#211a35] to-[#19142b] p-5 text-left"
+          >
+            <span>
+              <span className={SOBRETITULO}>{t("Trabalhos e leituras")}</span>
+              <span className={`${SERIF} mt-1 block text-[22px] leading-snug text-[#fff7e3]`}>
+                {vitrine.slice(0, 3).map((sv) => sv.nome).join(" · ")}
+              </span>
+            </span>
+            <span aria-hidden className="text-2xl text-[#e2c47a]">→</span>
+          </BotaoIrParaAba>
+        ) : null}
       </div>
     </>
   );
@@ -887,11 +902,14 @@ export function VistaDaArea(p: VistaDaAreaProps) {
   const rodape = (
     <footer className="mx-auto max-w-xl px-4 pt-10 text-center" data-testid="area-rodape">
       <p className={`${SERIF} text-lg text-[#efe7f7]`}>{titulo}</p>
-      <p className={`mt-1 ${DETALHE}`}>
-        {t("Área oficial de")} {p.assinatura}
-      </p>
+      {/* Sem razão social/CNPJ a assinatura é o próprio título: repetir "Meu Mistério" embaixo não diz nada. */}
+      {p.assinatura !== titulo ? (
+        <p className={`mt-1 ${DETALHE}`}>
+          {t("Área oficial de")} {p.assinatura}
+        </p>
+      ) : null}
       <form action={`/c/${slug}/sair`} method="post" className="mt-3">
-        <button type="submit" className="text-xs text-[#9d94b2] underline underline-offset-4">
+        <button type="submit" className="inline-flex min-h-11 items-center px-3 text-xs text-[#9d94b2] underline underline-offset-4">
           {t("Sair deste aparelho")}
         </button>
       </form>

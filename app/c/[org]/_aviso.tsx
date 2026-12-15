@@ -247,7 +247,7 @@ export function AvisoDiario({ slug, ta, hora, convidarJa }: { slug: string; ta: 
           {ta.falhou}
         </p>
       ) : null}
-      <button type="button" onClick={esconder} className="mt-3 text-xs text-[#b7aecb] underline underline-offset-4">
+      <button type="button" onClick={esconder} className="mt-1 inline-flex min-h-11 items-center text-xs text-[#b7aecb] underline underline-offset-4">
         {ta.agoraNao}
       </button>
     </section>
