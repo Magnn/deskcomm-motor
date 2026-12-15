@@ -2,6 +2,7 @@
 
 import { LeadEnrichment } from "./LeadEnrichment";
 import { DeOndeVeio } from "./DeOndeVeio";
+import { OfertasParaVender } from "./OfertasParaVender";
 import { ResumoDaCliente, useResumoDaCliente } from "./ResumoDaCliente";
 import type { ProspectEnrichment } from "@/lib/prospecting/schema";
 import { useAuth } from "@/hooks/auth/AuthProvider";
@@ -14,7 +15,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { format } from "date-fns";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Tag, Receipt, Users, ArrowRight, Brain, CalendarPlus, ClockCounterClockwise, Kanban, ListChecks, SlidersHorizontal } from "@/lib/ui/icons";
+import { Tag, Receipt, Users, ArrowRight, Brain, CalendarPlus, ClockCounterClockwise, Kanban, ListChecks, SlidersHorizontal, Storefront } from "@/lib/ui/icons";
 import { CartaoDoContato, Secao } from "./PainelPecas";
 import { apiClient } from "@/lib/api/client";
 import { toast } from "sonner";
@@ -663,6 +664,16 @@ export function CRMSidePanel({ conversation }: Props) {
       />
 
       {contactId && !contact?.is_anonymized ? <ResumoDaCliente key={contactId} contactId={contactId} /> : null}
+
+      {contactId && !contact?.is_anonymized && !readonly ? (
+        <Secao titulo={t("Vender agora")} icone={<Storefront size={15} />} aberta testId="inbox-vender-agora">
+          <OfertasParaVender
+            key={conversation.id}
+            conversationId={conversation.id}
+            sugerida={resumo?.sugestao && resumo.sugestao.produto ? resumo.sugestao.produto : null}
+          />
+        </Secao>
+      ) : null}
 
       {/* Só aparece quando há o que dizer: o cartão vazio "sem dados de enriquecimento" era ruído
           para quem atende (pedido de 14/12). O erro continua visível, com a saída de tentar de novo. */}

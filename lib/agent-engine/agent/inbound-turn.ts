@@ -6806,6 +6806,7 @@ Nasceu numa conversa com um cliente. Para mudar o valor, o texto ou desligar: Ag
       caseAwaitingLeadBlock,
       roteiro?.bloco ?? '',
       preview?.feedback ? '## Revisão humana deste atendimento\n' + preview.feedback : '',
+      preview?.kind === 'assisted' && preview.diretiva ? '## Pedido de quem atende para esta mensagem\n' + preview.diretiva : '',
       // Última coisa antes da resposta: no system, o aviso perdia para a despedida com que a conversa terminou (Elaine, 14/12, três "até segunda").
       blocoDoPagamentoDaEquipe(pagamentoDaEquipeNoTurno).trim(),
     ].filter((b) => b !== '');

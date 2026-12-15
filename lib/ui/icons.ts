@@ -20,6 +20,7 @@ export {
   Storefront,
   Robot,
   Sparkle,
+  Star,
   ShieldCheck,
   Gear,
   House,

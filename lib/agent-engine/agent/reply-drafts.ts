@@ -35,6 +35,8 @@ export async function generateReplyDraft(
     channelId: string;
     boundary?: ServiceBoundary;
     agent?: PublishedAgentConfig;
+    /** O pedido de quem atende para esta sugestão (a oferta escolhida no painel). */
+    diretiva?: string;
   },
 ) {
   const agent =
@@ -97,6 +99,9 @@ export async function generateReplyDraft(
         previous: await latestCheckpoint(pool, input.organizationId, input.contactId),
         notes,
         feedback: JSON.stringify(feedback.map((r) => r.feedback)),
+        diretiva: input.diretiva,
+        // Com oferta escolhida, os blocos de preço do turno entram (só leitura): o valor da tabela, não um palpite.
+        blocosDoTurno: input.diretiva ? true : undefined,
         contactId: input.contactId,
         channelId: input.channelId,
         result,
