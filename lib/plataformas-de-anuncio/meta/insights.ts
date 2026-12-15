@@ -636,6 +636,36 @@ export async function lerGastoPorAnuncio(
   return { gastos, semLeitura, naoConsultados };
 }
 
+/**
+ * O gasto de UM anúncio no período, com a moeda da conta — para o painel da conversa, que pergunta por um
+ * contato de cada vez. Uma chamada só, pelo id do anúncio: `lerGastoPorAnuncio` listaria todas as contas antes.
+ *
+ * `null` = a plataforma recusou a leitura. `{ gastoCents: 0 }` sem linha = o anúncio não teve entrega no período.
+ */
+export async function lerGastoDeUmAnuncio(
+  token: string,
+  anuncioId: string,
+  de: string,
+  ate: string,
+): Promise<{ gastoCents: number; moeda: string | null; nome: string | null } | null> {
+  const leitura = await buscarPaginado<InsightDoAnuncioCru & { account_currency?: string }>(
+    montarUrl(`${encodeURIComponent(anuncioId)}/insights`, {
+      fields: "spend,ad_name,account_currency",
+      time_range: JSON.stringify({ since: de, until: ate }),
+    }),
+    token,
+    "gasto_de_um_anuncio",
+  );
+  if (!leitura.ok) return null;
+  const linha = leitura.dados[0];
+  const gasto = Number(linha?.spend);
+  return {
+    gastoCents: Number.isFinite(gasto) && gasto > 0 ? Math.round(gasto * 100) : 0,
+    moeda: linha?.account_currency ?? null,
+    nome: linha?.ad_name ?? null,
+  };
+}
+
 // ─── Anúncios da CONTA (resumo da tela) ───────────────────────────────────
 
 /**
