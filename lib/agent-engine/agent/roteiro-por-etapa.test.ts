@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { etapaDaConversa, roteiroDaEtapa, semMarcas } from './roteiro-por-etapa';
+import { etapaDaConversa, PRECO_DITO_SQL, roteiroDaEtapa, semMarcas } from './roteiro-por-etapa';
 
 const roteiro = [
   'QUEM VOCÊ É',
@@ -52,6 +52,18 @@ describe('roteiroDaEtapa', () => {
 });
 
 describe('etapaDaConversa', () => {
+  it('preço dito fora da janela do turno: o fato do banco segura a etapa depois do preço', () => {
+    // 15/12/2026: em 36% dos turnos depois do preço o último valor estava a mais de 40 mensagens.
+    const janelaSemPreco = [{ direction: 'outbound', body: 'Conseguiu copiar a chave?' }];
+    expect(etapaDaConversa({ comprou: false, mensagens: janelaSemPreco, precoDitoNoBanco: true })).toBe('depois_do_preco');
+    expect(etapaDaConversa({ comprou: false, mensagens: janelaSemPreco, precoDitoNoBanco: false })).toBe('antes_do_preco');
+    expect(etapaDaConversa({ comprou: false, mensagens: janelaSemPreco })).toBe('antes_do_preco');
+  });
+
+  it('a régua SQL do preço é a mesma do código', () => {
+    expect(PRECO_DITO_SQL).toBe('R\\$[[:space:]]?[0-9]');
+  });
+
   it('quem pagou é cliente; valor dito por nós é depois do preço; senão antes', () => {
     expect(etapaDaConversa({ comprou: true, mensagens: [] })).toBe('cliente');
     expect(etapaDaConversa({ comprou: false, mensagens: [{ direction: 'outbound', body: 'É *R$ 130*, uma vez só.' }] })).toBe('depois_do_preco');
