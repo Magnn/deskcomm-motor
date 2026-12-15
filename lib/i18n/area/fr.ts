@@ -1431,4 +1431,5 @@ export const AREA_FR: Record<string, string> = {
   "Link copiado": "Lien copié",
   "imagem": "image",
   "lead": "lead",
+  "recusada": "refusée",
 };
