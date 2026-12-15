@@ -398,6 +398,11 @@ beforeAll(() => {
           insert into public.ads_piloto_decisoes (organization_id, conta_id, dia, modo, objeto_tipo, objeto_id, acao, motivo)
             values (v_org, 'act_123456', current_date, 'sombra', 'anuncio', '1', 'pausar', 'RLS invariant');
         end if;
+        -- laboratório do piloto (0984): o diário de testes de criativo.
+        if not exists (select 1 from public.ads_piloto_testes where organization_id = v_org) then
+          insert into public.ads_piloto_testes (organization_id, conta_id, anuncio_original_id, hipotese, regra_de_parada)
+            values (v_org, 'act_123456', '123456', 'RLS invariant', 'RLS invariant');
+        end if;
 
         -- voice_calls (0232): a chamada pendurada na sessão de canal da org.
         -- O wacalls_call_id varia por organizacao porque a tabela tem
@@ -784,6 +789,8 @@ export const TABLES = [
   "ads_linha_do_tempo",
   "ads_piloto_fichas",
   "ads_piloto_decisoes",
+  // migration 0984 — o laboratório do piloto (diário de testes).
+  "ads_piloto_testes",
 ] as const;
 
 describe("RLS tenant isolation (fn_user_org_ids pattern)", () => {
