@@ -17000,7 +17000,6 @@ export const DICIONARIO: Traducoes = {
   "Por que recusa?": { es: "¿Por qué lo rechazas?" },
   "Por que recusa? (o piloto lembra por 7 dias)": { es: "¿Por qué lo rechazas? (el piloto lo recuerda 7 días)" },
   "Confirmar recusa": { es: "Confirmar rechazo" },
-  "Cancelar": { es: "Cancelar" },
   "Laboratório ligado: quando um anúncio que vendia cansar, o piloto cria uma variação no Estúdio e a deixa pausada na Meta para você ligar.": { es: "Laboratorio activado: cuando un anuncio que vendía se canse, el piloto crea una variación en el Estudio y la deja pausada en Meta para que la actives." },
   "Laboratório: testes de criativo": { es: "Laboratorio: pruebas de creativos" },
   "contra": { es: "contra" },
