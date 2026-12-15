@@ -1,7 +1,7 @@
 /**
  * /api/v1/cron/piloto-de-trafego — o piloto de tráfego em modo sombra (docs/features/piloto-de-trafego.md).
  *
- * De hora em hora, para cada organização com `settings.piloto_trafego.modo = "sombra"` e conta padrão
+ * De hora em hora, para cada organização com `settings.piloto_trafego.modo` em "sombra" ou "copiloto" e conta padrão
  * de Meta Ads:
  *  1. puxa o histórico de atividades da conta para a linha do tempo (`ads_linha_do_tempo`);
  *  2. julga as decisões de 8 dias atrás ou mais pelos 7 dias que vieram depois delas (laço de retorno);
@@ -14,6 +14,9 @@
  *     acompanha e julga os testes de criativo e abre no máximo um por hora, sempre com a variação PAUSADA.
  *  Na ficha, a fase 3 (`lib/piloto/momento.ts`): o dia no calendário do dinheiro (livro de vendas) e a capacidade dos
  *  números seguram decisão de verba que o dia ou o atendimento desaconselham.
+ *
+ *  No copiloto (fase 2, `lib/piloto/copiloto.ts`), as travas de assentamento (72 h), teto diário e memória do dono
+ *  (recusas dos últimos 7 dias) seguram a proposta antes de ela chegar à pessoa, que aprova na tela do piloto.
  *
  * Idempotente: a linha do tempo é única por chave do evento; a ficha, por conta e dia. Audita só quando
  * houve efeito (linha nova ou ficha nova).
@@ -34,7 +37,8 @@ import { montarFicha, textoDaCarta, type Ficha } from "@/lib/piloto/ficha";
 import { daAtividade, mudancaDeVeiculacao, type LinhaDoTempo } from "@/lib/piloto/linha-do-tempo";
 import { rodadaDoLaboratorio } from "@/lib/piloto/laboratorio-rodada";
 import { aplicarMomento, capacidadeAguenta, DIAS_DO_CALENDARIO, forcaDosDias, momentoDoDia } from "@/lib/piloto/momento";
-import { cartaLigada, laboratorioLigado, modoDoPiloto } from "@/lib/piloto/modo";
+import { aplicarTravas, DIAS_DE_MEMORIA_DA_RECUSA, type RecusaDoDono } from "@/lib/piloto/copiloto";
+import { cartaLigada, laboratorioLigado, modoDoPiloto, tetoDiarioCents, type ModoDoPiloto } from "@/lib/piloto/modo";
 import { funilDe, resultadoDepois, rodarTesteHistorico, somaDias, type TesteHistorico } from "@/lib/piloto/teste-historico";
 import { lerCredencialDeLeitura } from "@/lib/plataformas-de-anuncio/credenciais-de-leitura";
 import { lerAnunciosComCompras, lerAtividadesDaConta, lerCampanhas } from "@/lib/plataformas-de-anuncio/meta/insights";
@@ -191,7 +195,9 @@ async function mandarCarta(admin: Admin, org: string, fichaId: string, ficha: Fi
 }
 
 /** Passo 3: a ficha do dia, as decisões em sombra e o aviso. Devolve se abriu a ficha. */
-async function fichaDoDia(admin: Admin, org: string, token: string, contaId: string, agora: Date, carta: boolean): Promise<boolean> {
+async function fichaDoDia(
+  admin: Admin, org: string, token: string, contaId: string, agora: Date, carta: boolean, modo: Exclude<ModoDoPiloto, "desligado">, teto: number | null,
+): Promise<boolean> {
   const fuso = await lerFusoDaOrganizacao(admin, org);
   const hora = Number(new Date(agora).toLocaleString("en-US", { timeZone: fuso, hour: "2-digit", hourCycle: "h23" }));
   if (hora < HORA_DA_FICHA) return false;
@@ -264,7 +270,27 @@ async function fichaDoDia(admin: Admin, org: string, token: string, contaId: str
   const momento = forca ? momentoDoDia(forca, dia) : null;
   const leadsPorDia = comparacao.dados.anuncios.reduce((s, a) => s + a.recente.leads, 0) / 14;
   const aguenta = capacidadeAguenta(capacidade, leadsPorDia);
-  const { decisoes, seguradas } = aplicarMomento(decidir({ anuncios: comparacao.dados.anuncios, campanhas, agora }), { momento, capacidade: aguenta });
+  const peloMomento = aplicarMomento(decidir({ anuncios: comparacao.dados.anuncios, campanhas, agora }), { momento, capacidade: aguenta });
+
+  // Fase 2: assentamento, teto e memória do dono. Valem nos dois modos — a taxa de acerto do sombra mede o que o
+  // copiloto proporia de fato.
+  const ultimaMudanca = new Map<string, string>();
+  for (const l of linhas) if (l.objetoId && !ultimaMudanca.has(l.objetoId)) ultimaMudanca.set(l.objetoId, l.ocorridoEm);
+  const { data: recusadas } = await admin
+    .from("ads_piloto_decisoes")
+    .select("objeto_id, acao, recusada_em, motivo_da_recusa")
+    .eq("organization_id", org)
+    .eq("conta_id", contaId)
+    .gte("recusada_em", new Date(agora.getTime() - DIAS_DE_MEMORIA_DA_RECUSA * 24 * HORA_MS).toISOString());
+  const recusas: RecusaDoDono[] = ((recusadas ?? []) as { objeto_id: string; acao: string; recusada_em: string; motivo_da_recusa: string | null }[]).map((x) => ({
+    objetoId: x.objeto_id, acao: x.acao, recusadaEm: x.recusada_em, motivo: x.motivo_da_recusa,
+  }));
+  const pelasTravas = aplicarTravas(peloMomento.decisoes, {
+    agora, ultimaMudanca, recusas, tetoDiarioCents: teto,
+    orcamentoLigadoCents: campanhas.filter((c) => c.ativa).reduce((s, c) => s + (c.orcamentoDiarioCents ?? 0), 0),
+  });
+  const decisoes = pelasTravas.decisoes;
+  const seguradas = [...peloMomento.seguradas, ...pelasTravas.seguradas];
   const ultimas24h = linhas.filter((l) => new Date(l.ocorridoEm).getTime() >= agora.getTime() - 24 * HORA_MS);
   const montada = montarFicha({
     dia, fuso, recente: comparacao.dados.recente, anuncios: comparacao.dados.anuncios, campanhas, decisoes,
@@ -274,12 +300,13 @@ async function fichaDoDia(admin: Admin, org: string, token: string, contaId: str
     momento: momento?.frase ?? null,
     capacidade: aguenta?.frase ?? null,
     seguradas,
+    modo,
   });
 
   // A ficha primeiro: a constraint única por dia é a trava contra duas rodadas simultâneas.
   const { data: inserida, error: erroFicha } = await admin
     .from("ads_piloto_fichas")
-    .insert({ organization_id: org, conta_id: contaId, dia, modo: "sombra", ficha: montada.ficha, texto: montada.texto })
+    .insert({ organization_id: org, conta_id: contaId, dia, modo, ficha: montada.ficha, texto: montada.texto })
     .select("id")
     .single();
   if (erroFicha) {
@@ -289,7 +316,7 @@ async function fichaDoDia(admin: Admin, org: string, token: string, contaId: str
   if (decisoes.length > 0) {
     const { error } = await admin.from("ads_piloto_decisoes").upsert(
       decisoes.map((x) => ({
-        organization_id: org, conta_id: contaId, dia, modo: "sombra", objeto_tipo: x.objetoTipo, objeto_id: x.objetoId,
+        organization_id: org, conta_id: contaId, dia, modo, objeto_tipo: x.objetoTipo, objeto_id: x.objetoId,
         objeto_nome: x.objetoNome, acao: x.acao, motivo: x.motivo, numeros: x.numeros, executada: false,
       })),
       { onConflict: "organization_id,conta_id,dia,objeto_tipo,objeto_id", ignoreDuplicates: true },
@@ -322,7 +349,8 @@ async function handle(req: NextRequest): Promise<Response> {
   }
 
   for (const o of (orgs ?? []) as { id: string; settings: unknown }[]) {
-    if (modoDoPiloto(o.settings) !== "sombra") continue;
+    const modo = modoDoPiloto(o.settings);
+    if (modo === "desligado") continue;
     try {
       const cred = await lerCredencialDeLeitura(admin, o.id, "meta_ads");
       if (!cred.ok || !cred.credencial.contaPadrao) continue;
@@ -330,7 +358,7 @@ async function handle(req: NextRequest): Promise<Response> {
       linhasNovas += await puxarLinhaDoTempo(admin, o.id, token, contaId, agora);
       const fuso = await lerFusoDaOrganizacao(admin, o.id);
       julgadas += await avaliarPendentes(admin, o.id, token, contaId, diaNoFuso(agora, fuso));
-      if (await fichaDoDia(admin, o.id, token, contaId, agora, cartaLigada(o.settings))) fichas += 1;
+      if (await fichaDoDia(admin, o.id, token, contaId, agora, cartaLigada(o.settings), modo, tetoDiarioCents(o.settings))) fichas += 1;
       if (laboratorioLigado(o.settings)) {
         const lab = await rodadaDoLaboratorio(admin, { org: o.id, token, contaId, fuso, agora });
         testesAbertos += lab.abertos;

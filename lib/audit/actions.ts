@@ -561,6 +561,10 @@ export const AUDIT_ACTIONS = [
   "ad_campaign.orcamento_alterado",
   // Piloto de tráfego: ligar/desligar o modo e a carta no WhatsApp.
   "ads.piloto_alterado",
+  // Copiloto: proposta do dia aprovada (executada na Meta), recusada (com o motivo) ou desfeita em 24 h.
+  "ads.piloto_executada",
+  "ads.piloto_recusada",
+  "ads.piloto_desfeita",
   // A marca da ORGANIZAÇÃO (nome + cor) trocada em `organizations.settings.branding`
   // — mutação de TENANT, e por isso COM `organization_id` e com `resource_id` =
   // o uuid da org. É outra ação, e não `org.updated`, porque a pergunta que a
