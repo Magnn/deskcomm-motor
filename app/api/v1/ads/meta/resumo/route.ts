@@ -119,7 +119,7 @@ export async function GET(req: NextRequest): Promise<Response> {
       )
     : [];
   const decisao = decisaoDoDia({ rodando: resumo.rodando, mudancas, moeda });
-  const miniaturas = await lerMiniaturas(token, resumo.campeoes.map((c) => c.adId));
+  const miniaturas = await lerMiniaturas(token, contaId, resumo.campeoes.map((c) => c.adId));
 
   return ok(
     {

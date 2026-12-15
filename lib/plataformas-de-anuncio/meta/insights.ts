@@ -708,21 +708,45 @@ export async function lerConjuntosAtivos(
 }
 
 /**
+ * Os anúncios pedidos, lidos pela lista de anúncios da conta com filtro de id.
+ *
+ * Por que não `?ids=`: a Graph recusa o parâmetro a partir da v26.0 ("The ids query parameter is
+ * deprecated in v26.0+", código 100 — medido em 15/12/2026), e a miniatura dos campeões saía em
+ * branco desde a troca de versão sem ninguém notar, porque é enfeite e a falha vira mapa vazio.
+ */
+async function lerAnunciosPorId<T extends { id?: string }>(
+  token: string,
+  contaId: string,
+  anuncios: readonly string[],
+  campos: string,
+  contexto: string,
+): Promise<T[] | null> {
+  const lidos: T[] = [];
+  for (let i = 0; i < anuncios.length; i += 50) {
+    const leitura = await buscarPaginado<T>(
+      montarUrl(`${encodeURIComponent(contaId)}/ads`, {
+        fields: `id,${campos}`,
+        filtering: JSON.stringify([{ field: "ad.id", operator: "IN", value: anuncios.slice(i, i + 50) }]),
+        limit: "100",
+      }),
+      token,
+      contexto,
+    );
+    if (!leitura.ok) return null;
+    lidos.push(...leitura.dados);
+  }
+  return lidos;
+}
+
+/**
  * A miniatura do criativo de cada anúncio. Enfeite: falha devolve mapa vazio e a tela mostra o
  * anúncio sem imagem.
  */
-export async function lerMiniaturas(token: string, anuncios: readonly string[]): Promise<Map<string, string>> {
+export async function lerMiniaturas(token: string, contaId: string, anuncios: readonly string[]): Promise<Map<string, string>> {
   const miniaturas = new Map<string, string>();
   if (anuncios.length === 0) return miniaturas;
-  const leitura = await buscarPaginado<{ id?: string; creative?: { thumbnail_url?: string } }>(
-    montarUrl("", { ids: anuncios.join(","), fields: "creative{thumbnail_url}" }),
-    token,
-    "miniaturas",
-    // `?ids=` devolve um objeto por id, sem `data`.
-    (corpo) => Object.values(corpo as unknown as Record<string, { id?: string; creative?: { thumbnail_url?: string } }>),
-  );
-  if (!leitura.ok) return miniaturas;
-  for (const a of leitura.dados) {
+  const lidos = await lerAnunciosPorId<{ id?: string; creative?: { thumbnail_url?: string } }>(token, contaId, anuncios, "creative{thumbnail_url}", "miniaturas");
+  for (const a of lidos ?? []) {
     if (a.id && a.creative?.thumbnail_url) miniaturas.set(a.id, a.creative.thumbnail_url);
   }
   return miniaturas;
@@ -796,4 +820,73 @@ export async function lerQuebraDaConta(
         };
       }),
   };
+}
+
+// ─── Anúncios com o que a PLATAFORMA diz ter vendido ───────────────────────
+
+export interface AnuncioComCompras {
+  adId: string;
+  nome: string | null;
+  campanhaId: string | null;
+  campanha: string | null;
+  gastoCents: number;
+  /** Compras que a plataforma atribuiu ao anúncio. */
+  comprasNaPlataforma: number;
+  /** Valor dessas compras segundo a plataforma (`action_values`), para pôr ao lado da receita real. */
+  receitaNaPlataformaCents: number;
+}
+
+/**
+ * Os anúncios da conta num período — ou no período TODO (`"maximo"`) — com gasto, compras e valor
+ * de compra que a plataforma atribuiu. O valor é o que ELA diz; a receita de verdade mora no banco
+ * (`fn_resultado_por_anuncio`). A diferença entre os dois é atribuição perdida ou inventada.
+ */
+export async function lerAnunciosComCompras(
+  token: string,
+  contaId: string,
+  periodo: { de: string; ate: string } | "maximo",
+  /** Só estes anúncios. O período todo de uma conta antiga passa de 500 anúncios, em várias páginas. */
+  soAnuncios?: readonly string[],
+): Promise<ResultadoDeLeitura<AnuncioComCompras[]>> {
+  if (soAnuncios && soAnuncios.length === 0) return { ok: true, dados: [] };
+  const leitura = await buscarPaginado<{
+    ad_id?: string; ad_name?: string; campaign_id?: string; campaign_name?: string; spend?: string;
+    actions?: AcaoDaPlataforma[]; action_values?: AcaoDaPlataforma[];
+  }>(
+    montarUrl(`${encodeURIComponent(contaId)}/insights`, {
+      level: "ad",
+      fields: "ad_id,ad_name,campaign_id,campaign_name,spend,actions,action_values",
+      ...(periodo === "maximo" ? { date_preset: "maximum" } : { time_range: JSON.stringify({ since: periodo.de, until: periodo.ate }) }),
+      ...(soAnuncios ? { filtering: JSON.stringify([{ field: "ad.id", operator: "IN", value: soAnuncios }]) } : {}),
+      limit: "500",
+    }),
+    token,
+    periodo === "maximo" ? "anuncios_maximo" : "anuncios_com_compras",
+  );
+  if (!leitura.ok) return leitura;
+  return {
+    ok: true,
+    dados: leitura.dados
+      .filter((l): l is typeof l & { ad_id: string } => Boolean(l.ad_id))
+      .map((l) => {
+        const gasto = Number(l.spend);
+        return {
+          adId: l.ad_id,
+          nome: l.ad_name ?? null,
+          campanhaId: l.campaign_id ?? null,
+          campanha: l.campaign_name ?? null,
+          gastoCents: Number.isFinite(gasto) && gasto > 0 ? Math.round(gasto * 100) : 0,
+          comprasNaPlataforma: maiorAcao(l.actions, ACAO_COMPRA),
+          receitaNaPlataformaCents: Math.round(maiorAcao(l.action_values, ACAO_COMPRA) * 100),
+        };
+      }),
+  };
+}
+
+/** A veiculação de cada anúncio (`ACTIVE`, `PAUSED`, `CAMPAIGN_PAUSED`…). Falha → mapa vazio. */
+export async function lerVeiculacaoDosAnuncios(token: string, contaId: string, anuncios: readonly string[]): Promise<Map<string, string>> {
+  const estados = new Map<string, string>();
+  const lidos = await lerAnunciosPorId<{ id?: string; effective_status?: string }>(token, contaId, anuncios, "effective_status", "veiculacao_dos_anuncios");
+  for (const a of lidos ?? []) if (a.id && a.effective_status) estados.set(a.id, a.effective_status);
+  return estados;
 }

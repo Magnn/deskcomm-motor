@@ -16892,6 +16892,25 @@ export const DICIONARIO: Traducoes = {
   "Na virada do mês (dia 26 ao 10) cada lead rende {vezes}× o que rende no meio do mês: é quando o dinheiro cai.": { es: "En el cambio de mes (del día 26 al 10) cada lead rinde {vezes}× lo que rinde a mitad de mes: es cuando llega el dinero." },
   "{dia} é o dia em que cada lead rende mais: {valor}.": { es: "{dia} es el día en que cada lead rinde más: {valor}." },
   "Receita por lead: o que quem chegou naquele momento pagou em até 7 dias, dividido por quantos chegaram. Abaixo de 30 leads o bloco mostra “pouco dado”. Horário no fuso da organização": { es: "Ingresos por lead: lo que pagó en hasta 7 días quien llegó en ese momento, dividido por cuántos llegaron. Con menos de 30 leads el bloque muestra “pocos datos”. Horario en la zona horaria de la organización" },
+  // Cada anúncio: período todo × 14 dias (Meta Ads)
+  "Cada anúncio: o período todo × os últimos 14 dias": { es: "Cada anuncio: todo el período × los últimos 14 días" },
+  "Caindo": { es: "Cayendo" },
+  "Era bom no período todo e piorou nos últimos 14 dias: troque o criativo ou dê uma pausa.": { es: "Era bueno en todo el período y empeoró en los últimos 14 días: cambia el creativo o haz una pausa." },
+  "Fraco no período todo e nos últimos 14 dias.": { es: "Débil en todo el período y en los últimos 14 días." },
+  "Gastou menos de R$ 50 e não vendeu nos últimos 14 dias.": { es: "Gastó menos de R$ 50 y no vendió en los últimos 14 días." },
+  "Já está pausado.": { es: "Ya está pausado." },
+  "Manter": { es: "Mantener" },
+  "Meta diz": { es: "Meta dice" },
+  "O retorno conta as vendas de quem entrou pelo anúncio na janela; venda sem registro (Pix não lido) fica de fora, então é um piso. Quando a Meta diz muito mais que o real, ela está creditando venda que não veio dali.": { es: "El retorno cuenta las ventas de quien entró por el anuncio en la ventana; la venta sin registro (Pix no leído) queda fuera, así que es un piso. Cuando Meta dice mucho más que lo real, está atribuyendo ventas que no vinieron de ahí." },
+  "Observar": { es: "Observar" },
+  "Paga o anúncio, mas com pouca sobra nos últimos 14 dias.": { es: "Paga el anuncio, pero con poco margen en los últimos 14 días." },
+  "Período todo": { es: "Todo el período" },
+  "Retorno real (vendas registradas ÷ gasto). Últimos 14 dias:": { es: "Retorno real (ventas registradas ÷ gasto). Últimos 14 días:" },
+  "Sugestão": { es: "Sugerencia" },
+  "Mais {n} anúncios com pouco dado (gastaram menos de R$ 50 e não venderam)": { es: "{n} anuncios más con pocos datos (gastaron menos de R$ 50 y no vendieron)" },
+  "Valor de compra que a Meta atribuiu ao anúncio, dividido pelo gasto": { es: "Valor de compra que Meta atribuyó al anuncio, dividido por el gasto" },
+  "Volta R$ 2 ou mais a cada R$ 1 nos últimos 14 dias.": { es: "Devuelve R$ 2 o más por cada R$ 1 en los últimos 14 días." },
+  "pausado": { es: "pausado" },
 };
 
 /**
