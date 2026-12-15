@@ -47,6 +47,18 @@ function chaveEmBytes(base64: string): Uint8Array {
   return Uint8Array.from(bruto, (c) => c.charCodeAt(0));
 }
 
+/** Resolve quando o worker deste registro está ativo — independente de ele controlar a página aberta. */
+export function workerAtivo(registro: ServiceWorkerRegistration): Promise<void> {
+  const sw = registro.installing ?? registro.waiting ?? registro.active;
+  if (!sw || sw.state === "activated") return Promise.resolve();
+  return new Promise((resolve, reject) => {
+    sw.addEventListener("statechange", () => {
+      if (sw.state === "activated") resolve();
+      else if (sw.state === "redundant") reject(new Error("worker_redundante"));
+    });
+  });
+}
+
 interface PedidoDeInstalacao extends Event {
   prompt: () => Promise<void>;
 }
@@ -108,7 +120,10 @@ export function AvisoDiario({ slug, ta, hora, convidarJa }: { slug: string; ta: 
         return;
       }
       const registro = await navigator.serviceWorker.register("/area-sw.js", { scope: escopo });
-      await navigator.serviceWorker.ready;
+      // NÃO `navigator.serviceWorker.ready`: ele só resolve quando um worker controla ESTA página, e a área
+      // abre em `/c/<slug>` (sem a barra do escopo) ou pelo apelido — a espera nunca terminava ("Ativando…"
+      // para sempre, zero inscritas). Espera-se a ativação do próprio registro.
+      await workerAtivo(registro);
       const r = await fetch(api, { credentials: "same-origin" });
       const j = (await r.json()) as { data?: { chave: string } };
       if (!j.data?.chave) throw new Error("sem chave");
