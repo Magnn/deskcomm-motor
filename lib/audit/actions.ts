@@ -221,6 +221,8 @@ export const AUDIT_ACTIONS = [
   "cron.marcos_da_conversa",
   "cron.resumo_pos_venda",
   "cron.relatorio_da_meta",
+  // piloto de tráfego (modo sombra): linhas novas na linha do tempo e ficha do dia.
+  "cron.piloto_de_trafego",
   // Motivo da perda (`lib/resultado/motivo-da-perda.ts`): a análise pedida por uma
   // pessoa que gravou algum motivo, e a correção manual de um motivo.
   "resultado.perdas_analisadas",

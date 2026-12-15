@@ -890,3 +890,34 @@ export async function lerVeiculacaoDosAnuncios(token: string, contaId: string, a
   for (const a of lidos ?? []) if (a.id && a.effective_status) estados.set(a.id, a.effective_status);
   return estados;
 }
+
+/** Uma linha do histórico de atividades da conta, crua como a plataforma devolve. */
+export interface AtividadeCrua {
+  event_time?: string;
+  event_type?: string;
+  translated_event_type?: string;
+  object_id?: string;
+  object_name?: string;
+  object_type?: string;
+  actor_name?: string;
+  application_name?: string;
+  /** JSON em texto: `old_value`/`new_value` e o que mais o tipo de evento trouxer. */
+  extra_data?: string;
+}
+
+/**
+ * O histórico de atividades da conta desde um instante: quem mudou o quê (Gerenciador, um app como o
+ * AcassIA, a própria plataforma), com o antes e o depois. É daqui que a linha do tempo do piloto sabe
+ * que alguém pausou as campanhas — o painel não vê o que é feito fora dele.
+ */
+export async function lerAtividadesDaConta(token: string, contaId: string, desde: Date): Promise<ResultadoDeLeitura<AtividadeCrua[]>> {
+  return buscarPaginado<AtividadeCrua>(
+    montarUrl(`${encodeURIComponent(contaId)}/activities`, {
+      fields: "event_time,event_type,translated_event_type,object_id,object_name,object_type,actor_name,application_name,extra_data",
+      since: String(Math.floor(desde.getTime() / 1000)),
+      limit: "200",
+    }),
+    token,
+    "atividades_da_conta",
+  );
+}
