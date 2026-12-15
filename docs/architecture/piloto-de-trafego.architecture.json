@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Piloto de tráfego — fase 1 (modo sombra)",
+    "subtitle": "Lê a conta, lembra de tudo e diz o que faria; não mexe em dinheiro",
+    "output": "piloto-de-trafego.html",
+    "quality_profile": "standard"
+  },
+  "lanes": [
+    { "id": "fora", "label": "Plataforma de anúncios" },
+    { "id": "rotina", "label": "Rotina" },
+    { "id": "memoria", "label": "Memória (banco)" },
+    { "id": "saida", "label": "Saída" }
+  ],
+  "mainPath": ["graph", "cron", "linha", "ficha", "central"],
+  "nodes": [
+    { "id": "graph", "lane": "fora", "col": 1, "type": "external", "label": "Graph: atividades, insights, campanhas" },
+    { "id": "livro", "lane": "fora", "col": 2, "type": "database", "label": "Livro de vendas (fn_resultado_por_anuncio)" },
+    { "id": "cron", "lane": "rotina", "col": 2, "type": "service", "label": "cron piloto-de-trafego (de hora em hora)" },
+    { "id": "regra", "lane": "rotina", "col": 3, "type": "service", "label": "lib/piloto: decidir + montarFicha (puro)" },
+    { "id": "linha", "lane": "memoria", "col": 2, "type": "database", "label": "ads_linha_do_tempo" },
+    { "id": "decisoes", "lane": "memoria", "col": 3, "type": "database", "label": "ads_piloto_decisoes" },
+    { "id": "ficha", "lane": "memoria", "col": 4, "type": "database", "label": "ads_piloto_fichas" },
+    { "id": "central", "lane": "saida", "col": 4, "type": "frontend", "label": "Aviso na Central (Piloto de tráfego — dd/mm)" }
+  ],
+  "edges": [
+    { "id": "0", "from": "graph", "to": "cron", "label": "atividades e números" },
+    { "id": "1", "from": "livro", "to": "cron", "label": "receita real por anúncio" },
+    { "id": "2", "from": "cron", "to": "linha", "label": "mudanças da conta (única por chave)" },
+    { "id": "3", "from": "linha", "to": "regra", "label": "quem pausou e desde quando" },
+    { "id": "4", "from": "cron", "to": "regra", "label": "comparação 14 dias × total" },
+    { "id": "5", "from": "regra", "to": "decisoes", "label": "o que faria (sombra)" },
+    { "id": "6", "from": "regra", "to": "ficha", "label": "a página do dia" },
+    { "id": "7", "from": "ficha", "to": "central", "label": "aviso diário" }
+  ]
+}

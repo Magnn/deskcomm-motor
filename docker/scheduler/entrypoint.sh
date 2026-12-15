@@ -79,6 +79,10 @@ CRONS="
 # A META DO DIA. Todo dia, 11:07 UTC (08:07 no Brasil): um aviso na Central de cada organizacao
 # com meta de receita - ontem contra a meta, o ritmo e o que falta por dia. Um por dia.
 7 11 * * *|120|api/v1/cron/relatorio-da-meta
+# O PILOTO DE TRAFEGO (modo sombra). De hora em hora: puxa as mudancas da conta de anuncios para a
+# linha do tempo e, uma vez por dia a partir das 7 h locais, abre a ficha viva com o que o piloto
+# faria. Barato para quem nao ligou: uma consulta vazia.
+23 * * * *|300|api/v1/cron/piloto-de-trafego
 # OS LANÇAMENTOS EM GRUPOS. Minuto a minuto: é a rodada que manda os disparos
 # vencidos aos grupos (com pausa entre um grupo e outro, dentro do orçamento de
 # tempo) e a que abre o próximo grupo quando as vagas estão no fim. Barato quando

@@ -65,6 +65,8 @@ const A_CAMADA_DE_DATA = new Set([
 const FORA_DE_INTERFACE: Record<string, string> = {
   "app/api/v1/admin/dashboard/kpis/route.ts":
     "monta o texto do aviso no momento em que ele nasce — é conteúdo gravado, não interface",
+  "lib/piloto/linha-do-tempo.ts":
+    "a frase da ficha do piloto nasce na rotina e é gravada (ads_piloto_fichas.texto) e mandada por WhatsApp — conteúdo, não interface",
 
   // ─── E-mail: sai do produto e não tem provider de idioma ───
   //

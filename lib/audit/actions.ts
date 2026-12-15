@@ -221,6 +221,8 @@ export const AUDIT_ACTIONS = [
   "cron.marcos_da_conversa",
   "cron.resumo_pos_venda",
   "cron.relatorio_da_meta",
+  // piloto de tráfego (modo sombra): linhas novas na linha do tempo e ficha do dia.
+  "cron.piloto_de_trafego",
   // Motivo da perda (`lib/resultado/motivo-da-perda.ts`): a análise pedida por uma
   // pessoa que gravou algum motivo, e a correção manual de um motivo.
   "resultado.perdas_analisadas",
@@ -557,6 +559,8 @@ export const AUDIT_ACTIONS = [
   "ad_campaign.veiculacao_alterada",
   // Orçamento diário trocado pelo painel de tráfego (subir 20% / desfazer). A linha do tempo lê daqui.
   "ad_campaign.orcamento_alterado",
+  // Piloto de tráfego: ligar/desligar o modo e a carta no WhatsApp.
+  "ads.piloto_alterado",
   // A marca da ORGANIZAÇÃO (nome + cor) trocada em `organizations.settings.branding`
   // — mutação de TENANT, e por isso COM `organization_id` e com `resource_id` =
   // o uuid da org. É outra ação, e não `org.updated`, porque a pergunta que a

@@ -385,6 +385,20 @@ beforeAll(() => {
             values (v_org, 'CR-' || upper(substr(md5(v_org::text), 1, 5)), '{}'::jsonb);
         end if;
 
+        -- piloto de tráfego (0983): a memória — linha do tempo, ficha do dia e decisão em sombra.
+        if not exists (select 1 from public.ads_linha_do_tempo where organization_id = v_org) then
+          insert into public.ads_linha_do_tempo (organization_id, conta_id, ocorrido_em, evento, chave)
+            values (v_org, 'act_123456', now(), 'update_campaign_run_status', 'rls-' || v_org::text);
+        end if;
+        if not exists (select 1 from public.ads_piloto_fichas where organization_id = v_org) then
+          insert into public.ads_piloto_fichas (organization_id, conta_id, dia, modo, ficha, texto)
+            values (v_org, 'act_123456', current_date, 'sombra', '{}'::jsonb, 'RLS invariant');
+        end if;
+        if not exists (select 1 from public.ads_piloto_decisoes where organization_id = v_org) then
+          insert into public.ads_piloto_decisoes (organization_id, conta_id, dia, modo, objeto_tipo, objeto_id, acao, motivo)
+            values (v_org, 'act_123456', current_date, 'sombra', 'anuncio', '1', 'pausar', 'RLS invariant');
+        end if;
+
         -- voice_calls (0232): a chamada pendurada na sessão de canal da org.
         -- O wacalls_call_id varia por organizacao porque a tabela tem
         -- unique (organization_id, wacalls_call_id) — mesmo cuidado do endpoint
@@ -766,6 +780,10 @@ export const TABLES = [
   // migration 0976 — o calendário de posts.
   "publicacoes",
   "criativos",
+  // migration 0983 — a memória do piloto de tráfego.
+  "ads_linha_do_tempo",
+  "ads_piloto_fichas",
+  "ads_piloto_decisoes",
 ] as const;
 
 describe("RLS tenant isolation (fn_user_org_ids pattern)", () => {

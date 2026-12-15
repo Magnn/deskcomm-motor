@@ -16947,6 +16947,28 @@ export const DICIONARIO: Traducoes = {
   "Valor de compra que a Meta atribuiu ao anúncio, dividido pelo gasto": { es: "Valor de compra que Meta atribuyó al anuncio, dividido por el gasto" },
   "Volta R$ 2 ou mais a cada R$ 1 nos últimos 14 dias.": { es: "Devuelve R$ 2 o más por cada R$ 1 en los últimos 14 días." },
   "pausado": { es: "pausado" },
+  // Piloto de tráfego (Meta Ads)
+  "Pausar anúncio": { es: "Pausar anuncio" },
+  "Trocar criativo": { es: "Cambiar el creativo" },
+  "Subir 20% o orçamento": { es: "Subir 20% el presupuesto" },
+  "Baixar 20% o orçamento": { es: "Bajar 20% el presupuesto" },
+  "Campanha boa parada": { es: "Campaña buena detenida" },
+  "Só quem administra a organização pode mudar o piloto.": { es: "Solo quien administra la organización puede cambiar el piloto." },
+  "aguardando 7 dias": { es: "esperando 7 días" },
+  "sem dado para julgar": { es: "sin datos para juzgar" },
+  "se confirmou": { es: "se confirmó" },
+  "não se confirmou": { es: "no se confirmó" },
+  "Piloto de tráfego": { es: "Piloto de tráfico" },
+  "Modo sombra: lê a conta de hora em hora, lembra de cada mudança e diz todo dia o que faria — sem mexer em nada.": { es: "Modo sombra: lee la cuenta cada hora, recuerda cada cambio y dice cada día lo que haría, sin tocar nada." },
+  "Modo sombra ligado": { es: "Modo sombra activado" },
+  "Carta diária no WhatsApp da equipe": { es: "Carta diaria en el WhatsApp del equipo" },
+  "A primeira ficha sai a partir das 7 h do próximo dia.": { es: "La primera ficha sale a partir de las 7 h del día siguiente." },
+  "Ficha do dia": { es: "Ficha del día" },
+  "carta enviada no WhatsApp": { es: "carta enviada por WhatsApp" },
+  "Decisões e o que aconteceu depois": { es: "Decisiones y lo que pasó después" },
+  "Linha do tempo da conta": { es: "Línea de tiempo de la cuenta" },
+  "A carta não saiu: falta o WhatsApp da equipe.": { es: "La carta no salió: falta el WhatsApp del equipo." },
+  "Configurar o WhatsApp da equipe": { es: "Configurar el WhatsApp del equipo" },
 };
 
 /**
