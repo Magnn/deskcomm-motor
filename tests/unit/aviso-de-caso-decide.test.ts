@@ -305,6 +305,35 @@ describe("aviso ao suporte — o que impede o envio", () => {
     expect(estado.patches.at(-1)).toMatchObject({ erro_codigo: "canal_nao_aceita_aviso_livre" });
   });
 
+  it("número oficial com modelo: o aviso sai pelo modelo aprovado, numa linha só", async () => {
+    const modelos: { to: string; name: string; values: Record<string, string> }[] = [];
+    const { deps, estado } = monta(
+      { canal: { id: CANAL, status: "WORKING", archived_at: null, aceitaMensagemLivre: false } },
+      {
+        transporte: {
+          async configurado() {
+            return true;
+          },
+          async resolveDestino(_org, _canal, telefone) {
+            return telefone.replace(/\D/g, "");
+          },
+          async envia() {
+            throw new Error("texto livre num número oficial");
+          },
+          async enviaModelo(_org, _canal, to, modelo) {
+            modelos.push({ to, name: modelo.name, values: modelo.values });
+            return { externalId: "wamid.MOD" };
+          },
+        },
+      },
+    );
+    await aplicaAvisoDeCaso(deps, evento());
+    expect(modelos).toHaveLength(1);
+    expect(modelos[0]!.name).toBe("aviso_da_equipe");
+    expect(modelos[0]!.values["1"]).not.toMatch(/\n/);
+    expect(estado.patches.at(-1)).not.toMatchObject({ erro_codigo: "canal_nao_aceita_aviso_livre" });
+  });
+
   it("canal fora do ar é RETRY, não falha — ele volta sozinho", async () => {
     const { deps, estado } = monta({
       canal: { id: CANAL, status: "STOPPED", archived_at: null, aceitaMensagemLivre: true },

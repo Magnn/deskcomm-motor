@@ -170,5 +170,13 @@ export async function criarTransporteDoAviso(
         body,
       });
     },
+
+    async enviaModelo(organizationId, canal, to, modelo) {
+      const ref = await refDoCanal(organizationId, canal.id);
+      if (!ref) throw new Error("canal_sem_referencia_de_transporte");
+      const adapter = getAdapter(ref.provider as never);
+      if (!adapter.sendTemplate) throw new Error("canal_sem_modelo");
+      return adapter.sendTemplate({ organizationId, sessionRef: ref.sessionRef, to, ...modelo });
+    },
   };
 }

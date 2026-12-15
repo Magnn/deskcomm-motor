@@ -219,6 +219,23 @@ export interface AvisoDb {
  * para dentro do chamador — que é exatamente o lugar que não pode conhecer
  * provedor.
  */
+/**
+ * O modelo de utilidade do aviso à equipe, para quem só tem número OFICIAL (texto livre só dentro da janela de 24 h).
+ * Precisa existir APROVADO na conta do número: "Aviso do painel AcassIA sobre a sua conta: {{1}} ...".
+ */
+export const MODELO_DO_AVISO_DA_EQUIPE = { name: "aviso_da_equipe", language: "pt_BR" } as const;
+
+/** O corpo cabe numa variável de modelo: sem quebra de linha nem tabulação, sem 4+ espaços seguidos, até 900 caracteres. */
+export function corpoEmUmaLinha(corpo: string): string {
+  const linha = corpo
+    .split(/\n+/)
+    .map((l) => l.trim())
+    .filter(Boolean)
+    .join(" · ")
+    .replace(/\s{2,}/g, " ");
+  return linha.length > 900 ? `${linha.slice(0, 897)}...` : linha;
+}
+
 export interface TransporteDoAviso {
   configurado(organizationId: string, canal: CanalDoAviso): Promise<boolean>;
   /** `null` = não há endereço possível para este número neste canal. */
@@ -232,6 +249,16 @@ export interface TransporteDoAviso {
     canal: CanalDoAviso,
     to: string,
     body: string,
+  ): Promise<{ externalId: string | null }>;
+  /**
+   * Manda um MODELO aprovado — o caminho de quem só tem número oficial, que não aceita texto livre fora da janela
+   * de 24 h. Opcional: canal sem modelo não implementa, e quem chama testa a presença.
+   */
+  enviaModelo?(
+    organizationId: string,
+    canal: CanalDoAviso,
+    to: string,
+    modelo: { name: string; language: string; values: Record<string, string> },
   ): Promise<{ externalId: string | null }>;
 }
 
@@ -410,7 +437,8 @@ export async function aplicaAvisoDeCaso(
   if (!canal || canal.archived_at) {
     return await condena(deps, orgId, caso, entrega, "canal_arquivado", null, agora);
   }
-  if (!canal.aceitaMensagemLivre) {
+  // Número oficial: texto livre só dentro da janela de 24 h; fora dela, o modelo aprovado do aviso à equipe.
+  if (!canal.aceitaMensagemLivre && !deps.transporte.enviaModelo) {
     return await condena(deps, orgId, caso, entrega, "canal_nao_aceita_aviso_livre", null, agora);
   }
   if (canal.status !== "WORKING") {
@@ -471,7 +499,9 @@ export async function aplicaAvisoDeCaso(
   // ── 14. O transporte ─────────────────────────────────────────────────────
   let externalId: string | null = null;
   try {
-    const resposta = await deps.transporte.envia(orgId, canal, to, body);
+    const resposta = canal.aceitaMensagemLivre
+      ? await deps.transporte.envia(orgId, canal, to, body)
+      : await deps.transporte.enviaModelo!(orgId, canal, to, { ...MODELO_DO_AVISO_DA_EQUIPE, values: { "1": corpoEmUmaLinha(body) } });
     externalId = resposta.externalId;
   } catch (err) {
     const causa = err instanceof Error ? err.message : String(err);
