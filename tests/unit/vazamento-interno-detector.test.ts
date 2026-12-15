@@ -378,4 +378,20 @@ describe("renderVetoDeVazamento — o veto ensina a SAÍDA, não só o problema"
     // Veto que empurra o modelo para o veto seguinte não ensina, só adia o silêncio.
     expect(renderVetoDeVazamento(["webhook"])).not.toMatch(/equipe|time vai|acionar/i);
   });
+
+  describe("marcador de molde sem preencher", () => {
+    it("barra o colchete do molde que chegou à cliente (05, 13 e 14/12/2026)", () => {
+      const achado = detectarVazamentoInterno("Pra abrir a mesa de novo só pra essa pergunta, é [valor], que é pra firmar a vela no altar.");
+      expect(achado.categorias).toEqual(["marcador"]);
+      expect(renderVetoDeVazamento(achado.termos)).toMatch(/\[valor\][\s\S]*dado real/);
+    });
+    it.each(["[nome dele]", "[Nome]", "[preço]", "[data]", "[palavras dela]", "[nome do Joel]"])("barra %s", (m) => {
+      expect(detectarVazamentoInterno(`Olha só, ${m}, fica aqui.`).categorias).toContain("marcador");
+    });
+    it("deixa passar marca do sistema e rótulo de mídia", () => {
+      for (const t of ["[[PIX: Abertura do Coração]]", "[depoimento de cliente] cliente conta que voltou", "[[BOTOES: Sim | Não]]", "o valor é R$ 130"]) {
+        expect(detectarVazamentoInterno(t).categorias).not.toContain("marcador");
+      }
+    });
+  });
 });
