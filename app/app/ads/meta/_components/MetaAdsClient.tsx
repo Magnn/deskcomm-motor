@@ -20,6 +20,7 @@ import type { Idioma } from "@/lib/i18n/idiomas";
 
 import { AnunciosComparados } from "./AnunciosComparados";
 import { PilotoDeTrafego } from "./PilotoDeTrafego";
+import { PublicoDasCompradoras } from "./PublicoDasCompradoras";
 import { PublicoEMomento } from "./PublicoEMomento";
 import { ResumoDaConta } from "./ResumoDaConta";
 import { TabelaDeCampanhas } from "./TabelaDeCampanhas";
@@ -276,6 +277,8 @@ export function MetaAdsClient({ contaPadrao, podeGerenciar }: Props) {
       {comparados.data && !erro && <AnunciosComparados dados={comparados.data.data} moeda={moeda} />}
 
       {publico.data && !erro && <PublicoEMomento dados={publico.data.data} moeda={moeda} />}
+
+      {podeGerenciar && <PublicoDasCompradoras />}
 
       {campanhas.data && !erro && (
         <>

@@ -560,6 +560,8 @@ export const AUDIT_ACTIONS = [
   // Orçamento diário trocado pelo painel de tráfego (subir 20% / desfazer). A linha do tempo lê daqui.
   "ad_campaign.orcamento_alterado",
   // Piloto de tráfego: ligar/desligar o modo e a carta no WhatsApp.
+  // As compradoras enviadas à conta de anúncios como público personalizado (só hash).
+  "ads.publico_de_compradoras_enviado",
   "ads.piloto_alterado",
   // Copiloto: proposta do dia aprovada (executada na Meta), recusada (com o motivo) ou desfeita em 24 h.
   "ads.piloto_executada",
