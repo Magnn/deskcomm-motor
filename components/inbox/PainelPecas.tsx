@@ -84,12 +84,18 @@ export function CartaoDoContato({
   tags,
   acoes,
   editor,
+  idade,
+  origem,
 }: {
   nome: string;
   telefone: string | null;
   tags: string[];
   acoes: ReactNode;
   editor?: ReactNode;
+  /** Anos completos; some quando não há data de nascimento. */
+  idade?: number | null;
+  /** De onde ela veio (anúncio, site…), logo abaixo do nome. */
+  origem?: ReactNode;
 }) {
   const t = useT();
   const e = etiquetasDoPainel(tags);
@@ -109,7 +115,16 @@ export function CartaoDoContato({
             <div className="line-clamp-2 break-words text-base font-semibold leading-tight text-text" title={nome}>
               {nome}
             </div>
-            {telefone && <div className="mt-1 font-mono text-xs text-text-muted">{telefoneLegivel(telefone)}</div>}
+            {(telefone || idade != null) && (
+              <div className="mt-1 flex flex-wrap items-center gap-x-2 text-xs text-text-muted">
+                {telefone && <span className="font-mono">{telefoneLegivel(telefone)}</span>}
+                {idade != null && (
+                  <span data-testid="contato-idade" className="font-medium text-text">
+                    {idade} {t("anos")}
+                  </span>
+                )}
+              </div>
+            )}
           </div>
           <span
             data-testid="contato-situacao"
@@ -121,6 +136,7 @@ export function CartaoDoContato({
             {e.ehCliente ? t("Cliente") : t("Lead")}
           </span>
         </div>
+        {origem}
       </div>
 
       {comprou && (

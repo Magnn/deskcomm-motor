@@ -55,5 +55,39 @@ describe("resumo da cliente no painel da conversa", () => {
     expect(await screen.findByText("Ainda sem nota")).toBeTruthy();
     expect(screen.getByTestId("resumo-entrada").textContent).toMatch(/Ainda não comprou/);
     expect(screen.getByTestId("resumo-sugestao").textContent).toMatch(/Em pausa/);
+    // Resposta de um servidor anterior, sem os campos novos: nada quebra, nada é inventado.
+    expect(screen.queryByTestId("resumo-restante")).toBeNull();
+    expect(screen.getByTestId("resumo-app").textContent).toMatch(/—/);
+  });
+
+  it("restante em destaque, uso do app e custo de IA", async () => {
+    const ontem = new Date(Date.now() - 36 * 3600_000).toISOString();
+    get.mockResolvedValueOnce({
+      data: {
+        temperatura: null, cliente_desde: "2026-12-01T12:00:00Z", faturamento_cents: 6000, compras: 1, entrada: null,
+        ultima: null, dias_desde_a_ultima: 2, dias_da_semana: [], intervalo_medio_dias: null, sugestao: null,
+        origem: { canal: "anuncio", rede: "Instagram", posicao: null, formato: "video", titulo: null },
+        idade: 47,
+        restante: { valor_cents: 7000, combinado_para: "2026-12-19T15:00:00Z" },
+        app: { ultimo_acesso: ontem },
+        custo_ia: { usd_cents: 41.5, chamadas: 12, sem_preco: 0 },
+      },
+    });
+    montar();
+    expect((await screen.findByTestId("resumo-restante")).textContent).toMatch(/Falta pagar.*70,00.*Combinado para/);
+    expect(screen.getByTestId("resumo-app").textContent).toMatch(/Entrou há 1 dia/);
+    expect(screen.getByTestId("resumo-custo-ia").textContent).toMatch(/\$0\.42.*12 respostas da IA/);
+  });
+
+  it("nunca entrou no app", async () => {
+    get.mockResolvedValueOnce({
+      data: {
+        temperatura: null, cliente_desde: "2026-12-01T12:00:00Z", faturamento_cents: 0, compras: 0, entrada: null,
+        ultima: null, dias_desde_a_ultima: null, dias_da_semana: [], intervalo_medio_dias: null, sugestao: null,
+        app: { ultimo_acesso: null }, custo_ia: { usd_cents: 0, chamadas: 0, sem_preco: 0 }, restante: null,
+      },
+    });
+    montar();
+    expect((await screen.findByTestId("resumo-app")).textContent).toMatch(/Nunca entrou/);
   });
 });

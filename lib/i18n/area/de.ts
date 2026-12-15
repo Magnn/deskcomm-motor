@@ -1429,4 +1429,5 @@ export const AREA_DE: Record<string, string> = {
   "Quero te indicar um atendimento que me ajudou muito. Toca no link e manda a mensagem:": "Ich möchte dir eine Beratung empfehlen, die mir sehr geholfen hat. Tipp auf den Link und schick die Nachricht:",
   "Copiar meu link": "Meinen Link kopieren",
   "Link copiado": "Link kopiert",
+  "imagem": "Bild",
 };

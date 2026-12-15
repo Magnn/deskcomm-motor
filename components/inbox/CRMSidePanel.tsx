@@ -1,7 +1,8 @@
 "use client";
 
 import { LeadEnrichment } from "./LeadEnrichment";
-import { ResumoDaCliente } from "./ResumoDaCliente";
+import { DeOndeVeio } from "./DeOndeVeio";
+import { ResumoDaCliente, useResumoDaCliente } from "./ResumoDaCliente";
 import type { ProspectEnrichment } from "@/lib/prospecting/schema";
 import { useAuth } from "@/hooks/auth/AuthProvider";
 import { useLocaleDeData } from "@/hooks/i18n/useLocaleDeData";
@@ -595,6 +596,8 @@ export function CRMSidePanel({ conversation }: Props) {
       (summaryContactId !== contactId || (leads === null && orders === null && activities === null && demandas === null)),
     [erro, summaryContactId, contactId, leads, orders, activities, demandas],
   );
+  // A mesma leitura do Resumo da cliente: idade e origem moram no cartão, perto do nome.
+  const resumo = useResumoDaCliente(contactId && !contact?.is_anonymized ? contactId : null).data?.data;
 
   if (!conversation) {
     return (
@@ -614,6 +617,8 @@ export function CRMSidePanel({ conversation }: Props) {
         nome={displayName}
         telefone={contact?.phone_number ? phoneForDisplay(contact.phone_number) : null}
         tags={tags}
+        idade={resumo?.idade ?? null}
+        origem={contactId && resumo?.origem ? <DeOndeVeio contactId={contactId} origem={resumo.origem} /> : null}
         acoes={
           <>
             {contactId && conversation ? (

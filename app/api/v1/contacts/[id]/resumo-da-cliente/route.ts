@@ -13,7 +13,9 @@ import type { NextRequest } from "next/server";
 import { sugestaoDeOfertaParaContato } from "@/lib/agent-engine/edge/crm/oferta-proativa";
 import { getRequestPool } from "@/lib/agent-engine/db/request-pool";
 import { ok, fail } from "@/lib/api/wrappers";
+import { idadeEm, origemDoContato } from "@/lib/contacts/origem-do-contato";
 import { resumoDasCompras, type LinhaDaReceita } from "@/lib/contacts/resumo-da-cliente";
+import { custoDeIa, restanteDaCliente, usoDoApp } from "@/lib/contacts/situacao-da-cliente";
 import { logger } from "@/lib/logger";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
@@ -34,7 +36,7 @@ export async function GET(_req: NextRequest, ctx: { params: Promise<{ id: string
 
   const { data: contato, error: scopeError } = await supabase
     .from("contacts")
-    .select("organization_id, created_at, is_anonymized")
+    .select("organization_id, created_at, is_anonymized, source, source_metadata, birthdate")
     .eq("id", contactId)
     .maybeSingle();
   if (scopeError) return fail("internal_error", scopeError.message, 500, { requestId });
@@ -78,15 +80,28 @@ export async function GET(_req: NextRequest, ctx: { params: Promise<{ id: string
   });
   const nota = notas[0] ?? null;
 
-  const sugestao = contato.is_anonymized
-    ? null
-    : await sugestaoDeOfertaParaContato(getRequestPool(), orgId, contactId, agora).catch((e: unknown) => {
-        logger.warn("[resumo-da-cliente] sugestão de oferta falhou", { requestId, erro: e instanceof Error ? e.message : String(e) });
-        return null;
-      });
+  // Cada pedaço falha sozinho: vira `null` e o resto do resumo aparece.
+  const pool = getRequestPool();
+  const sozinho = <T,>(nome: string, p: Promise<T>) =>
+    p.catch((e: unknown) => {
+      logger.warn(`[resumo-da-cliente] ${nome} falhou`, { requestId, erro: e instanceof Error ? e.message : String(e) });
+      return null;
+    });
+  // Anonimizado não ganha oferta nem cobrança: a ficha existe para provar o apagamento.
+  const [sugestao, restante, app, custo_ia] = await Promise.all([
+    contato.is_anonymized ? null : sozinho("sugestão de oferta", sugestaoDeOfertaParaContato(pool, orgId, contactId, agora)),
+    contato.is_anonymized ? null : sozinho("restante", restanteDaCliente(pool, orgId, contactId)),
+    sozinho("app", usoDoApp(pool, orgId, contactId)),
+    sozinho("custo de IA", custoDeIa(pool, orgId, contactId)),
+  ]);
 
   return ok(
     {
+      origem: origemDoContato(contato.source as string | null, contato.source_metadata),
+      idade: idadeEm(contato.birthdate as string | null, agora),
+      restante,
+      app,
+      custo_ia,
       temperatura: nota
         ? { faixa: nota.ai_probability_band, probabilidade: nota.ai_probability, motivo: nota.ai_probability_reason }
         : null,

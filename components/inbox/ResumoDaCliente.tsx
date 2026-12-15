@@ -11,7 +11,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useTagDeIdioma } from "@/hooks/i18n/useLocaleDeData";
 import { useT } from "@/hooks/i18n/useT";
 import { apiClient } from "@/lib/api/client";
-import { CalendarDots, Gauge, Gift, Lightbulb } from "@/lib/ui/icons";
+import { CalendarCheck, CalendarDots, Cpu, DeviceMobile, Gauge, Gift, Lightbulb } from "@/lib/ui/icons";
 
 interface Compra {
   produto: string | null;
@@ -19,7 +19,20 @@ interface Compra {
   em: string;
 }
 
-interface Resumo {
+export interface OrigemDoResumo {
+  canal: "anuncio" | "site" | "quiz" | "whatsapp" | "social" | "manual" | "outro";
+  rede: string | null;
+  posicao: string | null;
+  formato: "video" | "imagem" | null;
+  titulo: string | null;
+}
+
+export interface Resumo {
+  origem: OrigemDoResumo;
+  idade: number | null;
+  restante: { valor_cents: number; combinado_para: string | null } | null;
+  app: { ultimo_acesso: string | null } | null;
+  custo_ia: { usd_cents: number; chamadas: number; sem_preco: number } | null;
   temperatura: { faixa: string; probabilidade: number | null; motivo: string | null } | null;
   cliente_desde: string;
   faturamento_cents: number;
@@ -79,14 +92,27 @@ function Linha({ rotulo, icone, children, testId }: { rotulo: string; icone: Rea
   );
 }
 
-export function ResumoDaCliente({ contactId }: { contactId: string }) {
-  const t = useT();
-  const tag = useTagDeIdioma();
-  const q = useQuery({
+/** Uma leitura só para o cartão do contato e o resumo: a mesma chave, o react-query não pede duas vezes. */
+export function useResumoDaCliente(contactId: string | null | undefined) {
+  return useQuery({
     queryKey: ["resumo-da-cliente", contactId],
     queryFn: () => apiClient.get<{ data: Resumo }>(`/api/v1/contacts/${contactId}/resumo-da-cliente`),
     staleTime: 60_000,
+    enabled: Boolean(contactId),
   });
+}
+
+const dolares = (cents: number) =>
+  new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 2 }).format(cents / 100);
+
+function diasAtras(iso: string, agora = Date.now()): number {
+  return Math.max(0, Math.floor((agora - Date.parse(iso)) / 86_400_000));
+}
+
+export function ResumoDaCliente({ contactId }: { contactId: string }) {
+  const t = useT();
+  const tag = useTagDeIdioma();
+  const q = useResumoDaCliente(contactId);
   const data = (iso: string) => new Date(iso).toLocaleDateString(tag, { day: "2-digit", month: "2-digit", year: "2-digit" });
   const diaDaSemana = (d: number) => new Date(2026, 10, 1 + d).toLocaleDateString(tag, { weekday: "short" });
   const faixas: Record<string, string> = { quente: t("Quente"), morno: t("Morno"), frio: t("Frio") };
@@ -119,6 +145,22 @@ export function ResumoDaCliente({ contactId }: { contactId: string }) {
         <h3 className="text-sm font-semibold text-text">{t("Resumo da cliente")}</h3>
       </div>
       <div className="space-y-3.5 p-3">
+        {r.restante != null && (
+          <div data-testid="resumo-restante" className="flex items-center gap-3 rounded-lg border border-warning/40 bg-warning-bg px-3 py-2.5">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-warning text-surface" aria-hidden>
+              <CalendarCheck size={17} weight="bold" />
+            </span>
+            <div className="min-w-0 flex-1">
+              <div className="text-[11px] font-medium uppercase tracking-wide text-warning-fg">{t("Falta pagar")}</div>
+              <div className="font-mono text-xl font-semibold leading-tight text-warning-fg">{reais(r.restante.valor_cents)}</div>
+              <div className="text-xs text-warning-fg">
+                {r.restante.combinado_para
+                  ? `${t("Combinado para")} ${new Date(r.restante.combinado_para).toLocaleDateString(tag, { weekday: "short", day: "2-digit", month: "2-digit" })}`
+                  : t("Sem dia combinado")}
+              </div>
+            </div>
+          </div>
+        )}
         <div className="space-y-3 rounded-lg border border-border bg-surface p-3">
           <div data-testid="resumo-temperatura" className="flex items-center gap-3" title={r.temperatura?.motivo ?? undefined}>
             <Termometro grau={r.temperatura?.probabilidade ?? null} faixa={r.temperatura?.faixa} />
@@ -177,6 +219,38 @@ export function ResumoDaCliente({ contactId }: { contactId: string }) {
                   : `${t("Última compra há")} ${r.dias_desde_a_ultima} ${r.dias_desde_a_ultima === 1 ? t("dia") : t("dias")}`}
                 {r.intervalo_medio_dias != null ? ` · ${t("compra a cada")} ~${r.intervalo_medio_dias} ${t("dias")}` : ""}
               </div>
+            </>
+          )}
+        </Linha>
+
+        <Linha rotulo={t("Usa o app")} icone={<DeviceMobile size={15} />} testId="resumo-app">
+          {r.app == null ? (
+            <span className="text-text-muted">—</span>
+          ) : r.app.ultimo_acesso === null ? (
+            <span className="text-text-muted">{t("Nunca entrou")}</span>
+          ) : (
+            <>
+              <span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-success align-middle" aria-hidden />
+              {diasAtras(r.app.ultimo_acesso) === 0
+                ? t("Entrou hoje")
+                : `${t("Entrou há")} ${diasAtras(r.app.ultimo_acesso)} ${diasAtras(r.app.ultimo_acesso) === 1 ? t("dia") : t("dias")}`}
+            </>
+          )}
+        </Linha>
+
+        <Linha rotulo={t("Custo de IA com ela")} icone={<Cpu size={15} />} testId="resumo-custo-ia">
+          {r.custo_ia == null ? (
+            <span className="text-text-muted">—</span>
+          ) : (
+            <>
+              <span className="font-mono">{dolares(r.custo_ia.usd_cents)}</span>
+              <span className="text-xs text-text-muted">
+                {" "}
+                · {r.custo_ia.chamadas} {r.custo_ia.chamadas === 1 ? t("resposta da IA") : t("respostas da IA")}
+              </span>
+              {r.custo_ia.sem_preco > 0 && (
+                <div className="text-xs text-text-muted">{t("Algumas chamadas sem preço conhecido: o custo real é um pouco maior.")}</div>
+              )}
             </>
           )}
         </Linha>

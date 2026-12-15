@@ -191,6 +191,27 @@ export async function buscaRestanteCombinado(
 }
 
 /**
+ * Para quando o restante foi combinado: o mesmo retorno que `buscaRestanteCombinado` lê, com a data prometida
+ * (ou a do disparo, quando o agente não guardou a promessa). `null` sem retorno de restante na validade.
+ */
+export async function buscaDataDoRestante(db: pg.Pool, orgId: string, contactId: string): Promise<string | null> {
+  const { rows } = await db.query<{ quando: Date | string | null; prometido: string | null }>(
+    `select next_run_at as quando, payload->>'promised_at' as prometido
+       from cron_jobs
+      where organization_id = $1 and contact_id = $2
+        and kind = 'at' and job_kind = 'followup_turn'
+        and cancelled_at is null
+        and concat_ws(' ', payload->>'reason', payload->>'promise') ilike '%restante%'
+        and next_run_at > now() - make_interval(days => $3)
+      order by next_run_at desc
+      limit 1`,
+    [orgId, contactId, VALIDADE_DO_VALOR_COMBINADO_DIAS],
+  );
+  const r = rows[0];
+  return r ? (texto(r.prometido) ?? iso(r.quando)) : null;
+}
+
+/**
  * Nossas falas desde que o retorno em vigor foi marcado (até `VALIDADE_DO_VALOR_COMBINADO_DIAS`), para ler o valor combinado
  * quando o retorno não o guardou. 04/12/2026: o Nelson combinou R$ 60 para o dia 4, a agente repetiu "R$ 60 segue de pé"
  * por dias, mas o retorno não guardou o valor e, no dia, o turno (que só vê a ponta da conversa) cobrou R$ 130.
