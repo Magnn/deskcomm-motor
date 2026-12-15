@@ -18,7 +18,7 @@ import { resolverModeloDoAgente } from "@/lib/rascunho-ia/gerar";
 import type { createAdminClient } from "@/lib/supabase/admin";
 
 import { type Achado, fiscalizar, regrasParaOPrompt } from "./fiscal";
-import { type Vencedor, type VozDoCliente, vencedores, vozDoCliente } from "./fontes";
+import { aprendizados, type Vencedor, type VozDoCliente, vencedores, vozDoCliente } from "./fontes";
 
 type Admin = ReturnType<typeof createAdminClient>;
 
@@ -98,7 +98,7 @@ Nunca use dado pessoal de cliente (nome, cidade, telefone) no anúncio; frase li
 Nunca invente característica, formato de entrega, bônus, prazo ou oferta que não esteja no briefing ou num anúncio vencedor: o atendimento promete exatamente o que o anúncio disse.
 Fala de cliente inspira o texto, mas NUNCA aparece no anúncio como depoimento ou citação: depoimento precisa de autorização de quem falou.`;
 
-function contexto(b: Briefing, voz: VozDoCliente, venc: Vencedor[]): string {
+export function contexto(b: Briefing, voz: VozDoCliente, venc: Vencedor[], licoes: readonly string[] = []): string {
   const lista = (xs: string[]) => (xs.length ? xs.map((x) => `- ${x}`).join("\n") : "(nenhuma no período)");
   const vencedoresTxt = venc.length
     ? venc.map((v, i) => `${i + 1}. R$ ${(v.receitaCents / 100).toFixed(0)} de ${v.compradores} compradores (${v.contatos} contatos)\nTítulo: ${v.titulo ?? "-"}\nTexto: ${v.texto ?? "-"}`).join("\n\n")
@@ -118,6 +118,9 @@ function contexto(b: Briefing, voz: VozDoCliente, venc: Vencedor[]): string {
     "",
     "FALAS DE QUEM CONVERSOU E NÃO COMPROU:",
     lista(voz.naoCompraram),
+    ...(licoes.length
+      ? ["", "O QUE OS TESTES DESTA CONTA JÁ ENSINARAM (receita real; não repita ângulo que perdeu, aprofunde o que venceu):", lista([...licoes])]
+      : []),
   ].join("\n");
 }
 
@@ -141,7 +144,7 @@ export async function gerarCriativos(admin: Admin, organizationId: string, b: Br
   const cerebro = await resolverModeloDoAgente(admin, { agentId, organizationId });
   if (!cerebro.ok) return { ok: false, codigo: cerebro.codigo };
 
-  const [voz, venc] = await Promise.all([vozDoCliente(admin, organizationId, b.dias), vencedores(admin, organizationId, b.dias)]);
+  const [voz, venc, licoes] = await Promise.all([vozDoCliente(admin, organizationId, b.dias), vencedores(admin, organizationId, b.dias), aprendizados(admin, organizationId)]);
   const model = buildModel(cerebro.provider, cerebro.apiKey, cerebro.model);
   // Medido no 1º teste real (14/12/2026): a mesma chamada falhou uma vez e passou na seguinte. Uma nova tentativa.
   const pedir = async (prompt: string) => {
@@ -155,14 +158,14 @@ export async function gerarCriativos(admin: Admin, organizationId: string, b: Br
 
   let saida;
   try {
-    saida = await pedir(contexto(b, voz, venc));
+    saida = await pedir(contexto(b, voz, venc, licoes));
     const reprovados = saida.angulos
       .map((a, i) => ({ i, achados: fiscalizar(textosDoAngulo(a)).filter((x) => x.gravidade === "bloqueia") }))
       .filter((r) => r.achados.length > 0);
     if (reprovados.length > 0) {
       const motivo = reprovados.map((r) => `Ângulo ${r.i + 1} ("${saida!.angulos[r.i]!.nome}"): ${r.achados.map((a) => `"${a.trecho}" — ${a.porque}`).join("; ")}`).join("\n");
       const refeita = await pedir(
-        `${contexto(b, voz, venc)}\n\nVERSÃO ANTERIOR (reprovada pelo fiscal da Meta):\n${JSON.stringify(saida.angulos)}\n\nO FISCAL REPROVOU:\n${motivo}\n\nDevolva todos os ângulos de novo, mantendo os aprovados e reescrevendo os reprovados sem esses trechos.`,
+        `${contexto(b, voz, venc, licoes)}\n\nVERSÃO ANTERIOR (reprovada pelo fiscal da Meta):\n${JSON.stringify(saida.angulos)}\n\nO FISCAL REPROVOU:\n${motivo}\n\nDevolva todos os ângulos de novo, mantendo os aprovados e reescrevendo os reprovados sem esses trechos.`,
       );
       saida = refeita;
     }

@@ -108,7 +108,7 @@ Meta Ads da organização.
 | **1b** | Tela do piloto (ligar/desligar, ficha, linha do tempo), avaliação das decisões, teste nos 60 dias, carta no WhatsApp | feito |
 | 2 | Copiloto: orçamento e pausa/reativação com travas, aprovação pelo WhatsApp, memória do dono | — |
 | 3 | Calendário do dinheiro e capacidade dos números de WhatsApp | — |
-| 4 | Laboratório: ângulos das conversas → criativos (Estúdio) → teste → biblioteca | — |
+| **4** | Laboratório: decisão "trocar criativo" → variação no Estúdio (voz das clientes + biblioteca) → anúncio PAUSADO ao lado do original → julgado pela receita real em 7 dias → aprendizado (`ads_piloto_testes`, migration 0984; regra em `lib/piloto/laboratorio.ts`). Liga por `piloto_trafego.laboratorio` | feito |
 | 5 | Piloto completo, "organizar a conta com um clique", grupo de comparação | — |
 
 ## 10. Laço de retorno (sistema vivo)
@@ -117,6 +117,9 @@ Meta Ads da organização.
 - **Saída:** três tabelas + aviso diário na Central (`agent_inbox_items`, título `Piloto de tráfego — …`).
 - **Quando erra:** a decisão em sombra que não se confirmou em 7 dias aparece como erro na ficha e baixa
   a taxa de acerto; o modo copiloto (fase 2) só deve ser oferecido com taxa de acerto medida.
+- **Laboratório (fase 4):** o teste que perde vira aprendizado ("o ângulo X PERDEU para A1: 0,8× contra 1,4×")
+  que o Estúdio lê antes de gerar (`aprendizados()` em `lib/criativos/fontes.ts`); variação nunca ligada
+  fecha sem veredito em 28 dias; geração ou subida que falha fecha o teste como `falhou`, com o motivo na tela.
 - **Anti-morte:** cron horário `api/v1/cron/piloto-de-trafego`; falha de leitura vira linha de log e
   alerta na ficha do dia, nunca silêncio.
 
