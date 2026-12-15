@@ -89,7 +89,7 @@ export async function POST(): Promise<Response> {
     if (err instanceof PublicoError && err.faltamTermos) {
       return fail(
         "ads_termos_de_publico",
-        `A conta de anúncios ainda não aceitou os termos de público personalizado. Aceite em https://business.facebook.com/ads/manage/customaudiences/tos/?act=${contaPadrao} e tente de novo.`,
+        `A conta de anúncios ${contaPadrao} ainda não aceitou os termos de público personalizado. Aceite no Gerenciador de Anúncios da Meta, em Públicos › Criar público personalizado, e tente de novo.`,
         422,
         { requestId },
       );

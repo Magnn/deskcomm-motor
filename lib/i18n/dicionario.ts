@@ -17009,7 +17009,7 @@ export const DICIONARIO: Traducoes = {
   "compradoras enviadas": { es: "compradoras enviadas" },
   "público criado: Compradoras (acassIA)": { es: "público creado: Compradoras (acassIA)" },
   "Compradoras enviadas à Meta.": { es: "Compradoras enviadas a Meta." },
-  "Não foi possível enviar agora. Tente de novo.": { es: "No fue posible enviar ahora. Inténtalo de nuevo." },
+  "Não consegui enviar o público agora. Tente de novo.": { es: "No pude enviar el público ahora. Inténtalo de nuevo." },
   "Piloto ligado": { es: "Piloto activado" },
   "Copiloto (aprovar e executar)": { es: "Copiloto (aprobar y ejecutar)" },
   "Teto diário de verba (R$, campanhas ligadas somadas)": { es: "Tope diario de presupuesto (R$, suma de las campañas activas)" },
