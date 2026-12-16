@@ -39,7 +39,17 @@ export interface SendTemplateInput {
   to: string;
   binding: TemplateBinding;
   /** A linha do espelho local. `null` = template não existe mais na Meta. */
-  current: (CurrentTemplate & { components: unknown }) | null;
+  current: (CurrentTemplate & { components: unknown; category?: string | null }) | null;
+}
+
+/**
+ * MENSAGENS DE MARKETING OTIMIZADAS: modelo de categoria MARKETING, na Meta direta, sai por
+ * `/{phone_number_id}/marketing_messages` (API de Mensagens de Marketing do WhatsApp), que entrega melhor que o
+ * `/messages` comum. A conta do WhatsApp ainda não habilitada para ela recusa — e o MESMO envio sai pelo
+ * `/messages`, como sempre. Parceiro Graph-compatível (`graphBase`) e as demais categorias não mudam. Pura.
+ */
+export function caminhoDoModelo(input: Pick<SendTemplateInput, "graphBase" | "current">): "marketing_messages" | "messages" {
+  return !input.graphBase && input.current?.category?.toUpperCase() === "MARKETING" ? "marketing_messages" : "messages";
 }
 
 /**
@@ -98,28 +108,33 @@ export async function sendTemplate(input: SendTemplateInput): Promise<SendTempla
   }
 
   const base = input.graphBase ?? `https://graph.facebook.com/${input.graphVersion}`;
-  const url = `${base}/${input.phoneNumberId}/messages`;
-  const res = await fetch(url, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${input.token}`,
-      "Content-Type": "application/json",
+  const corpo = JSON.stringify({
+    messaging_product: "whatsapp",
+    to: input.to,
+    type: "template",
+    template: {
+      name: input.binding.name,
+      language: { code: input.binding.language },
+      // Template sem parâmetro nenhum NÃO leva `components` — mandar um array
+      // vazio é recusado pela Meta.
+      ...(components.length > 0 ? { components } : {}),
     },
-    body: JSON.stringify({
-      messaging_product: "whatsapp",
-      to: input.to,
-      type: "template",
-      template: {
-        name: input.binding.name,
-        language: { code: input.binding.language },
-        // Template sem parâmetro nenhum NÃO leva `components` — mandar um array
-        // vazio é recusado pela Meta.
-        ...(components.length > 0 ? { components } : {}),
-      },
-    }),
   });
+  const enviar = (caminho: "marketing_messages" | "messages") =>
+    fetch(`${base}/${input.phoneNumberId}/${caminho}`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${input.token}`, "Content-Type": "application/json" },
+      body: corpo,
+    });
 
-  const body = (await res.json().catch(() => ({}))) as GraphResponse;
+  const caminho = caminhoDoModelo(input);
+  let res = await enviar(caminho);
+  let body = (await res.json().catch(() => ({}))) as GraphResponse;
+  if (caminho === "marketing_messages" && (!res.ok || body.error)) {
+    // Conta ainda não habilitada (ou o recurso recusado por qualquer motivo): o caminho comum, como sempre.
+    res = await enviar("messages");
+    body = (await res.json().catch(() => ({}))) as GraphResponse;
+  }
   if (!res.ok || body.error) {
     return {
       sent: false,

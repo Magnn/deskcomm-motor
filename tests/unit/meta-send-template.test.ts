@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { sendTemplate } from "@/lib/channels/meta/send-template";
+import { caminhoDoModelo, sendTemplate } from "@/lib/channels/meta/send-template";
 import type { TemplateBinding } from "@/lib/channels/meta/template-binding";
 
 const FIXTURE = JSON.parse(
@@ -155,5 +155,33 @@ describe("sendTemplate", () => {
       template: Record<string, unknown>;
     };
     expect(corpo.template).not.toHaveProperty("components");
+  });
+});
+
+describe("mensagens de marketing otimizadas", () => {
+  it("modelo de marketing na Meta direta vai por /marketing_messages; o resto e o parceiro, por /messages", () => {
+    expect(caminhoDoModelo({ current: { ...CURRENT, category: "MARKETING" } })).toBe("marketing_messages");
+    expect(caminhoDoModelo({ current: { ...CURRENT, category: "UTILITY" } })).toBe("messages");
+    expect(caminhoDoModelo({ current: { ...CURRENT, category: "MARKETING" }, graphBase: "https://parceiro.exemplo" })).toBe("messages");
+  });
+
+  it("envia pelo caminho otimizado e, recusado, manda o MESMO pedido pelo comum", async () => {
+    const spy = vi
+      .fn()
+      .mockResolvedValueOnce({ ok: false, status: 400, json: async () => ({ error: { code: 131055, message: "not onboarded" } }) })
+      .mockResolvedValueOnce({ ok: true, status: 200, json: async () => ({ messages: [{ id: "wamid.MKT" }] }) });
+    vi.stubGlobal("fetch", spy);
+    const r = await sendTemplate({ ...BASE, binding: BINDING, current: { ...CURRENT, category: "MARKETING" } });
+    expect(r).toEqual({ sent: true, externalId: "wamid.MKT" });
+    expect(String(spy.mock.calls[0]![0])).toMatch(/\/marketing_messages$/);
+    expect(String(spy.mock.calls[1]![0])).toMatch(/\/messages$/);
+    expect(spy.mock.calls[0]![1].body).toBe(spy.mock.calls[1]![1].body);
+  });
+
+  it("utilidade nunca passa pelo caminho de marketing", async () => {
+    const spy = stubFetch({ messages: [{ id: "wamid.U" }] });
+    await sendTemplate({ ...BASE, binding: BINDING, current: { ...CURRENT, category: "UTILITY" } });
+    expect(spy).toHaveBeenCalledTimes(1);
+    expect(String(spy.mock.calls[0]![0])).toMatch(/\/messages$/);
   });
 });
