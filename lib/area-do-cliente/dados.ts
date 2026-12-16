@@ -129,6 +129,30 @@ export interface ServicoDaVitrine {
   currency: string;
   destaque: boolean;
   ja_comprado: boolean;
+  /** Quantas pessoas diferentes pagaram por ele nos últimos 30 dias (`quantasFizeram`). `null` = abaixo do mínimo. */
+  feitos_no_mes: number | null;
+}
+
+/** Abaixo disto o número não aparece: "3 pessoas fizeram" afasta mais do que aproxima. */
+export const MINIMO_PARA_MOSTRAR_QUANTAS = 10;
+
+/**
+ * PROVA SOCIAL DE VERDADE: quantas pessoas DIFERENTES pagaram por cada serviço nos últimos 30 dias, pelo livro de
+ * receita (nunca inventado). A compra se liga ao serviço pelo nome, como a vitrine faz. Pura.
+ */
+export function quantasFizeram(
+  pagamentos: ReadonlyArray<{ contact_id: string | null; produto: string | null }>,
+  servicos: ReadonlyArray<{ id: string; nome: string }>,
+): Map<string, number> {
+  const porSlug = new Map(servicos.map((s) => [slugDoProduto(s.nome), s.id] as const));
+  const pessoas = new Map<string, Set<string>>();
+  for (const p of pagamentos) {
+    if (!p.contact_id || !p.produto) continue;
+    const id = chavesDoProduto(p.produto).map((k) => porSlug.get(k)).find(Boolean);
+    if (!id) continue;
+    (pessoas.get(id) ?? pessoas.set(id, new Set()).get(id)!).add(p.contact_id);
+  }
+  return new Map([...pessoas].map(([id, s]) => [id, s.size] as const));
 }
 
 export interface EntradaDoDiario {
@@ -333,7 +357,7 @@ export async function carregarDadosDaArea(
   org: { id: string; fuso: string },
   contactId: string,
 ): Promise<DadosDaArea> {
-  const [contatoR, comprasR, midiasR, servicosR, diarioR, conversaR, mensagensR, comEtapasR, feitasR] = await Promise.all([
+  const [contatoR, comprasR, midiasR, servicosR, diarioR, conversaR, mensagensR, comEtapasR, feitasR, doMesR] = await Promise.all([
     admin
       .from("contacts")
       .select("name, display_name, email, birthdate")
@@ -393,6 +417,14 @@ export async function carregarDadosDaArea(
       .eq("organization_id", org.id)
       .eq("contact_id", contactId)
       .limit(400),
+    // As vendas da organização no mês, para o "N pessoas fizeram este mês" da vitrine.
+    admin
+      .from("revenue_ledger")
+      .select("contact_id, metadata")
+      .eq("organization_id", org.id)
+      .eq("event_type", "charge")
+      .gte("occurred_at", new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString())
+      .limit(5000),
   ]);
 
   const contato = contatoR.data as {
@@ -459,10 +491,18 @@ export async function carregarDadosDaArea(
   );
 
   const comprados = new Set(compras.filter((c) => !c.estornada && c.produto).flatMap((c) => chavesDoProduto(c.produto as string)));
-  const servicos: ServicoDaVitrine[] = ((servicosR.data ?? []) as Array<Omit<ServicoDaVitrine, "ja_comprado">>).map((s) => ({
-    ...s,
-    ja_comprado: comprados.has(slugDoProduto(s.nome)),
-  }));
+  const servicosBrutos = (servicosR.data ?? []) as Array<Omit<ServicoDaVitrine, "ja_comprado" | "feitos_no_mes">>;
+  const doMes = quantasFizeram(
+    ((doMesR.data ?? []) as Array<{ contact_id: string | null; metadata: Record<string, unknown> | null }>).map((l) => ({
+      contact_id: l.contact_id,
+      produto: typeof l.metadata?.produto === "string" ? l.metadata.produto : null,
+    })),
+    servicosBrutos,
+  );
+  const servicos: ServicoDaVitrine[] = servicosBrutos.map((s) => {
+    const n = doMes.get(s.id) ?? 0;
+    return { ...s, ja_comprado: comprados.has(slugDoProduto(s.nome)), feitos_no_mes: n >= MINIMO_PARA_MOSTRAR_QUANTAS ? n : null };
+  });
 
   const conversa = falasDaConversa(
     (conversaR.data ?? []) as Array<{

@@ -17001,6 +17001,7 @@ export const DICIONARIO: Traducoes = {
   "✦ Sete dias seguidos: {c} créditos na sua carteira": { es: "✦ Siete días seguidos: {c} créditos en tu cartera" },
   "Ative e ganhe {n} créditos para as suas leituras.": { es: "Actívalo y gana {n} créditos para tus lecturas." },
   "✦ {n} créditos na sua carteira": { es: "✦ {n} créditos en tu cartera" },
+  "{n} pessoas fizeram este mês": { es: "{n} personas lo hicieron este mes" },
   "Quem já passou por aqui": { es: "Quien ya pasó por aquí" },
   "O que ela contou (confira se não tem nome nem detalhe pessoal)": { es: "Lo que ella contó (revisa que no tenga nombre ni detalles personales)" },
   "Histórias que chegaram pelo app": { es: "Historias que llegaron por la app" },
