@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { REGRA_DO_EXPERIMENTO as R, avaliar, bracoDoContato, probDesafianteMelhor } from './experimento';
+import { REGRA_DO_EXPERIMENTO as R, avaliar, bracoDoContato, probDesafianteMelhor, versaoDoExperimento } from './experimento';
 
 /** n contatos, uma fração deles comprou `valor` centavos, o resto zero. */
 const braco = (n: number, compraram: number, valor: number) =>
@@ -50,5 +50,15 @@ describe('avaliar', () => {
   });
   it('empate antes do prazo segue medindo', () => {
     expect(avaliar(braco(200, 15, 9000), braco(200, 16, 9000), 4).decisao).toBe('seguir');
+  });
+});
+
+describe('quem escreve de fora do Brasil fica fora do teste (16/12/2026)', () => {
+  it('⭐ a escolha do braço exclui o número +DDI que não é +55, e sem experimento a versão é a publicada', async () => {
+    const consultas: string[] = [];
+    const db = { query: async (sql: string) => { consultas.push(sql); return { rows: [] }; } };
+    expect(await versaoDoExperimento(db as never, { organizationId: 'o', agentId: 'a', contactId: 'c' })).toBeNull();
+    expect(consultas[0]).toContain("not (coalesce(c.phone_number, '') like '+%' and coalesce(c.phone_number, '') not like '+55%')");
+    expect(consultas).toHaveLength(1); // sem braço, nada é gravado
   });
 });

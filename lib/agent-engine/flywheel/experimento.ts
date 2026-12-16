@@ -143,7 +143,10 @@ export async function versaoDoExperimento(
        from agent_experiments e
        join ai_agents a on a.id = e.agent_id and a.published_version_id = e.champion_version_id
        join contacts c on c.organization_id = e.organization_id and c.id = $3 and c.created_at >= e.started_at
-      where e.organization_id = $1 and e.agent_id = $2 and e.status = 'running'`,
+      where e.organization_id = $1 and e.agent_id = $2 and e.status = 'running'
+        -- Quem escreve de fora do Brasil (campanha do exterior, 16/12/2026) tem preço e moeda próprios: fica fora do
+        -- teste, senão mistura o resultado. Mesma regra de \`preco-internacional.ts\`: só o \`+DDI\` conta.
+        and not (coalesce(c.phone_number, '') like '+%' and coalesce(c.phone_number, '') not like '+55%')`,
     [p.organizationId, p.agentId, p.contactId],
   );
   const e = rows[0];
