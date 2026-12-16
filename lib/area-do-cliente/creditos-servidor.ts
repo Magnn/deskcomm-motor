@@ -9,7 +9,7 @@ import { lerConfigDaArea } from "./config";
 import { CREDITOS_DO_CIRCULO_PADRAO, PACOTES_PADRAO, type ConfigDosCreditos } from "./creditos";
 import { CREDITOS_DE_BOAS_VINDAS_PADRAO, referenciaDasBoasVindas } from "./entrada";
 
-export type MotivoDoMovimento = "pacote" | "circulo" | "leitura" | "devolucao" | "ajuste" | "boas_vindas" | "indicacao";
+export type MotivoDoMovimento = "pacote" | "circulo" | "leitura" | "devolucao" | "ajuste" | "boas_vindas" | "indicacao" | "recompensa";
 
 export interface MovimentoDeCreditos {
   delta: number;

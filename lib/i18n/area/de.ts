@@ -1443,5 +1443,13 @@ export const AREA_DE: Record<string, string> = {
   "Que alegria! Guardei a sua história com carinho.": "Wie schön! Ich habe Ihre Geschichte liebevoll aufbewahrt.",
   "Cada caminho tem o seu tempo. Quer conversar sobre o que está sentindo?": "Jeder Weg hat seine Zeit. Möchten Sie darüber sprechen, was Sie fühlen?",
   "Hoje, {n} pessoas buscaram orientação aqui.": "Heute haben {n} Menschen hier Rat gesucht.",
+  "Presente da sua área": "Ein Geschenk deines Bereichs",
+  "{n} dias seguidos com a sua carta": "{n} Tage in Folge mit deiner Karte",
+  "Revele a carta de hoje para manter os seus {n} dias seguidos": "Deck die heutige Karte auf, um deine {n} Tage in Folge zu halten",
+  "Revele a carta de hoje e comece a sua sequência": "Deck die heutige Karte auf und starte deine Serie",
+  "faltam {n} para ganhar {c} créditos": "noch {n} bis zu {c} Guthaben",
+  "✦ Sete dias seguidos: {c} créditos na sua carteira": "✦ Sieben Tage in Folge: {c} Guthaben in deiner Geldbörse",
+  "Ative e ganhe {n} créditos para as suas leituras.": "Schalte sie ein und erhalte {n} Guthaben für deine Deutungen.",
+  "✦ {n} créditos na sua carteira": "✦ {n} Guthaben in deiner Geldbörse",
   "Quem já passou por aqui": "Wer schon hier war",
 };

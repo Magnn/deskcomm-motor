@@ -40905,7 +40905,8 @@ revoke insert, update, delete, truncate on public.area_entradas from authenticat
 
 alter table public.area_creditos drop constraint if exists area_creditos_motivo_check;
 alter table public.area_creditos add constraint area_creditos_motivo_check
-  check (motivo in ('pacote', 'circulo', 'leitura', 'devolucao', 'ajuste', 'boas_vindas', 'indicacao'));
+  -- 'recompensa' entrou na migration 0988 (presentes por ativar o aviso e por 7 dias seguidos com a carta).
+  check (motivo in ('pacote', 'circulo', 'leitura', 'devolucao', 'ajuste', 'boas_vindas', 'indicacao', 'recompensa'));
 
 -- ---- a manhã da cliente da área: carta funda e horóscopo dela (migration 0956) ----
 create table if not exists public.area_manhas (

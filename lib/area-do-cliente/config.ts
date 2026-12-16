@@ -287,6 +287,16 @@ export const configDaAreaSchema = z.strictObject({
     })
     .optional(),
   /**
+   * As recompensas em créditos (`lib/area-do-cliente/recompensas.ts`, migration 0988): por ativar o aviso diário (uma vez)
+   * e a cada 7 dias seguidos revelando a carta do dia. 0 = desligada. Só valem com os créditos ligados.
+   */
+  recompensas: z
+    .strictObject({
+      aviso: z.number().int().min(0).max(1000).default(0),
+      sete_dias: z.number().int().min(0).max(1000).default(0),
+    })
+    .optional(),
+  /**
    * A indicação (`lib/area-do-cliente/indicacao.ts`, migration 0975): a cliente ganha `creditos` na carteira quando a
    * amiga que chegou pelo link dela paga a primeira vez. Precisa dos créditos ligados. Desligada por padrão.
    */

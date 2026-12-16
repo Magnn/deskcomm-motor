@@ -879,6 +879,8 @@ function AbaConfig({ inicial }: { inicial: ConfigDaArea }) {
   const [creditosDoCirculo, setCreditosDoCirculo] = useState(String(inicial.creditos?.circulo_mensal ?? 30));
   const [indicacaoAtiva, setIndicacaoAtiva] = useState(inicial.indicacao?.ativo ?? false);
   const [creditosDaIndicacao, setCreditosDaIndicacao] = useState(String(inicial.indicacao?.creditos ?? 30));
+  const [premioDoAviso, setPremioDoAviso] = useState(String(inicial.recompensas?.aviso ?? 0));
+  const [premioDosSeteDias, setPremioDosSeteDias] = useState(String(inicial.recompensas?.sete_dias ?? 0));
   const [circuloPreco, setCirculoPreco] = useState(((inicial.circulo?.preco_cents ?? 2900) / 100).toFixed(2).replace(".", ","));
   const salvar = useMutation({
     mutationFn: () =>
@@ -923,6 +925,10 @@ function AbaConfig({ inicial }: { inicial: ConfigDaArea }) {
           circulo_mensal: Math.min(1000, Math.max(0, Math.round(Number(creditosDoCirculo)) || 0)),
         },
         indicacao: { ativo: indicacaoAtiva, creditos: Math.min(1000, Math.max(1, Math.round(Number(creditosDaIndicacao)) || 30)) },
+        recompensas: {
+          aviso: Math.min(1000, Math.max(0, Math.round(Number(premioDoAviso)) || 0)),
+          sete_dias: Math.min(1000, Math.max(0, Math.round(Number(premioDosSeteDias)) || 0)),
+        },
         circulo: {
           ativo: circuloAtivo,
           nome: circuloNome.trim() || "Círculo",
@@ -1286,6 +1292,24 @@ function AbaConfig({ inicial }: { inicial: ConfigDaArea }) {
         <div>
           <Label htmlFor="area-indicacao-creditos">{t("Créditos por amiga que comprar")}</Label>
           <Input id="area-indicacao-creditos" inputMode="numeric" value={creditosDaIndicacao} onChange={(e) => setCreditosDaIndicacao(e.target.value)} />
+        </div>
+      </div>
+      <div className="space-y-2 rounded-md border border-border p-3" data-testid="area-recompensas">
+        <div>
+          <Label>{t("Presentes por voltar")}</Label>
+          <p className="text-xs text-muted-foreground">
+            {t("Créditos que a cliente ganha por criar o hábito: uma vez ao ativar o aviso diário, e a cada 7 dias seguidos revelando a carta do dia (um dia de falta por semana é perdoado). 0 desliga. Precisa dos créditos ligados.")}
+          </p>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div>
+            <Label htmlFor="area-premio-aviso">{t("Créditos por ativar o aviso")}</Label>
+            <Input id="area-premio-aviso" inputMode="numeric" value={premioDoAviso} onChange={(e) => setPremioDoAviso(e.target.value)} />
+          </div>
+          <div>
+            <Label htmlFor="area-premio-sete-dias">{t("Créditos a cada 7 dias seguidos")}</Label>
+            <Input id="area-premio-sete-dias" inputMode="numeric" value={premioDosSeteDias} onChange={(e) => setPremioDosSeteDias(e.target.value)} />
+          </div>
         </div>
       </div>
       <div className="space-y-2 rounded-md border border-border p-3">

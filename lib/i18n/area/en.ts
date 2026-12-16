@@ -1443,5 +1443,13 @@ export const AREA_EN: Record<string, string> = {
   "Que alegria! Guardei a sua história com carinho.": "What joy! I've kept your story with care.",
   "Cada caminho tem o seu tempo. Quer conversar sobre o que está sentindo?": "Every path has its own time. Would you like to talk about how you feel?",
   "Hoje, {n} pessoas buscaram orientação aqui.": "Today, {n} people came here for guidance.",
+  "Presente da sua área": "A gift from your space",
+  "{n} dias seguidos com a sua carta": "{n} days in a row with your card",
+  "Revele a carta de hoje para manter os seus {n} dias seguidos": "Reveal today's card to keep your {n}-day streak",
+  "Revele a carta de hoje e comece a sua sequência": "Reveal today's card and start your streak",
+  "faltam {n} para ganhar {c} créditos": "{n} more to earn {c} credits",
+  "✦ Sete dias seguidos: {c} créditos na sua carteira": "✦ Seven days in a row: {c} credits in your wallet",
+  "Ative e ganhe {n} créditos para as suas leituras.": "Turn it on and get {n} credits for your readings.",
+  "✦ {n} créditos na sua carteira": "✦ {n} credits in your wallet",
   "Quem já passou por aqui": "Those who came before you",
 };

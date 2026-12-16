@@ -5,6 +5,7 @@
  * só desenha. Por isso dá para ver a área inteira com dados de exemplo, sem
  * banco nem sessão: é assim que a tela é provada antes de ir ao ar.
  */
+import { SequenciaDaCarta, type SequenciaInicial, type TextosDaSequencia } from "./_sequencia";
 import type { CSSProperties } from "react";
 import { ArrowUpRight, BookOpen, Check, FileText, Film, Headphones, MessageCircle, Receipt, Sparkles } from "lucide-react";
 
@@ -207,7 +208,7 @@ export interface VistaDaAreaProps {
   carteira: CarteiraInicial | null;
   creditosDoCirculo: number | null;
   /** O aviso diário no celular (`_aviso.tsx`); `null` = desligado na empresa. */
-  avisos: { hora: number; convidarJa: boolean } | null;
+  avisos: { hora: number; convidarJa: boolean; premio: number } | null;
   ta: TextosDoAviso;
   /** As simpatias (`_simpatias.tsx`); `null` = desligadas na empresa. Sem o passo a passo para quem não o vê. */
   simpatias: { preco: string; simpatias: SimpatiaNaArea[]; pedidos: PedidoNaArea[] } | null;
@@ -230,6 +231,11 @@ export interface VistaDaAreaProps {
   tac: TextosDoAconteceu;
   /** Quantas pessoas escreveram hoje — só quando o número diz alguma coisa (`MINIMO_PARA_MOSTRAR_BUSCAS`). */
   buscasHoje: number | null;
+  /** Os dias seguidos com a carta (`_sequencia.tsx`). `null` = não deu para ler. */
+  sequencia: SequenciaInicial | null;
+  /** Créditos a cada 7 dias seguidos (0 = a empresa não dá presente). */
+  presenteDaSequencia: number;
+  tsq: TextosDaSequencia;
   /** Os depoimentos publicados (sem quiz), para a loja: quem vai comprar ouve quem já comprou. */
   depoimentos: Array<{ texto: string; nome: string; audio: string | null }>;
   /** A meditação da semana falada (`lib/area-do-cliente/meditacao.ts`); `null` = sem voz no servidor ou fora do português. */
@@ -431,6 +437,8 @@ export function VistaDaArea(p: VistaDaAreaProps) {
           }
         />
 
+        {p.sequencia && p.carta ? <SequenciaDaCarta inicial={p.sequencia} presente={p.presenteDaSequencia} ts={p.tsq} /> : null}
+
         {p.buscasHoje ? (
           // Número real (conversas com mensagem dela hoje), nunca inventado: ela não está sozinha nisso.
           <p className="text-center text-[13px] text-[#c3bad3]" data-testid="area-buscas-hoje">
@@ -533,7 +541,7 @@ export function VistaDaArea(p: VistaDaAreaProps) {
         ) : null}
 
         {/* O aviso diário no celular, depois de tudo (o diário foi para o ritual). */}
-        {p.avisos ? <AvisoDiario slug={slug} ta={p.ta} hora={p.avisos.hora} convidarJa={p.avisos.convidarJa} /> : null}
+        {p.avisos ? <AvisoDiario slug={slug} ta={p.ta} hora={p.avisos.hora} convidarJa={p.avisos.convidarJa} premio={p.avisos.premio} /> : null}
       </div>
     </>
   );
