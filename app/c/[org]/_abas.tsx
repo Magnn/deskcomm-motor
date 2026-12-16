@@ -41,6 +41,15 @@ export function BotaoIrParaAba({ aba, className, style, children }: { aba: AbaDa
   );
 }
 
+/**
+ * Fecha a gaveta aberta (o `<dialog>` modal de `_vitrine.tsx`) antes de trocar de aba. Sem isto, um botão de aba
+ * DENTRO da gaveta escondia o painel com o diálogo ainda modal: a tela ficava inerte e a rolagem presa.
+ */
+function fecharGavetas(): void {
+  // Sem `close()` (Safari < 15.4, jsdom), tirar o atributo fecha do mesmo jeito.
+  document.querySelectorAll<HTMLDialogElement>("dialog[open]").forEach((d) => (typeof d.close === "function" ? d.close() : d.removeAttribute("open")));
+}
+
 export function AbasDaArea({
   inicial,
   rotulos,
@@ -60,7 +69,10 @@ export function AbasDaArea({
 
   // O "voltar" do celular troca de aba, como em qualquer aplicativo.
   React.useEffect(() => {
-    const aoVoltar = () => setAba(abaValida(new URLSearchParams(window.location.search).get("aba")));
+    const aoVoltar = () => {
+      fecharGavetas();
+      setAba(abaValida(new URLSearchParams(window.location.search).get("aba")));
+    };
     window.addEventListener("popstate", aoVoltar);
     return () => window.removeEventListener("popstate", aoVoltar);
   }, []);
@@ -70,6 +82,7 @@ export function AbasDaArea({
     atual.current = aba;
   }, [aba]);
   const ir = React.useCallback((nova: AbaDaArea) => {
+    fecharGavetas();
     if (atual.current !== nova) {
       const url = new URL(window.location.href);
       if (nova === "hoje") url.searchParams.delete("aba");

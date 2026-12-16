@@ -57,6 +57,33 @@ describe("as abas da área do cliente", () => {
     expect(screen.getByText("rodapé")).toBeTruthy();
   });
 
+  it("trocar de aba fecha a gaveta aberta (o <dialog> não fica modal com o painel escondido)", () => {
+    render(
+      <AbasDaArea
+        inicial="hoje"
+        rotulos={rotulos}
+        rotuloDaBarra="Atalhos da sua área"
+        cor="#7c3aed"
+        rodape={null}
+        paineis={{
+          hoje: (
+            <dialog open data-testid="gaveta">
+              <BotaoIrParaAba aba="explorar">Ir para a mesa</BotaoIrParaAba>
+            </dialog>
+          ),
+          trabalho: null,
+          conversa: null,
+          explorar: <p>painel explorar</p>,
+          catalogo: null,
+        }}
+      />,
+    );
+    expect((screen.getByTestId("gaveta") as HTMLDialogElement).open).toBe(true);
+    fireEvent.click(screen.getByText("Ir para a mesa"));
+    expect(screen.getByTestId("area-aba-explorar").hidden).toBe(false);
+    expect((screen.getByTestId("gaveta") as HTMLDialogElement).open).toBe(false);
+  });
+
   it("um botão de dentro de uma aba leva a outra, e o voltar do navegador desfaz", () => {
     montar();
     fireEvent.click(screen.getByText("Responder"));

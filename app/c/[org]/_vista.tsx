@@ -7,7 +7,7 @@
  */
 import { CompartilharCarta, type TextosDoCompartilhar } from "./_compartilhar-carta";
 import { SequenciaDaCarta, type SequenciaInicial, type TextosDaSequencia } from "./_sequencia";
-import type { CSSProperties } from "react";
+import { Fragment, type CSSProperties } from "react";
 import { Check, FileText, Film, Headphones, MessageCircle, Receipt } from "lucide-react";
 
 import { recadoDaEmpresa, type DadosDaArea } from "@/lib/area-do-cliente/dados";
@@ -488,34 +488,77 @@ export function VistaDaArea(p: VistaDaAreaProps) {
           </section>
         ) : null}
 
-        {/* O convite para a Mesa: no Hoje só a porta; o ritual mora no Explorar. */}
-        {p.mesa && p.hojeTela.destaque === "mesa" ? (
-          <section className={CARTAO_NOTURNO} data-testid="area-convite-mesa">
-            <p className={SOBRETITULO_NOTURNO}>✦ {p.tm.titulo}</p>
-            <p className={`${SERIF} mt-2 text-[22px] leading-snug`}>
-              {p.perfil.foco
-                ? `${t("Faça uma pergunta às cartas sobre")} ${p.tp.focos[p.perfil.foco].tema}.`
-                : t("Faça uma pergunta às cartas e veja a leitura na hora.")}
-            </p>
-            <BotaoIrParaAba
-              aba="explorar"
-              className="mt-4 inline-flex h-11 items-center rounded-full px-5 text-[15px] font-semibold"
-              style={{ background: "#c9a54e", color: "#1b1433" }}
-            >
-              {t("Ir para a mesa")}
-            </BotaoIrParaAba>
-          </section>
-        ) : null}
+        {/*
+          SÓ PARA VOCÊ: Mesa, meditação e manhã numa prateleira de cartões em pé, e cada um abre a mesma caixa de antes
+          numa gaveta. Empilhadas, eram três caixas do mesmo peso — o Hoje virava uma parede de cartões iguais.
+          Com um item só não há prateleira: a caixa fica inteira, como antes.
+        */}
+        {(() => {
+          const convites = [
+            p.mesa && p.hojeTela.destaque === "mesa"
+              ? {
+                  chave: "mesa",
+                  titulo: p.tm.titulo,
+                  tema: "cartas" as const,
+                  tom: "ouro" as const,
+                  selo: null,
+                  caixa: (
+                  <section className={CARTAO_NOTURNO} data-testid="area-convite-mesa">
+                    <p className={SOBRETITULO_NOTURNO}>✦ {p.tm.titulo}</p>
+                    <p className={`${SERIF} mt-2 text-[22px] leading-snug`}>
+                      {p.perfil.foco
+                        ? `${t("Faça uma pergunta às cartas sobre")} ${p.tp.focos[p.perfil.foco].tema}.`
+                        : t("Faça uma pergunta às cartas e veja a leitura na hora.")}
+                    </p>
+                    <BotaoIrParaAba
+                      aba="explorar"
+                      className="mt-4 inline-flex h-11 items-center rounded-full px-5 text-[15px] font-semibold"
+                      style={{ background: "#c9a54e", color: "#1b1433" }}
+                    >
+                      {t("Ir para a mesa")}
+                    </BotaoIrParaAba>
+                  </section>
+                  ),
+                }
+              : null,
+            p.meditacao
+              ? {
+                  chave: "meditacao",
+                  titulo: p.tmd.sobretitulo,
+                  tema: "lua" as const,
+                  tom: "azul" as const,
+                  selo: p.tmd.minutos.replace("{n}", String(p.meditacao.minutos)),
+                  caixa: <MeditacaoDaSemana m={p.meditacao} tx={p.tmd} />,
+                }
+              : null,
+            p.manha
+              ? {
+                  chave: "manha",
+                  titulo: p.tmanha.sobretitulo,
+                  tema: "estrela" as const,
+                  tom: "rosa" as const,
+                  selo: null,
+                  caixa: p.manha === "dela" ? <ManhaDoCliente slug={slug} cor={cor} tx={tx} tm={p.tmanha} /> : p.manha === "convite" ? <ConviteDaManha cor={cor} tm={p.tmanha} /> : null,
+                }
+              : null,
+          ].filter((c) => c !== null);
+          if (convites.length < 2) return convites.map((c) => <Fragment key={c.chave}>{c.caixa}</Fragment>);
+          return (
+            <Prateleira titulo={t("Só para você")} testId="area-hoje-para-voce">
+              {convites.map((c) => (
+                <CartaoDaVitrine key={c.chave} formato="poster" icone="brilho" titulo={c.titulo} tema={c.tema} tom={c.tom} sobretitulo={c.selo} testId={`area-hoje-cartao-${c.chave}`}>
+                  {c.caixa}
+                </CartaoDaVitrine>
+              ))}
+            </Prateleira>
+          );
+        })()}
 
-        {/* A sua manhã: a carta lida para ela e a energia do dia dela, para quem tem o plano ou o Círculo (0956). */}
-        {p.manha === "dela" ? <ManhaDoCliente slug={slug} cor={cor} tx={tx} tm={p.tmanha} /> : p.manha === "convite" ? <ConviteDaManha cor={cor} tm={p.tmanha} /> : null}
 
         {/* Por quem eu peço: a vela de 7 dias com uma intenção, e as graças que ela marcou (0957). */}
         <VelaDoCliente slug={slug} cor={cor} tx={tx} tv={p.tvela} vela={p.vela.aberta} gracas={p.vela.gracas} podeAcender={p.vela.podeAcender} />
 
 
-        {/* A meditação da semana: feita com o céu dela, nova toda segunda (pedido nº 1 dos comentários das lojas). */}
-        {p.meditacao ? <MeditacaoDaSemana m={p.meditacao} tx={p.tmd} /> : null}
 
         {/* A continuidade: a última palavra da empresa, com o caminho para responder. */}
         {recado ? (
