@@ -170,9 +170,8 @@ export function CreditosNoTopo({ inicial, rotulo }: { inicial: number; rotulo: s
       className="inline-flex h-10 items-center gap-1.5 rounded-full border border-[#c9a54e]/35 bg-[#1b1433]/70 px-3 text-[12.5px] font-semibold text-[#f0dca8] backdrop-blur"
     >
       <span aria-hidden>✦</span>
-      <span data-testid="area-creditos-no-topo">
-        {saldo} {rotulo}
-      </span>
+      {/* Zerado, só "créditos": a porta para a carteira continua, sem um "0" no alto da tela. */}
+      <span data-testid="area-creditos-no-topo">{saldo > 0 ? `${saldo} ${rotulo}` : rotulo}</span>
     </BotaoIrParaAba>
   );
 }
