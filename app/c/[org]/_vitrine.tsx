@@ -96,11 +96,12 @@ export function CartaoDaVitrine({
   if (formato === "poster") {
     return (
       <>
+        {/* Sem `overflow-hidden`: a proporção vira altura MÍNIMA, e a prova ("112 pessoas fizeram este mês") não é cortada. */}
         <button
           type="button"
           onClick={() => setAberta(true)}
           data-testid={testId}
-          className={`group relative flex aspect-[2/3] w-[40%] max-w-[176px] shrink-0 snap-start flex-col overflow-hidden rounded-2xl border border-[#c9a54e]/20 bg-gradient-to-b ${TONS[tom]} text-left shadow-[0_18px_40px_-24px_rgba(0,0,0,0.9)] transition active:scale-[0.97] motion-reduce:transition-none`}
+          className={`group relative flex aspect-[2/3] w-[40%] max-w-[176px] shrink-0 snap-start flex-col rounded-2xl border border-[#c9a54e]/20 bg-gradient-to-b ${TONS[tom]} text-left shadow-[0_18px_40px_-24px_rgba(0,0,0,0.9)] transition active:scale-[0.97] motion-reduce:transition-none`}
         >
           <span className="pointer-events-none flex flex-1 items-center justify-center pt-3">
             {tema ? (
@@ -114,7 +115,7 @@ export function CartaoDaVitrine({
               {sobretitulo}
             </span>
           ) : null}
-          <span className="relative block bg-gradient-to-t from-[#0d0919] via-[#0d0919]/85 to-transparent px-3 pb-3 pt-6">
+          <span className="relative block rounded-b-2xl bg-gradient-to-t from-[#0d0919] via-[#0d0919]/85 to-transparent px-3 pb-3 pt-6">
             <span className={`${SERIF} line-clamp-2 text-[16px] leading-tight text-[#f6f0e4]`}>{titulo}</span>
             {preco ? <span className="mt-1 block text-[13px] font-semibold text-[#f0dca8]">{preco}</span> : null}
             {prova ? <span className="mt-0.5 block text-[11.5px] leading-tight text-[#c3bad3]" data-testid="area-prova-do-cartao">{prova}</span> : null}
