@@ -68,7 +68,7 @@ import { duracaoEstimada, meditacaoDaSemana } from "@/lib/area-do-cliente/medita
 import { haVozParaMeditar } from "@/lib/area-do-cliente/meditacao-voz";
 
 import { serifDaArea } from "./_fonte";
-import { textosDaSequencia, textosDaCarteira, textosDaEntrada, textosDaMesa, textosDoAviso, textosDasEtapas, textosDasOfertas, textosDasSimpatias, textosDoGrimorio, textosDaLuaDoMes, textosDoChat, textosDoCatalogo, textosDoNavegador, textosDoRitual, textosDaMao, textosDaManha, textosDaMeditacao, textosDaVela, textosDoAconteceu, textosDoSonho, textosDoPlano, textosDoMapa, textosDaLeituraDoMapa } from "./_textos";
+import { textosDoCompartilhar, textosDaSequencia, textosDaCarteira, textosDaEntrada, textosDaMesa, textosDoAviso, textosDasEtapas, textosDasOfertas, textosDasSimpatias, textosDoGrimorio, textosDaLuaDoMes, textosDoChat, textosDoCatalogo, textosDoNavegador, textosDoRitual, textosDaMao, textosDaManha, textosDaMeditacao, textosDaVela, textosDoAconteceu, textosDoSonho, textosDoPlano, textosDoMapa, textosDaLeituraDoMapa } from "./_textos";
 import { VistaDaArea, VistaDeEntrada } from "./_vista";
 
 export const dynamic = "force-dynamic";
@@ -521,6 +521,8 @@ export default async function AreaDoCliente({ params, searchParams }: Props) {
       sequencia={sequencia ? { seguidos: sequencia.seguidos, hojeFeito: sequencia.hojeFeito } : null}
       presenteDaSequencia={recompensas.sete_dias}
       tsq={textosDaSequencia(t)}
+      linkDoCompartilhar={linkDeIndicacao ?? `${origem}${caminhoPublicoDaArea(org.slug, org.config.apelido)}`}
+      tcc={textosDoCompartilhar(t)}
       ta={textosDoAviso(t)}
       simpatias={
         cfgDasSimpatias

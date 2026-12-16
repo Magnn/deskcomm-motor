@@ -615,3 +615,13 @@ export function textosDaSequencia(t: (s: string) => string): import("./_sequenci
     ganhou: t("✦ Sete dias seguidos: {c} créditos na sua carteira"),
   };
 }
+
+export function textosDoCompartilhar(t: (s: string) => string): import("./_compartilhar-carta").TextosDoCompartilhar {
+  return {
+    compartilhar: t("Postar a minha carta no Status"),
+    preparando: t("Preparando a imagem…"),
+    baixada: t("Imagem salva. Poste no seu Status ou nos Stories."),
+    naoDeu: t("Não foi possível preparar a imagem agora."),
+    legenda: t("A minha carta de hoje ✨ Tire a sua: {link}"),
+  };
+}

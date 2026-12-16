@@ -5,6 +5,7 @@
  * só desenha. Por isso dá para ver a área inteira com dados de exemplo, sem
  * banco nem sessão: é assim que a tela é provada antes de ir ao ar.
  */
+import { CompartilharCarta, type TextosDoCompartilhar } from "./_compartilhar-carta";
 import { SequenciaDaCarta, type SequenciaInicial, type TextosDaSequencia } from "./_sequencia";
 import type { CSSProperties } from "react";
 import { ArrowUpRight, BookOpen, Check, FileText, Film, Headphones, MessageCircle, Receipt, Sparkles } from "lucide-react";
@@ -236,6 +237,9 @@ export interface VistaDaAreaProps {
   /** Créditos a cada 7 dias seguidos (0 = a empresa não dá presente). */
   presenteDaSequencia: number;
   tsq: TextosDaSequencia;
+  /** O link da legenda do Status: o pessoal de indicação (vira crédito para ela) ou o endereço da área. */
+  linkDoCompartilhar: string;
+  tcc: TextosDoCompartilhar;
   /** Os depoimentos publicados (sem quiz), para a loja: quem vai comprar ouve quem já comprou. */
   depoimentos: Array<{ texto: string; nome: string; audio: string | null }>;
   /** A meditação da semana falada (`lib/area-do-cliente/meditacao.ts`); `null` = sem voz no servidor ou fora do português. */
@@ -438,6 +442,7 @@ export function VistaDaArea(p: VistaDaAreaProps) {
         />
 
         {p.sequencia && p.carta ? <SequenciaDaCarta inicial={p.sequencia} presente={p.presenteDaSequencia} ts={p.tsq} /> : null}
+        {p.carta ? <CompartilharCarta slug={slug} cor={cor} jaRevelada={p.ritual.cartaJaRevelada} link={p.linkDoCompartilhar} tc={p.tcc} /> : null}
 
         {p.buscasHoje ? (
           // Número real (conversas com mensagem dela hoje), nunca inventado: ela não está sozinha nisso.
