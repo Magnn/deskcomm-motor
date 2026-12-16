@@ -1461,4 +1461,8 @@ export const AREA_DE: Record<string, string> = {
   "✦ {n} créditos na sua carteira": "✦ {n} Guthaben in deiner Geldbörse",
   "{n} pessoas fizeram este mês": "{n} Menschen haben es diesen Monat gemacht",
   "Quem já passou por aqui": "Wer schon hier war",
+  "Entrar pelo WhatsApp": "Über WhatsApp einloggen",
+  "Você recebe o seu link de entrada na conversa, sem senha.": "Du bekommst deinen Login-Link im Chat, ohne Passwort.",
+  "Quero entrar na minha área do {nome}": "Ich möchte in meinen {nome}-Bereich",
+  "Ou entre com o seu e-mail": "Oder mit deiner E-Mail einloggen",
 };

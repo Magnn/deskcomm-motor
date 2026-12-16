@@ -40,6 +40,24 @@ export const HORAS_ENTRE_CONVITES = 20;
 /** Quem escreveu pela área nestes dias já usa o app: o convite para. */
 export const DIAS_DE_USO_DO_APP = 30;
 
+/** O texto que o botão "Entrar pelo WhatsApp" da tela de entrada deixa pronto (`VistaDeEntrada`). */
+export const PEDIDO_DO_LINK_DA_AREA = "Quero entrar na minha área do Meu Mistério";
+
+const PEDE_A_AREA = /\b(?:entrar|acessar|abrir|acesso|link|entra)\b[^.!?\n]{0,30}\barea\b/;
+
+/**
+ * ELA PEDIU O LINK DA ÁREA nas falas ainda sem resposta ("quero entrar na minha área", "manda o link da área"). 16/12/2026:
+ * a tela de entrada passou a ter o WhatsApp como caminho principal (só 83 de 356 pagantes tinham e-mail), e quem pede
+ * não pode esperar a janela de `HORAS_ENTRE_CONVITES`. Pura.
+ */
+export function pediuOLinkDaArea(mensagens: ReadonlyArray<{ direction: string; body: string | null }>): boolean {
+  for (let i = mensagens.length - 1; i >= 0 && mensagens[i]!.direction === "inbound"; i -= 1) {
+    const t = (mensagens[i]!.body ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+    if (PEDE_A_AREA.test(t)) return true;
+  }
+  return false;
+}
+
 export function temMarcaDaArea(texto: string): boolean {
   return texto.includes(MARCA_DA_AREA);
 }
@@ -79,7 +97,14 @@ export function respostaAceitaOLinkDaArea(corpo: string): boolean {
  */
 export async function podeReceberOLinkDaArea(
   admin: SupabaseClient,
-  args: { organizationId: string; contactId: string; tags: readonly string[]; agora?: Date },
+  args: {
+    organizationId: string;
+    contactId: string;
+    tags: readonly string[];
+    agora?: Date;
+    /** Ela pediu o link agora (`pediuOLinkDaArea`): vai mesmo com convite recente ou com uso do app. */
+    pediu?: boolean;
+  },
 ): Promise<boolean> {
   if (!jaComprou(args.tags)) return false;
   const agora = (args.agora ?? new Date()).getTime();
@@ -107,6 +132,7 @@ export async function podeReceberOLinkDaArea(
         .limit(1),
     ]);
     if (!lerConfigDaArea((org as { settings?: unknown } | null)?.settings).ativo) return false;
+    if (args.pediu) return true;
     return (jaEnviado ?? []).length === 0 && (usaOApp ?? []).length === 0;
   } catch {
     return false;

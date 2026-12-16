@@ -46,6 +46,43 @@ export function temaDaIlustracao(nome: string): TemaDaIlustracao {
   return REGRAS.find(([re]) => re.test(nome))?.[1] ?? "vela";
 }
 
+/**
+ * A CARTA DE VERDADE de cada tema (16/12/2026): quem tem as fotos do baralho no Storage (`lib/leitura/imagens.ts`, o
+ * `id` do baralho é o arcano + 1) mostra a carta no lugar do desenho — o traço dourado parecia genérico. Só cartas sem
+ * nudez: Os Enamorados, A Estrela, O Sol, O Mundo, O Julgamento e O Diabo ficam de fora da vitrine.
+ */
+export const CARTA_DO_TEMA: Readonly<Record<TemaDaIlustracao, number>> = {
+  cartas: 2, // O Mago
+  coracao: 4, // A Imperatriz
+  moedas: 11, // A Roda da Fortuna
+  protecao: 9, // A Força
+  chave: 8, // O Carro
+  mel: 6, // O Hierofante
+  ervas: 15, // A Temperança
+  sal: 3, // A Sacerdotisa
+  vela: 10, // O Eremita
+  lua: 19, // A Lua
+  estrela: 1, // O Louco
+  presente: 15, // A Temperança
+  livro: 3, // A Sacerdotisa
+  fases: 19, // A Lua
+};
+
+/** O nome do produto que pede outra carta, para dois vizinhos da prateleira não repetirem a mesma. */
+const CARTA_PELO_NOME: ReadonlyArray<[RegExp, number]> = [
+  [/justi[çc]a/i, 12], // A Justiça
+  [/casament|reconstru/i, 6], // O Hierofante
+  [/completa/i, 5], // O Imperador
+  [/consulta/i, 2], // O Mago
+];
+
+export function cartaPeloNome(nome: string): number | undefined {
+  return CARTA_PELO_NOME.find(([re]) => re.test(nome))?.[1];
+}
+
+/** As cartas que a vitrine pode mostrar: a página assina só estas fotos. */
+export const CARTAS_DA_VITRINE: readonly number[] = [...new Set([...Object.values(CARTA_DO_TEMA), ...CARTA_PELO_NOME.map(([, c]) => c)])];
+
 /** Pontinhos de estrela que dão a "noite" ao redor de cada desenho. */
 function Estrelas({ pontos }: { pontos: ReadonlyArray<[number, number, number]> }) {
   return (

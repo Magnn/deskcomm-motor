@@ -22,7 +22,7 @@ import { DIAS_DO_AVISO_DE_RENOVACAO, assinaturaAtiva, diasRestantes, lerAssinatu
 import { chatDaAreaAberto, lerChat } from "@/lib/area-do-cliente/chat";
 import { guiasDaArea } from "@/lib/area-do-cliente/guias";
 import { passosDoRitual } from "@/lib/area-do-cliente/ritual";
-import { carregarDadosDaArea, diaNoFuso, fotoDaCarta } from "@/lib/area-do-cliente/dados";
+import { carregarDadosDaArea, diaNoFuso, fotoDaCarta, fotosDasCartas } from "@/lib/area-do-cliente/dados";
 import { CARTAS_NA_MESA, NOME_DA_MODALIDADE } from "@/lib/area-do-cliente/leituras";
 import { configDosAvisos, convidarParaOAviso } from "@/lib/area-do-cliente/avisos";
 import { ceuDoNascimento } from "@/lib/area-do-cliente/ceu";
@@ -68,6 +68,7 @@ import { duracaoEstimada, meditacaoDaSemana } from "@/lib/area-do-cliente/medita
 import { haVozParaMeditar } from "@/lib/area-do-cliente/meditacao-voz";
 
 import { fontesDaArea } from "./_fonte";
+import { CARTAS_DA_VITRINE } from "./_ilustracoes";
 import { textosDoCompartilhar, textosDaSequencia, textosDaCarteira, textosDaEntrada, textosDaMesa, textosDoAviso, textosDasEtapas, textosDasOfertas, textosDasSimpatias, textosDoGrimorio, textosDaLuaDoMes, textosDoChat, textosDoCatalogo, textosDoNavegador, textosDoRitual, textosDaMao, textosDaManha, textosDaMeditacao, textosDaVela, textosDoAconteceu, textosDoSonho, textosDoPlano, textosDoMapa, textosDaLeituraDoMapa } from "./_textos";
 import { VistaDaArea, VistaDeEntrada } from "./_vista";
 
@@ -193,7 +194,11 @@ export default async function AreaDoCliente({ params, searchParams }: Props) {
   const tag = tagDaArea(idioma);
   const hoje = diaNoFuso(agora.toISOString(), org.fuso);
   const carta = org.config.carta_do_dia ? cartaDoDia(sessao.contactId, hoje) : null;
-  const fotoDaCartaDeHoje = carta ? await fotoDaCarta(admin, org.id, carta.id) : null;
+  // As fotos do baralho existem para quem liga a carta do dia (`config.ts`): os cartões da vitrine mostram a carta de verdade.
+  const [fotoDaCartaDeHoje, cartasDaVitrine] = await Promise.all([
+    carta ? fotoDaCarta(admin, org.id, carta.id) : null,
+    org.config.carta_do_dia ? fotosDasCartas(admin, org.id, CARTAS_DA_VITRINE) : {},
+  ]);
   // O ritual de hoje (`lib/area-do-cliente/ritual.ts`): o que ela já fez hoje, no fuso da empresa.
   const { data: cartasVistas } = await admin
     .from("area_eventos")
@@ -359,6 +364,7 @@ export default async function AreaDoCliente({ params, searchParams }: Props) {
     <VistaDaArea
       idioma={idioma}
       google={comGoogle}
+      cartas={cartasDaVitrine}
       classeDaFonte={fontesDaArea.variable}
       slug={org.slug}
       fuso={org.fuso}

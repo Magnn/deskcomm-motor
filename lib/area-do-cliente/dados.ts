@@ -565,6 +565,17 @@ export async function linkDoMaterial(
   return assinado?.signedUrl ?? null;
 }
 
+/** As fotos de várias cartas de uma vez (a vitrine): `id → link`. Carta sem arquivo fica de fora — o cartão volta ao desenho. */
+export async function fotosDasCartas(admin: SupabaseClient, orgId: string, ids: readonly number[]): Promise<Record<number, string>> {
+  const fotos: Record<number, string> = {};
+  if (ids.length === 0) return fotos;
+  const { data } = await admin.storage.from(BUCKET_DAS_FOTOS).createSignedUrls(ids.map((id) => caminhoDaCarta(orgId, id)), VALIDADE_DO_ARQUIVO_S);
+  (data ?? []).forEach((d, i) => {
+    if (d.signedUrl && !d.error) fotos[ids[i]!] = d.signedUrl;
+  });
+  return fotos;
+}
+
 /** O link da foto de uma carta do baralho da leitura (`catalog-photos/<org>/leitura/cartas/NN.jpg`). */
 export async function fotoDaCarta(admin: SupabaseClient, orgId: string, cartaId: number): Promise<string | null> {
   const { data } = await admin.storage.from(BUCKET_DAS_FOTOS).createSignedUrl(caminhoDaCarta(orgId, cartaId), VALIDADE_DO_ARQUIVO_S);
