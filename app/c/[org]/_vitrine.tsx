@@ -22,6 +22,14 @@ import { SERIF } from "./_tema";
 /** As fotos das cartas do baralho da empresa (`id → link`); vazio = os cartões mostram o desenho. */
 export const FotosDasCartas = React.createContext<Readonly<Record<number, string>>>({});
 
+/**
+ * O provedor das fotos, como COMPONENTE: a `_vista.tsx` é de servidor, e lá o contexto de um módulo cliente chega como
+ * referência — `FotosDasCartas.Provider` vira `undefined` e a área inteira cai (16/12/2026, 3 min fora do ar).
+ */
+export function ProvedorDasCartas({ fotos, children }: { fotos: Readonly<Record<number, string>>; children: React.ReactNode }) {
+  return <FotosDasCartas.Provider value={fotos}>{children}</FotosDasCartas.Provider>;
+}
+
 /** A foto da carta para este cartão: a do nome (`carta`) ou a do tema; sem foto, `undefined` e o cartão desenha. */
 function useFotoDaCarta(tema: TemaDaIlustracao | undefined, carta?: number): string | undefined {
   const fotos = React.useContext(FotosDasCartas);
