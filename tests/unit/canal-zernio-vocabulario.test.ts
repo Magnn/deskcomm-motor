@@ -36,6 +36,7 @@ describe("capabilities do canal intermediado", () => {
       costPerMessage: true,
       // WhatsApp: a pessoa é achada pelo telefone, não por uma conversa que ela começou.
       enderecamento: "telefone",
+      janelaDaPessoaMs: null,
     });
   });
 
