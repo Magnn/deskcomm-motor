@@ -57,6 +57,8 @@ function fakeAdmin(tabelas: Tabelas) {
         select: () => construtor,
         eq: () => construtor,
         neq: () => construtor,
+        gte: () => construtor,
+        like: () => construtor,
         order: () => construtor,
         limit: () => construtor,
         maybeSingle: async () => ({
@@ -182,6 +184,23 @@ describe("as duas portas do fechamento", () => {
 });
 
 describe("a mesma venda nunca é contada duas vezes", () => {
+  it("⭐ 16/12/2026: o negócio ganho não reenvia a venda que já saiu como compra avulsa minutos antes", async () => {
+    vi.mocked(createAdminClient).mockReturnValue(
+      fakeAdmin({
+        crm_leads: leadGanho,
+        // Recibo de OUTRO evento (a avulsa): não é "este já foi enviado", é a mesma venda pelo outro caminho.
+        ad_conversion_dispatches: { event_id: "avulsa:manual-comprovante-x:Purchase" },
+        contacts: contatoComAnuncio,
+        ad_platform_connections: conexaoAtiva,
+      }) as never,
+    );
+    const fetchSpy = vi.spyOn(globalThis, "fetch");
+    const r = await conversaoDeVendaHandler.handle(evento("lead.won"));
+    expect(r.status).toBe("skipped");
+    expect(r.detail).toBe("mesma_venda_ja_enviada");
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
   it("não reenvia o que já consta como enviado", async () => {
     vi.mocked(createAdminClient).mockReturnValue(
       fakeAdmin({
