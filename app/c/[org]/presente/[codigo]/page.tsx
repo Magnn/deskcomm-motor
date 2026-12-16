@@ -20,7 +20,7 @@ import { Gift, MessageCircle } from "lucide-react";
 
 import { PerguntaDoPresente } from "../../_ofertas";
 import type { TextosDaArea } from "../../_client";
-import { serifDaArea } from "../../_fonte";
+import { fontesDaArea } from "../../_fonte";
 import { CARTAO, CEU, PAGINA, SERIF, SOBRETITULO_NOTURNO } from "../../_tema";
 
 export const dynamic = "force-dynamic";
@@ -61,7 +61,7 @@ export default async function PaginaDoPresente({ params }: Props) {
   } as TextosDaArea;
 
   return (
-    <main className={`${serifDaArea.variable} ${PAGINA} pb-16`}>
+    <main className={`${fontesDaArea.variable} ${PAGINA} pb-16`}>
       <header className={`${CEU} px-5 pb-24 pt-12`}>
         <div className="pointer-events-none absolute inset-0" style={{ background: `radial-gradient(120% 70% at 50% -10%, ${cor}8c, transparent 70%)` }} />
         <div className="relative mx-auto max-w-xl">

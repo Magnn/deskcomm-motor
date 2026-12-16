@@ -150,13 +150,16 @@ export function CarteiraDeCreditos({
       <div className="pointer-events-none absolute -right-10 -top-10 size-40 rounded-full bg-[#c9a54e]/15 blur-2xl" aria-hidden />
       <p className={SOBRETITULO_NOTURNO}>✦ {tc.titulo}</p>
       <div className="mt-3 flex items-end justify-between gap-3">
-        <div>
-          <p className="text-xs text-[#b7aecb]">{tc.seusCreditos}</p>
-          <p className={`${SERIF} text-[44px] leading-none text-[#f0dca8]`} data-testid="area-saldo">
-            {saldo}
-            <span className="ml-2 text-base text-[#b7aecb]">{tc.creditos}</span>
-          </p>
-        </div>
+        {/* Saldo zero não vira manchete: um "0" enorme é a primeira coisa que ela veria; os pacotes falam por si. */}
+        {saldo > 0 || chegou ? (
+          <div>
+            <p className="text-xs text-[#b7aecb]">{tc.seusCreditos}</p>
+            <p className={`${SERIF} text-[44px] leading-none text-[#f0dca8]`} data-testid="area-saldo">
+              {saldo}
+              <span className="ml-2 text-base text-[#b7aecb]">{tc.creditos}</span>
+            </p>
+          </div>
+        ) : null}
         {chegou ? (
           <p className="carteira-sobe rounded-full bg-[#c9a54e] px-3 py-1 text-sm font-bold text-[#1b1433]" role="status">
             +{chegou} {tc.chegaram}
