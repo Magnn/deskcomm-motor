@@ -7,6 +7,7 @@
  *
  * Quem manda o aviso é o cron `area-avisos`, um por dia, na hora da empresa.
  */
+import { recompensarAviso } from "@/lib/area-do-cliente/recompensas-servidor";
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 
@@ -69,7 +70,9 @@ export async function POST(req: NextRequest, { params }: Ctx): Promise<Response>
     return ERRO(500, "internal_error", "Não foi possível ligar o aviso agora.");
   }
   await registrarEvento(admin, { organizationId: org.id, contactId: sessao.contactId, tipo: "aviso_ligado", sessaoId: sessao.sessaoId });
-  return NextResponse.json({ data: { ligado: true } }, { headers: { "Cache-Control": "no-store" } });
+  // A recompensa por ligar o aviso, uma vez por pessoa (`recompensas.ts`): 0 = a empresa não paga por isso.
+  const premio = await recompensarAviso(admin, org.id, sessao.contactId);
+  return NextResponse.json({ data: { ligado: true, premio } }, { headers: { "Cache-Control": "no-store" } });
 }
 
 export async function DELETE(req: NextRequest, { params }: Ctx): Promise<Response> {

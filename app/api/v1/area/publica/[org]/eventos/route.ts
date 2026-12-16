@@ -6,6 +6,7 @@
  * comprar são registrados pelo próprio servidor, onde a ação acontece. Exige a
  * sessão da área, e o serviço tem de ser desta organização.
  */
+import { recompensarSequencia } from "@/lib/area-do-cliente/recompensas-servidor";
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 
@@ -40,6 +41,7 @@ export async function POST(req: NextRequest, { params }: Ctx): Promise<Response>
   const lido = corpo.safeParse(await req.json().catch(() => null));
   if (!lido.success) return NextResponse.json({ error: { code: "validation_failed", message: "Evento inválido." } }, { status: 422 });
   const e = lido.data;
+  let sequencia: { seguidos: number; premio: number } | null = null;
 
   if (e.tipo === "servico_visto") {
     const { data } = await admin
@@ -83,6 +85,9 @@ export async function POST(req: NextRequest, { params }: Ctx): Promise<Response>
         sessaoId: sessao.sessaoId,
         ref: String(e.carta),
       });
+      // A sequência de dias com a carta, e o presente de 7 dias se a empresa paga por ele (`recompensas.ts`).
+      const r = await recompensarSequencia(admin, { id: org.id, fuso: org.fuso }, sessao.contactId);
+      if (r) sequencia = { seguidos: r.sequencia.seguidos, premio: r.premio };
     }
   } else {
     if (!e.opcao && !e.texto) {
@@ -96,5 +101,5 @@ export async function POST(req: NextRequest, { params }: Ctx): Promise<Response>
       props: { ...(e.opcao ? { opcao: e.opcao } : {}), ...(e.texto ? { texto: e.texto } : {}) },
     });
   }
-  return NextResponse.json({ data: { ok: true } }, { headers: { "Cache-Control": "no-store" } });
+  return NextResponse.json({ data: { ok: true, ...(sequencia ? { sequencia } : {}) } }, { headers: { "Cache-Control": "no-store" } });
 }

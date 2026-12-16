@@ -33,6 +33,9 @@ export interface TextosDoAviso {
   instalar: string;
   agoraNao: string;
   ligado: string;
+  /** "Ative e ganhe {n} créditos…" (recompensa por ativar, `recompensas.ts`). */
+  premio: string;
+  ganhou: string;
   desligar: string;
   bloqueado: string;
   iphone: string;
@@ -65,7 +68,8 @@ interface PedidoDeInstalacao extends Event {
 
 const OCULTO = (slug: string) => `area-aviso-oculto:${slug}`;
 
-export function AvisoDiario({ slug, ta, hora, convidarJa }: { slug: string; ta: TextosDoAviso; hora: number; convidarJa: boolean }) {
+export function AvisoDiario({ slug, ta, hora, convidarJa, premio = 0 }: { slug: string; ta: TextosDoAviso; hora: number; convidarJa: boolean; premio?: number }) {
+  const [ganhou, setGanhou] = React.useState(0);
   const [estado, setEstado] = React.useState<Estado>("carregando");
   const [convidar, setConvidar] = React.useState(convidarJa);
   const [acabouDeVer, setAcabouDeVer] = React.useState(false);
@@ -138,6 +142,8 @@ export function AvisoDiario({ slug, ta, hora, convidarJa }: { slug: string; ta: 
         body: JSON.stringify(inscricao.toJSON()),
       });
       if (!salvo.ok) throw new Error(`http_${salvo.status}`);
+      const resposta = (await salvo.json().catch(() => null)) as { data?: { premio?: number } } | null;
+      setGanhou(resposta?.data?.premio ?? 0);
       setEstado("ligado");
     } catch {
       setErro(true);
@@ -180,6 +186,7 @@ export function AvisoDiario({ slug, ta, hora, convidarJa }: { slug: string; ta: 
     return (
       <p className="flex items-center justify-center gap-2 text-xs text-[#9d94b2]" data-testid="aviso-ligado">
         <Bell className="size-3.5" aria-hidden />
+        {ganhou > 0 ? `${ta.ganhou.replace("{n}", String(ganhou))} · ` : ""}
         {ta.ligado.replace("{hora}", `${hora}h`)} ·{" "}
         <button type="button" onClick={() => void desligar()} disabled={ocupado} className="underline underline-offset-4">
           {ta.desligar}
@@ -196,6 +203,11 @@ export function AvisoDiario({ slug, ta, hora, convidarJa }: { slug: string; ta: 
         {acabouDeVer ? `${ta.gostou} ` : ""}
         {ta.convite.replace("{hora}", `${hora}h`)}
       </p>
+      {premio > 0 ? (
+        <p className="mt-2 text-sm font-semibold text-[#f0dca8]" data-testid="aviso-premio">
+          {ta.premio.replace("{n}", String(premio))}
+        </p>
+      ) : null}
       <p className="mt-1 text-xs text-[#b7aecb]">{ta.contencao}</p>
       {estado === "iphone_instalar" ? (
         mostrarComoInstalar ? (

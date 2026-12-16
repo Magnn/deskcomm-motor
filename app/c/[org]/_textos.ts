@@ -219,6 +219,8 @@ export function textosDoAviso(t: (s: string) => string): TextosDoAviso {
     instalar: t("Instalar o app"),
     agoraNao: t("Agora não"),
     ligado: t("Aviso diário ligado às {hora}"),
+    premio: t("Ative e ganhe {n} créditos para as suas leituras."),
+    ganhou: t("✦ {n} créditos na sua carteira"),
     desligar: t("Desligar"),
     bloqueado: t("Os avisos deste site estão bloqueados no seu navegador. Para receber, libere as notificações nas configurações do navegador."),
     iphone: t("No iPhone: toque em Compartilhar, depois em Adicionar à Tela de Início. Abra a área pelo ícone novo e ative o aviso aqui."),
@@ -252,6 +254,7 @@ export function textosDaCarteira(t: (s: string) => string): TextosDaCarteira {
       ajuste: t("Ajuste"),
       boas_vindas: t("Boas-vindas do plano"),
       indicacao: t("Indicação de uma amiga"),
+      recompensa: t("Presente da sua área"),
     },
     indicacaoTitulo: t("Indique uma amiga"),
     indicacaoTexto: t("Mande o seu link para quem precisa. Quando ela fizer o primeiro trabalho, você ganha {creditos} créditos aqui."),
@@ -600,5 +603,15 @@ export function textosDoCatalogo(t: (s: string) => string): TextosDoCatalogo {
     conversarAgora: t("Conversar agora"),
     maisGuias: t("Mais guias no WhatsApp"),
     nenhuma: t("Nenhuma guia disponível agora."),
+  };
+}
+
+export function textosDaSequencia(t: (s: string) => string): import("./_sequencia").TextosDaSequencia {
+  return {
+    dias: t("{n} dias seguidos com a sua carta"),
+    manter: t("Revele a carta de hoje para manter os seus {n} dias seguidos"),
+    comecar: t("Revele a carta de hoje e comece a sua sequência"),
+    faltam: t("faltam {n} para ganhar {c} créditos"),
+    ganhou: t("✦ Sete dias seguidos: {c} créditos na sua carteira"),
   };
 }

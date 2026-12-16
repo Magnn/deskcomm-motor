@@ -9,6 +9,7 @@
  * canal com a empresa, o que é dela, o diário e, só no fim, as ofertas). Tudo
  * derivado do que o Desk já tem — ver `lib/area-do-cliente/dados.ts`.
  */
+import { recompensasDaOrg, sequenciaDaCliente } from "@/lib/area-do-cliente/recompensas-servidor";
 import type { Metadata } from "next";
 import { cookies, headers } from "next/headers";
 import { notFound } from "next/navigation";
@@ -67,7 +68,7 @@ import { duracaoEstimada, meditacaoDaSemana } from "@/lib/area-do-cliente/medita
 import { haVozParaMeditar } from "@/lib/area-do-cliente/meditacao-voz";
 
 import { serifDaArea } from "./_fonte";
-import { textosDaCarteira, textosDaEntrada, textosDaMesa, textosDoAviso, textosDasEtapas, textosDasOfertas, textosDasSimpatias, textosDoGrimorio, textosDaLuaDoMes, textosDoChat, textosDoCatalogo, textosDoNavegador, textosDoRitual, textosDaMao, textosDaManha, textosDaMeditacao, textosDaVela, textosDoAconteceu, textosDoSonho, textosDoPlano, textosDoMapa, textosDaLeituraDoMapa } from "./_textos";
+import { textosDaSequencia, textosDaCarteira, textosDaEntrada, textosDaMesa, textosDoAviso, textosDasEtapas, textosDasOfertas, textosDasSimpatias, textosDoGrimorio, textosDaLuaDoMes, textosDoChat, textosDoCatalogo, textosDoNavegador, textosDoRitual, textosDaMao, textosDaManha, textosDaMeditacao, textosDaVela, textosDoAconteceu, textosDoSonho, textosDoPlano, textosDoMapa, textosDaLeituraDoMapa } from "./_textos";
 import { VistaDaArea, VistaDeEntrada } from "./_vista";
 
 export const dynamic = "force-dynamic";
@@ -265,12 +266,15 @@ export default async function AreaDoCliente({ params, searchParams }: Props) {
   const planoDela = cfgDoPlano.ativo ? await lerPlanoSemanal(admin, org.id, sessao.contactId) : null;
   const noPlano = planoDela !== null && planoAtivo(planoDela.validoAte, agora);
   // A vela de 7 dias (0957): a aberta dela e as graças marcadas. Acender pede o plano ou o Círculo.
-  const [velaDela, gracasDela, respondidas, buscasHoje] = await Promise.all([
+  const [velaDela, gracasDela, respondidas, buscasHoje, sequencia] = await Promise.all([
     velaAberta(admin, org.id, sessao.contactId, hoje),
     gracasRecebidas(admin, org.id, sessao.contactId),
     comprasRespondidas(admin, org.id, sessao.contactId),
     buscasDeHoje(admin, org.id, inicioDoDiaNoFuso(hoje, org.fuso)),
+    // Os dias seguidos com a carta (`recompensas.ts`). Falha de leitura não derruba a área: só some a linha.
+    sequenciaDaCliente(admin, org.id, sessao.contactId, org.fuso, agora).catch(() => null),
   ]);
+  const recompensas = recompensasDaOrg({ area: org.config });
   // "Aconteceu?" (0987): a compra de 7 a 60 dias atrás ainda sem resposta.
   const compraAconteceu = compraParaPerguntar(dados.compras, respondidas, agora);
   const cfgDasLeituras = configDasLeituras(org.config.leituras);
@@ -513,7 +517,10 @@ export default async function AreaDoCliente({ params, searchParams }: Props) {
       }
       creditosDoCirculo={carteira && cfgDosCreditos.circulo_mensal > 0 ? cfgDosCreditos.circulo_mensal : null}
       tc={textosDaCarteira(t)}
-      avisos={cfgDosAvisos.ativo && vapidPronto() ? { hora: cfgDosAvisos.hora, convidarJa } : null}
+      avisos={cfgDosAvisos.ativo && vapidPronto() ? { hora: cfgDosAvisos.hora, convidarJa, premio: recompensas.aviso } : null}
+      sequencia={sequencia ? { seguidos: sequencia.seguidos, hojeFeito: sequencia.hojeFeito } : null}
+      presenteDaSequencia={recompensas.sete_dias}
+      tsq={textosDaSequencia(t)}
       ta={textosDoAviso(t)}
       simpatias={
         cfgDasSimpatias

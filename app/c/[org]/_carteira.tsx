@@ -38,7 +38,7 @@ export interface TextosDaCarteira {
   extrato: string;
   semMovimento: string;
   voltar: string;
-  motivos: Record<"pacote" | "circulo" | "leitura" | "devolucao" | "ajuste" | "boas_vindas" | "indicacao", string>;
+  motivos: Record<"pacote" | "circulo" | "leitura" | "devolucao" | "ajuste" | "boas_vindas" | "indicacao" | "recompensa", string>;
   indicacaoTitulo: string;
   /** Com `{creditos}`. */
   indicacaoTexto: string;

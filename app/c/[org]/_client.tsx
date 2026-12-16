@@ -77,7 +77,7 @@ export interface TextosDaArea {
   tentarDeNovo: string;
 }
 
-async function postar(url: string, corpo: unknown, tx?: TextosDaArea): Promise<{ ok: boolean; mensagem?: string }> {
+async function postar(url: string, corpo: unknown, tx?: TextosDaArea): Promise<{ ok: boolean; mensagem?: string; data?: Record<string, unknown> }> {
   try {
     const res = await fetch(url, {
       method: "POST",
@@ -85,7 +85,16 @@ async function postar(url: string, corpo: unknown, tx?: TextosDaArea): Promise<{
       body: JSON.stringify(corpo),
       credentials: "same-origin",
     });
-    if (res.ok) return { ok: true };
+    if (res.ok) {
+      // O corpo é extra (a sequência da carta, por exemplo): ilegível não desfaz o envio que deu certo.
+      let data: Record<string, unknown> | undefined;
+      try {
+        data = ((await res.json()) as { data?: Record<string, unknown> } | null)?.data;
+      } catch {
+        data = undefined;
+      }
+      return { ok: true, data };
+    }
     const json = (await res.json().catch(() => null)) as { error?: { message?: string } } | null;
     return { ok: false, mensagem: json?.error?.message ?? tx?.naoFoiPossivel };
   } catch {
@@ -450,7 +459,8 @@ export function CartaDoDia({
       return;
     }
     setRevelada(true);
-    window.dispatchEvent(new Event(EVENTO_CARTA_REVELADA));
+    // O detalhe leva a sequência de dias que a rota devolveu (`_sequencia.tsx`).
+    window.dispatchEvent(new CustomEvent(EVENTO_CARTA_REVELADA, { detail: r.data?.sequencia }));
     // Acabou de ver valor: é a hora de convidar para o aviso diário (depois de a carta virar).
     window.setTimeout(() => window.dispatchEvent(new Event(EVENTO_DE_VALOR)), 2500);
   };
