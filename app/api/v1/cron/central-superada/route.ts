@@ -16,7 +16,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 export const dynamic = "force-dynamic";
 
 const LIMITE = 500;
-const LOTE = 100;
+const LOTE = 100; // ids por `in()` na leitura das referências
 const NOTA = "\n\nResolvido pelo sistema: a conversa recebeu resposta depois deste aviso.";
 
 interface Linha {
@@ -68,27 +68,27 @@ async function handle(req: NextRequest): Promise<Response> {
     criadoEm: l.created_at,
   }));
 
-  // A resposta mais recente enviada a cada contato, desde o aviso mais velho da leva.
+  // A resposta mais recente enviada a CADA contato. Uma leitura por contato (limit 1): lendo em lote com teto de
+  // linhas, quem conversa muito consumia o teto e os outros ficavam sem resposta conhecida (medido no 1º uso).
   const ultima = new Map<string, string>();
-  const desde = linhas[0]?.created_at;
-  const porOrg = new Map<string, Set<string>>();
-  for (const a of avisos) if (a.contatoId) (porOrg.get(a.org) ?? porOrg.set(a.org, new Set()).get(a.org)!).add(a.contatoId);
-  for (const [org, contatos] of porOrg) {
-    for (const lote of lotes([...contatos])) {
-      const { data: msgs } = await admin
-        .from("messages")
-        .select("contact_id, created_at")
-        .eq("organization_id", org)
-        .in("contact_id", lote)
-        .eq("direction", "outbound")
-        .in("status", ["sent", "delivered", "read"])
-        .gte("created_at", desde!)
-        .order("created_at", { ascending: false })
-        .limit(5000);
-      for (const m of (msgs ?? []) as { contact_id: string; created_at: string }[]) {
-        if (!ultima.has(m.contact_id)) ultima.set(m.contact_id, m.created_at);
-      }
-    }
+  const pares = [...new Map(avisos.filter((a) => a.contatoId).map((a) => [`${a.org}:${a.contatoId}`, a] as const)).values()];
+  for (let i = 0; i < pares.length; i += 10) {
+    await Promise.all(
+      pares.slice(i, i + 10).map(async (a) => {
+        const { data: m } = await admin
+          .from("messages")
+          .select("created_at")
+          .eq("organization_id", a.org)
+          .eq("contact_id", a.contatoId!)
+          .eq("direction", "outbound")
+          .in("status", ["sent", "delivered", "read"])
+          .order("created_at", { ascending: false })
+          .limit(1)
+          .maybeSingle();
+        const quando = (m as { created_at: string } | null)?.created_at;
+        if (quando) ultima.set(a.contatoId!, quando);
+      }),
+    );
   }
 
   const superados = new Set(avisosSuperados(avisos, ultima));
