@@ -317,10 +317,12 @@ export function InboxLayout({ initialSelectedId = null }: InboxLayoutProps = {})
   // Reusa o `blockedReason` que já existe (contato bloqueado/anonimizado) em vez
   // de um segundo mecanismo de bloqueio: dois caminhos para desabilitar o mesmo
   // composer divergem, e o segundo esquece de cobrir o áudio ou o anexo.
+  // Quem escreve aqui é uma pessoa: no Messenger e no Instagram a janela dela é de 7 dias (Human Agent).
   const janela = estadoDaJanela(
     selectedConversation?.channel_sessions?.provider ?? null,
     selectedConversation?.last_inbound_at ?? null,
     agoraJanela,
+    "pessoa",
   );
   const motivoDaJanela =
     janela.tipo === "fechada"

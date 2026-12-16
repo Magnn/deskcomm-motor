@@ -52,11 +52,23 @@ async function credencial(organizationId: string, ref: string): Promise<{ token:
 }
 
 /** A frase que quem atende lê quando a Meta recusa. */
-function motivoDaRecusa(err: unknown): Error {
+/** A Meta recusou porque passou a janela de 24h (10 / 2018278). */
+export function foraDaJanela(err: unknown): boolean {
+  return err instanceof MessengerApiError && (err.codigo === 10 || /outside of allowed window/i.test(err.detalhe));
+}
+
+function motivoDaRecusa(err: unknown, agenteHumano = false): Error {
   if (!(err instanceof MessengerApiError)) return err instanceof Error ? err : new Error(String(err));
   // 10 / 2018278 = fora da janela de 24h; 551 = a pessoa não está disponível.
-  if (err.codigo === 10 || /outside of allowed window/i.test(err.detalhe)) {
-    return new Error("Passou de 24h desde a última mensagem desta pessoa: o Messenger só deixa responder depois que ela escrever de novo.");
+  if (agenteHumano && /human.?agent|permission/i.test(err.detalhe)) {
+    return new Error("A resposta depois de 24h (agente humano) ainda não foi liberada pela Meta para este app.");
+  }
+  if (foraDaJanela(err)) {
+    return new Error(
+      agenteHumano
+        ? "Passou de 7 dias desde a última mensagem desta pessoa: o Messenger só deixa responder depois que ela escrever de novo."
+        : "Passou de 24h desde a última mensagem desta pessoa: o Messenger só deixa responder depois que ela escrever de novo.",
+    );
   }
   if (err.codigo === 551) return new Error("Esta pessoa não está disponível no Messenger agora.");
   if (err.codigo === 190) return new Error("O acesso à página expirou ou foi revogado. Reconecte a página em Conexões › Messenger.");
@@ -105,14 +117,19 @@ export const messengerAdapter: ChannelAdapter = {
         }
         return { externalId: externalIdDoMessenger(ref, mid) };
       }
-      const mid = await enviarMensagem({
-        pageId,
-        tokenDaPagina: tokenDaPaginaAberto,
-        psid,
-        conteudo: { texto: envelope.body ?? "" },
-        respondeA: envelope.replyToExternalId ?? null,
-      });
-      return { externalId: externalIdDoMessenger(ref, mid) };
+      const texto = { pageId, tokenDaPagina: tokenDaPaginaAberto, psid, conteudo: { texto: envelope.body ?? "" }, respondeA: envelope.replyToExternalId ?? null };
+      try {
+        return { externalId: externalIdDoMessenger(ref, await enviarMensagem(texto)) };
+      } catch (err) {
+        // HUMAN AGENT: passou de 24h e quem escreveu é uma PESSOA da equipe — a Meta aceita a resposta dela até 7 dias
+        // depois, com a etiqueta. A IA e as automações nunca usam a etiqueta (é a regra da Meta para ela).
+        if (!envelope.enviadoPorPessoa || !foraDaJanela(err)) throw err;
+        try {
+          return { externalId: externalIdDoMessenger(ref, await enviarMensagem({ ...texto, agenteHumano: true })) };
+        } catch (errDaEtiqueta) {
+          throw motivoDaRecusa(errDaEtiqueta, true);
+        }
+      }
     } catch (err) {
       throw motivoDaRecusa(err);
     }

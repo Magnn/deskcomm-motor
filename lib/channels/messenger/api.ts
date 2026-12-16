@@ -359,7 +359,15 @@ export type ConteudoDoEnvio = { texto: string } | { anexo: { tipo: TipoDeAnexo; 
  * Devolve o `message_id` — o mesmo `mid` que volta no eco do webhook.
  */
 export async function enviarMensagem(
-  p: { pageId: string; tokenDaPagina: string; psid: string; conteudo: ConteudoDoEnvio; respondeA?: string | null },
+  p: {
+    pageId: string;
+    tokenDaPagina: string;
+    psid: string;
+    conteudo: ConteudoDoEnvio;
+    respondeA?: string | null;
+    /** Etiqueta `HUMAN_AGENT`: resposta de uma PESSOA até 7 dias depois da última mensagem (permissão Human Agent). */
+    agenteHumano?: boolean;
+  },
   buscar: Buscar = fetch,
 ): Promise<string> {
   const message =
@@ -371,7 +379,7 @@ export async function enviarMensagem(
     headers: comToken(p.tokenDaPagina, { "Content-Type": "application/json" }),
     body: JSON.stringify({
       recipient: { id: p.psid },
-      messaging_type: "RESPONSE",
+      ...(p.agenteHumano ? { messaging_type: "MESSAGE_TAG", tag: "HUMAN_AGENT" } : { messaging_type: "RESPONSE" }),
       message: p.respondeA ? { ...message, reply_to: { mid: p.respondeA } } : message,
     }),
   });

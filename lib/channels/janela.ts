@@ -57,6 +57,8 @@ export function estadoDaJanela(
   provider: string | null | undefined,
   lastInboundAt: string | null,
   agora: Date,
+  /** Quem vai escrever é uma pessoa da equipe (o composer do Inbox): vale `janelaDaPessoaMs` quando o canal tem. */
+  quem: "pessoa" | "qualquer" = "qualquer",
 ): EstadoDaJanela {
   if (!provider) return { tipo: "sem_restricao" };
 
@@ -68,12 +70,14 @@ export function estadoDaJanela(
   if (!lastInboundAt) return { tipo: "fechada", fechadaHaMs: null };
 
   const ultimo = new Date(lastInboundAt);
-  const restanteMs = windowRemainingMs(agora, ultimo);
+  const janelaMs = quem === "pessoa" && caps.janelaDaPessoaMs ? caps.janelaDaPessoaMs : WINDOW_MS;
+  const restanteMs =
+    janelaMs === WINDOW_MS ? windowRemainingMs(agora, ultimo) : Math.max(0, ultimo.getTime() + janelaMs - agora.getTime());
   if (restanteMs > 0) return { tipo: "aberta", restanteMs };
 
   // Quanto passou DEPOIS do vencimento, não desde a mensagem: os dois números
-  // diferem em exatamente 24h, e o que o operador pergunta é "passei muito?".
-  const fechadaHaMs = Math.max(0, agora.getTime() - (ultimo.getTime() + WINDOW_MS));
+  // diferem em exatamente a janela, e o que o operador pergunta é "passei muito?".
+  const fechadaHaMs = Math.max(0, agora.getTime() - (ultimo.getTime() + janelaMs));
   return { tipo: "fechada", fechadaHaMs };
 }
 

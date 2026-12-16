@@ -53,7 +53,8 @@ export function JanelaSelo({
   }, []);
 
   const usaModelos = fonteDeTemplates(provider) !== null;
-  const estado = estadoDaJanela(provider, lastInboundAt, agora);
+  // O selo é de quem atende: no Messenger e no Instagram a janela da pessoa é de 7 dias (Human Agent).
+  const estado = estadoDaJanela(provider, lastInboundAt, agora, "pessoa");
   if (estado.tipo === "sem_restricao") return null;
 
   if (estado.tipo === "fechada") {

@@ -67,6 +67,36 @@ describe("messengerAdapter.send", () => {
     await expect(messengerAdapter.send({ ...envelope, kind: "text", body: "x" })).rejects.toThrow(/24h/);
   });
 
+  it("HUMAN AGENT: passou de 24h e quem escreve é uma pessoa — tenta de novo com a etiqueta", async () => {
+    buscar
+      .mockResolvedValueOnce(resposta({ error: { message: "(#10) This message is sent outside of allowed window.", code: 10 } }, 400))
+      .mockResolvedValueOnce(resposta({ message_id: "m_humano" }));
+    const r = await messengerAdapter.send({ ...envelope, kind: "text", body: "oi, sou a Ana", enviadoPorPessoa: true });
+    expect(r.externalId).toBe(externalIdDoMessenger("pagina-1", "m_humano"));
+    const corpos = buscar.mock.calls.map((c) => JSON.parse(String((c as [string, RequestInit])[1].body)));
+    expect(corpos[0].messaging_type).toBe("RESPONSE");
+    expect(corpos[1]).toMatchObject({ messaging_type: "MESSAGE_TAG", tag: "HUMAN_AGENT" });
+  });
+
+  it("HUMAN AGENT nunca para a IA: fora da janela, a mensagem dela é recusada sem a etiqueta", async () => {
+    buscar.mockResolvedValue(resposta({ error: { message: "(#10) This message is sent outside of allowed window.", code: 10 } }, 400));
+    await expect(messengerAdapter.send({ ...envelope, kind: "text", body: "x" })).rejects.toThrow(/24h/);
+    expect(buscar).toHaveBeenCalledTimes(1);
+  });
+
+  it("HUMAN AGENT recusado também (passou de 7 dias): a frase diz 7 dias", async () => {
+    buscar.mockImplementation(async () => resposta({ error: { message: "(#10) This message is sent outside of allowed window.", code: 10 } }, 400));
+    await expect(messengerAdapter.send({ ...envelope, kind: "text", body: "x", enviadoPorPessoa: true })).rejects.toThrow(/7 dias/);
+    expect(buscar).toHaveBeenCalledTimes(2);
+  });
+
+  it("HUMAN AGENT sem a permissão liberada: a frase diz isso, não 7 dias", async () => {
+    buscar
+      .mockResolvedValueOnce(resposta({ error: { message: "(#10) This message is sent outside of allowed window.", code: 10 } }, 400))
+      .mockResolvedValueOnce(resposta({ error: { message: "(#10) The HUMAN_AGENT tag requires the Human Agent permission.", code: 10 } }, 400));
+    await expect(messengerAdapter.send({ ...envelope, kind: "text", body: "x", enviadoPorPessoa: true })).rejects.toThrow(/ainda não foi liberada/);
+  });
+
   it("tipo sem equivalente no Messenger é recusado antes de chamar a Meta", async () => {
     await expect(messengerAdapter.send({ ...envelope, kind: "location", body: "x" })).rejects.toThrow(/não é suportado/);
     expect(buscar).not.toHaveBeenCalled();

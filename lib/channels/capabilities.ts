@@ -139,6 +139,8 @@ export const CHANNEL_CAPABILITIES: Record<ProviderDeMensagem, ChannelCapabilitie
     groups: "none",
     costPerMessage: false,
     enderecamento: "conversa",
+    // Human Agent: a resposta de quem atende sai até 7 dias depois, com a etiqueta (`lib/channels/messenger/adapter.ts`).
+    janelaDaPessoaMs: 7 * 24 * 60 * 60 * 1000,
   },
   // Telegram: o bot fala quando quiser (não há janela de 24h nem modelo
   // aprovado), não é cobrado e não é banido por volume como um número de
