@@ -88,7 +88,8 @@ export function AbasDaArea({
           {paineis[a]}
         </div>
       ))}
-      {rodape}
+      {/* Razão social, sair e idioma são da conta: no fim de toda aba viravam rodapé de cartório. */}
+      {aba === "trabalho" ? rodape : null}
 
       <nav
         aria-label={rotuloDaBarra}

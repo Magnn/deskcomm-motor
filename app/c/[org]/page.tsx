@@ -67,7 +67,7 @@ import { vozPropriaConfigurada } from "@/lib/voz/servidor-proprio";
 import { duracaoEstimada, meditacaoDaSemana } from "@/lib/area-do-cliente/meditacao";
 import { haVozParaMeditar } from "@/lib/area-do-cliente/meditacao-voz";
 
-import { serifDaArea } from "./_fonte";
+import { fontesDaArea } from "./_fonte";
 import { textosDoCompartilhar, textosDaSequencia, textosDaCarteira, textosDaEntrada, textosDaMesa, textosDoAviso, textosDasEtapas, textosDasOfertas, textosDasSimpatias, textosDoGrimorio, textosDaLuaDoMes, textosDoChat, textosDoCatalogo, textosDoNavegador, textosDoRitual, textosDaMao, textosDaManha, textosDaMeditacao, textosDaVela, textosDoAconteceu, textosDoSonho, textosDoPlano, textosDoMapa, textosDaLeituraDoMapa } from "./_textos";
 import { VistaDaArea, VistaDeEntrada } from "./_vista";
 
@@ -149,7 +149,7 @@ export default async function AreaDoCliente({ params, searchParams }: Props) {
   if (!sessao) {
     return (
       <VistaDeEntrada
-        classeDaFonte={serifDaArea.variable}
+        classeDaFonte={fontesDaArea.variable}
         slug={org.slug}
         cor={cor}
         titulo={titulo}
@@ -359,7 +359,7 @@ export default async function AreaDoCliente({ params, searchParams }: Props) {
     <VistaDaArea
       idioma={idioma}
       google={comGoogle}
-      classeDaFonte={serifDaArea.variable}
+      classeDaFonte={fontesDaArea.variable}
       slug={org.slug}
       fuso={org.fuso}
       tag={tag}

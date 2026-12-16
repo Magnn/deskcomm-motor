@@ -22,6 +22,14 @@ describe("montarCatalogo", () => {
     expect(c.map((g) => g.nome)).toEqual(["Estela", "+2"]);
   });
 
+  it("dois números com o mesmo nome viram um cartão só (o primeiro do rodízio)", () => {
+    const c = montarCatalogo(
+      [n("+1", { nomeNoPerfil: "Cigana Esmeralda" }), n("+2", { nomeNoPerfil: "Madame Antanelli" }), n("+3", { nomeNoPerfil: "cigana esmeralda " })],
+      "oi",
+    );
+    expect(c.map((g) => [g.nome, g.link.slice(14, 15)])).toEqual([["Cigana Esmeralda", "1"], ["Madame Antanelli", "2"]]);
+  });
+
   it("número vazio não vira cartão", () => {
     expect(montarCatalogo([n("")], "oi")).toEqual([]);
   });

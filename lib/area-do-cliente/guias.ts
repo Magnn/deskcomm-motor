@@ -42,13 +42,17 @@ export interface NumeroDaGuia {
   foto: string | null;
 }
 
-/** O nome do cartão: o do perfil do aparelho, o aprovado na Meta, ou o número. Um cartão por telefone. */
+/**
+ * O nome do cartão: o do perfil do aparelho, o aprovado na Meta, ou o número. Um cartão por telefone E por nome:
+ * dois números com o mesmo nome são, para a cliente, a mesma guia — dois cartões iguais lado a lado parecem defeito.
+ */
 export function montarCatalogo(
   numeros: readonly NumeroDaGuia[],
   mensagem: string,
   perfis: Readonly<Record<string, PerfilDaGuia>> = {},
 ): GuiaDoCatalogo[] {
   const vistos = new Set<string>();
+  const nomes = new Set<string>();
   const catalogo: GuiaDoCatalogo[] = [];
   for (const n of numeros) {
     const digitos = n.telefone.replace(/\D/g, "");
@@ -56,6 +60,10 @@ export function montarCatalogo(
     vistos.add(digitos);
     const perfil = (n.id ? perfis[n.id] : undefined) ?? {};
     const nome = n.nomeNoPerfil?.trim() || n.displayName?.trim() || `+${digitos}`;
+    // shortcut: fica o primeiro número do rodízio com aquele nome; sortear entre eles se o catálogo trouxer volume.
+    const chave = nome.toLocaleLowerCase("pt-BR");
+    if (nomes.has(chave)) continue;
+    nomes.add(chave);
     catalogo.push({
       nome,
       especialidade: perfil.especialidade?.trim() || null,

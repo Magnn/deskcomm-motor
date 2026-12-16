@@ -21,9 +21,9 @@ export const SERIF = "font-[family-name:var(--font-area-serif)] [font-variation-
 export const COR_DA_BARRA_DA_AREA = "#140f26";
 export const COR_DO_FUNDO_DA_AREA = "#110c20";
 
-// `font-feature-settings:normal`: o painel liga o "ss01" da fonte, que corta o zero ("R$ 13Ø,ØØ") — traço de
-// tela técnica, não de uma área noturna.
-export const PAGINA = "min-h-screen [font-feature-settings:normal] bg-[#110c20] text-[#f6f0e4] selection:bg-[#e2c47a]/25 selection:text-[#fff7e3]";
+// A letra própria da área (`_fonte.ts`): a do painel corta o zero ("R$ 13Ø,ØØ") — traço de tela técnica, não de
+// uma área noturna. Sem a variável (rota que não carrega as fontes) cai na letra do painel.
+export const PAGINA = "min-h-screen font-[family-name:var(--font-area-sans,inherit)] [font-feature-settings:normal] bg-[#110c20] text-[#f6f0e4] selection:bg-[#e2c47a]/25 selection:text-[#fff7e3]";
 
 /** O céu do topo: noite funda com um brilho da cor da empresa e estrelas. */
 export const CEU =

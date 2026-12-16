@@ -18,7 +18,7 @@ import { baseDoStorage } from "@/lib/branding/logo";
 import { idiomaDaArea } from "@/lib/i18n/area-servidor";
 import { createAdminClient } from "@/lib/supabase/admin";
 
-import { serifDaArea } from "../../_fonte";
+import { fontesDaArea } from "../../_fonte";
 import { depoimentosDoQuiz, outrasLeituras } from "../../_outras-leituras";
 import { FotoDaGuia } from "../../_quiz-pecas";
 import { CEU, PAGINA, SERIF, SOBRETITULO_NOTURNO } from "../../_tema";
@@ -57,7 +57,7 @@ export default async function PaginaDoQuizDePessoa({ params, searchParams }: Pro
         : PERGUNTAS_DA_PROSPERIDADE.map((p) => ({ id: p.id, capitulo: p.capitulo, texto: p.texto, opcoes: [...p.opcoes] }));
 
   return (
-    <main className={`${PAGINA} ${serifDaArea.variable}`}>
+    <main className={`${PAGINA} ${fontesDaArea.variable}`}>
       <section className={`${CEU} px-5 pb-10 pt-12 text-center`}>
         {fotoDaGuia ? (
           <div className="mb-4 flex justify-center">

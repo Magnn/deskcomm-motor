@@ -16,7 +16,7 @@ import { tagDaArea, traduzirNaArea } from "@/lib/i18n/area";
 import { idiomaDaArea } from "@/lib/i18n/area-servidor";
 import { createAdminClient } from "@/lib/supabase/admin";
 
-import { serifDaArea } from "../../_fonte";
+import { fontesDaArea } from "../../_fonte";
 import { CARTAO, PAGINA, SERIF, SOBRETITULO } from "../../_tema";
 
 export const dynamic = "force-dynamic";
@@ -72,7 +72,7 @@ export default async function Recibo({ params }: Props) {
   const valor = new Intl.NumberFormat("pt-BR", { style: "currency", currency: c.currency ?? "BRL" }).format(c.amount_cents / 100);
 
   return (
-    <main className={`${serifDaArea.variable} ${PAGINA} px-4 py-10 print:bg-white print:py-0`}>
+    <main className={`${fontesDaArea.variable} ${PAGINA} px-4 py-10 print:bg-white print:py-0`}>
       <div className={`${CARTAO} mx-auto max-w-md print:border-0 print:bg-white print:text-[#241f31] print:shadow-none`} data-testid="area-recibo">
         <div className="flex items-start justify-between gap-4">
           <div>
