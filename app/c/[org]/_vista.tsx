@@ -57,13 +57,13 @@ import { LuaDeHoje } from "./_lua";
 import { AnoPessoalDoCliente, PresenteDoCliente, type TextosDasOfertas } from "./_ofertas";
 import { ContribuicaoDoCliente, SimpatiasDoCliente, type PedidoNaArea, type SimpatiaNaArea, type TextosDasSimpatias } from "./_simpatias";
 import { CARTAO, CARTAO_NOTURNO, CEU, DETALHE, OURO, PAGINA, SERIF, SOBRETITULO, SOBRETITULO_NOTURNO, TEXTO_SUAVE } from "./_tema";
-import { temaDaIlustracao } from "./_ilustracoes";
+import { cartaPeloNome, temaDaIlustracao } from "./_ilustracoes";
 import type { LeituraDoMapaInicial, TextosDaLeituraDoMapa } from "./_leitura-do-mapa";
 import type { LeituraDoQuizNaArea } from "@/lib/area-do-cliente/leitura-do-quiz";
 import { LeiturasDoQuiz, type TextosDasLeiturasDoQuiz } from "./_leituras-do-quiz";
 import { MapaAstral, type TextosDoMapa } from "./_mapa";
 import { MemoriasDaArea } from "./_memorias";
-import { CartaoDaVitrine, DestaqueDaLoja, LinhaDaVitrine, Prateleira } from "./_vitrine";
+import { CartaoDaVitrine, DestaqueDaLoja, FotosDasCartas, LinhaDaVitrine, Prateleira } from "./_vitrine";
 
 type Traduzir = (texto: string) => string;
 
@@ -113,6 +113,23 @@ export function VistaDeEntrada({ classeDaFonte, slug, cor, titulo, t, tx, link, 
               : t("Este link de acesso não vale mais. Entre com o seu e-mail abaixo, ou peça um link novo para a gente.")}
           </p>
         ) : null}
+        {/* 16/12/2026: o WhatsApp é o caminho principal — só 83 de 356 pagantes tinham e-mail. O texto pronto faz a agente
+            mandar o link na hora (`pediuOLinkDaArea`, lib/area-do-cliente/link-na-conversa.ts). */}
+        {whatsapp ? (
+          <div className="mb-6 rounded-3xl border border-[#c9a54e]/25 bg-[#1b1433]/90 p-5 text-center shadow-[0_18px_40px_-24px_rgba(0,0,0,0.9)]">
+            <a
+              href={`https://wa.me/${whatsapp}?text=${encodeURIComponent(t("Quero entrar na minha área do {nome}").replace("{nome}", titulo))}`}
+              className="flex min-h-14 items-center justify-center gap-2 rounded-full px-6 text-[17px] font-semibold text-[#1b1433] transition active:scale-[0.98]"
+              style={{ backgroundColor: OURO }}
+              data-testid="area-entrar-whatsapp"
+            >
+              <MessageCircle className="size-5" aria-hidden />
+              {t("Entrar pelo WhatsApp")}
+            </a>
+            <p className="mt-3 text-[15px] leading-snug text-[#c3bad3]">{t("Você recebe o seu link de entrada na conversa, sem senha.")}</p>
+          </div>
+        ) : null}
+        {whatsapp ? <p className="mb-3 text-center text-[15px] text-[#c3bad3]">{t("Ou entre com o seu e-mail")}</p> : null}
         <div className="[&>div]:mt-0">
           <EntrarNaArea slug={slug} cor={OURO} tx={tx} google={google} googleFalhou={googleFalhou} />
         </div>
@@ -128,14 +145,6 @@ export function VistaDeEntrada({ classeDaFonte, slug, cor, titulo, t, tx, link, 
             </span>
           </a>
         ) : null}
-        {whatsapp ? (
-          <p className="mt-8 text-center text-[15px] text-[#c3bad3]">
-            {t("Não cadastrou e-mail?")}{" "}
-            <a className="font-semibold underline underline-offset-4" style={{ color: OURO }} href={`https://wa.me/${whatsapp}`}>
-              {t("Peça seu link pelo WhatsApp")}
-            </a>
-          </p>
-        ) : null}
       </div>
     </main>
   );
@@ -144,6 +153,8 @@ export function VistaDeEntrada({ classeDaFonte, slug, cor, titulo, t, tx, link, 
 export interface VistaDaAreaProps {
   /** O idioma em que a área está sendo lida (`lib/i18n/area.ts`) — a troca fica no rodapé. */
   idioma: IdiomaDaArea;
+  /** As fotos das cartas do baralho (`id → link`) para os cartões da vitrine; ausente = os desenhos. */
+  cartas?: Readonly<Record<number, string>>;
   /** A instalação tem o app OAuth da área: o cartão "guarde seu acesso" oferece o Google. */
   google?: boolean;
   classeDaFonte: string;
@@ -835,6 +846,7 @@ export function VistaDaArea(p: VistaDaAreaProps) {
                   linha={destaqueDaLoja.descricao}
                   preco={dinheiro(destaqueDaLoja.preco_cents, destaqueDaLoja.currency)}
                   tema={temaDaIlustracao(destaqueDaLoja.nome)}
+                  carta={cartaPeloNome(destaqueDaLoja.nome)}
                   comprar={{ href: `/c/${slug}/comprar/${destaqueDaLoja.id}`, rotulo: t("Quero este") }}
                   detalhes={t("Ver detalhes")}
                   prova={destaqueDaLoja.feitos_no_mes ? t("{n} pessoas fizeram este mês").replace("{n}", new Intl.NumberFormat(tag).format(destaqueDaLoja.feitos_no_mes)) : null}
@@ -851,6 +863,7 @@ export function VistaDaArea(p: VistaDaAreaProps) {
                       formato="poster"
                       icone="brilho"
                       tema={temaDaIlustracao(sv.nome)}
+                      carta={cartaPeloNome(sv.nome)}
                       tom={sv.destaque ? "ouro" : "azul"}
                       sobretitulo={sv.destaque ? t("Para você") : null}
                       titulo={sv.nome}
@@ -869,7 +882,7 @@ export function VistaDaArea(p: VistaDaAreaProps) {
         {p.simpatias && p.simpatias.simpatias.length > 0 ? (
           <Prateleira titulo={t("Simpatias")} testId="area-prateleira-simpatias">
             {p.simpatias.simpatias.map((sp) => (
-              <CartaoDaVitrine key={sp.id} formato="poster" icone="chama" tema={temaDaIlustracao(sp.titulo)} tom="rosa" titulo={sp.titulo} preco={p.simpatias!.preco} testId="area-cartao-simpatia">
+              <CartaoDaVitrine key={sp.id} formato="poster" icone="chama" tema={temaDaIlustracao(sp.titulo)} carta={cartaPeloNome(sp.titulo)} tom="rosa" titulo={sp.titulo} preco={p.simpatias!.preco} testId="area-cartao-simpatia">
                 <SimpatiasDoCliente
                   slug={slug}
                   cor={cor}
@@ -892,6 +905,7 @@ export function VistaDaArea(p: VistaDaAreaProps) {
               formato="poster"
               icone="estrela"
               tema="estrela"
+              carta={3}
               tom="azul"
               sobretitulo={t("Grátis")}
               titulo={t("O seu mapa astral")}
@@ -905,6 +919,7 @@ export function VistaDaArea(p: VistaDaAreaProps) {
                 formato="poster"
                 icone="estrela"
                 tema="estrela"
+                carta={10}
                 tom="lilas"
                 sobretitulo={p.planoSemanal.ativo ? t("Ativo") : null}
                 titulo={p.planoSemanal.nome}
@@ -939,6 +954,7 @@ export function VistaDaArea(p: VistaDaAreaProps) {
                 formato="poster"
                 icone="estrela"
                 tema="estrela"
+                carta={11}
                 tom="ouro"
                 sobretitulo={`${p.anoPessoal.ano} · ${p.anoPessoal.numero}`}
                 titulo={t("Seu Ano Pessoal")}
@@ -1008,6 +1024,7 @@ export function VistaDaArea(p: VistaDaAreaProps) {
 
   return (
     <main className={`${p.classeDaFonte} ${PAGINA} pb-32`}>
+      <FotosDasCartas.Provider value={p.cartas ?? {}}>
       <EtapasDaArea slug={slug} inicial={dados.trabalhos} te={p.te} cor={cor} tag={tag} fuso={fuso}>
         <AbasDaArea
           inicial={p.abaInicial ?? "hoje"}
@@ -1018,6 +1035,7 @@ export function VistaDaArea(p: VistaDaAreaProps) {
           rodape={rodape}
         />
       </EtapasDaArea>
+      </FotosDasCartas.Provider>
       {/* Quem chega do quiz com a leitura (`?leitura=`) lê primeiro; as 3 perguntas ficam para a próxima visita. */}
       {!p.perfil.feito && !p.leituraAberta ? (
         <EntradaDaArea slug={slug} nome={dados.contato.primeiroNome} jaSabeONascimento={Boolean(dados.contato.nascimento)} tx={tx} te={p.tp} />

@@ -226,6 +226,7 @@ import {
 import {
   linkDaAreaNoLugarDaMarca,
   paragrafoDoLinkDaArea,
+  pediuOLinkDaArea,
   podeReceberOLinkDaArea,
   respostaAceitaOLinkDaArea,
   temMarcaDaArea,
@@ -3401,6 +3402,7 @@ async function executarTurnoDoAgente(
       organizationId: tenantId,
       contactId: leadId,
       tags: openingContext.context.contact.tags ?? [],
+      pediu: pediuOLinkDaArea(openingContext.context.messages),
     }));
   // DADOS DE QUEM PAGOU: o pedido vai anexado pelo código à primeira resposta que não cobra (`paragrafoDoPedidoDosDados`).
   let pedidoDosDadosPendente =

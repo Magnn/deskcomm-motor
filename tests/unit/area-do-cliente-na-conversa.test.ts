@@ -9,7 +9,9 @@ import {
   REF_DA_CONVERSA,
   jaComprou,
   linkDaAreaNoLugarDaMarca,
+  PEDIDO_DO_LINK_DA_AREA,
   paragrafoDoLinkDaArea,
+  pediuOLinkDaArea,
   podeReceberOLinkDaArea,
   respostaAceitaOLinkDaArea,
   temMarcaDaArea,
@@ -98,6 +100,29 @@ describe("quem recebe o bloco", () => {
       eventos: [{ organization_id: ORG, contact_id: ANA, tipo: "convite_criado", ref: REF_DA_CONVERSA, created_at: HA(3) }],
     });
     expect(await podeReceberOLinkDaArea(bancoFalso(jaRecebeu), { organizationId: ORG, contactId: ANA, tags: PAGOU, agora: AGORA })).toBe(false);
+  });
+
+  it("⭐ ela PEDIU o link (botão da tela de entrada): vai na hora, mesmo com convite recente ou uso do app (16/12/2026)", async () => {
+    const recente = estado({
+      eventos: [{ organization_id: ORG, contact_id: ANA, tipo: "convite_criado", ref: REF_DA_CONVERSA, created_at: HA(3) }],
+      mensagens: [{ organization_id: ORG, contact_id: ANA, direction: "inbound", origem: "area", created_at: HA(24) }],
+    });
+    expect(await podeReceberOLinkDaArea(bancoFalso(recente), { organizationId: ORG, contactId: ANA, tags: PAGOU, agora: AGORA, pediu: true })).toBe(true);
+    // Pedir não fura o resto: sem compra ou com a área desligada, não.
+    expect(await podeReceberOLinkDaArea(bancoFalso(estado()), { organizationId: ORG, contactId: ANA, tags: [], pediu: true })).toBe(false);
+    expect(
+      await podeReceberOLinkDaArea(bancoFalso(estado({ settings: { area: { ativo: false } } })), { organizationId: ORG, contactId: ANA, tags: PAGOU, pediu: true }),
+    ).toBe(false);
+  });
+
+  it("pediuOLinkDaArea: o texto do botão e os jeitos dela de pedir; só nas falas ainda sem resposta", () => {
+    const dela = (body: string) => ({ direction: "inbound", body });
+    expect(pediuOLinkDaArea([dela(PEDIDO_DO_LINK_DA_AREA)])).toBe(true);
+    expect(pediuOLinkDaArea([dela("manda o link da minha área por favor")])).toBe(true);
+    expect(pediuOLinkDaArea([dela("não consigo acessar a area")])).toBe(true);
+    expect(pediuOLinkDaArea([dela("manda o link pra eu pagar")])).toBe(false);
+    expect(pediuOLinkDaArea([dela("qual a área da sua leitura?")])).toBe(false);
+    expect(pediuOLinkDaArea([dela(PEDIDO_DO_LINK_DA_AREA), { direction: "outbound", body: "Aqui está" }])).toBe(false);
   });
 
   it("⭐ insiste: recebeu ontem e ainda não usa o app, recebe de novo hoje (14/12/2026)", async () => {

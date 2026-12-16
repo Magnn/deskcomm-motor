@@ -16,8 +16,31 @@ import { BookOpen, ChevronRight, Flame, Gift, HandHeart, Heart, Moon, Sparkles, 
 import type { AbaDaArea } from "@/lib/area-do-cliente/abas";
 
 import { IrParaAba } from "./_abas";
-import { Ilustracao, type TemaDaIlustracao } from "./_ilustracoes";
+import { CARTA_DO_TEMA, Ilustracao, type TemaDaIlustracao } from "./_ilustracoes";
 import { SERIF } from "./_tema";
+
+/** As fotos das cartas do baralho da empresa (`id → link`); vazio = os cartões mostram o desenho. */
+export const FotosDasCartas = React.createContext<Readonly<Record<number, string>>>({});
+
+/** A foto da carta para este cartão: a do nome (`carta`) ou a do tema; sem foto, `undefined` e o cartão desenha. */
+function useFotoDaCarta(tema: TemaDaIlustracao | undefined, carta?: number): string | undefined {
+  const fotos = React.useContext(FotosDasCartas);
+  return tema ? fotos[carta ?? CARTA_DO_TEMA[tema]] : undefined;
+}
+
+/** A carta de verdade, inclinada como na mão. */
+function CartaReal({ foto, classe }: { foto: string; classe: string }) {
+  return (
+    // eslint-disable-next-line @next/next/no-img-element -- link assinado do Storage, sem otimizador
+    <img
+      src={foto}
+      alt=""
+      loading="lazy"
+      className={`pointer-events-none aspect-[500/860] rounded-md object-cover shadow-[0_0_0_1px_rgba(201,165,78,0.5),0_14px_30px_-10px_rgba(0,0,0,0.9),0_0_26px_rgba(226,196,122,0.22)] ${classe}`}
+      data-testid="area-carta-do-cartao"
+    />
+  );
+}
 
 export function Prateleira({ titulo, children, testId }: { titulo: string; children: React.ReactNode; testId?: string }) {
   return (
@@ -66,6 +89,7 @@ export function CartaoDaVitrine({
   sobretitulo,
   icone,
   tema,
+  carta,
   tom = "lilas",
   largo = false,
   formato = "padrao",
@@ -83,6 +107,8 @@ export function CartaoDaVitrine({
   icone: NomeDoIcone;
   /** A ilustração do cartão (`_ilustracoes.tsx`). Sem ela, o ícone. */
   tema?: TemaDaIlustracao;
+  /** A carta do baralho no lugar da do tema (`cartaPeloNome`), para vizinhos não repetirem. */
+  carta?: number;
   tom?: TomDoCartao;
   /** Cartão de prateleira com um item só: ocupa a largura toda. */
   largo?: boolean;
@@ -99,6 +125,7 @@ export function CartaoDaVitrine({
 }) {
   const [aberta, setAberta] = React.useState(false);
   const ir = React.useContext(IrParaAba);
+  const foto = useFotoDaCarta(tema, carta);
   const Icone = ICONES[icone];
   if (formato === "poster") {
     return (
@@ -112,7 +139,11 @@ export function CartaoDaVitrine({
         >
           <span className="pointer-events-none flex flex-1 items-center justify-center pt-3">
             {tema ? (
-              <Ilustracao tema={tema} classe="size-[92px] drop-shadow-[0_0_22px_rgba(226,196,122,0.35)] transition group-hover:scale-105 motion-reduce:transition-none" />
+              foto ? (
+                <CartaReal foto={foto} classe="w-[54%] -rotate-[4deg] transition group-hover:rotate-0 motion-reduce:transition-none" />
+              ) : (
+                <Ilustracao tema={tema} classe="size-[92px] drop-shadow-[0_0_22px_rgba(226,196,122,0.35)] transition group-hover:scale-105 motion-reduce:transition-none" />
+              )
             ) : (
               <Icone className="size-14 text-[#e2c47a]/70" strokeWidth={1.25} aria-hidden />
             )}
@@ -178,6 +209,7 @@ export function DestaqueDaLoja({
   linha,
   preco,
   tema,
+  carta,
   comprar,
   detalhes,
   prova,
@@ -190,18 +222,24 @@ export function DestaqueDaLoja({
   linha?: string | null;
   preco: string;
   tema: TemaDaIlustracao;
+  carta?: number;
   comprar: { href: string; rotulo: string };
   detalhes: string;
   testId?: string;
   children: React.ReactNode;
 }) {
   const [aberta, setAberta] = React.useState(false);
+  const foto = useFotoDaCarta(tema, carta);
   return (
     <section
       data-testid={testId}
       className="relative overflow-hidden rounded-3xl border border-[#c9a54e]/25 bg-gradient-to-br from-[#3a2c12] via-[#1d1638] to-[#140f26] p-5 shadow-[0_24px_50px_-28px_rgba(0,0,0,0.95)]"
     >
-      <Ilustracao tema={tema} classe="pointer-events-none absolute -right-6 -top-4 size-48 opacity-90 drop-shadow-[0_0_30px_rgba(226,196,122,0.35)]" />
+      {foto ? (
+        <CartaReal foto={foto} classe="absolute right-4 top-5 w-[26%] max-w-[120px] rotate-[6deg]" />
+      ) : (
+        <Ilustracao tema={tema} classe="pointer-events-none absolute -right-6 -top-4 size-48 opacity-90 drop-shadow-[0_0_30px_rgba(226,196,122,0.35)]" />
+      )}
       <div className="relative max-w-[70%]">
         <span className="inline-flex items-center rounded-full border border-[#c9a54e]/40 bg-[#c9a54e]/10 px-3 py-1 text-[10.5px] font-semibold uppercase tracking-[0.2em] text-[#e2c47a]">
           {sobretitulo}
