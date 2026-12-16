@@ -296,6 +296,14 @@ describe("comprovante no turno", () => {
     expect(deps.registrar).toHaveBeenCalledWith("c1", expect.objectContaining({ produto: "Abertura do Coração (ver o que liberar)", iniciar_entrega: false }));
   });
 
+  it("⭐ 16/12: Pix solto depois de cobrar uma avulsa leva o nome da avulsa, não o trabalho citado antes", async () => {
+    const deps = dublês();
+    const trabalho: FalaDaConversa = { direction: "outbound", body: "A Abertura do Coração são três noites com o seu nome no altar.", sent_at: "2026-11-01T14:00:00.000Z" };
+    const avulsa: FalaDaConversa = { direction: "outbound", body: "A pergunta sobre ela é a Pergunta nova, R$ 27, uma vez só.", sent_at: COBROU_EM };
+    await comprovanteDoTurno(deps, { contactId: "c1", conversationId: "v", pricing, mensagens: [trabalho, avulsa, cobranca("R$ 27"), imagem("R$ 20,00")], agora: AGORA, log });
+    expect(deps.registrar).toHaveBeenCalledWith("c1", expect.objectContaining({ produto: "Pergunta nova (ver o que liberar)", iniciar_entrega: false }));
+  });
+
   it("⭐ a entrada do turno paga pelo comprovante vira venda do trabalho, e a cobrança dela some do turno", async () => {
     const deps = dublês();
     const aoConfirmar = vi.fn();

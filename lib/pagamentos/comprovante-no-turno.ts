@@ -288,7 +288,10 @@ export async function comprovanteDoTurno(
     if (conferencia.tipo === "confere_valor") {
       // O dinheiro entra no faturamento; o que liberar fica com a equipe. O produto da conversa vai no nome para a
       // venda contar na meta dele (04/12: 5 vendas do mês, R$ 364, fora de toda meta).
-      const citado = produtoCitado(e.mensagens, (e.pricing.list_product_links ?? []).map((l) => l.name));
+      // As cobranças avulsas entram na busca (16/12/2026): a Pergunta nova paga em duas vezes (R$ 20 + R$ 7) saía como
+      // "Abertura do Coração", o trabalho citado antes na mesma conversa. Vale o nome citado por último.
+      const nomes = [...(e.pricing.list_product_links ?? []).map((l) => l.name), ...extrasDaConfig(e.pricing).map((x) => x.name)];
+      const citado = produtoCitado(e.mensagens, nomes);
       const produto = citado ? `${citado} (ver o que liberar)` : PRODUTO_DO_VALOR_SOLTO;
       await deps.registrar(e.contactId, { ...base, produto, iniciar_entrega: false } as PagamentoRecebido);
       return blocoDaConferencia(conferencia, chave);
