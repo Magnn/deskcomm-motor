@@ -60,6 +60,7 @@ export const TIPOS_DE_EVENTO_DA_AREA = [
   "mapa_pago",
   "plano_checkout",
   "plano_ativado",
+  "indicacao_clicada",
 ] as const;
 export type TipoDeEventoDaArea = (typeof TIPOS_DE_EVENTO_DA_AREA)[number];
 
