@@ -13,6 +13,9 @@
 import * as React from "react";
 import { BookOpen, ChevronRight, Flame, Gift, HandHeart, Heart, Moon, Sparkles, Star, X, type LucideIcon } from "lucide-react";
 
+import type { AbaDaArea } from "@/lib/area-do-cliente/abas";
+
+import { IrParaAba } from "./_abas";
 import { Ilustracao, type TemaDaIlustracao } from "./_ilustracoes";
 import { SERIF } from "./_tema";
 
@@ -67,6 +70,7 @@ export function CartaoDaVitrine({
   largo = false,
   formato = "padrao",
   prova,
+  irPara,
   testId,
   children,
 }: {
@@ -88,10 +92,13 @@ export function CartaoDaVitrine({
    */
   formato?: "padrao" | "poster";
   testId?: string;
+  /** Só no `poster`: o toque leva direto a esta aba, sem gaveta (gaveta com um botão só é um toque a mais). */
+  irPara?: AbaDaArea;
   /** O que a gaveta mostra ao tocar. */
-  children: React.ReactNode;
+  children?: React.ReactNode;
 }) {
   const [aberta, setAberta] = React.useState(false);
+  const ir = React.useContext(IrParaAba);
   const Icone = ICONES[icone];
   if (formato === "poster") {
     return (
@@ -99,7 +106,7 @@ export function CartaoDaVitrine({
         {/* Sem `overflow-hidden`: a proporção vira altura MÍNIMA, e a prova ("112 pessoas fizeram este mês") não é cortada. */}
         <button
           type="button"
-          onClick={() => setAberta(true)}
+          onClick={() => (irPara ? ir(irPara) : setAberta(true))}
           data-testid={testId}
           className={`group relative flex aspect-[2/3] w-[40%] max-w-[176px] shrink-0 snap-start flex-col rounded-2xl border border-[#c9a54e]/20 bg-gradient-to-b ${TONS[tom]} text-left shadow-[0_18px_40px_-24px_rgba(0,0,0,0.9)] transition active:scale-[0.97] motion-reduce:transition-none`}
         >

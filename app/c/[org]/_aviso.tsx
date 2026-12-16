@@ -16,11 +16,10 @@
  */
 import * as React from "react";
 
-import { Bell, BellOff, Download, Share } from "lucide-react";
+import { Bell, BellOff, Download, Share, X } from "lucide-react";
 
 import { EVENTO_DE_VALOR } from "@/lib/area-do-cliente/avisos";
 
-import { CARTAO_NOTURNO, SOBRETITULO_NOTURNO } from "./_tema";
 
 export interface TextosDoAviso {
   titulo: string;
@@ -196,72 +195,82 @@ export function AvisoDiario({ slug, ta, hora, convidarJa, premio = 0 }: { slug: 
   }
   if (oculto || !convidar) return null;
 
+  // O convite é uma FAIXA, não mais um cartão do tamanho dos outros: o prêmio em destaque, o sino à esquerda e o
+  // "agora não" num X. Ele segue no Hoje (é o único jeito de ela voltar sozinha), só sem pesar como a carta.
   return (
-    <section className={`${CARTAO_NOTURNO} p-5`} data-testid="aviso-convite">
-      <p className={SOBRETITULO_NOTURNO}>✦ {ta.titulo}</p>
-      <p className="mt-2 text-[15px] leading-relaxed text-[#ece4f7]">
-        {acabouDeVer ? `${ta.gostou} ` : ""}
-        {ta.convite.replace("{hora}", `${hora}h`)}
-      </p>
-      {premio > 0 ? (
-        <p className="mt-2 text-sm font-semibold text-[#f0dca8]" data-testid="aviso-premio">
-          {ta.premio.replace("{n}", String(premio))}
-        </p>
-      ) : null}
-      <p className="mt-1 text-xs text-[#b7aecb]">{ta.contencao}</p>
-      {estado === "iphone_instalar" ? (
-        mostrarComoInstalar ? (
-          <p className="mt-3 flex items-start gap-2 rounded-xl bg-white/5 p-3 text-sm text-[#e7def3]">
-            <Share className="mt-0.5 size-4 shrink-0 text-[#e2c47a]" aria-hidden />
-            {ta.iphone}
+    <section className="relative rounded-3xl border border-[#c9a54e]/25 bg-[#c9a54e]/[0.06] p-4 pr-12" data-testid="aviso-convite">
+      <button
+        type="button"
+        onClick={esconder}
+        aria-label={ta.agoraNao}
+        className="absolute right-1.5 top-1.5 flex size-11 items-center justify-center rounded-full text-[#9d94b2] hover:bg-white/[0.06]"
+      >
+        <X className="size-4" aria-hidden />
+      </button>
+      <div className="flex items-start gap-3">
+        <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-full bg-[#c9a54e]/15 text-[#e2c47a]">
+          <Bell className="size-5" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="text-[15px] font-semibold leading-snug text-[#f0dca8]" data-testid={premio > 0 ? "aviso-premio" : undefined}>
+            {premio > 0 ? ta.premio.replace("{n}", String(premio)) : ta.titulo}
           </p>
-        ) : (
-          <button
-            type="button"
-            onClick={() => setMostrarComoInstalar(true)}
-            className="mt-4 inline-flex h-11 items-center gap-2 rounded-full bg-[#c9a54e] px-5 text-sm font-semibold text-[#1b1433]"
-          >
-            <Bell className="size-4" aria-hidden />
-            {ta.queroReceber}
-          </button>
-        )
-      ) : estado === "bloqueado" ? (
-        <p className="mt-3 flex items-start gap-2 rounded-xl bg-white/5 p-3 text-sm text-[#e7def3]">
-          <BellOff className="mt-0.5 size-4 shrink-0 text-[#e2c47a]" aria-hidden />
-          {ta.bloqueado}
-        </p>
-      ) : (
-        <div className="mt-4 flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={() => void ativar()}
-            disabled={ocupado}
-            className="inline-flex h-11 items-center gap-2 rounded-full bg-[#c9a54e] px-5 text-sm font-semibold text-[#1b1433] transition active:scale-[0.98] disabled:opacity-60"
-            data-testid="aviso-ativar"
-          >
-            <Bell className="size-4" aria-hidden />
-            {ocupado ? ta.ativando : ta.ativar}
-          </button>
-          {instalacao ? (
-            <button
-              type="button"
-              onClick={() => void instalacao.prompt().then(() => setInstalacao(null))}
-              className="inline-flex h-11 items-center gap-2 rounded-full border border-[#c9a54e]/60 px-5 text-sm font-semibold text-[#f0dca8]"
-            >
-              <Download className="size-4" aria-hidden />
-              {ta.instalar}
-            </button>
+          <p className="mt-1 text-[13px] leading-relaxed text-[#c3bad3]">
+            {acabouDeVer ? `${ta.gostou} ` : ""}
+            {ta.convite.replace("{hora}", `${hora}h`)} {ta.contencao}
+          </p>
+          {estado === "iphone_instalar" ? (
+            mostrarComoInstalar ? (
+              <p className="mt-3 flex items-start gap-2 rounded-xl bg-white/5 p-3 text-sm text-[#e7def3]">
+                <Share className="mt-0.5 size-4 shrink-0 text-[#e2c47a]" aria-hidden />
+                {ta.iphone}
+              </p>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setMostrarComoInstalar(true)}
+                className="mt-3 inline-flex h-11 items-center gap-2 rounded-full bg-[#c9a54e] px-5 text-sm font-semibold text-[#1b1433]"
+              >
+                <Bell className="size-4" aria-hidden />
+                {ta.queroReceber}
+              </button>
+            )
+          ) : estado === "bloqueado" ? (
+            <p className="mt-3 flex items-start gap-2 rounded-xl bg-white/5 p-3 text-sm text-[#e7def3]">
+              <BellOff className="mt-0.5 size-4 shrink-0 text-[#e2c47a]" aria-hidden />
+              {ta.bloqueado}
+            </p>
+          ) : (
+            <div className="mt-3 flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => void ativar()}
+                disabled={ocupado}
+                className="inline-flex h-11 items-center gap-2 rounded-full bg-[#c9a54e] px-5 text-sm font-semibold text-[#1b1433] transition active:scale-[0.98] disabled:opacity-60"
+                data-testid="aviso-ativar"
+              >
+                <Bell className="size-4" aria-hidden />
+                {ocupado ? ta.ativando : ta.ativar}
+              </button>
+              {instalacao ? (
+                <button
+                  type="button"
+                  onClick={() => void instalacao.prompt().then(() => setInstalacao(null))}
+                  className="inline-flex h-11 items-center gap-2 rounded-full border border-[#c9a54e]/60 px-5 text-sm font-semibold text-[#f0dca8]"
+                >
+                  <Download className="size-4" aria-hidden />
+                  {ta.instalar}
+                </button>
+              ) : null}
+            </div>
+          )}
+          {erro ? (
+            <p role="alert" className="mt-2 text-sm text-[#f3b2a4]">
+              {ta.falhou}
+            </p>
           ) : null}
         </div>
-      )}
-      {erro ? (
-        <p role="alert" className="mt-2 text-sm text-[#f3b2a4]">
-          {ta.falhou}
-        </p>
-      ) : null}
-      <button type="button" onClick={esconder} className="mt-1 inline-flex min-h-11 items-center text-xs text-[#b7aecb] underline underline-offset-4">
-        {ta.agoraNao}
-      </button>
+      </div>
     </section>
   );
 }

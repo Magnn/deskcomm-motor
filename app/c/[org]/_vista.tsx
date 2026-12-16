@@ -490,7 +490,7 @@ export function VistaDaArea(p: VistaDaAreaProps) {
 
         {/*
           SÓ PARA VOCÊ: Mesa, meditação e manhã numa prateleira de cartões em pé, e cada um abre a mesma caixa de antes
-          numa gaveta. Empilhadas, eram três caixas do mesmo peso — o Hoje virava uma parede de cartões iguais.
+          numa gaveta (a Mesa vai direto à aba: a gaveta dela só tinha um botão). Empilhadas, eram três caixas do mesmo peso — o Hoje virava uma parede de cartões iguais.
           Com um item só não há prateleira: a caixa fica inteira, como antes.
         */}
         {(() => {
@@ -546,8 +546,8 @@ export function VistaDaArea(p: VistaDaAreaProps) {
           return (
             <Prateleira titulo={t("Só para você")} testId="area-hoje-para-voce">
               {convites.map((c) => (
-                <CartaoDaVitrine key={c.chave} formato="poster" icone="brilho" titulo={c.titulo} tema={c.tema} tom={c.tom} sobretitulo={c.selo} testId={`area-hoje-cartao-${c.chave}`}>
-                  {c.caixa}
+                <CartaoDaVitrine key={c.chave} formato="poster" icone="brilho" titulo={c.titulo} tema={c.tema} tom={c.tom} sobretitulo={c.selo} testId={`area-hoje-cartao-${c.chave}`} irPara={c.chave === "mesa" ? "explorar" : undefined}>
+                  {c.chave === "mesa" ? null : c.caixa}
                 </CartaoDaVitrine>
               ))}
             </Prateleira>
