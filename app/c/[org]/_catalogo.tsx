@@ -86,7 +86,13 @@ export function CatalogoDeGuias({
                 WhatsApp
               </span>
               <span className="relative block bg-gradient-to-t from-[#0d0919] via-[#0d0919]/85 to-transparent px-3 pb-3 pt-8">
+                {g.especialidade ? (
+                  <span className="mb-1 block text-[10px] font-semibold uppercase tracking-[0.14em] text-[#e2c47a]" data-testid="area-guia-especialidade">
+                    {g.especialidade}
+                  </span>
+                ) : null}
                 <span className={`${SERIF} line-clamp-2 text-[16px] leading-tight text-[#f6f0e4]`}>{g.nome}</span>
+                {g.frase ? <span className="mt-1 line-clamp-3 block text-[11.5px] leading-snug text-[#d9d0e6]">{g.frase}</span> : null}
               </span>
             </a>
           ))}

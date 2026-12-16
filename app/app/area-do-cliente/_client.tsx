@@ -83,7 +83,7 @@ export function PainelDaAreaDoCliente() {
   const t = useT();
   const config = useQuery({
     queryKey: ["area", "config"],
-    queryFn: () => apiClient.get<{ data: { config: ConfigDaArea; endereco: string } }>("/api/v1/area/config"),
+    queryFn: () => apiClient.get<{ data: { config: ConfigDaArea; endereco: string; numeros?: Array<{ id: string; nome: string }> } }>("/api/v1/area/config"),
   });
   const ativa = config.data?.data.config.ativo ?? false;
   const conversas = useQuery({
@@ -164,7 +164,7 @@ export function PainelDaAreaDoCliente() {
           <AbaCompradores ativa={ativa} />
         </TabsContent>
         <TabsContent value="config">
-          {config.data ? <AbaConfig inicial={config.data.data.config} /> : <Skeleton className="h-64 w-full" />}
+          {config.data ? <AbaConfig inicial={config.data.data.config} numeros={config.data.data.numeros ?? []} /> : <Skeleton className="h-64 w-full" />}
         </TabsContent>
       </Tabs>
     </div>
@@ -816,7 +816,10 @@ function centavos(texto: string, padrao: number): number {
   return Number.isFinite(n) && n >= 100 ? n : padrao;
 }
 
-function AbaConfig({ inicial }: { inicial: ConfigDaArea }) {
+function AbaConfig({ inicial, numeros }: { inicial: ConfigDaArea; numeros: Array<{ id: string; nome: string }> }) {
+  const [perfis, setPerfis] = useState<Record<string, { nome?: string; especialidade?: string; frase?: string }>>(inicial.perfis_das_guias ?? {});
+  const mudarPerfil = (id: string, campo: "nome" | "especialidade" | "frase", valor: string) =>
+    setPerfis((atual) => ({ ...atual, [id]: { ...atual[id], [campo]: valor } }));
   const t = useT();
   const qc = useQueryClient();
   const [ativo, setAtivo] = useState(inicial.ativo);
@@ -925,6 +928,12 @@ function AbaConfig({ inicial }: { inicial: ConfigDaArea }) {
           circulo_mensal: Math.min(1000, Math.max(0, Math.round(Number(creditosDoCirculo)) || 0)),
         },
         indicacao: { ativo: indicacaoAtiva, creditos: Math.min(1000, Math.max(1, Math.round(Number(creditosDaIndicacao)) || 30)) },
+        // Só o que tem algum campo preenchido: perfil vazio não ocupa a configuração.
+        perfis_das_guias: Object.fromEntries(
+          Object.entries(perfis)
+            .map(([id, p]) => [id, { nome: p.nome?.trim() || undefined, especialidade: p.especialidade?.trim() || undefined, frase: p.frase?.trim() || undefined }] as const)
+            .filter(([, p]) => p.nome || p.especialidade || p.frase),
+        ),
         recompensas: {
           aviso: Math.min(1000, Math.max(0, Math.round(Number(premioDoAviso)) || 0)),
           sete_dias: Math.min(1000, Math.max(0, Math.round(Number(premioDosSeteDias)) || 0)),
@@ -1021,6 +1030,24 @@ function AbaConfig({ inicial }: { inicial: ConfigDaArea }) {
         </div>
         <Switch id="area-catalogo-whatsapp" checked={catalogoWhatsapp} onCheckedChange={setCatalogoWhatsapp} />
       </div>
+      {catalogoWhatsapp && numeros.length > 0 ? (
+        <div className="space-y-3 rounded-md border border-border p-3" data-testid="area-perfis-das-guias">
+          <div>
+            <Label>{t("Guias do Catálogo")}</Label>
+            <p className="text-xs text-muted-foreground">
+              {t("Como cada número aparece para a cliente: o nome de vitrine, o que ela atende melhor e uma frase. Em branco, vale o nome do aparelho.")}
+            </p>
+          </div>
+          {numeros.map((n) => (
+            <div key={n.id} className="grid gap-2 rounded-md bg-muted/40 p-2 sm:grid-cols-3">
+              <p className="text-xs font-medium text-muted-foreground sm:col-span-3">{n.nome}</p>
+              <Input aria-label={t("Nome de vitrine")} placeholder={t("Nome de vitrine")} maxLength={40} value={perfis[n.id]?.nome ?? ""} onChange={(e) => mudarPerfil(n.id, "nome", e.target.value)} />
+              <Input aria-label={t("Especialidade")} placeholder={t("Especialidade (ex.: Amor e reconciliação)")} maxLength={40} value={perfis[n.id]?.especialidade ?? ""} onChange={(e) => mudarPerfil(n.id, "especialidade", e.target.value)} />
+              <Input aria-label={t("Uma frase sobre ela")} placeholder={t("Uma frase sobre ela")} maxLength={140} value={perfis[n.id]?.frase ?? ""} onChange={(e) => mudarPerfil(n.id, "frase", e.target.value)} />
+            </div>
+          ))}
+        </div>
+      ) : null}
       <div className="space-y-2 rounded-md border border-border p-3">
         <div className="flex items-center justify-between gap-3">
           <div>

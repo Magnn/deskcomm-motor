@@ -17,14 +17,26 @@ import { CHANNEL_PROVIDER_META } from "@/lib/channels/capabilities";
 import { sessoesDoRodizio } from "@/lib/plataformas-de-anuncio/rodizio-de-numeros";
 import { logger } from "@/lib/logger";
 
+export interface PerfilDaGuia {
+  nome?: string;
+  especialidade?: string;
+  frase?: string;
+}
+
 export interface GuiaDoCatalogo {
   nome: string;
+  /** O que ela atende melhor ("Amor e reconciliação"), do perfil. `null` = sem perfil. */
+  especialidade: string | null;
+  /** Uma frase dela, do perfil. */
+  frase: string | null;
   /** wa.me com a mensagem pronta. */
   link: string;
   foto: string | null;
 }
 
 export interface NumeroDaGuia {
+  /** A conexão (channel_sessions.id): é por ela que o perfil é guardado. */
+  id?: string;
   telefone: string;
   displayName: string | null;
   nomeNoPerfil: string | null;
@@ -32,15 +44,27 @@ export interface NumeroDaGuia {
 }
 
 /** O nome do cartão: o do perfil do aparelho, o aprovado na Meta, ou o número. Um cartão por telefone. */
-export function montarCatalogo(numeros: readonly NumeroDaGuia[], mensagem: string): GuiaDoCatalogo[] {
+export function montarCatalogo(
+  numeros: readonly NumeroDaGuia[],
+  mensagem: string,
+  perfis: Readonly<Record<string, PerfilDaGuia>> = {},
+): GuiaDoCatalogo[] {
   const vistos = new Set<string>();
   const catalogo: GuiaDoCatalogo[] = [];
   for (const n of numeros) {
     const digitos = n.telefone.replace(/\D/g, "");
     if (!digitos || vistos.has(digitos)) continue;
     vistos.add(digitos);
-    const nome = n.nomeNoPerfil?.trim() || n.displayName?.trim() || `+${digitos}`;
-    catalogo.push({ nome, link: `https://wa.me/${digitos}?text=${encodeURIComponent(mensagem)}`, foto: n.foto });
+    // O perfil que a empresa escreveu vence o nome técnico do aparelho ("… Incoasul Atendimento").
+    const perfil = (n.id ? perfis[n.id] : undefined) ?? {};
+    const nome = perfil.nome?.trim() || n.nomeNoPerfil?.trim() || n.displayName?.trim() || `+${digitos}`;
+    catalogo.push({
+      nome,
+      especialidade: perfil.especialidade?.trim() || null,
+      frase: perfil.frase?.trim() || null,
+      link: `https://wa.me/${digitos}?text=${encodeURIComponent(mensagem)}`,
+      foto: n.foto,
+    });
   }
   return catalogo;
 }
@@ -66,7 +90,12 @@ async function fotoDoNumero(admin: SupabaseClient, organizationId: string, phone
   return url;
 }
 
-export async function guiasDaArea(admin: SupabaseClient, organizationId: string, mensagem: string): Promise<GuiaDoCatalogo[]> {
+export async function guiasDaArea(
+  admin: SupabaseClient,
+  organizationId: string,
+  mensagem: string,
+  perfis: Readonly<Record<string, PerfilDaGuia>> = {},
+): Promise<GuiaDoCatalogo[]> {
   const sessoes = await sessoesDoRodizio(admin, organizationId);
   if (sessoes.length === 0) return [];
   const { data, error } = await admin
@@ -86,11 +115,12 @@ export async function guiasDaArea(admin: SupabaseClient, organizationId: string,
     linhas
       .filter((l) => l.phone_number)
       .map(async (l) => ({
+        id: l.id,
         telefone: l.phone_number as string,
         displayName: l.display_name,
         nomeNoPerfil: typeof l.metadata?.nome_no_perfil === "string" ? l.metadata.nome_no_perfil : null,
         foto: l.provider === CHANNEL_PROVIDER_META && l.meta_phone_number_id ? await fotoDoNumero(admin, organizationId, l.meta_phone_number_id) : null,
       })),
   );
-  return montarCatalogo(numeros, mensagem);
+  return montarCatalogo(numeros, mensagem, perfis);
 }

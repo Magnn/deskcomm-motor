@@ -170,7 +170,7 @@ export default async function AreaDoCliente({ params, searchParams }: Props) {
     carregarDadosDaArea(admin, { id: org.id, fuso: org.fuso }, sessao.contactId),
     lerChat(admin, org.id, sessao.contactId),
     chatDaAreaAberto(admin, org.id, sessao.contactId),
-    guiasDaArea(admin, org.id, t("Olá! Vim pela minha área.")),
+    guiasDaArea(admin, org.id, t("Olá! Vim pela minha área."), org.config.perfis_das_guias ?? {}),
   ]);
   await registrarEvento(admin, {
     organizationId: org.id,
