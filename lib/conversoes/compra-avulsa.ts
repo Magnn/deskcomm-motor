@@ -23,7 +23,7 @@ import { esperarPelosDados } from "./dados-do-cliente";
 import { destinoDaConversaoMeta } from "./destino-de-mensageria";
 import { lerAtribuicao } from "./leitura-da-atribuicao";
 import { lerIdentidade } from "./identidade-do-cliente";
-import { jaFoiEnviada, registraEnvio } from "./registro-de-envio";
+import { jaFoiEnviada, mesmaVendaJaEnviada, registraEnvio } from "./registro-de-envio";
 
 const EVENTO: NomeDoEvento = "Purchase";
 
@@ -72,6 +72,9 @@ export async function reportarCompraAvulsa(
 
     const eventoId = idDoEventoDaCompraAvulsa(compra.referencia);
     if (await jaFoiEnviada(admin, compra.organizationId, leadId, EVENTO, eventoId)) return { status: "skipped", motivo: "ja_enviada" };
+    if (await mesmaVendaJaEnviada(admin, { organizationId: compra.organizationId, leadId, valorCentavos: compra.valorCentavos, caminho: "avulsa" })) {
+      return { status: "skipped", motivo: "mesma_venda_ja_enviada" };
+    }
 
     const registra = (status: "sent" | "skipped" | "error", motivo: string | null, detalhe?: string | null) =>
       registraEnvio(admin, {

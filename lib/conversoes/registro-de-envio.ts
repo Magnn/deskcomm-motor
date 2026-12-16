@@ -67,6 +67,38 @@ export async function jaFoiEnviada(
   return (data as { status?: string } | null)?.status === "sent";
 }
 
+/** Janela em que a mesma venda pode sair pelos dois caminhos (comprovante avulso e negócio ganho). */
+export const JANELA_DA_MESMA_VENDA_MS = 24 * 3_600_000;
+
+/**
+ * A MESMA VENDA JÁ SAIU PELO OUTRO CAMINHO? 16/12/2026: a venda registrada pelo comprovante saía como compra avulsa
+ * (`avulsa:<ref>:Purchase`) e, 30 min depois, o negócio virava ganho e saía de novo (`<negócio>:Purchase`), com outro
+ * id — a Meta contava duas compras (2 de 61 vendas em 7 dias). Compara só com o OUTRO caminho: duas avulsas de mesmo
+ * valor no mesmo dia são compras diferentes (Pix diferentes) e as duas vão.
+ * shortcut: compara por negócio + valor + 24 h; se um dia o mesmo negócio tiver duas vendas iguais por caminhos
+ * diferentes no mesmo dia, a segunda não vai — ligar a venda ao recibo (related_event_id) resolve de vez.
+ */
+export async function mesmaVendaJaEnviada(
+  admin: SupabaseClient,
+  args: { organizationId: string; leadId: string; valorCentavos: number; caminho: "avulsa" | "negocio"; agora?: Date },
+): Promise<boolean> {
+  const desde = new Date((args.agora ?? new Date()).getTime() - JANELA_DA_MESMA_VENDA_MS).toISOString();
+  let consulta = admin
+    .from("ad_conversion_dispatches")
+    .select("event_id")
+    .eq("organization_id", args.organizationId)
+    .eq("event_name", "Purchase")
+    .eq("lead_id", args.leadId)
+    .eq("value_cents", args.valorCentavos)
+    .eq("status", "sent")
+    .gte("created_at", desde);
+  // A avulsa procura o envio do negócio ganho; o negócio ganho procura uma avulsa.
+  consulta = args.caminho === "avulsa" ? consulta.eq("event_id", `${args.leadId}:Purchase`) : consulta.like("event_id", "avulsa:%");
+  const { data, error } = await consulta.limit(1).maybeSingle();
+  if (error) throw new Error(`leitura do recibo de conversão falhou: ${error.message}`);
+  return data !== null;
+}
+
 /**
  * Grava o desfecho. Falha aqui NÃO derruba o envio que já aconteceu — mas é
  * contada, porque um livro-razão que perde linha em silêncio deixa de servir

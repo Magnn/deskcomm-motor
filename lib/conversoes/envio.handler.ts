@@ -47,7 +47,7 @@ import { esperarPelosDados, proximaConferenciaDosDados } from "./dados-do-client
 import { destinoDaConversaoMeta } from "./destino-de-mensageria";
 import { lerAtribuicao } from "./leitura-da-atribuicao";
 import { lerIdentidade } from "./identidade-do-cliente";
-import { jaFoiEnviada, registraEnvio } from "./registro-de-envio";
+import { jaFoiEnviada, mesmaVendaJaEnviada, registraEnvio } from "./registro-de-envio";
 
 const CONSUMER_KEY = "conversoes.venda";
 const EVENTO: NomeDoEvento = "Purchase";
@@ -102,6 +102,10 @@ async function handle(row: EventRow): Promise<HandlerResult> {
 
   if (await jaFoiEnviada(admin, row.organization_id, lead.id, EVENTO, `${lead.id}:${EVENTO}`)) {
     return ok("skipped", "ja_enviada");
+  }
+  // A mesma venda já saiu como compra avulsa (comprovante registrado minutos antes do ganho): não manda de novo.
+  if (lead.value_cents && (await mesmaVendaJaEnviada(admin, { organizationId: row.organization_id, leadId: lead.id, valorCentavos: lead.value_cents, caminho: "negocio" }))) {
+    return ok("skipped", "mesma_venda_ja_enviada");
   }
 
   const leitura = await lerAtribuicao(admin, row.organization_id, lead.contact_id, { compra: true });
