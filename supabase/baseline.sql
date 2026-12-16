@@ -40452,7 +40452,9 @@ alter table public.area_eventos add constraint area_eventos_tipo_check check (ti
   -- migration 0953 (o plano da semana).
   'plano_checkout', 'plano_ativado',
   -- migration 0959 (a leitura do mapa astral).
-  'mapa_lido', 'mapa_checkout', 'mapa_pago'
+  'mapa_lido', 'mapa_checkout', 'mapa_pago',
+  -- migration 0989 (o clique no link pessoal de indicação).
+  'indicacao_clicada'
 ));
 
 -- ---- A conexão com a Stripe aceita a conta conectada — Stripe Connect (migration 0935) ----

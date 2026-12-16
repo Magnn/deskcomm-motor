@@ -10,6 +10,7 @@ import { NextResponse, type NextRequest } from "next/server";
 
 import { NAO_ENCONTRADA, dentroDoLimite, paginaSimples } from "@/lib/area-do-cliente/http";
 import { primeiroNome } from "@/lib/area-do-cliente/dados";
+import { registrarEvento } from "@/lib/area-do-cliente/eventos";
 import { FORMA_DO_CODIGO_DE_INDICACAO, linkDaIndicacao } from "@/lib/area-do-cliente/indicacao";
 import { orgDaArea } from "@/lib/area-do-cliente/sessao";
 import { whatsappVivoDaArea } from "@/lib/area-do-cliente/whatsapp-vivo";
@@ -30,15 +31,17 @@ export async function GET(req: NextRequest, { params }: Ctx): Promise<Response> 
   if (!org || !org.config.indicacao?.ativo) return NAO_ENCONTRADA();
   const { data } = await admin
     .from("contacts")
-    .select("name, display_name")
+    .select("id, name, display_name")
     .eq("organization_id", org.id)
     .eq("custom_fields->>indicacao_codigo", codigo)
     .limit(1)
     .maybeSingle();
   if (!data) return NAO_ENCONTRADA();
-  const contato = data as { name: string | null; display_name: string | null };
+  const contato = data as { id: string; name: string | null; display_name: string | null };
   const whatsapp = await whatsappVivoDaArea(admin, org.id, org.config.whatsapp);
   const link = linkDaIndicacao(whatsapp, primeiroNome(nomeDoContato(contato) ?? "") || null, codigo);
   if (!link) return paginaSimples(503, "WhatsApp indisponível", "O atendimento está sem número agora. Tente de novo mais tarde.");
+  // O clique fica na linha do tempo de quem indicou (quem clicou ainda não é contato): mede o laço viral.
+  await registrarEvento(admin, { organizationId: org.id, contactId: contato.id, tipo: "indicacao_clicada", ref: codigo });
   return NextResponse.redirect(link, 302);
 }
