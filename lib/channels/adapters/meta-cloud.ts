@@ -120,7 +120,7 @@ export function buttonsPayload(env: OutboundEnvelope): Record<string, unknown> |
  * O aviso de pago de um cartão Pix (`order_status`): pagamento `captured` e pedido `completed`, que é final — depois
  * de pago, nada de `pending`/`failed`, que tirariam o rótulo "pago". `null` = este envio não é um.
  */
-export function statusDoPedidoPayload(env: OutboundEnvelope): Record<string, unknown> | null {
+export function statusDoPedidoPayload(env: OutboundEnvelope, agora: Date = new Date()): Record<string, unknown> | null {
   const s = env.statusDoPedido;
   const corpo = env.body ?? "";
   if (!s || env.kind !== "text" || corpo.trim() === "" || corpo.length > 1024) return null;
@@ -131,7 +131,12 @@ export function statusDoPedidoPayload(env: OutboundEnvelope): Record<string, unk
       body: { text: corpo },
       action: {
         name: "review_order",
-        parameters: { reference_id: s.referencia, order: { status: "completed" }, payment: { status: "captured" } },
+        // `timestamp` (segundos) do pagamento, como no exemplo da Meta para pedidos no Brasil.
+        parameters: {
+          reference_id: s.referencia,
+          order: { status: "completed" },
+          payment: { status: "captured", timestamp: Math.floor(agora.getTime() / 1000) },
+        },
       },
     },
   };
