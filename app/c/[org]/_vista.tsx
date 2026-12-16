@@ -796,6 +796,7 @@ export function VistaDaArea(p: VistaDaAreaProps) {
                   tema={temaDaIlustracao(destaqueDaLoja.nome)}
                   comprar={{ href: `/c/${slug}/comprar/${destaqueDaLoja.id}`, rotulo: t("Quero este") }}
                   detalhes={t("Ver detalhes")}
+                  prova={destaqueDaLoja.feitos_no_mes ? t("{n} pessoas fizeram este mês").replace("{n}", new Intl.NumberFormat(tag).format(destaqueDaLoja.feitos_no_mes)) : null}
                   testId="area-destaque-da-loja"
                 >
                   {gavetaDoServico(destaqueDaLoja)}
@@ -813,6 +814,7 @@ export function VistaDaArea(p: VistaDaAreaProps) {
                       sobretitulo={sv.destaque ? t("Para você") : null}
                       titulo={sv.nome}
                       preco={dinheiro(sv.preco_cents, sv.currency)}
+                      prova={sv.feitos_no_mes ? t("{n} pessoas fizeram este mês").replace("{n}", new Intl.NumberFormat(tag).format(sv.feitos_no_mes)) : null}
                     >
                       {gavetaDoServico(sv)}
                     </CartaoDaVitrine>

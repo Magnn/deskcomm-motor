@@ -1451,5 +1451,6 @@ export const AREA_IT: Record<string, string> = {
   "✦ Sete dias seguidos: {c} créditos na sua carteira": "✦ Sette giorni di fila: {c} crediti nel tuo portafoglio",
   "Ative e ganhe {n} créditos para as suas leituras.": "Attivalo e ricevi {n} crediti per le tue letture.",
   "✦ {n} créditos na sua carteira": "✦ {n} crediti nel tuo portafoglio",
+  "{n} pessoas fizeram este mês": "{n} persone lo hanno fatto questo mese",
   "Quem já passou por aqui": "Chi è già passato di qui",
 };

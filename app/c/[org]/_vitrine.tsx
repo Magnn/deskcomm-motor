@@ -66,12 +66,15 @@ export function CartaoDaVitrine({
   tom = "lilas",
   largo = false,
   formato = "padrao",
+  prova,
   testId,
   children,
 }: {
   titulo: string;
   linha?: string | null;
   preco?: string | null;
+  /** A prova social de verdade ("86 pessoas fizeram este mês"). Ausente = nada. */
+  prova?: string | null;
   sobretitulo?: string | null;
   icone: NomeDoIcone;
   /** A ilustração do cartão (`_ilustracoes.tsx`). Sem ela, o ícone. */
@@ -114,6 +117,7 @@ export function CartaoDaVitrine({
           <span className="relative block bg-gradient-to-t from-[#0d0919] via-[#0d0919]/85 to-transparent px-3 pb-3 pt-6">
             <span className={`${SERIF} line-clamp-2 text-[16px] leading-tight text-[#f6f0e4]`}>{titulo}</span>
             {preco ? <span className="mt-1 block text-[13px] font-semibold text-[#f0dca8]">{preco}</span> : null}
+            {prova ? <span className="mt-0.5 block text-[11.5px] leading-tight text-[#c3bad3]" data-testid="area-prova-do-cartao">{prova}</span> : null}
           </span>
         </button>
         {aberta ? <Gaveta titulo={titulo} fechar={() => setAberta(false)}>{children}</Gaveta> : null}
@@ -168,9 +172,11 @@ export function DestaqueDaLoja({
   tema,
   comprar,
   detalhes,
+  prova,
   testId,
   children,
 }: {
+  prova?: string | null;
   sobretitulo: string;
   titulo: string;
   linha?: string | null;
@@ -195,6 +201,7 @@ export function DestaqueDaLoja({
         <h2 className={`${SERIF} mt-3 text-[30px] leading-[1.05] text-[#f6f0e4]`}>{titulo}</h2>
         {linha ? <p className="mt-2 line-clamp-3 text-[14px] leading-snug text-[#d9d0e6]">{linha}</p> : null}
         <p className={`${SERIF} mt-3 text-[24px] text-[#f0dca8]`}>{preco}</p>
+        {prova ? <p className="mt-1 text-[13px] text-[#d9d0e6]" data-testid="area-prova-do-destaque">{prova}</p> : null}
       </div>
       <div className="relative mt-4 flex flex-wrap gap-2">
         <a
