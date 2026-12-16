@@ -43,7 +43,10 @@ export const DIAS_DE_USO_DO_APP = 30;
 /** O texto que o botão "Entrar pelo WhatsApp" da tela de entrada deixa pronto (`VistaDeEntrada`). */
 export const PEDIDO_DO_LINK_DA_AREA = "Quero entrar na minha área do Meu Mistério";
 
-const PEDE_A_AREA = /\b(?:entrar|acessar|abrir|acesso|link|entra)\b[^.!?\n]{0,30}\barea\b/;
+// Os verbos e a "área" nos idiomas da área (pt, es, en, fr, it, de), nas duas ordens ("entrar na área", "Bereich einloggen").
+const VERBO_DE_ENTRAR = String.raw`(?:entrar|entra|acessar|acceder|abrir|acesso|acceso|link|enlace|enter|access|sign\s*in|log\s*in|login|lien|acceder|entrer|entrare|accedere|einloggen|anmelden|zugang)`;
+const AREA = String.raw`(?:area|espace|bereich)`;
+const PEDE_A_AREA = new RegExp(String.raw`\b${VERBO_DE_ENTRAR}\b[^.!?\n]{0,30}\b${AREA}\b|\b${AREA}\b[^.!?\n]{0,30}\b${VERBO_DE_ENTRAR}\b`);
 
 /**
  * ELA PEDIU O LINK DA ÁREA nas falas ainda sem resposta ("quero entrar na minha área", "manda o link da área"). 16/12/2026:

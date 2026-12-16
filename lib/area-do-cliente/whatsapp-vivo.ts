@@ -20,13 +20,22 @@ export function escolherWhatsappDaArea(
   return sortearNumero(vivos, aleatorio) ?? configurado;
 }
 
+/**
+ * As formas em que o número pode estar gravado na conexão. 16/12/2026: a configuração guarda `5569…` e a conexão
+ * `+5569…` — o número vivo parecia caído, e o botão sorteava outro (às vezes o de outra guia). Pura.
+ */
+export function formasDoNumero(numero: string): string[] {
+  const digitos = numero.replace(/\D/g, "");
+  return [digitos, `+${digitos}`];
+}
+
 export async function whatsappVivoDaArea(admin: SupabaseClient, organizationId: string, configurado: string | undefined): Promise<string | undefined> {
   if (!configurado) return configurado;
   const { data, error } = await admin
     .from("channel_sessions")
     .select("id")
     .eq("organization_id", organizationId)
-    .eq("phone_number", configurado)
+    .in("phone_number", formasDoNumero(configurado))
     .eq("status", STATUS_SAUDAVEL)
     .is("archived_at", null)
     .limit(1);

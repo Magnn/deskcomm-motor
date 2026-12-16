@@ -121,6 +121,15 @@ describe("quem recebe o bloco", () => {
     expect(pediuOLinkDaArea([dela("manda o link da minha área por favor")])).toBe(true);
     expect(pediuOLinkDaArea([dela("não consigo acessar a area")])).toBe(true);
     expect(pediuOLinkDaArea([dela("manda o link pra eu pagar")])).toBe(false);
+    // O texto pronto do botão em cada idioma da área (lib/i18n/area/*.ts e o espanhol do dicionário).
+    for (const pronto of [
+      "Quiero entrar en mi área de Meu Mistério",
+      "I want to enter my Meu Mistério area",
+      "Je veux entrer dans mon espace Meu Mistério",
+      "Voglio entrare nella mia area Meu Mistério",
+      "Ich möchte mich in meinen Meu Mistério-Bereich einloggen",
+    ])
+      expect(pediuOLinkDaArea([dela(pronto)]), pronto).toBe(true);
     expect(pediuOLinkDaArea([dela("qual a área da sua leitura?")])).toBe(false);
     expect(pediuOLinkDaArea([dela(PEDIDO_DO_LINK_DA_AREA), { direction: "outbound", body: "Aqui está" }])).toBe(false);
   });
