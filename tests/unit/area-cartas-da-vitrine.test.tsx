@@ -1,3 +1,6 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
@@ -38,5 +41,11 @@ describe("cartas da vitrine", () => {
       </FotosDasCartas.Provider>,
     );
     expect(screen.getByTestId("area-carta-do-cartao").getAttribute("src")).toBe("https://x/12.jpg");
+  });
+
+  it("⭐ a vista de SERVIDOR não usa `.Provider` de contexto cliente (vira undefined e derruba a área — 16/12/2026)", () => {
+    const vista = readFileSync(join(process.cwd(), "app/c/[org]/_vista.tsx"), "utf8");
+    expect(vista.startsWith('"use client"')).toBe(false);
+    expect(vista).not.toMatch(/<\w+\.Provider\b/);
   });
 });

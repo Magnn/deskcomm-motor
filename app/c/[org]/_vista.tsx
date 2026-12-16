@@ -63,7 +63,7 @@ import type { LeituraDoQuizNaArea } from "@/lib/area-do-cliente/leitura-do-quiz"
 import { LeiturasDoQuiz, type TextosDasLeiturasDoQuiz } from "./_leituras-do-quiz";
 import { MapaAstral, type TextosDoMapa } from "./_mapa";
 import { MemoriasDaArea } from "./_memorias";
-import { CartaoDaVitrine, DestaqueDaLoja, FotosDasCartas, LinhaDaVitrine, Prateleira } from "./_vitrine";
+import { CartaoDaVitrine, DestaqueDaLoja, LinhaDaVitrine, ProvedorDasCartas, Prateleira } from "./_vitrine";
 
 type Traduzir = (texto: string) => string;
 
@@ -1024,7 +1024,7 @@ export function VistaDaArea(p: VistaDaAreaProps) {
 
   return (
     <main className={`${p.classeDaFonte} ${PAGINA} pb-32`}>
-      <FotosDasCartas.Provider value={p.cartas ?? {}}>
+      <ProvedorDasCartas fotos={p.cartas ?? {}}>
       <EtapasDaArea slug={slug} inicial={dados.trabalhos} te={p.te} cor={cor} tag={tag} fuso={fuso}>
         <AbasDaArea
           inicial={p.abaInicial ?? "hoje"}
@@ -1035,7 +1035,7 @@ export function VistaDaArea(p: VistaDaAreaProps) {
           rodape={rodape}
         />
       </EtapasDaArea>
-      </FotosDasCartas.Provider>
+      </ProvedorDasCartas>
       {/* Quem chega do quiz com a leitura (`?leitura=`) lê primeiro; as 3 perguntas ficam para a próxima visita. */}
       {!p.perfil.feito && !p.leituraAberta ? (
         <EntradaDaArea slug={slug} nome={dados.contato.primeiroNome} jaSabeONascimento={Boolean(dados.contato.nascimento)} tx={tx} te={p.tp} />
