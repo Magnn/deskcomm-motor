@@ -979,6 +979,7 @@ export async function sendMessageHandler(
           ...(botoesDeResposta ? { replyButtons: botoesDeResposta } : {}),
           ...(pedidoPix ? { pedidoPix } : {}),
           ...(statusDoPedido ? { statusDoPedido } : {}),
+          ...(origemDaMensagem(ctx.actor) === "user" ? { enviadoPorPessoa: true } : {}),
         }));
       }
 

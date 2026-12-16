@@ -63,6 +63,11 @@ export interface ChannelCapabilities {
    * num canal por conversa.
    */
   enderecamento: "telefone" | "conversa";
+  /**
+   * Janela maior para a resposta escrita por uma PESSOA da equipe (Human Agent do Messenger e do Instagram: 7 dias).
+   * Vale só para quem atende; a IA e as automações seguem na janela comum. Ausente = a mesma janela para todos.
+   */
+  janelaDaPessoaMs?: number;
 }
 
 /**
@@ -179,6 +184,11 @@ export interface OutboundEnvelope extends ChannelTenantScope {
   pedidoPix?: PedidoPix;
   /** O aviso de que o pedido `referencia` foi pago (`lib/channels/pedido-pix.ts`). Só canal com cartão de pagamento. */
   statusDoPedido?: StatusDoPedido;
+  /**
+   * Quem escreveu é uma PESSOA da equipe (não a IA nem uma automação). O Messenger e o Instagram aceitam a resposta
+   * dela até 7 dias depois da última mensagem, com a etiqueta Human Agent. Ausente = falso.
+   */
+  enviadoPorPessoa?: boolean;
 }
 
 /**
