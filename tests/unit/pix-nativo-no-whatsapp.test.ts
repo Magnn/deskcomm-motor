@@ -102,12 +102,15 @@ describe("aviso de pago", () => {
     expect(lerStatusDoPedido({ status_do_pedido: { referencia: "abc123" } })).toEqual({ referencia: "abc123" });
     expect(lerStatusDoPedido({ status_do_pedido: { referencia: "com espaço" } })).toBeNull();
     const env = { kind: "text", body: "Pagamento recebido ✅", statusDoPedido: { referencia: "abc123" } } as unknown as OutboundEnvelope;
-    expect(statusDoPedidoPayload(env)).toEqual({
+    expect(statusDoPedidoPayload(env, new Date("2026-12-16T00:00:00Z"))).toEqual({
       type: "interactive",
       interactive: {
         type: "order_status",
         body: { text: "Pagamento recebido ✅" },
-        action: { name: "review_order", parameters: { reference_id: "abc123", order: { status: "completed" }, payment: { status: "captured" } } },
+        action: {
+          name: "review_order",
+          parameters: { reference_id: "abc123", order: { status: "completed" }, payment: { status: "captured", timestamp: 1797379200 } },
+        },
       },
     });
     expect(statusDoPedidoPayload({ ...env, statusDoPedido: undefined } as OutboundEnvelope)).toBeNull();
