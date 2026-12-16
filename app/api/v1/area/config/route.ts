@@ -35,8 +35,21 @@ export async function GET(req: NextRequest): Promise<Response> {
   const org = data as { slug: string; settings: unknown } | null;
   if (!org) return fail("not_found", "Organização não encontrada.", 404, { requestId });
   const config = lerConfigDaArea(org.settings);
+  // Os números com telefone, para o editor dos perfis das guias do Catálogo (RLS da organização).
+  const { data: sessoes } = await supabase
+    .from("channel_sessions")
+    .select("id, display_name, phone_number")
+    .eq("organization_id", authz.org.orgId)
+    .is("archived_at", null)
+    .not("phone_number", "is", null)
+    .order("created_at", { ascending: true })
+    .limit(50);
+  const numeros = ((sessoes ?? []) as Array<{ id: string; display_name: string | null; phone_number: string }>).map((s) => ({
+    id: s.id,
+    nome: s.display_name?.trim() || s.phone_number,
+  }));
   return ok(
-    { config, endereco: `${origemPublicaDaArea(req, config.dominio)}${caminhoPublicoDaArea(org.slug, config.apelido)}` },
+    { config, numeros, endereco: `${origemPublicaDaArea(req, config.dominio)}${caminhoPublicoDaArea(org.slug, config.apelido)}` },
     { requestId },
   );
 }

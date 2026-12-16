@@ -297,6 +297,21 @@ export const configDaAreaSchema = z.strictObject({
     })
     .optional(),
   /**
+   * O PERFIL de cada guia do Catálogo, por número (id da conexão): o nome de vitrine, a especialidade e uma frase sobre
+   * ela (`lib/area-do-cliente/guias.ts`). Sem perfil, o cartão usa o nome do aparelho, como antes. É o começo do
+   * marketplace de guias: quem a empresa adicionar depois é mais um número com perfil.
+   */
+  perfis_das_guias: z
+    .record(
+      z.string().uuid(),
+      z.strictObject({
+        nome: z.string().trim().max(40).optional(),
+        especialidade: z.string().trim().max(40).optional(),
+        frase: z.string().trim().max(140).optional(),
+      }),
+    )
+    .optional(),
+  /**
    * A indicação (`lib/area-do-cliente/indicacao.ts`, migration 0975): a cliente ganha `creditos` na carteira quando a
    * amiga que chegou pelo link dela paga a primeira vez. Precisa dos créditos ligados. Desligada por padrão.
    */
