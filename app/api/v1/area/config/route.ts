@@ -38,16 +38,19 @@ export async function GET(req: NextRequest): Promise<Response> {
   // Os números com telefone, para o editor dos perfis das guias do Catálogo (RLS da organização).
   const { data: sessoes } = await supabase
     .from("channel_sessions")
-    .select("id, display_name, phone_number")
+    .select("id, display_name, phone_number, metadata")
     .eq("organization_id", authz.org.orgId)
     .is("archived_at", null)
     .not("phone_number", "is", null)
     .order("created_at", { ascending: true })
     .limit(50);
-  const numeros = ((sessoes ?? []) as Array<{ id: string; display_name: string | null; phone_number: string }>).map((s) => ({
-    id: s.id,
-    nome: s.display_name?.trim() || s.phone_number,
-  }));
+  const numeros = (
+    (sessoes ?? []) as Array<{ id: string; display_name: string | null; phone_number: string; metadata: { nome_no_perfil?: unknown } | null }>
+  ).map((s) => {
+    const doPerfil = typeof s.metadata?.nome_no_perfil === "string" ? s.metadata.nome_no_perfil.trim() : "";
+    // `nome` = como ela aparece e se apresenta (o perfil do WhatsApp); `conexao` = o nome técnico, para achar o número.
+    return { id: s.id, nome: doPerfil || null, conexao: s.display_name?.trim() || s.phone_number };
+  });
   return ok(
     { config, numeros, endereco: `${origemPublicaDaArea(req, config.dominio)}${caminhoPublicoDaArea(org.slug, config.apelido)}` },
     { requestId },

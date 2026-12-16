@@ -18,7 +18,6 @@ import { sessoesDoRodizio } from "@/lib/plataformas-de-anuncio/rodizio-de-numero
 import { logger } from "@/lib/logger";
 
 export interface PerfilDaGuia {
-  nome?: string;
   especialidade?: string;
   frase?: string;
 }
@@ -55,9 +54,8 @@ export function montarCatalogo(
     const digitos = n.telefone.replace(/\D/g, "");
     if (!digitos || vistos.has(digitos)) continue;
     vistos.add(digitos);
-    // O perfil que a empresa escreveu vence o nome técnico do aparelho ("… Incoasul Atendimento").
     const perfil = (n.id ? perfis[n.id] : undefined) ?? {};
-    const nome = perfil.nome?.trim() || n.nomeNoPerfil?.trim() || n.displayName?.trim() || `+${digitos}`;
+    const nome = n.nomeNoPerfil?.trim() || n.displayName?.trim() || `+${digitos}`;
     catalogo.push({
       nome,
       especialidade: perfil.especialidade?.trim() || null,

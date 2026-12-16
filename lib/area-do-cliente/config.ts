@@ -297,15 +297,15 @@ export const configDaAreaSchema = z.strictObject({
     })
     .optional(),
   /**
-   * O PERFIL de cada guia do Catálogo, por número (id da conexão): o nome de vitrine, a especialidade e uma frase sobre
-   * ela (`lib/area-do-cliente/guias.ts`). Sem perfil, o cartão usa o nome do aparelho, como antes. É o começo do
-   * marketplace de guias: quem a empresa adicionar depois é mais um número com perfil.
+   * O PERFIL de cada guia do Catálogo, por número (id da conexão): a especialidade e uma frase sobre ela
+   * (`lib/area-do-cliente/guias.ts`). O NOME não mora aqui: é o do perfil do WhatsApp do número (Conexões › Perfil do
+   * WhatsApp), o mesmo com que a guia se apresenta na conversa (`lib/channels/identidade-do-numero.ts`) — duas fontes
+   * para o nome fariam a vitrine dizer um e a conversa outro. É o começo do marketplace de guias.
    */
   perfis_das_guias: z
     .record(
       z.string().uuid(),
       z.strictObject({
-        nome: z.string().trim().max(40).optional(),
         especialidade: z.string().trim().max(40).optional(),
         frase: z.string().trim().max(140).optional(),
       }),

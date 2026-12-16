@@ -83,7 +83,7 @@ export function PainelDaAreaDoCliente() {
   const t = useT();
   const config = useQuery({
     queryKey: ["area", "config"],
-    queryFn: () => apiClient.get<{ data: { config: ConfigDaArea; endereco: string; numeros?: Array<{ id: string; nome: string }> } }>("/api/v1/area/config"),
+    queryFn: () => apiClient.get<{ data: { config: ConfigDaArea; endereco: string; numeros?: Array<{ id: string; nome: string | null; conexao: string }> } }>("/api/v1/area/config"),
   });
   const ativa = config.data?.data.config.ativo ?? false;
   const conversas = useQuery({
@@ -816,9 +816,41 @@ function centavos(texto: string, padrao: number): number {
   return Number.isFinite(n) && n >= 100 ? n : padrao;
 }
 
-function AbaConfig({ inicial, numeros }: { inicial: ConfigDaArea; numeros: Array<{ id: string; nome: string }> }) {
-  const [perfis, setPerfis] = useState<Record<string, { nome?: string; especialidade?: string; frase?: string }>>(inicial.perfis_das_guias ?? {});
-  const mudarPerfil = (id: string, campo: "nome" | "especialidade" | "frase", valor: string) =>
+/**
+ * O nome da guia num número: salva na hora (fonte única da apresentação no atendimento e do Catálogo), fora do
+ * "Salvar" da configuração, porque mora na conexão e não nas configurações da área.
+ */
+function NomeDaGuia({ id, inicial }: { id: string; inicial: string }) {
+  const t = useT();
+  const [nome, setNome] = useState(inicial);
+  const [salvo, setSalvo] = useState(inicial);
+  const salvar = useMutation({
+    mutationFn: () => apiClient.patch(`/api/v1/area/guias/${id}`, { nome: nome.trim() }),
+    onSuccess: () => {
+      setSalvo(nome.trim());
+      toast.success(t("Nome da guia salvo. Ela já se apresenta assim neste número."));
+    },
+    onError: (e) => showApiError(e),
+  });
+  return (
+    <div className="flex gap-2 sm:col-span-2">
+      <Input
+        aria-label={t("Nome da guia neste número")}
+        placeholder={t("Nome da guia neste número (vazio = nome do agente)")}
+        maxLength={40}
+        value={nome}
+        onChange={(e) => setNome(e.target.value)}
+      />
+      <Button type="button" variant="outline" disabled={salvar.isPending || nome.trim() === salvo} onClick={() => salvar.mutate()}>
+        {t("Salvar nome")}
+      </Button>
+    </div>
+  );
+}
+
+function AbaConfig({ inicial, numeros }: { inicial: ConfigDaArea; numeros: Array<{ id: string; nome: string | null; conexao: string }> }) {
+  const [perfis, setPerfis] = useState<Record<string, { especialidade?: string; frase?: string }>>(inicial.perfis_das_guias ?? {});
+  const mudarPerfil = (id: string, campo: "especialidade" | "frase", valor: string) =>
     setPerfis((atual) => ({ ...atual, [id]: { ...atual[id], [campo]: valor } }));
   const t = useT();
   const qc = useQueryClient();
@@ -931,8 +963,8 @@ function AbaConfig({ inicial, numeros }: { inicial: ConfigDaArea; numeros: Array
         // Só o que tem algum campo preenchido: perfil vazio não ocupa a configuração.
         perfis_das_guias: Object.fromEntries(
           Object.entries(perfis)
-            .map(([id, p]) => [id, { nome: p.nome?.trim() || undefined, especialidade: p.especialidade?.trim() || undefined, frase: p.frase?.trim() || undefined }] as const)
-            .filter(([, p]) => p.nome || p.especialidade || p.frase),
+            .map(([id, p]) => [id, { especialidade: p.especialidade?.trim() || undefined, frase: p.frase?.trim() || undefined }] as const)
+            .filter(([, p]) => p.especialidade || p.frase),
         ),
         recompensas: {
           aviso: Math.min(1000, Math.max(0, Math.round(Number(premioDoAviso)) || 0)),
@@ -1035,13 +1067,13 @@ function AbaConfig({ inicial, numeros }: { inicial: ConfigDaArea; numeros: Array
           <div>
             <Label>{t("Guias do Catálogo")}</Label>
             <p className="text-xs text-muted-foreground">
-              {t("Como cada número aparece para a cliente: o nome de vitrine, o que ela atende melhor e uma frase. Em branco, vale o nome do aparelho.")}
+              {t("O nome de cada guia vale aqui no Catálogo e é o nome com que ela se apresenta na conversa daquele número. Mudar o nome muda para todas as clientes daquele número, inclusive as que já conversam com ela. Embaixo, o que ela atende melhor e uma frase.")}
             </p>
           </div>
           {numeros.map((n) => (
-            <div key={n.id} className="grid gap-2 rounded-md bg-muted/40 p-2 sm:grid-cols-3">
-              <p className="text-xs font-medium text-muted-foreground sm:col-span-3">{n.nome}</p>
-              <Input aria-label={t("Nome de vitrine")} placeholder={t("Nome de vitrine")} maxLength={40} value={perfis[n.id]?.nome ?? ""} onChange={(e) => mudarPerfil(n.id, "nome", e.target.value)} />
+            <div key={n.id} className="grid gap-2 rounded-md bg-muted/40 p-2 sm:grid-cols-2">
+              <p className="text-xs text-muted-foreground sm:col-span-2">{n.conexao}</p>
+              <NomeDaGuia id={n.id} inicial={n.nome ?? ""} />
               <Input aria-label={t("Especialidade")} placeholder={t("Especialidade (ex.: Amor e reconciliação)")} maxLength={40} value={perfis[n.id]?.especialidade ?? ""} onChange={(e) => mudarPerfil(n.id, "especialidade", e.target.value)} />
               <Input aria-label={t("Uma frase sobre ela")} placeholder={t("Uma frase sobre ela")} maxLength={140} value={perfis[n.id]?.frase ?? ""} onChange={(e) => mudarPerfil(n.id, "frase", e.target.value)} />
             </div>

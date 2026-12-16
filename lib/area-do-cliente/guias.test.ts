@@ -26,11 +26,11 @@ describe("montarCatalogo", () => {
     expect(montarCatalogo([n("")], "oi")).toEqual([]);
   });
 
-  it("o perfil da empresa vence o nome técnico do aparelho e traz especialidade e frase", () => {
+  it("o nome é o do perfil do WhatsApp (o da conversa); o perfil da vitrine traz especialidade e frase", () => {
     const c = montarCatalogo(
-      [{ id: "11111111-1111-4111-8111-111111111111", telefone: "+55 69 98110-5416", displayName: "Esmeralda Incoasul Atendimento", nomeNoPerfil: null, foto: null }],
+      [{ id: "11111111-1111-4111-8111-111111111111", telefone: "+55 69 98110-5416", displayName: "Esmeralda Incoasul Atendimento", nomeNoPerfil: "Cigana Esmeralda", foto: null }],
       "oi",
-      { "11111111-1111-4111-8111-111111111111": { nome: "Cigana Esmeralda", especialidade: "Amor e reconciliação", frase: "Eu leio o que o seu coração não diz." } },
+      { "11111111-1111-4111-8111-111111111111": { especialidade: "Amor e reconciliação", frase: "Eu leio o que o seu coração não diz." } },
     );
     expect(c[0]).toMatchObject({ nome: "Cigana Esmeralda", especialidade: "Amor e reconciliação", frase: "Eu leio o que o seu coração não diz." });
   });
