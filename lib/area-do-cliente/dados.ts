@@ -318,7 +318,13 @@ export function nomeDoMaterial(m: Pick<MensagemComMidia, "body" | "media_storage
   // Sem legenda, o nome do arquivo ("Bonus_02_15_Tiragens_Prontas.pdf" → "Bonus 02 15 Tiragens Prontas"):
   // três PDFs chamados "Material em PDF" não dizem qual é qual.
   const arquivo = (m.media_storage_path ?? "").split("/").pop() ?? "";
-  const nome = arquivo.replace(/\.[a-z0-9]{2,5}$/i, "").replace(/[_-]+/g, " ").replace(/\s+/g, " ").trim();
+  const nome = arquivo
+    .replace(/\.[a-z0-9]{2,5}$/i, "")
+    .replace(/[_-]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    // "Bonus 02 15 Tiragens Prontas" → "Bônus: 15 Tiragens Prontas" — o número de ordem do arquivo não diz nada a ela.
+    .replace(/^b[oô]nus\s*\d{1,2}\s+/i, "Bônus: ");
   return nome.length >= 3 && /[a-zà-ú]/i.test(nome) ? nome.slice(0, 80) : null;
 }
 

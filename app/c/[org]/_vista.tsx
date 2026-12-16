@@ -395,6 +395,13 @@ export function VistaDaArea(p: VistaDaAreaProps) {
         {/* O pico da jornada: o resultado. Vem antes do ritual, porque é o que ela mais quer contar. */}
         {p.aconteceu ? <Aconteceu slug={slug} compraId={p.aconteceu.compraId} produto={p.aconteceu.produto} cor={cor} ta={p.tac} tx={tx} /> : null}
 
+        {/*
+          O TRABALHO QUE ELA PAGOU vem antes do que é grátis. Medido em 15/12/2026: 132 compradoras de trabalho em 30
+          dias e só 2 marcaram alguma etapa — o cartão ficava abaixo do ritual, da carta e dos atalhos, longe da dobra.
+          Sem trabalho comprado, não ocupa nada.
+        */}
+        <EtapaDeHoje proximo={proximo} />
+
         {/* O RITUAL DE HOJE: 1 carta · 2 diário · 3 conversa, um cartão por vez (`_ritual.tsx`). */}
         <RitualDeHoje
           inicial={p.ritual.passos}
@@ -444,8 +451,6 @@ export function VistaDaArea(p: VistaDaAreaProps) {
             <ArrowUpRight aria-hidden className="size-4 shrink-0" />
           </BotaoIrParaAba>
         </section>
-
-        <EtapaDeHoje proximo={proximo} />
 
         {/* A lembrança (sem culpa): a última pergunta que ela fez às cartas, e o convite a contar como foi. */}
         {p.hojeTela.destaque === "lembranca" && p.hojeTela.lembranca ? (
@@ -608,7 +613,7 @@ export function VistaDaArea(p: VistaDaAreaProps) {
                         <Icone className="size-5" aria-hidden />
                       </span>
                       <span className="min-w-0">
-                        <span className="block truncate text-[15px] font-semibold">
+                        <span className="block line-clamp-2 text-[15px] font-semibold leading-snug">
                           {m.nome ?? (m.tipo === "documento" ? t("Material em PDF") : m.tipo === "audio" ? t("Áudio") : t("Vídeo"))}
                         </span>
                         <span className={DETALHE}>{dataCurta(m.quando)}</span>
