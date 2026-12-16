@@ -40,6 +40,7 @@ const CAPABILITIES = [
   "groups",
   "costPerMessage",
   "enderecamento",
+  "janelaDaPessoaMs",
 ] as const;
 
 describe("matriz capability × provider é exaustiva", () => {

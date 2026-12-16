@@ -65,9 +65,9 @@ export interface ChannelCapabilities {
   enderecamento: "telefone" | "conversa";
   /**
    * Janela maior para a resposta escrita por uma PESSOA da equipe (Human Agent do Messenger e do Instagram: 7 dias).
-   * Vale só para quem atende; a IA e as automações seguem na janela comum. Ausente = a mesma janela para todos.
+   * Vale só para quem atende; a IA e as automações seguem na janela comum. `null` = a mesma janela para todos.
    */
-  janelaDaPessoaMs?: number;
+  janelaDaPessoaMs: number | null;
 }
 
 /**

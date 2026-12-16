@@ -30,6 +30,7 @@ export const CHANNEL_CAPABILITIES: Record<ProviderDeMensagem, ChannelCapabilitie
     groups: "full",
     costPerMessage: false,
     enderecamento: "telefone",
+    janelaDaPessoaMs: null,
   },
   // Hetero-restrição: não me banem, mas a Meta me proíbe e me cobra.
   meta_cloud: {
@@ -44,6 +45,7 @@ export const CHANNEL_CAPABILITIES: Record<ProviderDeMensagem, ChannelCapabilitie
     groups: "limited",
     costPerMessage: true,
     enderecamento: "telefone",
+    janelaDaPessoaMs: null,
   },
   // Mesma hetero-restrição do canal oficial, por baixo: é um BSP: a WABA é da
   // Meta, os templates são aprovados pela Meta e a janela de 24h é da Meta. O
@@ -78,6 +80,7 @@ export const CHANNEL_CAPABILITIES: Record<ProviderDeMensagem, ChannelCapabilitie
     groups: "none",
     costPerMessage: true,
     enderecamento: "conversa",
+    janelaDaPessoaMs: null,
   },
   zernio: {
     freeformOutsideWindow: false,
@@ -89,6 +92,7 @@ export const CHANNEL_CAPABILITIES: Record<ProviderDeMensagem, ChannelCapabilitie
     groups: "limited",
     costPerMessage: true,
     enderecamento: "telefone",
+    janelaDaPessoaMs: null,
   },
   // Parceiro homologado pela Meta que espelha a Cloud API (recorte do #1130):
   // a WABA, a janela de 24h e o custo são da Meta. O parceiro muda o TRANSPORTE
@@ -109,6 +113,7 @@ export const CHANNEL_CAPABILITIES: Record<ProviderDeMensagem, ChannelCapabilitie
     groups: "limited",
     costPerMessage: true,
     enderecamento: "telefone",
+    janelaDaPessoaMs: null,
   },
   // Segundo parceiro com a API no formato da Cloud API (link de cadastro pela
   // chave da instalação): WABA, janela de 24h e custo são da Meta — mesmo perfil
@@ -124,6 +129,7 @@ export const CHANNEL_CAPABILITIES: Record<ProviderDeMensagem, ChannelCapabilitie
     groups: "limited",
     costPerMessage: true,
     enderecamento: "telefone",
+    janelaDaPessoaMs: null,
   },
   // Messenger direto: mesma forma do Messenger pelo intermediário (janela de 24h
   // da plataforma, sem modelo aprovado, sem grupo), mas a mensagem NÃO é cobrada
@@ -157,6 +163,7 @@ export const CHANNEL_CAPABILITIES: Record<ProviderDeMensagem, ChannelCapabilitie
     groups: "none",
     costPerMessage: false,
     enderecamento: "conversa",
+    janelaDaPessoaMs: null,
   },
 };
 
