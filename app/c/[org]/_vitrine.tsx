@@ -242,7 +242,7 @@ export function Gaveta({ titulo, fechar, children }: { titulo: string; fechar: (
     };
   }, []);
   return (
-    <dialog ref={dialogo} onCancel={(e) => { e.preventDefault(); fechar(); }} className="fixed inset-0 m-0 h-dvh max-h-none w-screen max-w-none items-end justify-center border-0 bg-transparent p-0 text-[#f6f0e4] backdrop:bg-transparent open:flex" aria-label={titulo} data-testid="area-gaveta">
+    <dialog ref={dialogo} onCancel={(e) => { e.preventDefault(); fechar(); }} onClose={fechar} className="fixed inset-0 m-0 h-dvh max-h-none w-screen max-w-none items-end justify-center border-0 bg-transparent p-0 text-[#f6f0e4] backdrop:bg-transparent open:flex" aria-label={titulo} data-testid="area-gaveta">
       <button type="button" aria-label="Fechar" tabIndex={-1} onClick={fechar} className="absolute inset-0 bg-black/60 backdrop-blur-[2px]" />
       <div className="relative max-h-[88vh] w-full max-w-xl overflow-y-auto rounded-t-[28px] border-t border-[#c9a54e]/25 bg-[#110c20] px-4 pb-[calc(env(safe-area-inset-bottom)+24px)] pt-3 shadow-[0_-24px_60px_-20px_rgba(0,0,0,0.9)] [animation:gaveta-sobe_.28s_ease-out] motion-reduce:[animation:none]">
         <style>{"@keyframes gaveta-sobe{from{transform:translateY(40px);opacity:.6}to{transform:none;opacity:1}}"}</style>
