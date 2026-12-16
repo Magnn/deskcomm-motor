@@ -158,11 +158,19 @@ export function lugarDoContato(telefone: string | null | undefined): { pais: str
   return achado ? { pais: achado[1], fuso: achado[2] } : null;
 }
 
+const DIA_DA_SEMANA: Readonly<Record<string, string>> = {
+  Sun: "domingo", Mon: "segunda-feira", Tue: "terça-feira", Wed: "quarta-feira", Thu: "quinta-feira", Fri: "sexta-feira", Sat: "sábado",
+};
+
 /** O bloco do turno para quem escreve de fora: o país e a hora de lá agora. Vazio para número do Brasil. Pura. */
 export function blocoDoLugarDoContato(telefone: string | null | undefined, agora: Date): string {
   const lugar = lugarDoContato(telefone);
   if (lugar === null) return "";
-  const hora = new Intl.DateTimeFormat("pt-BR", { timeZone: lugar.fuso, weekday: "long", hour: "2-digit", minute: "2-digit" }).format(agora);
+  // As partes em en-US e o texto montado aqui: o bloco é instrução para a agente, sempre em português (o mesmo jeito
+  // de `janela-de-atendimento.ts`), e não interface que segue o idioma de quem lê.
+  const partes = new Intl.DateTimeFormat("en-US", { timeZone: lugar.fuso, weekday: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(agora);
+  const parte = (tipo: string) => partes.find((x) => x.type === tipo)?.value ?? "";
+  const hora = `${DIA_DA_SEMANA[parte("weekday")] ?? ""}, ${parte("hour")}:${parte("minute")}`;
   return [
     "",
     "",

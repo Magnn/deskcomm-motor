@@ -218,7 +218,7 @@ describe("onde ela está (16/12/2026)", () => {
 
   it("⭐ brasileira em Boston ouve a hora de lá; em Lisboa, a de Lisboa", () => {
     expect(lugarDoContato("+15085551234")).toEqual({ pais: "Estados Unidos/Canadá", fuso: "America/New_York" });
-    expect(blocoDoLugarDoContato("+15085551234", AGORA)).toContain("18:00");
+    expect(blocoDoLugarDoContato("+15085551234", AGORA)).toContain("quarta-feira, 18:00");
     expect(blocoDoLugarDoContato("+351912345678", AGORA)).toContain("23:00");
     expect(blocoDoLugarDoContato("+351912345678", AGORA)).toContain("Portugal");
   });
