@@ -49,7 +49,9 @@ export async function GET(req: NextRequest): Promise<Response> {
   ).map((s) => {
     const doPerfil = typeof s.metadata?.nome_no_perfil === "string" ? s.metadata.nome_no_perfil.trim() : "";
     // `nome` = como ela aparece e se apresenta (o perfil do WhatsApp); `conexao` = o nome técnico, para achar o número.
-    return { id: s.id, nome: doPerfil || null, conexao: s.display_name?.trim() || s.phone_number };
+    // O nome técnico da CONEXÃO (não de contato): o que a tela de Conexões mostra, ou o telefone.
+    const tecnico = s.display_name ? s.display_name.trim() : "";
+    return { id: s.id, nome: doPerfil || null, conexao: tecnico.length > 0 ? tecnico : s.phone_number };
   });
   return ok(
     { config, numeros, endereco: `${origemPublicaDaArea(req, config.dominio)}${caminhoPublicoDaArea(org.slug, config.apelido)}` },
