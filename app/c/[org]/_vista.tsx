@@ -8,7 +8,7 @@
 import { CompartilharCarta, type TextosDoCompartilhar } from "./_compartilhar-carta";
 import { SequenciaDaCarta, type SequenciaInicial, type TextosDaSequencia } from "./_sequencia";
 import type { CSSProperties } from "react";
-import { ArrowUpRight, BookOpen, Check, FileText, Film, Headphones, MessageCircle, Receipt, Sparkles } from "lucide-react";
+import { Check, FileText, Film, Headphones, MessageCircle, Receipt } from "lucide-react";
 
 import { recadoDaEmpresa, type DadosDaArea } from "@/lib/area-do-cliente/dados";
 import type { IdiomaDaArea } from "@/lib/i18n/area";
@@ -386,6 +386,20 @@ export function VistaDaArea(p: VistaDaAreaProps) {
               ) : null}
             </p>
           </details>
+          {/* O horóscopo do signo, no topo e fechado como o número e a lua: um cartão inteiro só para ele pesava o Hoje. */}
+          {p.horoscopo ? (
+            <details className="col-span-2 min-w-0 rounded-2xl border border-white/10 bg-[#171126]/70 p-3" data-testid="area-horoscopo">
+              <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-lg focus-visible:outline-2 focus-visible:outline-[#e2c47a] [&::-webkit-details-marker]:hidden">
+                <span aria-hidden className="grid size-8 shrink-0 place-items-center rounded-full bg-[#e2c47a]/15 text-[16px] text-[#e2c47a]">☉</span>
+                <span className="text-[11px] font-semibold leading-snug text-[#f0dca8]">
+                  {t("Hoje para")} {p.horoscopo.signo}<span className="ml-1" aria-hidden>＋</span>
+                </span>
+              </summary>
+              <p className="mt-3 border-t border-white/10 pt-3 text-[13px] leading-relaxed text-[#c3bad3]">
+                {p.horoscopo.texto} <span className="text-[#9d94b2]">{t("O mesmo para todo mundo do seu signo hoje.")}</span>
+              </p>
+            </details>
+          ) : null}
           </div>
         </div>
       </header>
@@ -452,18 +466,7 @@ export function VistaDaArea(p: VistaDaAreaProps) {
           </p>
         ) : null}
 
-        <section className="grid grid-cols-2 gap-3" aria-label={t("Atalhos da sua área")} data-testid="area-atalhos-pessoais">
-          <BotaoIrParaAba aba="trabalho" className="group flex min-h-24 items-center gap-3 rounded-3xl border border-[#b89cff]/20 bg-[#b89cff]/[0.06] p-4 text-[#e6dbfa]">
-            <BookOpen aria-hidden className="size-5 shrink-0 text-[#b89cff]" />
-            <span className="min-w-0 flex-1 text-sm font-semibold">{t("Suas memórias")}</span>
-            <ArrowUpRight aria-hidden className="size-4 shrink-0" />
-          </BotaoIrParaAba>
-          <BotaoIrParaAba aba="explorar" className="group flex min-h-24 items-center gap-3 rounded-3xl border border-[#e2c47a]/20 bg-[#e2c47a]/[0.05] p-4 text-[#f0dca8]">
-            <Sparkles aria-hidden className="size-5 shrink-0" />
-            <span className="min-w-0 flex-1 text-sm font-semibold">{t("Explorar leituras")}</span>
-            <ArrowUpRight aria-hidden className="size-4 shrink-0" />
-          </BotaoIrParaAba>
-        </section>
+        {/* Sem atalhos para Você e Leituras aqui: repetiam a barra de baixo, e caixa que repete a navegação é ruído. */}
 
         {/* A lembrança (sem culpa): a última pergunta que ela fez às cartas, e o convite a contar como foi. */}
         {p.hojeTela.destaque === "lembranca" && p.hojeTela.lembranca ? (
@@ -510,16 +513,6 @@ export function VistaDaArea(p: VistaDaAreaProps) {
         {/* Por quem eu peço: a vela de 7 dias com uma intenção, e as graças que ela marcou (0957). */}
         <VelaDoCliente slug={slug} cor={cor} tx={tx} tv={p.tvela} vela={p.vela.aberta} gracas={p.vela.gracas} podeAcender={p.vela.podeAcender} />
 
-        {/* O horóscopo do signo: o segundo motivo para abrir a área todo dia, pequeno, depois da carta. */}
-        {p.horoscopo ? (
-          <section className={CARTAO} data-testid="area-horoscopo">
-            <p className={SOBRETITULO}>
-              ☉ {t("Hoje para")} {p.horoscopo.signo}
-            </p>
-            <p className={`${SERIF} mt-2 text-[19px] leading-snug text-[#efe7f7]`}>{p.horoscopo.texto}</p>
-            <p className={`mt-2 ${DETALHE}`}>{t("O mesmo para todo mundo do seu signo hoje.")}</p>
-          </section>
-        ) : null}
 
         {/* A meditação da semana: feita com o céu dela, nova toda segunda (pedido nº 1 dos comentários das lojas). */}
         {p.meditacao ? <MeditacaoDaSemana m={p.meditacao} tx={p.tmd} /> : null}
