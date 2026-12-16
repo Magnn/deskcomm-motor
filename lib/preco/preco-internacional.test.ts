@@ -13,7 +13,7 @@ import { decidePromise } from "@/lib/agent-engine/guardrails/promise/engine";
 import { ErroDaStripe, criarClienteStripe } from "@/lib/pagamentos/stripe";
 
 import { tabelaDoTurno } from "./estado-da-negociacao";
-import { blocoDoPrecoInternacional, precoInternacionalDoContato, valorNaMoeda } from "./preco-internacional";
+import { blocoDoLugarDoContato, blocoDoPrecoInternacional, lugarDoContato, precoInternacionalDoContato, valorNaMoeda } from "./preco-internacional";
 import { pricingSchema } from "./tipos";
 
 const CHEIO = "https://pay.exemplo.com.br/cheio_1132655";
@@ -210,5 +210,22 @@ describe("a trava de valor mínimo no turno de quem paga em euro", () => {
     expect(tabelaDoTurno({ minPriceCents: 5000 }, 9000)).toEqual({ minPriceCents: 9000 });
     expect(tabelaDoTurno(null, undefined)).toBeNull();
     expect(decidePromise({ candidate: "Faço por 20 euros.", table: { minPriceCents: 5000 } }).allow).toBe(false);
+  });
+});
+
+describe("onde ela está (16/12/2026)", () => {
+  const AGORA = new Date("2026-12-16T23:00:00Z"); // 19h em Porto Velho
+
+  it("⭐ brasileira em Boston ouve a hora de lá; em Lisboa, a de Lisboa", () => {
+    expect(lugarDoContato("+15085551234")).toEqual({ pais: "Estados Unidos/Canadá", fuso: "America/New_York" });
+    expect(blocoDoLugarDoContato("+15085551234", AGORA)).toContain("18:00");
+    expect(blocoDoLugarDoContato("+351912345678", AGORA)).toContain("23:00");
+    expect(blocoDoLugarDoContato("+351912345678", AGORA)).toContain("Portugal");
+  });
+
+  it("número do Brasil, sem + ou de país fora da lista: nada muda", () => {
+    expect(blocoDoLugarDoContato("+5569981087336", AGORA)).toBe("");
+    expect(blocoDoLugarDoContato("15085551234", AGORA)).toBe("");
+    expect(blocoDoLugarDoContato("+2341234567890", AGORA)).toBe("");
   });
 });

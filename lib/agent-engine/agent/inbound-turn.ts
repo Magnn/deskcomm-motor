@@ -98,7 +98,7 @@ import {
 import { blocoDaRespostaAtropelada, respostaAtropelada } from './resposta-atropelada';
 import { blocoDaEntrada, blocoDaEntradaImediata, blocoDaPropostaDeEntrada, blocoDoValorAbaixoDoPiso, blocoDoValorAceito, perguntaAntesDoPixDaEntrada } from '@/lib/preco/bloco-da-entrada';
 import { linkDePagamentoNoCorpo, linksDePagamentoDaConfig } from '@/lib/pagamentos/pix-na-conversa';
-import { blocoDoPrecoInternacional, precoInternacionalDoContato } from '@/lib/preco/preco-internacional';
+import { blocoDoLugarDoContato, blocoDoPrecoInternacional, precoInternacionalDoContato } from '@/lib/preco/preco-internacional';
 import { blocoDoPedidoDaChave, complementoDaChave, pediuAChave, trazPix } from '@/lib/preco/pediu-a-chave';
 import { blocoDosDadosDoCliente, dadosQueFaltam, dadosValidos, DIAS_PARA_PEDIR, jaPediuOsDados, paragrafoDoPedidoDosDados, type DadoQueFalta } from '@/lib/conversoes/dados-do-cliente';
 import { partesDoNome } from '@/lib/conversoes/identidade-do-cliente';
@@ -3752,7 +3752,7 @@ async function executarTurnoDoAgente(
     estilo: blocoDeVariacaoDoTurno,
     fluxo: blocoDoFluxoDoTurno,
     leitura: blocoDaLeituraDoTurno + blocoDaPortaDoTurno,
-    preco: blocoDePrecoDoTurno + blocoDaEntradaDoTurno + blocoDosExtrasDoTurno + blocoDaChavePixDoTurno,
+    preco: blocoDePrecoDoTurno + blocoDaEntradaDoTurno + blocoDosExtrasDoTurno + blocoDaChavePixDoTurno + blocoDoLugarDoContato(openingContext.context.contact.phone, new Date()),
     combinado: blocoDoCombinadoDoTurno,
     entrega: blocoDaEntrega,
     atropelo: blocoDoAtropeloDoTurno,

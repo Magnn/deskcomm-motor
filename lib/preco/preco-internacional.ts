@@ -125,3 +125,51 @@ export function blocoDoPrecoInternacional(
   }
   return linhas.join("\n");
 }
+
+/**
+ * ONDE ELA ESTÁ (16/12/2026): o bloco "## Agora" do turno é no fuso da organização, e uma brasileira em Boston ou em
+ * Lisboa que diz "amanhã às 20h" fala do relógio DELA. O DDI diz o país; o fuso é o da maior comunidade brasileira
+ * nele. shortcut: um fuso por DDI (EUA = Nova York, onde mora a maior parte das brasileiras); quando o contato tiver
+ * cidade, usar o fuso da cidade.
+ */
+const FUSO_DO_DDI: ReadonlyArray<[string, string, string]> = [
+  ["351", "Portugal", "Europe/Lisbon"],
+  ["353", "Irlanda", "Europe/Dublin"],
+  ["595", "Paraguai", "America/Asuncion"],
+  ["598", "Uruguai", "America/Montevideo"],
+  ["1", "Estados Unidos/Canadá", "America/New_York"],
+  ["44", "Reino Unido", "Europe/London"],
+  ["34", "Espanha", "Europe/Madrid"],
+  ["39", "Itália", "Europe/Rome"],
+  ["33", "França", "Europe/Paris"],
+  ["49", "Alemanha", "Europe/Berlin"],
+  ["41", "Suíça", "Europe/Zurich"],
+  ["31", "Países Baixos", "Europe/Amsterdam"],
+  ["32", "Bélgica", "Europe/Brussels"],
+  ["81", "Japão", "Asia/Tokyo"],
+  ["61", "Austrália", "Australia/Sydney"],
+  ["54", "Argentina", "America/Argentina/Buenos_Aires"],
+];
+
+export function lugarDoContato(telefone: string | null | undefined): { pais: string; fuso: string } | null {
+  const digitos = digitosDeFora(telefone);
+  if (digitos === null) return null;
+  const achado = FUSO_DO_DDI.find(([ddi]) => digitos.startsWith(ddi));
+  return achado ? { pais: achado[1], fuso: achado[2] } : null;
+}
+
+/** O bloco do turno para quem escreve de fora: o país e a hora de lá agora. Vazio para número do Brasil. Pura. */
+export function blocoDoLugarDoContato(telefone: string | null | undefined, agora: Date): string {
+  const lugar = lugarDoContato(telefone);
+  if (lugar === null) return "";
+  const hora = new Intl.DateTimeFormat("pt-BR", { timeZone: lugar.fuso, weekday: "long", hour: "2-digit", minute: "2-digit" }).format(agora);
+  return [
+    "",
+    "",
+    "ONDE ESTA PESSOA ESTÁ",
+    `- Ela escreve de ${lugar.pais}. Lá agora é ${hora}. Fale do dia e da hora DELA ("hoje à noite aí", "amanhã de manhã no seu horário"), nunca do seu.`,
+    "- Quando ela disser um horário, entenda no horário dela. Ao marcar um retorno, converta para o seu fuso antes de agendar.",
+    "- Ela é brasileira morando fora: a saudade, a distância e a dúvida entre voltar ou ficar podem fazer parte do que ela sente. Acolha sem supor.",
+  ].join("\n");
+}
+
