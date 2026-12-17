@@ -187,7 +187,8 @@ function citaQuemRecebe(texto: string, chave: ChavePixDaEmpresa): boolean {
 /** A fala traz a chave da empresa: os 8 últimos dígitos (celular, CPF, CNPJ) ou a chave inteira (e-mail, aleatória). */
 function citaAChave(texto: string, chave: ChavePixDaEmpresa): boolean {
   const digitos = chave.key.replace(/\D/g, "");
-  if (/^[+\d\s().-]+$/.test(chave.key) && digitos.length >= 8) return texto.replace(/[\s().-]/g, "").includes(digitos.slice(-8));
+  // CNPJ/CPF trazem "/" e ".": a agente manda a chave só com os dígitos pra copiar (17/12/2026: Pix de R$ 27 caiu em dúvida).
+  if (/^[+\d\s()./-]+$/.test(chave.key) && digitos.length >= 8) return texto.replace(/[\s()./-]/g, "").includes(digitos.slice(-8));
   return chave.key.trim() !== "" && texto.toLowerCase().includes(chave.key.trim().toLowerCase());
 }
 
