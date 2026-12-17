@@ -532,6 +532,13 @@ describe("chave escrita pela agente fora do balão padrão", () => {
     expect(cobrancasEnviadas([fala("Meu número é 69911112222, R$ 50")], CHAVE)).toEqual([]);
   });
 
+  it("⭐ 17/12: chave CNPJ cadastrada com pontuação e mandada só com dígitos conta como cobrança", () => {
+    const cnpj: ChavePixDaEmpresa = { key: "62.917.956/0001-00", holder: "Arcanum I D Ltda", primary: true };
+    expect(cobrancasEnviadas([fala("62917956000100")], cnpj)).toHaveLength(1);
+    expect(cobrancasEnviadas([fala("A chave é o CNPJ 62.917.956/0001-00, R$ 27.")], cnpj)[0]).toMatchObject({ valorCents: 2700 });
+    expect(cobrancasEnviadas([fala("Meu CPF é 123.456.789-00")], cnpj)).toEqual([]);
+  });
+
   it("fala com a chave e mais de um valor vira cobrança sem valor", () => {
     expect(cobrancasEnviadas([fala("Chave (69) 9 0000-1234: R$ 50 agora e R$ 80 depois.")], CHAVE)[0]).toMatchObject({ valorCents: 0 });
   });
