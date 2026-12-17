@@ -117,4 +117,29 @@ describe("a volta na entrada da mensagem", () => {
     await rodar("Quero minha leitura");
     expect(desbloqueio()).toEqual({ is_blocked: false, blocked_reason: null, blocked_at: null });
   });
+
+  it("⭐ 16/12: quem disse 'Parar atendimento' (só humano, sem bloqueio) e voltou pedindo a leitura, volta para a IA", async () => {
+    contato = { is_blocked: false, blocked_reason: null, force_human: true };
+    passagem = { motivo_codigo: "suspected_optout" };
+    await rodar("Quero minha primeira leitura grátis");
+    expect(updatesDoContato).toContainEqual({ force_human: false });
+    expect(audit).toHaveBeenCalledWith(expect.objectContaining({ action: "contact.unblocked", metadata: expect.objectContaining({ estava_bloqueado: false }) }));
+  });
+
+  it("só humano por pedido de atendente ou sem passagem conhecida continua com o humano", async () => {
+    contato = { is_blocked: false, blocked_reason: null, force_human: true };
+    passagem = { motivo_codigo: "requested_human" };
+    await rodar("Quero minha leitura");
+    expect(updatesDoContato).toEqual([]);
+    passagem = null;
+    await rodar("Quero minha leitura");
+    expect(updatesDoContato).toEqual([]);
+  });
+
+  it("sem pedido de volta ('oi'), nada muda", async () => {
+    contato = { is_blocked: false, blocked_reason: null, force_human: true };
+    await rodar("oi boa noite");
+    expect(updatesDoContato).toEqual([]);
+  });
 });
+

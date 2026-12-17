@@ -99,6 +99,7 @@ import { blocoDaRespostaAtropelada, respostaAtropelada } from './resposta-atrope
 import { blocoDaEntrada, blocoDaEntradaImediata, blocoDaPropostaDeEntrada, blocoDoValorAbaixoDoPiso, blocoDoValorAceito, perguntaAntesDoPixDaEntrada } from '@/lib/preco/bloco-da-entrada';
 import { linkDePagamentoNoCorpo, linksDePagamentoDaConfig } from '@/lib/pagamentos/pix-na-conversa';
 import { blocoDoLugarDoContato, blocoDoPrecoInternacional, precoInternacionalDoContato } from '@/lib/preco/preco-internacional';
+import { recusaDoModelo } from './recusa-do-modelo';
 import { blocoDoPedidoDaChave, complementoDaChave, pediuAChave, trazPix } from '@/lib/preco/pediu-a-chave';
 import { blocoDosDadosDoCliente, dadosQueFaltam, dadosValidos, DIAS_PARA_PEDIR, jaPediuOsDados, paragrafoDoPedidoDosDados, type DadoQueFalta } from '@/lib/conversoes/dados-do-cliente';
 import { partesDoNome } from '@/lib/conversoes/identidade-do-cliente';
@@ -5143,6 +5144,13 @@ async function executarTurnoDoAgente(
           if (menosQueOCombinado) {
             runLog.warn('cobrança avulsa com menos unidades que as combinadas — envio recusado', {});
             return { ok: false, error: { code: 'quantidade_do_extra_menor', message: menosQueOCombinado } };
+          }
+          // A RECUSA PRONTA DO MODELO, EM INGLÊS (`recusa-do-modelo.ts`): 16/12/2026 saiu "I'm sorry, but I can't help
+          // with this request." para uma cliente em sofrimento, no meio da conversa em português.
+          const recusaPronta = recusaDoModelo(body);
+          if (recusaPronta) {
+            runLog.warn('recusa automática do modelo em inglês — envio recusado', {});
+            return { ok: false, error: { code: 'recusa_do_modelo', message: recusaPronta } };
           }
           // O PRODUTO DO CATÁLOGO pelo valor do catálogo (`lib/catalogo/valor-do-produto.ts`): em 21/10/2026 a Oração
           // dos Sonhos (R$ 35) saiu como "Fica R$ 130" para quem só tinha comprado uma pergunta.
