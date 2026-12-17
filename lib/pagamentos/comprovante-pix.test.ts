@@ -6,7 +6,7 @@ import type { Extra } from "@/lib/preco/tipos";
 
 import { comprovanteDoTurno, PRODUTO_DO_VALOR_SOLTO, type DepsDoComprovante } from "./comprovante-no-turno";
 import { corpoDaMensagem } from "@/lib/agent-engine/edge/crm/get-lead-context";
-import { cobrancasEnviadas, entradasCombinadas, confirmaPagamentoEmDuvida, confirmaPagamentoSemRegistro, conferirComprovante, dataImpressa, produtoCitado, textoDaMidia, type FalaDaConversa, valoresDoComprovante, valoresEsperados } from "./comprovante-pix";
+import { cobrancasEnviadas, entradasCombinadas, pareceComprovante, confirmaPagamentoEmDuvida, confirmaPagamentoSemRegistro, conferirComprovante, dataImpressa, produtoCitado, textoDaMidia, type FalaDaConversa, valoresDoComprovante, valoresEsperados } from "./comprovante-pix";
 
 describe("comprovante em dúvida no envio", () => {
   it("⭐ 06/11: comprovante sem ID não vira 'está certinho' nem entrega", () => {
@@ -557,5 +557,17 @@ describe("valor do comprovante com letra no lugar de dígito", () => {
   });
   it("trabalho + avulsa entram nos esperados", () => {
     expect(valoresEsperados([], [{ name: "Pergunta nova", price_cents: 2700 } as never], [13000], [], []).has(15700)).toBe(true);
+  });
+});
+
+describe("leitura da imagem que nega ser comprovante", () => {
+  it("⭐ 17/12: selfie e bom dia descritos como 'não se trata de um comprovante' não viram comprovante", () => {
+    expect(pareceComprovante("O cliente enviou uma selfie. A imagem é uma foto pessoal e não se trata de um comprovante de pagamento.")).toBe(false);
+    expect(pareceComprovante("Uma vela acesa. Não é um comprovante de pagamento.")).toBe(false);
+    expect(pareceComprovante("A imagem mostra uma cama, sem relação com comprovantes de pagamento.")).toBe(false);
+  });
+  it("comprovante de verdade segue reconhecido", () => {
+    expect(pareceComprovante("A imagem é um comprovante de pagamento Pix emitido pela Caixa. Valor R$ 27,00")).toBe(true);
+    expect(pareceComprovante(comprovante("R$ 27,00"))).toBe(true);
   });
 });
