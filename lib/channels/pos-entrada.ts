@@ -556,7 +556,13 @@ export async function aplicarVolta(admin: Admin, entrada: EntradaDeMensagem): Pr
       .eq("organization_id", entrada.organizationId)
       .eq("id", entrada.contactId)
       .maybeSingle();
-    if (!contato?.is_blocked || contato.blocked_reason !== "stop_keyword") return;
+    if (!contato) return;
+    const bloqueadoPeloSair = contato.is_blocked && contato.blocked_reason === "stop_keyword";
+    // 16/12/2026: "Parar atendimento" é saída AMBÍGUA — vira passagem ao humano (`suspected_optout`) SEM bloqueio, e a
+    // volta só olhava o bloqueio: a pessoa que voltou sozinha pelo anúncio ficava muda para sempre (166 contatos presos;
+    // duas pediram a leitura grátis no mesmo dia). Bloqueio por outro motivo (posto pela equipe) continua mandando.
+    const soNoHumanoDaSaida = !contato.is_blocked && contato.force_human;
+    if (!bloqueadoPeloSair && !soNoHumanoDaSaida) return;
 
     let soltaDoHumano = false;
     if (contato.force_human) {
@@ -568,15 +574,24 @@ export async function aplicarVolta(admin: Admin, entrada: EntradaDeMensagem): Pr
         .order("criado_em", { ascending: false })
         .limit(1)
         .maybeSingle();
-      soltaDoHumano = passagem === null || PASSAGENS_DA_SAIDA.has(passagem.motivo_codigo);
+      // Sem bloqueio, só a passagem da saída prova que foi a pessoa quem parou; sem passagem, o motivo é desconhecido e fica.
+      soltaDoHumano = passagem === null ? bloqueadoPeloSair : PASSAGENS_DA_SAIDA.has(passagem.motivo_codigo);
     }
+    if (!bloqueadoPeloSair && !soltaDoHumano) return;
 
-    const { error } = await admin
-      .from("contacts")
-      .update({ is_blocked: false, blocked_reason: null, blocked_at: null, ...(soltaDoHumano ? { force_human: false } : {}) })
-      .eq("organization_id", entrada.organizationId)
-      .eq("id", entrada.contactId)
-      .eq("blocked_reason", "stop_keyword");
+    const { error } = bloqueadoPeloSair
+      ? await admin
+          .from("contacts")
+          .update({ is_blocked: false, blocked_reason: null, blocked_at: null, ...(soltaDoHumano ? { force_human: false } : {}) })
+          .eq("organization_id", entrada.organizationId)
+          .eq("id", entrada.contactId)
+          .eq("blocked_reason", "stop_keyword")
+      : await admin
+          .from("contacts")
+          .update({ force_human: false })
+          .eq("organization_id", entrada.organizationId)
+          .eq("id", entrada.contactId)
+          .eq("is_blocked", false);
     if (error) throw new Error(error.message);
 
     // O silêncio 'infinity' é o cache do `force_human` na conversa onde a pessoa saiu, e `isLeadInHandoff` lê TODAS as
@@ -598,7 +613,7 @@ export async function aplicarVolta(admin: Admin, entrada: EntradaDeMensagem): Pr
       organizationId: entrada.organizationId,
       resourceType: "contact",
       requestId: entrada.requestId,
-      metadata: { reason: "voltou_pedindo_atendimento", contact_id: entrada.contactId, origem: entrada.origem, solta_do_humano: soltaDoHumano },
+      metadata: { reason: "voltou_pedindo_atendimento", contact_id: entrada.contactId, origem: entrada.origem, solta_do_humano: soltaDoHumano, estava_bloqueado: bloqueadoPeloSair },
     });
     logger.info("pos-entrada: quem tinha saído voltou pedindo atendimento — desbloqueado", {
       organization_id: entrada.organizationId,
