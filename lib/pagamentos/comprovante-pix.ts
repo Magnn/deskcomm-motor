@@ -166,7 +166,10 @@ export function textoDaMidia(corpo: string): string {
   return i < 0 ? "" : corpo.slice(i + marca.length);
 }
 
-export const pareceComprovante = (texto: string): boolean => idDoPix(texto) !== null || FALA_DE_COMPROVANTE.test(texto);
+/** A leitura da imagem nega: "não se trata de um comprovante de pagamento" (selfie, bom dia — 17/12/2026: 8 avisos falsos na Central). */
+const COMPROVANTE_NEGADO = /\bn[ãa]o\s+(?:se\s+trata\s+de|[ée]|parece\s+(?:ser\s+)?)\s*(?:um|uma|o|a)?\s*comprovante|sem\s+rela[çc][ãa]o\s+com\s+comprovante/i;
+export const pareceComprovante = (texto: string): boolean =>
+  idDoPix(texto) !== null || (FALA_DE_COMPROVANTE.test(texto) && !COMPROVANTE_NEGADO.test(texto));
 
 /** A data embutida no ID do Pix, ou `null` se ela não é uma data de verdade. */
 function dataDoId(digitos: string): Date | null {
