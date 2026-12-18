@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 import {
   MARCA_DA_AREA,
   REF_DA_CONVERSA,
+  esfriouSemPagar,
   jaComprou,
   linkDaAreaNoLugarDaMarca,
   PEDIDO_DO_LINK_DA_AREA,
@@ -78,6 +79,7 @@ function bancoFalso(e: Estado): SupabaseClient {
 }
 
 const LIGADA = { area: { ativo: true } };
+const COM_CARTA = { area: { ativo: true, carta_do_dia: true } };
 const estado = (over: Partial<Estado> = {}): Estado => ({ settings: LIGADA, slug: "magno", eventos: [], convites: [], ...over });
 const ORG = "org-1";
 const ANA = "ana";
@@ -108,8 +110,10 @@ describe("quem recebe o bloco", () => {
       mensagens: [{ organization_id: ORG, contact_id: ANA, direction: "inbound", origem: "area", created_at: HA(24) }],
     });
     expect(await podeReceberOLinkDaArea(bancoFalso(recente), { organizationId: ORG, contactId: ANA, tags: PAGOU, agora: AGORA, pediu: true })).toBe(true);
-    // Pedir não fura o resto: sem compra ou com a área desligada, não.
+    // Pedir não fura o resto: sem compra numa área sem a carta do dia, ou com a área desligada, não.
     expect(await podeReceberOLinkDaArea(bancoFalso(estado()), { organizationId: ORG, contactId: ANA, tags: [], pediu: true })).toBe(false);
+    // Sem compra, onde a carta do dia está ligada: vai (18/12/2026, o app para quem ainda não comprou).
+    expect(await podeReceberOLinkDaArea(bancoFalso(estado({ settings: COM_CARTA })), { organizationId: ORG, contactId: ANA, tags: [], pediu: true })).toBe(true);
     expect(
       await podeReceberOLinkDaArea(bancoFalso(estado({ settings: { area: { ativo: false } } })), { organizationId: ORG, contactId: ANA, tags: PAGOU, pediu: true }),
     ).toBe(false);
@@ -267,5 +271,36 @@ describe("⭐ 14/12/2026: o link do app entra depois das travas e só conta quan
   it("envio vetado ou que não saiu devolve o link para a próxima resposta", () => {
     expect(fonte).toContain("if (!OK_KINDS.has(outcome.kind)) devolverOsAnexos();");
     expect(fonte.match(/devolverOsAnexos\(\); return \{ ok: false/g)?.length).toBe(4);
+  });
+});
+
+describe("⭐ 18/12/2026: o app para quem ainda não comprou", () => {
+  it("esfriou ou despedida (o turno libera): convite sai onde a carta do dia está ligada, e só lá", async () => {
+    expect(await podeReceberOLinkDaArea(bancoFalso(estado({ settings: COM_CARTA })), { organizationId: ORG, contactId: ANA, tags: [], semCompraLiberado: true })).toBe(true);
+    expect(await podeReceberOLinkDaArea(bancoFalso(estado()), { organizationId: ORG, contactId: ANA, tags: [], semCompraLiberado: true })).toBe(false);
+    expect(await podeReceberOLinkDaArea(bancoFalso(estado({ settings: COM_CARTA })), { organizationId: ORG, contactId: ANA, tags: [] })).toBe(false);
+    const jaRecebeu = estado({
+      settings: COM_CARTA,
+      eventos: [{ organization_id: ORG, contact_id: ANA, tipo: "convite_criado", ref: REF_DA_CONVERSA, created_at: HA(3) }],
+    });
+    expect(await podeReceberOLinkDaArea(bancoFalso(jaRecebeu), { organizationId: ORG, contactId: ANA, tags: [], semCompraLiberado: true, agora: AGORA })).toBe(false);
+  });
+
+  it("esfriouSemPagar: cobrada há mais de 24 h", () => {
+    const cobranca = (horas: number) => ({ direction: "outbound", body: "Pode pagar por aqui: https://buy.stripe.com/abc123", sent_at: HA(horas) });
+    expect(esfriouSemPagar([cobranca(30)], AGORA)).toBe(true);
+    expect(esfriouSemPagar([cobranca(5)], AGORA)).toBe(false);
+    expect(esfriouSemPagar([{ direction: "outbound", body: "Oi, meu bem", sent_at: HA(40) }], AGORA)).toBe(false);
+  });
+
+  it("o convite de quem não comprou promete o que existe (carta e sinais) e cria o link", async () => {
+    expect(paragrafoDoLinkDaArea(true)).toMatch(/carta de hoje/);
+    expect(paragrafoDoLinkDaArea(true)).toMatch(/sinais dele/);
+    expect(paragrafoDoLinkDaArea(true)).not.toContain("?");
+    const e = estado({ settings: COM_CARTA });
+    const r = await linkDaAreaNoLugarDaMarca({ corpo: paragrafoDoLinkDaArea(true), admin: bancoFalso(e), organizationId: ORG, contactId: ANA, tags: [], origem: ORIGEM, semCompraLiberado: true });
+    expect("corpo" in r && r.corpo).toMatch(/\/entrar\//);
+    const semCarta = await linkDaAreaNoLugarDaMarca({ corpo: MARCA_DA_AREA, admin: bancoFalso(estado()), organizationId: ORG, contactId: ANA, tags: [], origem: ORIGEM, semCompraLiberado: true });
+    expect("recusa" in semCarta).toBe(true);
   });
 });
