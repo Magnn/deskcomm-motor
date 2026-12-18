@@ -6,7 +6,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { blocoDaConversaGratuitaEsgotada, blocoDaHoraDeCobrar, cobrancaFeita, conversaGratuitaEncerrada, conversaGratuitaEsgotada, pausaDepoisDoNao } from './conversa-gratuita';
+import { blocoDaConversaGratuitaEsgotada, blocoDaHoraDeCobrar, cobrancaFeita, conversaGratuitaEncerrada, conversaGratuitaEsgotada, despedidaQuePergunta, pausaDepoisDoNao } from './conversa-gratuita';
 
 const m = (direction: 'inbound' | 'outbound', body: string) => ({ direction, body });
 const OFERTA = m('outbound', 'O seu trabalho completo é R$ 130, uma vez só.');
@@ -149,5 +149,17 @@ describe('dúvida sobre a oferta é comercial', () => {
     for (const fala of ['To com dúvida', 'Nao sei e que nao entendo', 'Vc pode espera', 'como funciona isso']) {
       expect(conversaGratuitaEsgotada([...longa, m('inbound', fala)], 2), fala).toBe(false);
     }
+  });
+});
+
+describe('despedidaQuePergunta — a despedida até o pagamento não termina em pergunta (18/12/2026)', () => {
+  it('⭐ o caso medido: no turno da despedida, conversa nova com pergunta é recusada', () => {
+    const corpo = 'Que bom saber, minha mana. 🌙 E o seu pai, como passou a noite? Tomou o remédio direito?';
+    expect(despedidaQuePergunta(corpo, true)).toMatch(/Envio recusado/);
+    expect(despedidaQuePergunta(`${corpo} 🙏`, true)).toMatch(/Envio recusado/);
+  });
+  it('a despedida certa passa, e fora do turno da despedida nada muda', () => {
+    expect(despedidaQuePergunta('Fico feliz, meu bem. Daqui pra frente meu acompanhamento é de quem começa o trabalho; quando quiser, me diz o que cabe hoje de entrada.', true)).toBeNull();
+    expect(despedidaQuePergunta('E o seu pai, como passou a noite?', false)).toBeNull();
   });
 });

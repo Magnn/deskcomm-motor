@@ -93,6 +93,7 @@ import {
   cobrancaFeita,
   conversaGratuitaEncerrada,
   conversaGratuitaEsgotada,
+  despedidaQuePergunta,
   pausaDepoisDoNao,
 } from './conversa-gratuita';
 import { blocoDaRespostaAtropelada, respostaAtropelada } from './resposta-atropelada';
@@ -5151,6 +5152,12 @@ async function executarTurnoDoAgente(
           if (recusaPronta) {
             runLog.warn('recusa automática do modelo em inglês — envio recusado', {});
             return { ok: false, error: { code: 'recusa_do_modelo', message: recusaPronta } };
+          }
+          // A DESPEDIDA ATÉ O PAGAMENTO NÃO PERGUNTA (`despedidaQuePergunta`): a próxima resposta dela seria silêncio.
+          const despedidaErrada = despedidaQuePergunta(body, gratuitaEsgotadaNoTurno && !gratuitaEncerradaNoTurno);
+          if (despedidaErrada) {
+            runLog.warn('despedida até o pagamento terminando em pergunta — envio recusado', {});
+            return { ok: false, error: { code: 'despedida_com_pergunta', message: despedidaErrada } };
           }
           // O PRODUTO DO CATÁLOGO pelo valor do catálogo (`lib/catalogo/valor-do-produto.ts`): em 21/10/2026 a Oração
           // dos Sonhos (R$ 35) saiu como "Fica R$ 130" para quem só tinha comprado uma pergunta.
