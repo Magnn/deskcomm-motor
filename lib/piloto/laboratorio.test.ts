@@ -63,6 +63,9 @@ describe("textos", () => {
     const t = textoDoAprendizado({ angulo: { nome: "Volta dele", consciencia: "consciente_do_problema", gancho: "Ele sumiu?" }, original: "A1", veredito: v, gastoCents: 20000 });
     expect(t).toContain('"Volta dele" (consciente do problema, gancho "Ele sumiu?") VENCEU o anúncio "A1"');
     expect(t).toContain("2× contra 1,4×");
+    // 18/12/2026: o gatilho entra na lição.
+    const comGatilho = textoDoAprendizado({ angulo: { nome: "Volta dele", consciencia: "consciente_do_problema", gancho: "Ele sumiu?", gatilho: "curiosidade" }, original: "A1", veredito: v, gastoCents: 20000 });
+    expect(comGatilho).toContain('(consciente do problema, gatilho curiosidade, gancho "Ele sumiu?")');
   });
 
   it("o briefing manda mudar o ângulo, não a promessa", () => {

@@ -24,6 +24,8 @@ import type { Angulo, ResultadoDoEstudio } from "@/lib/criativos/gerar";
 import type { CriativoGuardado } from "@/lib/criativos/guardados";
 import type { EstadoDoVideo } from "@/lib/criativos/video";
 import type { Vencedor } from "@/lib/criativos/fontes";
+import { nomeDoGatilho } from "@/lib/criativos/gatilhos";
+import type { ConjuntoDaConta } from "@/lib/plataformas-de-anuncio/meta/anuncio-com-texto-novo";
 import { Copy } from "@/lib/ui/icons";
 
 type Objetivo = "venda" | "conversa" | "recompra";
@@ -53,8 +55,19 @@ function SubirNaMeta({ angulo, vencedores }: { angulo: AnguloGuardado; vencedore
   const t = useT();
   const qc = useQueryClient();
   const [base, setBase] = useState(vencedores[0]?.anuncio ?? "");
+  const [conjunto, setConjunto] = useState("base");
+  const conjuntos = useQuery({
+    queryKey: ["criativos-conjuntos"],
+    queryFn: () => apiClient.get<{ data: ConjuntoDaConta[] }>("/api/v1/criativos/conjuntos"),
+    staleTime: 300_000,
+    retry: false,
+  });
   const subir = useMutation({
-    mutationFn: () => apiClient.post<{ data: { metaAdId: string } }>(`/api/v1/criativos/${angulo.id}/meta`, { anuncio_base: base }),
+    mutationFn: () =>
+      apiClient.post<{ data: { metaAdId: string } }>(`/api/v1/criativos/${angulo.id}/meta`, {
+        anuncio_base: base,
+        ...(conjunto !== "base" ? { conjunto } : {}),
+      }),
     onSuccess: () => {
       toast.success(t("Anúncio criado pausado na Meta. Ligue no Gerenciador quando quiser testar."));
       void qc.invalidateQueries({ queryKey: ["criativos"] });
@@ -75,6 +88,22 @@ function SubirNaMeta({ angulo, vencedores }: { angulo: AnguloGuardado; vencedore
             {vencedores.map((v) => (
               <SelectItem key={v.anuncio} value={v.anuncio}>
                 {(v.titulo ?? v.anuncio).slice(0, 60)} · {reais(v.receitaCents)}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+      <div className="flex flex-1 flex-col gap-2">
+        <Label>{t("Onde subir")}</Label>
+        <Select value={conjunto} onValueChange={setConjunto}>
+          <SelectTrigger aria-label={t("Onde subir")}>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="base">{t("No mesmo conjunto do anúncio base")}</SelectItem>
+            {(conjuntos.data?.data ?? []).map((c) => (
+              <SelectItem key={c.id} value={c.id}>
+                {`${c.campanha} › ${c.nome}`.slice(0, 80)}
               </SelectItem>
             ))}
           </SelectContent>
@@ -198,10 +227,10 @@ export function EstudioDeCriativos({ comVideo }: { comVideo: boolean }) {
   const [quantidade, setQuantidade] = useState("4");
 
   const gerar = useMutation({
-    mutationFn: () =>
+    mutationFn: (variar?: string) =>
       apiClient.post<{ data: ResultadoDoEstudio }>(
         "/api/v1/criativos",
-        { produto, preco: preco || undefined, publico: publico || undefined, objetivo, quantidade: Number(quantidade) },
+        { produto, preco: preco || undefined, publico: publico || undefined, objetivo, quantidade: Number(quantidade), ...(variar ? { variar } : {}) },
         { timeoutMs: 300_000 },
       ),
     onError: showApiError,
@@ -260,7 +289,7 @@ export function EstudioDeCriativos({ comVideo }: { comVideo: boolean }) {
             </Select>
           </div>
         </div>
-        <Button type="button" disabled={produto.trim().length < 3 || gerar.isPending} onClick={() => gerar.mutate()}>
+        <Button type="button" disabled={produto.trim().length < 3 || gerar.isPending} onClick={() => gerar.mutate(undefined)}>
           {gerar.isPending ? t("Lendo as conversas e escrevendo…") : t("Gerar anúncios")}
         </Button>
       </Card>
@@ -303,9 +332,25 @@ export function EstudioDeCriativos({ comVideo }: { comVideo: boolean }) {
               ))}
             </div>
             {r.fontes.vencedores.length > 0 ? (
-              <p className="text-muted-foreground text-xs">
-                {t("Partiu de {n} anúncios que já trouxeram venda.").replace("{n}", String(r.fontes.vencedores.length))}
-              </p>
+              <div className="flex flex-col gap-2">
+                <p className="text-muted-foreground text-xs">
+                  {t("Partiu de {n} anúncios que já trouxeram venda.").replace("{n}", String(r.fontes.vencedores.length))}
+                </p>
+                <p className="text-sm font-medium">{t("Variar o gancho de um campeão")}</p>
+                <p className="text-muted-foreground text-xs">{t("Mantém a oferta e o corpo do anúncio que vende e troca só o começo: uma variação por gatilho.")}</p>
+                <ul className="flex flex-col gap-2">
+                  {r.fontes.vencedores.slice(0, 5).map((v) => (
+                    <li key={v.anuncio} className="flex flex-wrap items-center justify-between gap-2 rounded-md border p-2 text-sm">
+                      <span className="min-w-0 flex-1 truncate">
+                        {(v.titulo ?? v.anuncio).slice(0, 60)} · {reais(v.receitaCents)}
+                      </span>
+                      <Button type="button" size="sm" variant="outline" disabled={gerar.isPending || produto.trim().length < 3} onClick={() => gerar.mutate(v.anuncio)}>
+                        {t("Variar o gancho")}
+                      </Button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
             ) : null}
           </Card>
 
@@ -316,6 +361,7 @@ export function EstudioDeCriativos({ comVideo }: { comVideo: boolean }) {
               <Card key={a.nome} className="flex flex-col gap-4 p-5">
                 <div className="flex flex-wrap items-center gap-2">
                   <h2 className="text-lg font-semibold">{a.nome}</h2>
+                  {a.gatilho ? <Badge variant="outline">{t(nomeDoGatilho(a.gatilho))}</Badge> : null}
                   {bloqueios.length > 0 ? (
                     <Badge variant="destructive">{t("Fiscal da Meta: reescreva antes de publicar")}</Badge>
                   ) : (

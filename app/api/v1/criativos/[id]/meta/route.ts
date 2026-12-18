@@ -22,7 +22,7 @@ import { respostaSemConexao } from "../../../ads/meta/_falha";
 export const dynamic = "force-dynamic";
 
 type Ctx = { params: Promise<{ id: string }> };
-const corpoSchema = z.object({ anuncio_base: z.string().regex(/^\d{5,30}$/) });
+const corpoSchema = z.object({ anuncio_base: z.string().regex(/^\d{5,30}$/), conjunto: z.string().regex(/^\d{5,30}$/).optional() });
 
 export async function POST(req: NextRequest, { params }: Ctx): Promise<Response> {
   const supportDenied = await requireSupportWrite();
@@ -53,6 +53,7 @@ export async function POST(req: NextRequest, { params }: Ctx): Promise<Response>
   try {
     metaAdId = await subirPausado(credencial.credencial.accessToken, {
       anuncioBase: corpo.data.anuncio_base,
+      ...(corpo.data.conjunto ? { conjunto: corpo.data.conjunto } : {}),
       nome: `${criativo.codigo} | ${a.nome}`.slice(0, 200),
       texto: { texto: a.texto_principal, titulo: a.titulo, descricao: a.descricao },
     });

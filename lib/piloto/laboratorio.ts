@@ -98,9 +98,10 @@ export function julgarTeste(e: { teste: Pick<Janela, "gastoCents" | "receitaCent
 const PALAVRA: Record<Veredito["estado"], string> = { venceu: "VENCEU", perdeu: "PERDEU para", empatou: "EMPATOU com", sem_dado: "ficou sem verba contra" };
 
 /** A frase que entra na biblioteca e que o Estúdio lê na próxima geração. */
-export function textoDoAprendizado(e: { angulo: { nome: string; consciencia?: string; gancho?: string }; original: string; veredito: Veredito; gastoCents: number }): string {
+export function textoDoAprendizado(e: { angulo: { nome: string; consciencia?: string; gancho?: string; gatilho?: string }; original: string; veredito: Veredito; gastoCents: number }): string {
   const v = e.veredito;
-  const gancho = e.angulo.gancho ? `, gancho "${e.angulo.gancho}"` : "";
+  // O gatilho entra na lição (18/12/2026): a conta aprende QUAL mecanismo vende, não só qual frase.
+  const gancho = `${e.angulo.gatilho ? `, gatilho ${e.angulo.gatilho}` : ""}${e.angulo.gancho ? `, gancho "${e.angulo.gancho}"` : ""}`;
   const nivel = e.angulo.consciencia ? ` (${e.angulo.consciencia.replaceAll("_", " ")}${gancho})` : gancho ? ` (${gancho.slice(2)})` : "";
   const reais = (e.gastoCents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
   if (v.estado === "sem_dado") return `O ângulo "${e.angulo.nome}"${nivel} ficou ${v.dias} dias sem verba suficiente para julgar contra "${e.original}".`;
