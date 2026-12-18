@@ -6,7 +6,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { blocoDaConversaGratuitaEsgotada, blocoDaHoraDeCobrar, cobrancaFeita, conversaGratuitaEncerrada, conversaGratuitaEsgotada, despedidaQuePergunta, pausaDepoisDoNao } from './conversa-gratuita';
+import { blocoDaConversaGratuitaEsgotada, blocoDaHoraDeCobrar, cobrancaFeita, conversaGratuitaEncerrada, conversaGratuitaEsgotada, despedidaQuePergunta, falasDesde, franquiaDeQuemComprouPouco, pausaDepoisDoNao } from './conversa-gratuita';
 
 const m = (direction: 'inbound' | 'outbound', body: string) => ({ direction, body });
 const OFERTA = m('outbound', 'O seu trabalho completo é R$ 130, uma vez só.');
@@ -161,5 +161,23 @@ describe('despedidaQuePergunta — a despedida até o pagamento não termina em 
   it('a despedida certa passa, e fora do turno da despedida nada muda', () => {
     expect(despedidaQuePergunta('Fico feliz, meu bem. Daqui pra frente meu acompanhamento é de quem começa o trabalho; quando quiser, me diz o que cabe hoje de entrada.', true)).toBeNull();
     expect(despedidaQuePergunta('E o seu pai, como passou a noite?', false)).toBeNull();
+  });
+});
+
+describe('franquiaDeQuemComprouPouco — pagou R$ 27 não ganha conversa sem fim (18/12/2026)', () => {
+  const agora = new Date('2026-12-18T12:00:00Z');
+  const dias = (n: number) => new Date(agora.getTime() - n * 86_400_000);
+  it('⭐ comprou só R$ 27 há 3 dias: a régua volta, contando desde a compra', () => {
+    expect(franquiaDeQuemComprouPouco({ totalPagoCents: 2700, ultimaCompra: dias(3), precoPrincipalCents: 13000, agora })).toEqual(dias(3));
+  });
+  it('quem comprou o principal, quem comprou há menos de 48 h e quem nunca comprou ficam de fora', () => {
+    expect(franquiaDeQuemComprouPouco({ totalPagoCents: 13000, ultimaCompra: dias(10), precoPrincipalCents: 13000, agora })).toBeNull();
+    expect(franquiaDeQuemComprouPouco({ totalPagoCents: 2700, ultimaCompra: dias(1), precoPrincipalCents: 13000, agora })).toBeNull();
+    expect(franquiaDeQuemComprouPouco({ totalPagoCents: 0, ultimaCompra: null, precoPrincipalCents: 13000, agora })).toBeNull();
+  });
+  it('falasDesde corta o que veio antes da compra', () => {
+    const falas = [{ direction: 'outbound', body: 'R$ 27', sent_at: '2026-12-10T10:00:00-04:00' }, { direction: 'inbound', body: 'oi', sent_at: '2026-12-17T10:00:00-04:00' }];
+    expect(falasDesde(falas, dias(3))).toHaveLength(1);
+    expect(falasDesde(falas, null)).toHaveLength(2);
   });
 });

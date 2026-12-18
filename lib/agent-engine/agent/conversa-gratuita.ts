@@ -224,6 +224,33 @@ export function despedidaQuePergunta(corpo: string | null | undefined, turnoDaDe
 }
 
 /**
+ * QUEM COMPROU POUCO NÃO GANHA CONVERSA SEM FIM (18/12/2026). Até aqui a tag `pago` tirava a pessoa da régua para sempre:
+ * pagou R$ 27 uma vez, conversa ilimitada. Medido em 45 dias: 3 compradoras de R$ 27 custaram R$ 17 de IA cada, com 736
+ * balões depois da última compra; 35 gastaram mais de 10% do que pagaram. Quem pagou no total MENOS que o trabalho
+ * principal volta à régua, contando só o que veio depois da última compra, passada a carência da entrega. Quem comprou o
+ * principal (ou mais) segue de fora — e quem tem acompanhamento valendo, quem chama já exclui.
+ */
+export const CARENCIA_DEPOIS_DA_COMPRA_MS = 48 * 3_600_000;
+
+export function franquiaDeQuemComprouPouco(e: {
+  totalPagoCents: number;
+  ultimaCompra: Date | null;
+  precoPrincipalCents: number;
+  agora: Date;
+}): Date | null {
+  if (e.ultimaCompra === null || e.totalPagoCents <= 0 || e.precoPrincipalCents <= 0) return null;
+  if (e.totalPagoCents >= e.precoPrincipalCents) return null;
+  if (e.agora.getTime() - e.ultimaCompra.getTime() < CARENCIA_DEPOIS_DA_COMPRA_MS) return null;
+  return e.ultimaCompra;
+}
+
+/** As falas depois de um instante (`sent_at`); sem instante, todas. Pura. */
+export function falasDesde<T extends MensagemDaConversa>(mensagens: readonly T[], desde: Date | null): readonly T[] {
+  if (desde === null) return mensagens;
+  return mensagens.filter((m) => m.sent_at !== undefined && new Date(m.sent_at).getTime() > desde.getTime());
+}
+
+/**
  * HORA DE COBRAR: ela passou do limite depois do valor, mas a chave ainda não saiu. Ninguém fica sem resposta antes de
  * ser cobrado (decisão do dono, 11/12/2026): neste turno a cobrança sai, e quem disser o dia segue atendida.
  */
