@@ -41,3 +41,32 @@ export function chaveBarradaNaConversa(mensagens: readonly MensagemDoHistorico[]
   }
   return false;
 }
+
+/**
+ * ELA NÃO CONSEGUE COM ESSA CHAVE (18/12/2026): "não tem outra chave pix?", "não consigo mandar o pix com esta chave",
+ * "a chave não aparece". Não é o banco barrando, mas o efeito é o mesmo: com a mesma chave ela não paga, e a agente a
+ * repetia ou pulava para o cartão. Pura.
+ */
+const NAO_DEU_COM_A_CHAVE =
+  /\b(tem|t[eé]m|teria|manda|me (passa|manda|envia)|n[aã]o tem)\b[^.!?\n]{0,15}\boutra chave|outra (chave|forma de pag|op[cç][aã]o de pag)|n[aã]o (consigo|consegui|t[oô] conseguindo|estou conseguindo)\b[^.!?\n]{0,30}\b(chave|pix)\b|chave\b[^.!?\n]{0,20}\bn[aã]o (aparece|encontrad|funciona|vai|aceita|existe|deu)|n[aã]o (aceita|aceitou|foi|vai|deu)\b[^.!?\n]{0,20}\b(essa|esta|a) chave/i;
+
+export function naoDeuComAChave(texto: string): boolean {
+  return NAO_DEU_COM_A_CHAVE.test(texto);
+}
+
+/**
+ * A chave (`chave`, como vai no balão) saiu e, depois dela, a pessoa disse que o banco barrou OU que não consegue pagar com
+ * ela — nos últimos 7 dias. É a régua da troca para a chave reserva (e, sem reserva, para o provedor).
+ */
+export function chaveRecusadaNaConversa(mensagens: readonly MensagemDoHistorico[], chave: string | null, agora: Date): boolean {
+  if (!chave) return false;
+  let chaveSaiu = false;
+  for (const m of mensagens) {
+    const t = m.sent_at ? Date.parse(m.sent_at) : Number.NaN;
+    if (!Number.isNaN(t) && agora.getTime() - t > JANELA_MS) continue;
+    const corpo = m.body ?? "";
+    if (m.direction === "outbound" && corpo.includes(chave)) chaveSaiu = true;
+    else if (chaveSaiu && m.direction === "inbound" && (bancoBarrouAChave(corpo) || naoDeuComAChave(corpo))) return true;
+  }
+  return false;
+}

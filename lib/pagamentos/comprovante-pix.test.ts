@@ -195,6 +195,18 @@ describe("comprovante no turno", () => {
   const turno = (deps: DepsDoComprovante, mensagens: FalaDaConversa[] = falas) =>
     comprovanteDoTurno(deps, { contactId: "c1", conversationId: "v", pricing, mensagens, agora: AGORA, log });
 
+  it("⭐ 18/12: comprovante feito para a chave RESERVA (celular do financeiro) é conferido e registrado", async () => {
+    const deps = dublês();
+    const comReserva = { ...(pricing as object), pix_key: { key: "62.917.956/0001-00", holder: "Arcanum Imperium Digital", primary: true, reserva: { key: CHAVE.key, holder: CHAVE.holder } } } as never;
+    await comprovanteDoTurno(deps, { contactId: "c1", conversationId: "v", pricing: comReserva, mensagens: falas, agora: AGORA, log });
+    expect(deps.registrar).toHaveBeenCalledWith("c1", expect.objectContaining({ chave: `comprovante-${ID}`, valor_cents: 700 }));
+    // Sem a reserva cadastrada, o mesmo comprovante não confere (o titular é outro).
+    const deps2 = dublês();
+    const semReserva = { ...(pricing as object), pix_key: { key: "62.917.956/0001-00", holder: "Arcanum Imperium Digital", primary: true } } as never;
+    await comprovanteDoTurno(deps2, { contactId: "c1", conversationId: "v", pricing: semReserva, mensagens: falas, agora: AGORA, log });
+    expect(deps2.registrar).not.toHaveBeenCalled();
+  });
+
   it("avulsa certa vai para o faturamento com extra e sem entrega por fluxo", async () => {
     const deps = dublês();
     expect(await turno(deps)).toBe("");

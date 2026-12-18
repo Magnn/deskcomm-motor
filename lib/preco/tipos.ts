@@ -282,6 +282,19 @@ export const pricingSchema = z
          * sempre. Canal sem o cartão, ou cartão recusado pela plataforma, manda o texto.
          */
         cartao_nativo: z.boolean().optional(),
+        /**
+         * A SEGUNDA chave (18/12/2026, decisão do dono: CNPJ, depois o celular do financeiro, depois o Pix do provedor,
+         * depois o checkout externo). Vale numa conversa em que a principal não deu certo para ela — o banco barrou ou
+         * ela disse que não consegue pagar com essa chave (`lib/pagamentos/chave-barrada.ts`). Se a reserva também não
+         * der, a cobrança cai no provedor, como antes.
+         */
+        reserva: z
+          .object({
+            key: z.string().trim().min(5).max(80),
+            holder: z.string().trim().min(2).max(60),
+            city: z.string().trim().max(30).optional(),
+          })
+          .optional(),
       })
       .optional(),
     /**
