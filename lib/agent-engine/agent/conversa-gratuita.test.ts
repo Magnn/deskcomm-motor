@@ -56,6 +56,15 @@ describe('conversaGratuitaEncerrada — silêncio até o pagamento (decisão do 
     expect(conversaGratuitaEncerrada(depois, 2)).toBe(true);
   });
 
+  it('⭐ 18/12: depois do limite, um retorno nosso que perguntou recebe resposta (a despedida), nunca silêncio', () => {
+    const conversa = [OFERTA, m('inbound', 'ele sumiu'), AG, m('inbound', 'tô triste'), AG, m('inbound', 'saudade dele')];
+    const despedida = m('outbound', 'Daqui pra frente o meu acompanhamento é de quem começa o trabalho.');
+    const retorno = m('outbound', 'Bom dia, minha mana. O remédio deu certo e o peito está mais tranquilo hoje?');
+    expect(conversaGratuitaEncerrada([...conversa, despedida, m('inbound', 'tô bem'), retorno, m('inbound', 'Sim')], 2)).toBe(false);
+    expect(conversaGratuitaEncerrada([...conversa, despedida, m('inbound', 'tô bem'), m('outbound', 'Fica bem, meu bem? 🙏'), m('inbound', 'Sim')], 2)).toBe(false);
+    expect(conversaGratuitaEncerrada([...conversa, despedida, m('inbound', 'e ele volta?')], 2)).toBe(true);
+  });
+
   it('⭐ falar de pagar reabre a conversa, e o risco nunca fica sem resposta', () => {
     const base = [OFERTA, m('inbound', 'ele sumiu'), AG, m('inbound', 'tô triste'), AG, m('inbound', 'saudade'), AG];
     expect(conversaGratuitaEncerrada([...base, m('inbound', 'quanto fica a entrada?')], 2)).toBe(false);
