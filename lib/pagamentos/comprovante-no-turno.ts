@@ -196,27 +196,39 @@ export async function comprovanteDoTurno(
     log: Log;
   },
 ): Promise<string> {
-  const chave = chavePrincipal(e.pricing);
-  if (!chave || !e.pricing) return "";
+  const principal = chavePrincipal(e.pricing);
+  if (!principal || !e.pricing) return "";
+  const pricing = e.pricing;
+  let chave: NonNullable<typeof principal> = principal;
   try {
-    const valoresDoPrincipal = [e.pricing.list_price_cents, ...(e.pricing.steps ?? []).map((s) => s.price_cents)];
+    const valoresDoPrincipal = [pricing.list_price_cents, ...(pricing.steps ?? []).map((s) => s.price_cents)];
     const midia = midiaDaVez(e.mensagens);
-    const cobrancas = cobrancasEnviadas(
-      [...((await deps.falasDesde?.(e.conversationId, new Date(e.agora.getTime() - VALIDADE_DA_COBRANCA_MS))) ?? []), ...e.mensagens],
-      chave,
-    );
+    const falas = [...((await deps.falasDesde?.(e.conversationId, new Date(e.agora.getTime() - VALIDADE_DA_COBRANCA_MS))) ?? []), ...e.mensagens];
+    const cobrancas = cobrancasEnviadas(falas, chave);
     const restanteCents = cobrancas.length === 0 && pareceComprovante(midia.texto) ? ((await e.restante?.()) ?? null) : null;
-    let conferencia = conferirComprovante({
-      texto: midia.texto,
-      chave,
-      cobrancas,
-      restanteCents,
-      extras: extrasDaConfig(e.pricing),
-      valoresDoPrincipal,
-      entradas: [...entradasCombinadas(e.mensagens), ...(e.entradaDoTurnoCents ? [e.entradaDoTurnoCents] : [])],
-      outrosProdutos: sugestoesDePagamento([e.config ?? { pricing: e.pricing }]).filter((s) => s.extra === undefined && !valoresDoPrincipal.includes(s.valor_cents)),
-      agora: e.agora,
-    });
+    const conferirCom = (ch: NonNullable<typeof principal>, cobs: ReturnType<typeof cobrancasEnviadas>) =>
+      conferirComprovante({
+        texto: midia.texto,
+        chave: ch,
+        cobrancas: cobs,
+        restanteCents,
+        extras: extrasDaConfig(pricing),
+        valoresDoPrincipal,
+        entradas: [...entradasCombinadas(e.mensagens), ...(e.entradaDoTurnoCents ? [e.entradaDoTurnoCents] : [])],
+        outrosProdutos: sugestoesDePagamento([e.config ?? { pricing }]).filter((s) => s.extra === undefined && !valoresDoPrincipal.includes(s.valor_cents)),
+        agora: e.agora,
+      });
+    let conferencia = conferirCom(chave, cobrancas);
+    // A CHAVE RESERVA (18/12/2026): o comprovante pode ser da outra chave da empresa (a do celular, ou a principal quando
+    // a conversa passou para a reserva). Só troca quando a outra confere.
+    if (conferencia.tipo === "nao_confere" && principal.reserva) {
+      const outra = { ...principal.reserva, primary: true as const };
+      const segunda = conferirCom(outra, cobrancasEnviadas(falas, outra));
+      if (segunda.tipo !== "nao_confere" && segunda.tipo !== "nenhum") {
+        chave = outra;
+        conferencia = segunda;
+      }
+    }
     if (conferencia.tipo === "nenhum") return "";
     // Comprovante de rodada anterior: só a confirmação muda o turno. Já registrado ou em dúvida, a rodada dele já
     // respondeu (e a trava `comprovanteSemRegistro` segura o "caiu"); acusar de novo a cada mensagem não.

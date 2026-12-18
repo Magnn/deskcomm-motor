@@ -108,7 +108,7 @@ import { blocoDoPedidoDaChave, complementoDaChave, pediuAChave, trazPix } from '
 import { blocoDosDadosDoCliente, dadosQueFaltam, dadosValidos, DIAS_PARA_PEDIR, jaPediuOsDados, paragrafoDoPedidoDosDados, type DadoQueFalta } from '@/lib/conversoes/dados-do-cliente';
 import { partesDoNome } from '@/lib/conversoes/identidade-do-cliente';
 import { blocoDaChavePix, chaveParaCopiar, chavePrincipal, pixPelaChaveNoLugarDaMarca, temMarcaDeChavePix } from '@/lib/preco/chave-pix';
-import { chaveBarradaNaConversa } from '@/lib/pagamentos/chave-barrada';
+import { chaveRecusadaNaConversa } from '@/lib/pagamentos/chave-barrada';
 import { recusaDoValorRepetido, valorRepetidoNaPausa } from '@/lib/preco/valor-repetido-na-pausa';
 import { RECUSA_DA_PERGUNTA_DO_PIX, jaPerguntouDoPix, perguntaSePagouIndevida, repetePerguntaDoPix } from '@/lib/preco/pergunta-do-pix';
 import { pedidoRepetido } from '@/lib/preco/pedido-repetido';
@@ -2659,10 +2659,21 @@ async function executarTurnoDoAgente(
   // A CHAVE BARRADA PELO BANCO (`lib/pagamentos/chave-barrada.ts`): ela disse que o banco alertou golpe na chave
   // principal → nesta conversa a chave sai da configuração do turno, e toda cobrança cai no Pix do provedor (Stripe).
   // A configuração é lida a cada turno (`agent-config.ts`, sem cache), então a troca vale só para este turno.
+  // A CHAVE RESERVA (18/12/2026): barrada OU "não consigo com essa chave" → a segunda chave, se houver e se ainda não foi
+  // recusada também; senão, o Pix do provedor (e o checkout externo, se ele falhar). A principal fica guardada como reserva
+  // da reserva, para o comprovante feito para qualquer uma das duas ser conferido.
   const chaveDoTurno = chavePrincipal(agentConfig?.pricing);
-  if (!preview && agentConfig?.pricing && chaveDoTurno && chaveBarradaNaConversa(openingContext.context.messages, chaveParaCopiar(chaveDoTurno), clock())) {
-    agentConfig.pricing = { ...agentConfig.pricing, pix_key: undefined };
-    runLog.info('chave Pix barrada pelo banco nesta conversa — cobrança pelo Pix do provedor', { conversation_id: input.conversationId });
+  if (!preview && agentConfig?.pricing && chaveDoTurno && chaveRecusadaNaConversa(openingContext.context.messages, chaveParaCopiar(chaveDoTurno), clock())) {
+    const reserva = chaveDoTurno.reserva;
+    const reservaComoChave = reserva ? { ...reserva, primary: true as const } : null;
+    if (reservaComoChave && !chaveRecusadaNaConversa(openingContext.context.messages, chaveParaCopiar(reservaComoChave), clock())) {
+      const { reserva: _antiga, ...principal } = chaveDoTurno;
+      agentConfig.pricing = { ...agentConfig.pricing, pix_key: { ...reservaComoChave, reserva: { key: principal.key, holder: principal.holder, ...(principal.city ? { city: principal.city } : {}) } } };
+      runLog.info('chave principal não deu certo nesta conversa — cobrança pela chave reserva', { conversation_id: input.conversationId });
+    } else {
+      agentConfig.pricing = { ...agentConfig.pricing, pix_key: undefined };
+      runLog.info('chave Pix barrada ou recusada nesta conversa — cobrança pelo Pix do provedor', { conversation_id: input.conversationId });
+    }
   }
   // A ficha da cliente (`lib/contexto/ficha-da-cliente.ts`): lida em paralelo com o resto da abertura e esperada só
   // onde decide (o tema, o bloco e os depoimentos). Sem pricing ou no painel de Teste, não há ficha.

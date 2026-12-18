@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { bancoBarrouAChave, chaveBarradaNaConversa } from "./chave-barrada";
+import { bancoBarrouAChave, chaveBarradaNaConversa, chaveRecusadaNaConversa, naoDeuComAChave } from "./chave-barrada";
 
 const CHAVE = "69993677810";
 const agora = new Date("2026-12-13T20:00:00Z");
@@ -37,5 +37,29 @@ describe("chaveBarradaNaConversa", () => {
   });
   it("sem chave principal, nada", () => {
     expect(chaveBarradaNaConversa([msg("outbound", CHAVE), msg("inbound", "deu como golpe")], null, agora)).toBe(false);
+  });
+});
+
+describe("não consigo com essa chave (18/12/2026)", () => {
+  it.each(["Não tém outra chave pix não", "Não consigo mandar 0 pix com está chave me desculpe", "tem outra chave?", "a chave não aparece aqui", "não aceita essa chave"])("pega: %s", (f) => {
+    expect(naoDeuComAChave(f)).toBe(true);
+  });
+  it.each(["qual a chave?", "manda a chave", "vou pagar amanhã", "essa chave tá no nome de quem?"])("não pega: %s", (f) => {
+    expect(naoDeuComAChave(f)).toBe(false);
+  });
+  it("só conta depois de a chave sair na conversa", () => {
+    const agora = new Date("2026-12-18T19:00:00Z");
+    const chave = "62917956000100";
+    expect(chaveRecusadaNaConversa([{ direction: "inbound", body: "tem outra chave?", sent_at: "2026-12-18T18:00:00Z" }], chave, agora)).toBe(false);
+    expect(
+      chaveRecusadaNaConversa(
+        [
+          { direction: "outbound", body: chave, sent_at: "2026-12-18T17:00:00Z" },
+          { direction: "inbound", body: "Não tém outra chave pix não", sent_at: "2026-12-18T18:00:00Z" },
+        ],
+        chave,
+        agora,
+      ),
+    ).toBe(true);
   });
 });
