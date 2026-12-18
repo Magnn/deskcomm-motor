@@ -40454,7 +40454,9 @@ alter table public.area_eventos add constraint area_eventos_tipo_check check (ti
   -- migration 0959 (a leitura do mapa astral).
   'mapa_lido', 'mapa_checkout', 'mapa_pago',
   -- migration 0989 (o clique no link pessoal de indicação).
-  'indicacao_clicada'
+  'indicacao_clicada',
+  -- migration 0990 (os sinais dele).
+  'sinal_registrado'
 ));
 
 -- ---- A conexão com a Stripe aceita a conta conectada — Stripe Connect (migration 0935) ----
@@ -41561,3 +41563,19 @@ comment on table public.area_relatos is
 
 alter table public.area_relatos enable row level security;
 revoke all on public.area_relatos from anon, authenticated;
+
+-- ---- sinais dele: o que a cliente registra sobre a outra pessoa (migration 0990) ----
+create table if not exists public.area_sinais (
+  id uuid primary key default gen_random_uuid(),
+  organization_id uuid not null references public.organizations(id) on delete cascade,
+  contact_id uuid not null references public.contacts(id) on delete cascade,
+  tipo text not null check (tipo in ('mandou_mensagem', 'respondeu_rapido', 'ligou', 'reagiu_ou_curtiu', 'apareceu', 'perguntou_de_mim', 'desbloqueou', 'sonhei', 'visualizou_sem_responder', 'sumiu', 'vi_com_outra', 'bloqueou')),
+  created_at timestamptz not null default now()
+);
+create index if not exists area_sinais_pessoa_idx on public.area_sinais (organization_id, contact_id, created_at desc);
+
+comment on table public.area_sinais is
+  'Sinais dele (migration 0990): o que a cliente registra na área sobre a outra pessoa (mandou mensagem, sumiu...), de onde sai o termômetro dela e o bloco que o agente lê. Só o servidor lê e escreve.';
+
+alter table public.area_sinais enable row level security;
+revoke all on public.area_sinais from anon, authenticated;

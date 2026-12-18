@@ -48,6 +48,7 @@ import { EtapaDeHoje, EtapasDaArea, LinhasDoTempo, type TextosDasEtapas } from "
 import { LeituraDaMaoNaArea, type MaoInicial, type TextosDaMao } from "./_mao";
 import { SonhosNaArea, type SonhoInicial, type TextosDoSonho } from "./_sonho";
 import { ConviteDaManha, ManhaDoCliente, type TextosDaManha } from "./_manha";
+import { SinaisDele, type TextosDosSinais } from "./_sinais";
 import { VelaDoCliente, type TextosDaVela } from "./_vela";
 import type { VelaNaArea } from "@/lib/area-do-cliente/intencao";
 import { PlanoSemanalDoCliente, type PlanoSemanalNaArea, type TextosDoPlano } from "./_plano-semanal";
@@ -235,6 +236,9 @@ export interface VistaDaAreaProps {
   /** A sua manhã (`_manha.tsx`): "dela" = tem o plano ou o Círculo; "convite" = a empresa vende o plano; `null` = nada. */
   manha: "dela" | "convite" | null;
   tmanha: TextosDaManha;
+  /** Sinais dele (`_sinais.tsx`, 0990): aparece onde a carta do dia está ligada. */
+  sinais: boolean;
+  tsinais: TextosDosSinais;
   /** Por quem eu peço (`_vela.tsx`, 0957): a vela aberta, as graças marcadas e se ela pode acender (plano ou Círculo). */
   vela: { aberta: VelaNaArea | null; gracas: number; podeAcender: boolean };
   tvela: TextosDaVela;
@@ -565,6 +569,9 @@ export function VistaDaArea(p: VistaDaAreaProps) {
           );
         })()}
 
+
+        {/* Sinais dele: o que a outra pessoa fez hoje, num toque, e o termômetro (0990). */}
+        {p.sinais ? <SinaisDele slug={slug} cor={cor} tx={tx} ts={p.tsinais} /> : null}
 
         {/* Por quem eu peço: a vela de 7 dias com uma intenção, e as graças que ela marcou (0957). */}
         <VelaDoCliente slug={slug} cor={cor} tx={tx} tv={p.tvela} vela={p.vela.aberta} gracas={p.vela.gracas} podeAcender={p.vela.podeAcender} />

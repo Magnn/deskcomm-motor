@@ -103,6 +103,7 @@ import { blocoDaEntrada, blocoDaEntradaImediata, blocoDaPropostaDeEntrada, bloco
 import { linkDePagamentoNoCorpo, linksDePagamentoDaConfig } from '@/lib/pagamentos/pix-na-conversa';
 import { blocoDoLugarDoContato, blocoDoPrecoInternacional, precoInternacionalDoContato } from '@/lib/preco/preco-internacional';
 import { recusaDoModelo } from './recusa-do-modelo';
+import { JANELA_DIAS as JANELA_DOS_SINAIS, blocoDosSinais, ehTipoDeSinal, type TipoDeSinal } from '@/lib/area-do-cliente/sinais';
 import { blocoDoPedidoDaChave, complementoDaChave, pediuAChave, trazPix } from '@/lib/preco/pediu-a-chave';
 import { blocoDosDadosDoCliente, dadosQueFaltam, dadosValidos, DIAS_PARA_PEDIR, jaPediuOsDados, paragrafoDoPedidoDosDados, type DadoQueFalta } from '@/lib/conversoes/dados-do-cliente';
 import { partesDoNome } from '@/lib/conversoes/identidade-do-cliente';
@@ -3232,7 +3233,25 @@ async function executarTurnoDoAgente(
       });
     }
   }
+  // SINAIS DELE (`lib/area-do-cliente/sinais.ts`, 0990): o que ela marcou no app sobre a outra pessoa nos últimos dias —
+  // a guia mostra que acompanha ("vi que ele te ligou ontem") e sabe se o momento esquentou ou esfriou.
+  let blocoDosSinaisDoTurno = '';
+  try {
+    const { rows } = await pool.query<{ tipo: string; created_at: Date }>(
+      `select tipo, created_at from area_sinais
+        where organization_id = $1 and contact_id = $2 and created_at > now() - make_interval(days => $3)
+        order by created_at desc limit 20`,
+      [tenantId, leadId, JANELA_DOS_SINAIS],
+    );
+    blocoDosSinaisDoTurno = blocoDosSinais(
+      rows.filter((r) => ehTipoDeSinal(r.tipo)).map((r) => ({ tipo: r.tipo as TipoDeSinal, em: new Date(r.created_at).toISOString() })),
+      new Date(),
+    );
+  } catch (err) {
+    runLog.warn('sinais dele não lidos — o turno segue sem eles', { error: (err instanceof Error ? err.message : String(err)).slice(0, 120) });
+  }
   const blocoDosExtrasDoTurno =
+    blocoDosSinaisDoTurno +
     blocoDosExtras(extrasDoTurno, extrasPagosNoTurno, openingContext.context.messages, new Date()) +
     blocoDoQueJaComprou(extrasDoTurno, extrasJaCompradosNoTurno) +
     blocoDoComprovante +

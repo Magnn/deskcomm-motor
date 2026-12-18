@@ -16,7 +16,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 
 import { GOV_ADMIN, GOV_ORG, countAs, seedGov, sql } from "./gov-helpers";
 
-const SO_DO_SERVIDOR = ["area_codigos", "area_diario", "area_perguntas", "area_presentes", "area_ano_pessoal", "area_leituras", "area_creditos", "area_avisos", "area_perfis", "area_maos", "area_sonhos", "area_mapas", "area_planos", "area_manhas", "area_velas", "area_relatos"] as const;
+const SO_DO_SERVIDOR = ["area_codigos", "area_diario", "area_perguntas", "area_presentes", "area_ano_pessoal", "area_leituras", "area_creditos", "area_avisos", "area_perfis", "area_maos", "area_sonhos", "area_mapas", "area_planos", "area_manhas", "area_velas", "area_relatos", "area_sinais"] as const;
 
 beforeAll(() => {
   seedGov();
@@ -59,6 +59,8 @@ beforeAll(() => {
       select '${GOV_ORG}', '${contato}', id, 'Abertura do Coração', true, 'ele voltou a me procurar', true from compra;
     insert into public.area_manhas (organization_id, contact_id, dia, texto)
       values ('${GOV_ORG}', '${contato}', current_date, '{"carta": "a", "energia": "b", "gesto": "c"}'::jsonb);
+    insert into public.area_sinais (organization_id, contact_id, tipo)
+      values ('${GOV_ORG}', '${contato}', 'ligou');
   `);
 });
 

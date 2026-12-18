@@ -61,6 +61,8 @@ export const TIPOS_DE_EVENTO_DA_AREA = [
   "plano_checkout",
   "plano_ativado",
   "indicacao_clicada",
+  // 0990: a cliente registrou um sinal dele.
+  "sinal_registrado",
 ] as const;
 export type TipoDeEventoDaArea = (typeof TIPOS_DE_EVENTO_DA_AREA)[number];
 
