@@ -94,6 +94,8 @@ import {
   conversaGratuitaEncerrada,
   conversaGratuitaEsgotada,
   despedidaQuePergunta,
+  falasDesde,
+  franquiaDeQuemComprouPouco,
   pausaDepoisDoNao,
 } from './conversa-gratuita';
 import { blocoDaRespostaAtropelada, respostaAtropelada } from './resposta-atropelada';
@@ -3249,20 +3251,42 @@ async function executarTurnoDoAgente(
       ehRiscoDeVida(m.body) &&
       Date.now() - new Date(m.sent_at).getTime() < 72 * 3_600_000,
   );
+  // QUEM COMPROU POUCO (`franquiaDeQuemComprouPouco`): a régua volta, contando só o que veio depois da última compra.
+  let comprouPoucoDesde: Date | null = null;
+  if (tagsDoContato.includes('pago') && !temExtraValendo && agentConfig?.pricing?.enabled === true) {
+    try {
+      const { rows } = await pool.query<{ total: string | null; ultima: Date | null }>(
+        `select sum(amount_cents) as total, max(occurred_at) as ultima from revenue_ledger
+          where organization_id = $1 and contact_id = $2 and amount_cents > 0`,
+        [tenantId, leadId],
+      );
+      comprouPoucoDesde = franquiaDeQuemComprouPouco({
+        totalPagoCents: Number(rows[0]?.total ?? 0),
+        ultimaCompra: rows[0]?.ultima ?? null,
+        precoPrincipalCents: agentConfig.pricing.list_price_cents,
+        agora: new Date(),
+      });
+    } catch (err) {
+      runLog.warn('franquia de quem comprou pouco: compras não lidas', { error: err instanceof Error ? err.message : String(err) });
+    }
+    if (comprouPoucoDesde) runLog.info('comprou pouco — a conversa gratuita conta desde a última compra', {});
+  }
+  const falasDaRegua = falasDesde(openingContext.context.messages, comprouPoucoDesde);
   const limiteDaConversaGratuitaNoTurno =
-    !riscoDeVidaRecente && !semBlocosDePreco && agentConfig?.pricing?.enabled === true && internacionalDoTurno === null && !tagsDoContato.includes('pago') && !temExtraValendo &&
-    conversaGratuitaEsgotada(openingContext.context.messages, agentConfig.pricing.free_replies_after_offer);
+    !riscoDeVidaRecente && !semBlocosDePreco && agentConfig?.pricing?.enabled === true && internacionalDoTurno === null &&
+    (!tagsDoContato.includes('pago') || comprouPoucoDesde !== null) && !temExtraValendo &&
+    conversaGratuitaEsgotada(falasDaRegua, agentConfig.pricing.free_replies_after_offer);
   // PRIMEIRO A COBRANÇA (11/12/2026): o limite pelo valor dito só leva à cobrança; a despedida e o silêncio contam as
   // rodadas depois que a chave ou o link saiu — ninguém fica sem resposta sem ter sido cobrado.
-  const cobradaNoTurno = cobrancaFeita(openingContext.context.messages);
+  const cobradaNoTurno = cobrancaFeita(falasDaRegua);
   const horaDeCobrarNoTurno = !preview && limiteDaConversaGratuitaNoTurno && !cobradaNoTurno;
   const gratuitaEsgotadaNoTurno =
     limiteDaConversaGratuitaNoTurno && cobradaNoTurno &&
-    conversaGratuitaEsgotada(openingContext.context.messages, agentConfig?.pricing?.free_replies_after_offer, 'cobranca');
+    conversaGratuitaEsgotada(falasDaRegua, agentConfig?.pricing?.free_replies_after_offer, 'cobranca');
   // Passou do limite e já recebeu a despedida: a rodada não comercial fica sem resposta até ela pagar (09/12/2026).
   const gratuitaEncerradaNoTurno =
     gratuitaEsgotadaNoTurno &&
-    conversaGratuitaEncerrada(openingContext.context.messages, agentConfig?.pricing?.free_replies_after_offer, 'cobranca');
+    conversaGratuitaEncerrada(falasDaRegua, agentConfig?.pricing?.free_replies_after_offer, 'cobranca');
   if (horaDeCobrarNoTurno) runLog.info('conversa gratuita no limite sem cobrança — hora de cobrar', {});
   if (gratuitaEsgotadaNoTurno && !gratuitaEncerradaNoTurno) {
     runLog.info('conversa gratuita no limite — despedida até o pagamento', {});

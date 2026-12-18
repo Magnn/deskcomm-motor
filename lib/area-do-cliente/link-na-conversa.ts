@@ -81,7 +81,9 @@ export function jaComprou(tags: readonly string[]): boolean {
  * primeira resposta depois da compra. Texto fixo, curto, sem oferta. Puro.
  */
 export function paragrafoDoLinkDaArea(): string {
-  return `Daqui pra frente, me chama pelo seu app, que é por lá que eu te acompanho de pertinho e fica tudo guardado, o que você comprou e cada etapa. É só tocar e me escrever por lá: ${MARCA_DA_AREA}`;
+  // 18/12/2026: quem entra no app recompra o dobro (13,8% → 25,8%; 30,8% de quem faz algo lá), mas só 26 de 268 faziam
+  // algo. O convite passa a dar uma tarefa: a carta do dia, a ação mais usada lá dentro.
+  return `Daqui pra frente, me chama pelo seu app, que é por lá que eu te acompanho de pertinho e fica tudo guardado. A sua carta de hoje já está te esperando lá: toca, vira a carta e me conta o que saiu pra você. ${MARCA_DA_AREA}`;
 }
 
 /**
