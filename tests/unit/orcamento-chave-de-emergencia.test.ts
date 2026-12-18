@@ -194,3 +194,24 @@ describe(".env.example e .env.hostgator.example documentam a alavanca", () => {
     }
   });
 });
+
+describe("o raciocínio da DeepSeek chega à IA do app (18/12/2026)", () => {
+  it("⭐ DEEPSEEK_THINKING=disabled sobrevive ao lib/env.ts e desliga o raciocínio na config da IA do app", async () => {
+    vi.resetModules();
+    const anterior = process.env.DEEPSEEK_THINKING;
+    process.env.DEEPSEEK_THINKING = "disabled";
+    try {
+      const { env } = await import("@/lib/env");
+      const { llmEdgeConfigFromEnv } = await import("@/lib/agent-engine/edge/llm/credentials");
+      expect(llmEdgeConfigFromEnv(env).deepseekThinking).toBe("disabled");
+      process.env.DEEPSEEK_THINKING = "lixo";
+      vi.resetModules();
+      const { env: env2 } = await import("@/lib/env");
+      expect(env2.DEEPSEEK_THINKING).toBeUndefined();
+    } finally {
+      if (anterior === undefined) delete process.env.DEEPSEEK_THINKING;
+      else process.env.DEEPSEEK_THINKING = anterior;
+      vi.resetModules();
+    }
+  });
+});
