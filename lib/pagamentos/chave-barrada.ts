@@ -18,8 +18,11 @@ const JANELA_MS = 7 * 24 * 3_600_000;
 
 /** A fala diz que o banco barrou o Pix ou avisou golpe. */
 export function bancoBarrouAChave(texto: string): boolean {
-  return BANCO_BARROU.test(texto);
+  return BANCO_BARROU.test(umEspaco(texto));
 }
+
+/** "Não  consigo  mandar" (espaços duplos do teclado, 18/12/2026): as regras contam com um espaço entre as palavras. */
+const umEspaco = (texto: string): string => texto.replace(/\s+/g, " ");
 
 /**
  * A chave principal (`chave`, como vai no balão) saiu para a pessoa e, depois disso, ela disse que o banco barrou.
@@ -51,7 +54,7 @@ const NAO_DEU_COM_A_CHAVE =
   /\b(tem|t[eé]m|teria|manda|me (passa|manda|envia)|n[aã]o tem)\b[^.!?\n]{0,15}\boutra chave|outra (chave|forma de pag|op[cç][aã]o de pag)|n[aã]o (consigo|consegui|t[oô] conseguindo|estou conseguindo)\b[^.!?\n]{0,30}\b(chave|pix)\b|chave\b[^.!?\n]{0,20}\bn[aã]o (aparece|encontrad|funciona|vai|aceita|existe|deu)|n[aã]o (aceita|aceitou|foi|vai|deu)\b[^.!?\n]{0,20}\b(essa|esta|a) chave/i;
 
 export function naoDeuComAChave(texto: string): boolean {
-  return NAO_DEU_COM_A_CHAVE.test(texto);
+  return NAO_DEU_COM_A_CHAVE.test(umEspaco(texto));
 }
 
 /**
