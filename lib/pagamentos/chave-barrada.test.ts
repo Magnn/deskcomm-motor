@@ -41,7 +41,7 @@ describe("chaveBarradaNaConversa", () => {
 });
 
 describe("não consigo com essa chave (18/12/2026)", () => {
-  it.each(["Não tém outra chave pix não", "Não consigo mandar 0 pix com está chave me desculpe", "tem outra chave?", "a chave não aparece aqui", "não aceita essa chave"])("pega: %s", (f) => {
+  it.each(["Não tém outra chave pix não", "Não consigo mandar 0 pix com está chave me desculpe", "Não  consigo  mandar 0 pix com está  chave  me desculpe", "tem outra chave?", "a chave não aparece aqui", "não aceita essa chave"])("pega: %s", (f) => {
     expect(naoDeuComAChave(f)).toBe(true);
   });
   it.each(["qual a chave?", "manda a chave", "vou pagar amanhã", "essa chave tá no nome de quem?"])("não pega: %s", (f) => {
