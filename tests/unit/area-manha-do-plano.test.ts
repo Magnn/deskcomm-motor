@@ -11,7 +11,7 @@
 import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { lerManha, manhaGravada, pedidoDaManha, temAManha, type DadosDaManha } from "@/lib/area-do-cliente/manha";
+import { historiaDasFalas, lerManha, manhaGravada, naProvaDaManha, pedidoDaManha, temAManha, type DadosDaManha } from "@/lib/area-do-cliente/manha";
 
 const MANHA = { carta: "A Estrela pede calma.", energia: "A Lua em Touro conversa com o seu Sol.", gesto: "Beba um copo de água olhando o céu." };
 
@@ -32,7 +32,7 @@ function adminFalso() {
         h.chamadas.push([tabela, metodo, resto.length ? [arg, ...resto] : arg]);
         return q;
       };
-      for (const m of ["select", "eq", "gte", "limit", "order"]) q[m] = reg(m);
+      for (const m of ["select", "eq", "gte", "limit", "order", "not"]) q[m] = reg(m);
       q.upsert = async (linha: unknown, opcoes: unknown) => {
         h.chamadas.push([tabela, "upsert", [linha, opcoes]]);
         return { error: null };
@@ -163,5 +163,39 @@ describe("a mão da semana do plano", () => {
     expect(await maoDoPlanoLivre(adminFalso() as never, org, "c-1")).toBe(true);
     h.listas.area_maos = [{ pago_at: new Date().toISOString() }];
     expect(await maoDoPlanoLivre(adminFalso() as never, org, "c-1")).toBe(false);
+  });
+});
+
+describe("a manhã com a história dela e o teste da manhã (18/12/2026)", () => {
+  it("o contato dos testes de 403 está fora do teste (senão o 403 não seria medido)", () => {
+    expect(naProvaDaManha("c-1")).toBe(false);
+  });
+  it("o sorteio divide perto da metade e é fixo por contato", () => {
+    const ids = Array.from({ length: 2000 }, (_, i) => `contato-${i}`);
+    const dentro = ids.filter(naProvaDaManha).length;
+    expect(dentro).toBeGreaterThan(900);
+    expect(dentro).toBeLessThan(1100);
+    expect(naProvaDaManha("contato-7")).toBe(naProvaDaManha("contato-7"));
+  });
+  it("⭐ o pedido leva o que ela contou e proíbe inventar e falar de volta a quem morreu", () => {
+    const dados: DadosDaManha = {
+      primeiroNome: "Ana",
+      foco: null,
+      carta: { nome: "A Estrela", mensagem: "m", sentidoGeral: "s" },
+      nascimento: null,
+      hoje: { dia: "2026-12-18", luaSigno: "Touro", solSigno: "Sagitário", fase: "crescente" },
+      historia: ["O Dardson sumiu faz 10 meses e eu não esqueço ele"],
+    };
+    const p = pedidoDaManha("Loja", dados, "tom");
+    expect(p).toContain("O Dardson sumiu faz 10 meses");
+    expect(p).toMatch(/Não invente nada/);
+    expect(p).toMatch(/nunca fale dessa pessoa voltar/);
+    expect(pedidoDaManha("Loja", { ...dados, historia: [] }, "tom")).not.toContain("conversas do atendimento");
+  });
+  it("as falas entram na ordem do tempo, sem reação, mídia, link nem fala curta", () => {
+    expect(historiaDasFalas(["[reação: 🙏]", "ok", "Ele voltou a falar comigo ontem à noite", null, "https://x.com/a", "Faz dois anos que estamos juntos"])).toEqual([
+      "Faz dois anos que estamos juntos",
+      "Ele voltou a falar comigo ontem à noite",
+    ]);
   });
 });

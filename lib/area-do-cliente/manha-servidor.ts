@@ -17,7 +17,7 @@ import { mapaDoDia } from "@/lib/relatorio/astrologia";
 import { MENSAGEM_DO_DIA, cartaDoDia } from "./carta-do-dia";
 import { ceuDoNascimento } from "./ceu";
 import { faseDaLua } from "./lua";
-import { manhaGravada, type DadosDaManha, type ManhaDela } from "./manha";
+import { FALAS_DA_HISTORIA, historiaDasFalas, manhaGravada, type DadosDaManha, type ManhaDela } from "./manha";
 import { escreverManha } from "./manha-ia";
 import { ehFoco } from "./perfil";
 
@@ -43,6 +43,16 @@ export async function manhaDoDia(
     .eq("contact_id", d.contactId)
     .maybeSingle();
   const focoBruto = (perfil as { foco: string | null } | null)?.foco;
+  const { data: falas } = await admin
+    .from("messages")
+    .select("body")
+    .eq("organization_id", org.id)
+    .eq("contact_id", d.contactId)
+    .eq("direction", "inbound")
+    .not("body", "is", null)
+    .order("created_at", { ascending: false })
+    .limit(FALAS_DA_HISTORIA);
+  const historia = historiaDasFalas(((falas ?? []) as { body: string | null }[]).map((f) => f.body));
   const carta = cartaDoDia(d.contactId, d.dia);
   const ceu = ceuDoNascimento(d.nascimento);
   const hoje = mapaDoDia(d.dia);
@@ -52,6 +62,7 @@ export async function manhaDoDia(
     carta: { nome: carta.nome, mensagem: MENSAGEM_DO_DIA[carta.id] ?? "", sentidoGeral: carta.sentido.geral },
     nascimento: ceu ? { sol: ceu.sol, lua: ceu.lua, luaCerta: ceu.luaCerta } : null,
     hoje: { dia: d.dia, luaSigno: hoje.Lua.signo, solSigno: hoje.Sol.signo, fase: faseDaLua(d.agora ?? new Date()) },
+    historia,
   };
 
   let r: Awaited<ReturnType<typeof escreverManha>>;

@@ -551,6 +551,8 @@ export const AREA_IT: Record<string, string> = {
   "A energia do seu dia": "L'energia della tua giornata",
   "Um gesto para hoje": "Un gesto per oggi",
   "Escrevendo a sua manhã…": "Stiamo scrivendo la tua mattina…",
+  "Ouvir a sua carta": "Ascolta la tua carta",
+  "Gravando a sua carta…": "Stiamo registrando la tua carta…",
   "Com o plano, toda manhã a sua carta do dia vem lida para você, e a energia do dia vem pelo seu Sol e a sua Lua.": "Con il piano, ogni mattina la tua carta del giorno arriva letta per te, e l'energia del giorno arriva dal tuo Sole e dalla tua Luna.",
   "Conhecer o plano": "Scopri il piano",
   "Uma leitura da mão por semana, inteira: as cinco linhas.": "Una lettura della mano a settimana, completa: le cinque linee.",

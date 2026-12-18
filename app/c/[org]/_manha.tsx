@@ -7,7 +7,7 @@
  */
 import * as React from "react";
 
-import { Loader2, Sunrise } from "lucide-react";
+import { Loader2, Sunrise, Volume2 } from "lucide-react";
 
 import type { ManhaDela } from "@/lib/area-do-cliente/manha";
 
@@ -25,6 +25,9 @@ export interface TextosDaManha {
   tentarDeNovo: string;
   convite: string;
   verPlano: string;
+  /** O botão da carta falada (18/12/2026). */
+  ouvir: string;
+  gravando: string;
 }
 
 export function ManhaDoCliente({ slug, cor, tx, tm }: { slug: string; cor: string; tx: TextosDaArea; tm: TextosDaManha }) {
@@ -59,6 +62,7 @@ export function ManhaDoCliente({ slug, cor, tx, tm }: { slug: string; cor: strin
         </div>
       ) : (
         <div className="mt-3 space-y-4">
+          <OuvirACarta slug={slug} cor={cor} tx={tx} tm={tm} />
           <Parte titulo={tm.carta} texto={estado.m.carta} />
           <Parte titulo={tm.energia} texto={estado.m.energia} />
           <div className="rounded-2xl px-4 py-3" style={{ background: `${cor}1f` }}>
@@ -68,6 +72,37 @@ export function ManhaDoCliente({ slug, cor, tx, tm }: { slug: string; cor: strin
         </div>
       )}
     </section>
+  );
+}
+
+/** A carta falada na voz do agente: o áudio só é pedido no toque (nada é sintetizado para quem só lê). */
+function OuvirACarta({ slug, cor, tx, tm }: { slug: string; cor: string; tx: TextosDaArea; tm: TextosDaManha }) {
+  const [voz, setVoz] = React.useState<{ fase: "parada" } | { fase: "gravando" } | { fase: "pronta"; url: string } | { fase: "erro"; mensagem: string }>({
+    fase: "parada",
+  });
+  const ouvir = async () => {
+    setVoz({ fase: "gravando" });
+    const r = await postarJson<{ url: string }>(`/api/v1/area/publica/${slug}/manha/voz`, {}, tx);
+    setVoz(r.ok ? { fase: "pronta", url: r.data.url } : { fase: "erro", mensagem: r.mensagem });
+  };
+  if (voz.fase === "pronta") {
+    return <audio controls autoPlay src={voz.url} className="w-full" data-testid="area-manha-audio" />;
+  }
+  return (
+    <div>
+      <button
+        type="button"
+        onClick={() => void ouvir()}
+        disabled={voz.fase === "gravando"}
+        className="inline-flex min-h-11 items-center gap-2 rounded-full px-4 text-[15px] font-semibold text-white disabled:opacity-70"
+        style={{ background: cor }}
+        data-testid="area-manha-ouvir"
+      >
+        {voz.fase === "gravando" ? <Loader2 aria-hidden className="h-4 w-4 animate-spin" /> : <Volume2 aria-hidden className="h-4 w-4" />}
+        {voz.fase === "gravando" ? tm.gravando : tm.ouvir}
+      </button>
+      {voz.fase === "erro" ? <p className={`mt-2 ${DETALHE}`}>{voz.mensagem}</p> : null}
+    </div>
   );
 }
 

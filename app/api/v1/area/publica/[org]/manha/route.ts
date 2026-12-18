@@ -11,7 +11,7 @@ import { checkRateLimit } from "@/lib/ai/dispatcher/rate-limit";
 import { assinaturaAtiva, lerAssinatura } from "@/lib/area-do-cliente/circulo";
 import { diaNoFuso, primeiroNome } from "@/lib/area-do-cliente/dados";
 import { NAO_ENCONTRADA, contextoDaArea } from "@/lib/area-do-cliente/http";
-import { temAManha } from "@/lib/area-do-cliente/manha";
+import { naProvaDaManha, temAManha } from "@/lib/area-do-cliente/manha";
 import { manhaDoDia } from "@/lib/area-do-cliente/manha-servidor";
 import { temPlanoSemanal } from "@/lib/area-do-cliente/plano-semanal";
 import { nomeDoContato } from "@/lib/contacts/rotulo-do-contato";
@@ -35,7 +35,7 @@ export async function POST(req: NextRequest, { params }: Ctx): Promise<Response>
     temPlanoSemanal(admin, org.id, sessao.contactId, agora),
     org.config.circulo?.ativo ? lerAssinatura(admin, org.id, sessao.contactId) : Promise.resolve(null),
   ]);
-  if (!temAManha({ noPlano, noCirculo: assinaturaAtiva(validoAte, agora) })) {
+  if (!temAManha({ noPlano, noCirculo: assinaturaAtiva(validoAte, agora) }) && !naProvaDaManha(sessao.contactId)) {
     return ERRO(403, "sem_plano", "A sua manhã vem com o plano.");
   }
 
