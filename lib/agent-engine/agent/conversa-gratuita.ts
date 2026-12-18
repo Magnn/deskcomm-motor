@@ -208,6 +208,22 @@ export function blocoDaConversaGratuitaEsgotada(esgotada: boolean, caminhos: rea
 }
 
 /**
+ * A DESPEDIDA QUE PERGUNTA NÃO SAI. 18/12/2026: no turno da despedida o bloco dizia "NÃO termine em pergunta", e o modelo
+ * escreveu "E o seu pai, como passou a noite? Tomou o remédio direito?" — conversa nova, sem oferta, e a próxima resposta
+ * dela cairia no silêncio. Instrução em texto não segurou; o envio recusa e o modelo reescreve a despedida.
+ */
+export function despedidaQuePergunta(corpo: string | null | undefined, turnoDaDespedida: boolean, caminhos: readonly string[] = []): string | null {
+  if (!turnoDaDespedida || !PERGUNTOU.test((corpo ?? '').trim())) return null;
+  const lista = caminhos.length > 0 ? caminhos.join(', ') : 'o trabalho';
+  return (
+    'Envio recusado: este é o turno da DESPEDIDA até o pagamento e a mensagem termina em pergunta. Reescreva em UMA ' +
+    `mensagem curta, sem pergunta: acolha em meia frase o que ela disse; diga com carinho que daqui pra frente o seu ` +
+    `acompanhamento é de quem começa o trabalho (${lista}); e que, quando ela quiser começar, é só te dizer o que cabe ` +
+    'pra ela hoje de entrada, que você firma o nome dela no mesmo dia.'
+  );
+}
+
+/**
  * HORA DE COBRAR: ela passou do limite depois do valor, mas a chave ainda não saiu. Ninguém fica sem resposta antes de
  * ser cobrado (decisão do dono, 11/12/2026): neste turno a cobrança sai, e quem disser o dia segue atendida.
  */
