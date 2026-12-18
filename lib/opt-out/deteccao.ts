@@ -338,6 +338,37 @@ export function ehRecusaDaOferta(texto: string | null | undefined): boolean {
   return FRASES_DE_RECUSA.some((re) => re.test(normalizarTexto(texto.trim())));
 }
 
+/**
+ * ═══ QUANDO ELA FALA DE OUTRA PESSOA ═══
+ *
+ * Num atendimento sobre a vida da pessoa, "parar de mandar" e "não me liga mais" quase sempre são o ASSUNTO, não um
+ * pedido à empresa. Medido em produção (04–18/12/2026), todos calados como opt-out:
+ *   "Mas vc acha que devo parar de mandar bom dia boa tarde boa noite"   (ela, para o homem)
+ *   "Ele não para de escrever"                                             (ele)
+ *   "Ele não me liga mais quando eu ligo ele não me atende"                (ele — este gravou `is_blocked`)
+ * A regra: o sujeito é outra pessoa, ela fala do que ELA manda, ou a mensagem é PARA outra pessoa → não é pedido.
+ * A palavra solta ("PARAR", "SAIR") continua valendo sempre.
+ */
+const OUTRA_PESSOA =
+  "ele|ela|eles|elas|marido|esposo|esposa|namorado|namorada|noivo|noiva|ex|amante|filho|filha|mae|pai|irma|irmao|" +
+  "sogra|sogro|patrao|chefe|cunhado|cunhada|vizinho|vizinha";
+const FALA_DE_OUTRA_PESSOA: readonly RegExp[] = [
+  // "ele não para de escrever", "meu marido não me liga mais", "ela nunca para de me mandar"
+  new RegExp(
+    `\\b(?:${OUTRA_PESSOA})\\s+(?:(?:nao|ja|nunca|so|tambem|mais)\\s+)*(?:me\\s+|te\\s+)?` +
+      `(?:par(?:ar|a|e|em|ou|ava)\\s+de|(?:mande|manda|mandem|envie|envia|chame|chama|ligue|liga|escreve)\\s+mais)\\b`,
+    "u",
+  ),
+  // "devo parar de mandar bom dia", "vou parar de procurar ele", "eu parei de mandar" — o que ELA manda
+  /\b(?:(?:devo|vou|preciso|tenho\s+que|deveria|consigo)\s+(?:\w+\s+)?parar|eu\s+(?:ja\s+)?(?:parei|paro))\s+de\s+(?:te\s+|lhe\s+)?(?:mandar|enviar|escrever|chamar|ligar|insistir|procurar)\b/u,
+  // "parar de mandar mensagem pra ele" — a mensagem é para outra pessoa
+  new RegExp(
+    `\\bpar(?:ar|a|e|em)\\s+de\\s+(?:mandar|enviar|escrever|ligar|chamar)\\b[^.!?]{0,40}\\b(?:pra|para|pro|ao|a)\\s+` +
+      `(?:(?:o|a|meu|minha)\\s+)?(?:${OUTRA_PESSOA})\\b`,
+    "u",
+  ),
+];
+
 /** A mensagem inteira é a palavra-chave (ignorando pontuação e emoji de borda). */
 function ehPalavraIsolada(normalizado: string): boolean {
   const somenteLetras = normalizado.replace(/[^a-z]/gu, "");
@@ -353,6 +384,7 @@ export function ehPedidoDeOptOut(texto: string | null | undefined): boolean {
   const normalizado = normalizarTexto(texto.trim());
   if (normalizado === "") return false;
   if (ehPalavraIsolada(normalizado)) return true;
+  if (FALA_DE_OUTRA_PESSOA.some((re) => re.test(normalizado))) return false;
   return FRASES_DE_OPT_OUT.some((re) => re.test(normalizado));
 }
 
@@ -365,6 +397,7 @@ export function ehOptOutProvavel(texto: string | null | undefined): boolean {
   if (!texto) return false;
   if (ehPedidoDeOptOut(texto)) return true;
   const normalizado = normalizarTexto(texto.trim());
+  if (FALA_DE_OUTRA_PESSOA.some((re) => re.test(normalizado))) return false;
   return FRASES_AMBIGUAS_DE_OPT_OUT.some((re) => re.test(normalizado));
 }
 

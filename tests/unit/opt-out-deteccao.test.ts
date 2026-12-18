@@ -350,3 +350,33 @@ describe("o runtime do agente usa a MESMA regra da ingestão", () => {
     expect(detectAmbiguousOptOut("posso sair antes das 15h?")).toBe(false);
   });
 });
+
+describe("quando ela fala de outra pessoa (18/12/2026, medido em produção)", () => {
+  const FALA_DE_OUTRO = [
+    "Mas vc acha que devo parar de mandar bom dia boa tarde boa noite",
+    "Ele não para de escrever",
+    "Ele não me liga mais quando eu ligo ele não me atende",
+    "meu marido não me manda mais mensagem",
+    "ela parou de me mandar mensagem",
+    "vou parar de mandar mensagem pra ele",
+    "eu já parei de procurar ele",
+    "será que devo parar de ligar pro meu ex?",
+  ];
+  it.each(FALA_DE_OUTRO)("não bloqueia nem escala: %s", (frase) => {
+    expect(ehPedidoDeOptOut(frase)).toBe(false);
+    expect(ehOptOutProvavel(frase)).toBe(false);
+  });
+
+  const PEDIDO_DE_VERDADE = [
+    "para de me mandar mensagem",
+    "pode parar de mandar mensagem",
+    "eu peço pra parar de mandar mensagem",
+    "eu quero que você pare de me mandar mensagem",
+    "quero parar de receber",
+    "não me ligue mais",
+    "PARAR",
+  ];
+  it.each(PEDIDO_DE_VERDADE)("continua bloqueando: %s", (frase) => {
+    expect(ehPedidoDeOptOut(frase)).toBe(true);
+  });
+});
