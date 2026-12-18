@@ -84,6 +84,9 @@ interface Rodada {
   anterior: string;
 }
 
+/** A fala termina em pergunta (com emoji ou reticências depois do ponto de interrogação). */
+const PERGUNTOU = /\?[\s\p{Extended_Pictographic}\uFE0F\u200D.…]*$/u;
+
 const rodadaComercial = (r: Rodada): boolean => COMERCIAL.test(r.texto) || PERGUNTA_DE_PAGAMENTO.test(r.anterior.trim());
 
 /** De onde a conversa gratuita começa a contar: o valor dito (a oferta) ou a cobrança enviada (chave, link, código). */
@@ -144,6 +147,11 @@ export function conversaGratuitaEsgotada(mensagens: readonly MensagemDaConversa[
  */
 export function conversaGratuitaEncerrada(mensagens: readonly MensagemDaConversa[], limite: number | null | undefined, ancora: Ancora = 'preco'): boolean {
   if (!limite || limite <= 0) return false;
+  // Quem pergunta escuta a resposta (dono, 18/12/2026: "não pode parar de supetão"). A despedida nunca termina em
+  // pergunta; se a última fala nossa perguntou (um retorno, uma oferta), este turno responde — e, no limite, é a
+  // despedida com a oferta que sai, não o silêncio.
+  const aberta = rodadasDepoisDaOferta(mensagens, ancora)?.aberta;
+  if (aberta && PERGUNTOU.test(aberta.anterior.trim())) return false;
   const gratuitas = rodadasGratuitasRespondidas(mensagens, ancora);
   return gratuitas !== null && gratuitas > limite;
 }
