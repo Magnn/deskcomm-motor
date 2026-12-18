@@ -183,6 +183,13 @@ function citaQuemRecebe(texto: string, chave: ChavePixDaEmpresa): boolean {
   const normalizado = semAcento(texto);
   const nomes = semAcento(chave.holder).split(/\s+/).filter(Boolean);
   if (nomes.length >= 2 && normalizado.includes(nomes[0]!) && normalizado.includes(nomes[nomes.length - 1]!)) return true;
+  // O banco abrevia a razão social: "Arcanum I D LTDA" (Dock, 18/12/2026 — R$ 67 da Sinastria ficou sem registro). O
+  // primeiro nome por extenso e cada um dos seguintes por extenso OU pela inicial, na ordem.
+  if (nomes.length >= 2) {
+    const escapar = (t: string) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const resto = nomes.slice(1).map((n) => `(?:${escapar(n)}|${escapar(n[0]!)}\\.?)`).join("\\s+");
+    if (new RegExp(`\\b${escapar(nomes[0]!)}\\s+${resto}(?![a-z])`).test(normalizado)) return true;
+  }
   const digitos = chave.key.replace(/\D/g, "");
   return digitos.length >= 8 && texto.replace(/\D/g, "").includes(digitos.slice(-8));
 }
