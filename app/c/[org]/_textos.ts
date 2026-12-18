@@ -3,6 +3,8 @@
  * navegador não têm o provedor de idioma da equipe.
  */
 import { FOCOS, NOME_DO_FOCO } from "@/lib/area-do-cliente/perfil";
+import { SINAL, TIPOS_DE_SINAL, type TipoDeSinal } from "@/lib/area-do-cliente/sinais";
+import type { TextosDosSinais } from "./_sinais";
 
 import type { TextosDoAconteceu } from "./_aconteceu";
 import type { TextosDoAviso } from "./_aviso";
@@ -480,6 +482,26 @@ export function textosDaManha(t: (s: string) => string): TextosDaManha {
     verPlano: t("Conhecer o plano"),
     ouvir: t("Ouvir a sua carta"),
     gravando: t("Gravando a sua carta…"),
+  };
+}
+
+/** Sinais dele (`_sinais.tsx`, 0990). */
+export function textosDosSinais(t: (s: string) => string): TextosDosSinais {
+  return {
+    sobretitulo: t("Sinais dele"),
+    pergunta: t("O que essa pessoa fez hoje? Marque num toque."),
+    termometro: t("Termômetro dos sinais"),
+    faixa: { frio: t("Frio"), morno: t("Morno"), aquecendo: t("Aquecendo"), quente: t("Quente") },
+    subindo: t("Subindo"),
+    caindo: t("Caindo"),
+    estavel: t("Estável"),
+    semSinais: t("Marque o primeiro sinal e o termômetro aparece."),
+    ultimos: t("Últimos sinais"),
+    hoje: t("hoje"),
+    ontem: t("ontem"),
+    haDias: t("há {n} dias"),
+    aviso: t("O termômetro lê só o que você marcou aqui. É um espelho, não uma previsão."),
+    rotulos: Object.fromEntries(TIPOS_DE_SINAL.map((tipo) => [tipo, t(SINAL[tipo].rotulo)])) as Record<TipoDeSinal, string>,
   };
 }
 
