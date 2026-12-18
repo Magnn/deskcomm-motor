@@ -103,6 +103,7 @@ import { blocoDaEntrada, blocoDaEntradaImediata, blocoDaPropostaDeEntrada, bloco
 import { linkDePagamentoNoCorpo, linksDePagamentoDaConfig } from '@/lib/pagamentos/pix-na-conversa';
 import { blocoDoLugarDoContato, blocoDoPrecoInternacional, precoInternacionalDoContato } from '@/lib/preco/preco-internacional';
 import { recusaDoModelo } from './recusa-do-modelo';
+import { adiantaRelatorio, blocoDoRelatorioAguardando, relatoriosAguardandoPagamento } from '@/lib/preco/relatorio-antes-de-pagar';
 import { JANELA_DIAS as JANELA_DOS_SINAIS, blocoDosSinais, ehTipoDeSinal, type TipoDeSinal } from '@/lib/area-do-cliente/sinais';
 import { blocoDoPedidoDaChave, complementoDaChave, pediuAChave, trazPix } from '@/lib/preco/pediu-a-chave';
 import { blocoDosDadosDoCliente, dadosQueFaltam, dadosValidos, DIAS_PARA_PEDIR, jaPediuOsDados, paragrafoDoPedidoDosDados, type DadoQueFalta } from '@/lib/conversoes/dados-do-cliente';
@@ -3263,7 +3264,11 @@ async function executarTurnoDoAgente(
   } catch (err) {
     runLog.warn('sinais dele não lidos — o turno segue sem eles', { error: (err instanceof Error ? err.message : String(err)).slice(0, 120) });
   }
+  // O RELATÓRIO EM PDF NÃO SE ADIANTA (`lib/preco/relatorio-antes-de-pagar.ts`, 18/12/2026): cobrado e ainda não pago.
+  const relatoriosAguardandoNoTurno = relatoriosAguardandoPagamento(extrasDoTurno, openingContext.context.messages, extrasPagosNoTurno, new Date());
+  if (relatoriosAguardandoNoTurno.length > 0) runLog.info('relatório em PDF aguardando o pagamento', { relatorios: relatoriosAguardandoNoTurno.map((e) => e.name) });
   const blocoDosExtrasDoTurno =
+    blocoDoRelatorioAguardando(relatoriosAguardandoNoTurno) +
     blocoDosSinaisDoTurno +
     blocoDosExtras(extrasDoTurno, extrasPagosNoTurno, openingContext.context.messages, new Date()) +
     blocoDoQueJaComprou(extrasDoTurno, extrasJaCompradosNoTurno) +
@@ -5213,6 +5218,12 @@ async function executarTurnoDoAgente(
           }
           // A RECUSA PRONTA DO MODELO, EM INGLÊS (`recusa-do-modelo.ts`): 16/12/2026 saiu "I'm sorry, but I can't help
           // with this request." para uma cliente em sofrimento, no meio da conversa em português.
+          // O RELATÓRIO EM PDF NÃO SE ADIANTA NO CHAT (`adiantaRelatorio`): cobrado, ainda não pago e não confirmado agora.
+          const adiantou = comprovanteConfirmado ? null : adiantaRelatorio(body, relatoriosAguardandoNoTurno);
+          if (adiantou) {
+            runLog.warn('conteúdo de relatório em PDF adiantado no chat antes do pagamento — envio recusado', {});
+            return { ok: false, error: { code: 'relatorio_antes_do_pagamento', message: adiantou } };
+          }
           const recusaPronta = recusaDoModelo(body);
           if (recusaPronta) {
             runLog.warn('recusa automática do modelo em inglês — envio recusado', {});
