@@ -411,6 +411,13 @@ const schema = z.object({
    * Mesmo raciocínio de APP_ACCENT_HEX, algumas linhas abaixo.
    */
   AI_BUDGET_ENFORCEMENT: z.string().optional().default("on"),
+  /**
+   * O raciocínio da DeepSeek nas chamadas de IA do APP (área do cliente, prospecção, automações), irmã de
+   * `lib/agent-engine/env.ts`. 18/12/2026: sem esta linha o Zod a removia, `llmEdgeConfigFromEnv` lia ausente e ligava o
+   * raciocínio — a manhã e as leituras pagas da área gastavam o teto inteiro pensando e voltavam VAZIAS (3 de 3 leituras
+   * pagas em 22/11, toda manhã já pedida). Valor estranho vira ausente: nunca derruba o app (ver AI_BUDGET_ENFORCEMENT).
+   */
+  DEEPSEEK_THINKING: z.enum(["provider", "disabled"]).optional().catch(undefined),
 
   // As duas chaves do MOTOR que também são comportamento da INSTALAÇÃO (issue
   // #1034): o modo do portão de disclosure do atendimento e a camada semântica
