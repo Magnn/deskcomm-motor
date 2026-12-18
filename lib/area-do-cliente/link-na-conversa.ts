@@ -25,6 +25,8 @@
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import { trazCobranca } from "@/lib/pagamentos/cobranca-anunciada";
+
 import { lerConfigDaArea } from "./config";
 import { ORIGEM_DA_AREA } from "./marcas";
 import { registrarEvento } from "./eventos";
@@ -80,7 +82,27 @@ export function jaComprou(tags: readonly string[]): boolean {
  * medido em 10 dias, 1 de 26 compradoras elegíveis recebeu o link. Agora o parágrafo vai anexado ao fim da
  * primeira resposta depois da compra. Texto fixo, curto, sem oferta. Puro.
  */
-export function paragrafoDoLinkDaArea(): string {
+/**
+ * O APP PARA QUEM AINDA NÃO COMPROU (18/12/2026, pedido do dono). Medido: cobrada e sem pagar no mesmo dia, só 2,3% pagam
+ * depois — mais uma oferta não muda isso; um motivo grátis de voltar (a carta do dia, os Sinais dele) muda o vínculo, e
+ * quem entra na área recompra o dobro. O convite vai quando ela PEDE, quando ESFRIOU (cobrada há mais de
+ * `HORAS_PARA_ESFRIAR` sem pagar) e na DESPEDIDA da conversa gratuita. Só onde a carta do dia está ligada: é ela (e os
+ * sinais) que o convite promete.
+ */
+export const HORAS_PARA_ESFRIAR = 24;
+
+/** Foi cobrada (chave, link ou código) há mais de `HORAS_PARA_ESFRIAR` horas? Quem chama já sabe que ela não comprou. Pura. */
+export function esfriouSemPagar(mensagens: ReadonlyArray<{ direction: string; body?: string | null; sent_at?: string }>, agora: Date): boolean {
+  const limite = agora.getTime() - HORAS_PARA_ESFRIAR * 3_600_000;
+  return mensagens.some(
+    (m) => m.direction === "outbound" && m.sent_at !== undefined && new Date(m.sent_at).getTime() < limite && trazCobranca(m.body ?? ""),
+  );
+}
+
+export function paragrafoDoLinkDaArea(semCompra = false): string {
+  if (semCompra) {
+    return `Enquanto isso, deixei um cantinho seu no app, de presente: a sua carta de hoje já está te esperando, e tem um lugar pra você marcar os sinais dele e ver se está esquentando. É só tocar: ${MARCA_DA_AREA}`;
+  }
   // 18/12/2026: quem entra no app recompra o dobro (13,8% → 25,8%; 30,8% de quem faz algo lá), mas só 26 de 268 faziam
   // algo. O convite passa a dar uma tarefa: a carta do dia, a ação mais usada lá dentro.
   return `Daqui pra frente, me chama pelo seu app, que é por lá que eu te acompanho de pertinho e fica tudo guardado. A sua carta de hoje já está te esperando lá: toca, vira a carta e me conta o que saiu pra você. ${MARCA_DA_AREA}`;
@@ -109,9 +131,12 @@ export async function podeReceberOLinkDaArea(
     agora?: Date;
     /** Ela pediu o link agora (`pediuOLinkDaArea`): vai mesmo com convite recente ou com uso do app. */
     pediu?: boolean;
+    /** O turno decidiu convidar quem ainda não comprou (esfriou ou despedida): ver `HORAS_PARA_ESFRIAR`. */
+    semCompraLiberado?: boolean;
   },
 ): Promise<boolean> {
-  if (!jaComprou(args.tags)) return false;
+  const comprou = jaComprou(args.tags);
+  if (!comprou && !args.pediu && !args.semCompraLiberado) return false;
   const agora = (args.agora ?? new Date()).getTime();
   const desde = (horas: number) => new Date(agora - horas * 3_600_000).toISOString();
   try {
@@ -136,7 +161,9 @@ export async function podeReceberOLinkDaArea(
         .gte("created_at", desde(DIAS_DE_USO_DO_APP * 24))
         .limit(1),
     ]);
-    if (!lerConfigDaArea((org as { settings?: unknown } | null)?.settings).ativo) return false;
+    const config = lerConfigDaArea((org as { settings?: unknown } | null)?.settings);
+    if (!config.ativo) return false;
+    if (!comprou && !config.carta_do_dia) return false;
     if (args.pediu) return true;
     return (jaEnviado ?? []).length === 0 && (usaOApp ?? []).length === 0;
   } catch {
@@ -153,12 +180,15 @@ export async function linkDaAreaNoLugarDaMarca(args: {
   tags: readonly string[];
   /** A origem pública da instalação (`NEXT_PUBLIC_APP_URL`). */
   origem: string | undefined;
+  /** O turno liberou o convite para quem ainda não comprou (`podeReceberOLinkDaArea` com `semCompraLiberado` ou `pediu`). */
+  semCompraLiberado?: boolean;
 }): Promise<{ corpo: string } | { recusa: string }> {
   if (!temMarcaDaArea(args.corpo)) return { corpo: args.corpo };
   const recusa = (motivo: string) => ({
     recusa: `${motivo} Reescreva a mensagem SEM a marca ${MARCA_DA_AREA}.`,
   });
-  if (!jaComprou(args.tags)) return recusa("O link da área é só de quem já comprou.");
+  const comprou = jaComprou(args.tags);
+  if (!comprou && !args.semCompraLiberado) return recusa("O link da área é só de quem já comprou.");
   const origem = (args.origem ?? "").replace(/\/+$/, "");
   if (!/^https:\/\//.test(origem)) return recusa("A instalação não tem endereço público para o link.");
 
@@ -166,6 +196,9 @@ export async function linkDaAreaNoLugarDaMarca(args: {
   const slug = (org as { slug?: string } | null)?.slug;
   if (!slug || !lerConfigDaArea((org as { settings?: unknown } | null)?.settings).ativo) {
     return recusa("A área do cliente está desligada nesta empresa.");
+  }
+  if (!comprou && !lerConfigDaArea((org as { settings?: unknown } | null)?.settings).carta_do_dia) {
+    return recusa("O link da área é só de quem já comprou.");
   }
 
   const token = gerarToken();

@@ -229,6 +229,8 @@ import {
   temMarcaDeEncerramento,
 } from '@/lib/contacts/encerrar-acompanhamento';
 import {
+  esfriouSemPagar,
+  jaComprou,
   linkDaAreaNoLugarDaMarca,
   paragrafoDoLinkDaArea,
   pediuOLinkDaArea,
@@ -3441,14 +3443,22 @@ async function executarTurnoDoAgente(
   // Área do cliente: quem comprou e ainda não recebeu o link pela conversa recebe o link no fim da primeira
   // resposta deste turno que não cobra nada — anexado pelo CÓDIGO no envio, não pedido ao modelo
   // (`lib/area-do-cliente/link-na-conversa.ts`, 1 de 26 recebia quando dependia dele). Um por dia, até ela usar o app.
+  // O APP PARA QUEM AINDA NÃO COMPROU (`esfriouSemPagar`, 18/12/2026): quando esfriou ou na despedida da conversa
+  // gratuita, o convite leva a carta do dia e os Sinais dele — um motivo grátis de voltar em vez de mais uma oferta.
+  const semCompraNoTurno = !jaComprou(openingContext.context.contact.tags ?? []);
+  const conviteSemCompra =
+    semCompraNoTurno && !riscoDeVidaRecente && (gratuitaEsgotadaNoTurno || esfriouSemPagar(openingContext.context.messages, new Date()));
+  const pediuOLinkNoTurno = pediuOLinkDaArea(openingContext.context.messages);
   let linkDaAreaPendente =
     !preview &&
     (await podeReceberOLinkDaArea(deps.crmCfg.supabase, {
       organizationId: tenantId,
       contactId: leadId,
       tags: openingContext.context.contact.tags ?? [],
-      pediu: pediuOLinkDaArea(openingContext.context.messages),
+      pediu: pediuOLinkNoTurno,
+      semCompraLiberado: conviteSemCompra,
     }));
+  if (linkDaAreaPendente && semCompraNoTurno) runLog.info('convite do app para quem ainda não comprou', { pediu: pediuOLinkNoTurno });
   // DADOS DE QUEM PAGOU: o pedido vai anexado pelo código à primeira resposta que não cobra (`paragrafoDoPedidoDosDados`).
   let pedidoDosDadosPendente =
     dadosQueFaltamNoTurno.length > 0 &&
@@ -5104,6 +5114,7 @@ async function executarTurnoDoAgente(
             contactId: leadId,
             tags: openingContext.context.contact.tags ?? [],
             origem: process.env.NEXT_PUBLIC_APP_URL,
+            semCompraLiberado: conviteSemCompra || pediuOLinkNoTurno,
           });
           if ('recusa' in comArea) {
             return { ok: false, error: { code: 'area_do_cliente_indisponivel', message: comArea.recusa } };
@@ -5519,12 +5530,13 @@ async function executarTurnoDoAgente(
           let anexouOsDados = false;
           if (linkDaAreaPendente && respostaAceitaOLinkDaArea(body)) {
             const comArea = await linkDaAreaNoLugarDaMarca({
-              corpo: `${body}\n\n${paragrafoDoLinkDaArea()}`,
+              corpo: `${body}\n\n${paragrafoDoLinkDaArea(semCompraNoTurno)}`,
               admin: deps.crmCfg.supabase,
               organizationId: tenantId,
               contactId: leadId,
               tags: openingContext.context.contact.tags ?? [],
               origem: process.env.NEXT_PUBLIC_APP_URL,
+              semCompraLiberado: semCompraNoTurno,
             });
             if ('corpo' in comArea) {
               body = comArea.corpo;
