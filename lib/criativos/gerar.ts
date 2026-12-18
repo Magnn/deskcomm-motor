@@ -18,6 +18,7 @@ import { resolverModeloDoAgente } from "@/lib/rascunho-ia/gerar";
 import type { createAdminClient } from "@/lib/supabase/admin";
 
 import { type Achado, fiscalizar, regrasParaOPrompt } from "./fiscal";
+import { IDS_DOS_GATILHOS, gatilhosParaOPrompt } from "./gatilhos";
 import { aprendizados, type Vencedor, type VozDoCliente, vencedores, vozDoCliente } from "./fontes";
 
 type Admin = ReturnType<typeof createAdminClient>;
@@ -33,11 +34,18 @@ export const briefingSchema = z.object({
   objetivo: z.enum(OBJETIVOS).default("venda"),
   quantidade: z.number().int().min(1).max(6).default(4),
   dias: z.number().int().min(7).max(120).default(60),
+  /**
+   * VARIAR UM CAMPEÃO (18/12/2026): o id do anúncio vencedor. Em vez de ângulos novos, sai uma variação por gatilho com o
+   * MESMO corpo e a mesma oferta do campeão — muda o gancho, o título e as primeiras linhas. É a alavanca de maior impacto
+   * no custo por conversa (o gancho decide quem para de rolar a tela) sem jogar fora o que já vende.
+   */
+  variar: z.string().regex(/^\d{5,30}$/).optional(),
 });
 export type Briefing = z.infer<typeof briefingSchema>;
 
 const anguloSchema = z.object({
   nome: z.string().describe("Nome curto do ângulo, 2 a 4 palavras"),
+  gatilho: z.enum(IDS_DOS_GATILHOS).describe("O gatilho PRINCIPAL deste ângulo (um id da lista de gatilhos)"),
   ideia_central: z.string().describe("A uma crença que o anúncio instala, numa frase"),
   consciencia: z.enum(NIVEIS_DE_CONSCIENCIA),
   baseado_em: z.string().describe("A fala literal de cliente ou o anúncio vencedor em que este ângulo se apoia"),
@@ -92,11 +100,30 @@ Método:
 4. Escreva como a pessoa fala, frases curtas, sem jargão de marketing, sem emoji em excesso, em português do Brasil.
 5. Roteiro de vídeo: 20 a 40 segundos, cada cena com a fala, o texto/animação na tela e a imagem. Carrossel: gancho → problema → aperto → solução → prova → chamada.
 
+GATILHOS (cada ângulo usa UM gatilho principal, declarado em "gatilho", e cada ângulo um gatilho DIFERENTE; respeite o limite de cada um — persuasão que mente ou assusta derruba a conta e a confiança):
+${gatilhosParaOPrompt()}
+A persuasão boa não aparece: a pessoa se reconhece na primeira linha, sente o desejo pela cena concreta e chega à conversa por vontade própria. Nada de "compre já", urgência falsa ou adjetivo de vendedor.
+
 REGRAS DA META (anúncio que quebra estas derruba a conta inteira):
 ${regrasParaOPrompt()}
 Nunca use dado pessoal de cliente (nome, cidade, telefone) no anúncio; frase literal é de voz, não de identidade.
 Nunca invente característica, formato de entrega, bônus, prazo ou oferta que não esteja no briefing ou num anúncio vencedor: o atendimento promete exatamente o que o anúncio disse.
 Fala de cliente inspira o texto, mas NUNCA aparece no anúncio como depoimento ou citação: depoimento precisa de autorização de quem falou.`;
+
+/** O bloco do modo VARIAR: o campeão inteiro e a regra de só trocar o começo. Vazio sem campeão. Pura. */
+export function blocoDaVariacao(campeao: Vencedor | null, quantidade: number): string {
+  if (!campeao?.texto) return "";
+  return [
+    "",
+    "MODO VARIAR UM CAMPEÃO — NÃO crie ângulos novos.",
+    `O anúncio abaixo já trouxe R$ ${(campeao.receitaCents / 100).toFixed(0)} de ${campeao.compradores} compradores. Escreva ${quantidade} variações dele:`,
+    "- MANTENHA a oferta, a promessa e o corpo do texto (do 3º parágrafo em diante, quase igual).",
+    "- TROQUE o gancho (primeira frase), as duas primeiras linhas e o título. Cada variação com um gatilho principal DIFERENTE.",
+    "- \"baseado_em\" = o campeão; \"nome\" = o gatilho usado em 2 a 4 palavras.",
+    `Título do campeão: ${campeao.titulo ?? "-"}`,
+    `Texto do campeão:\n${campeao.texto}`,
+  ].join("\n");
+}
 
 export function contexto(b: Briefing, voz: VozDoCliente, venc: Vencedor[], licoes: readonly string[] = []): string {
   const lista = (xs: string[]) => (xs.length ? xs.map((x) => `- ${x}`).join("\n") : "(nenhuma no período)");
@@ -121,6 +148,7 @@ export function contexto(b: Briefing, voz: VozDoCliente, venc: Vencedor[], licoe
     ...(licoes.length
       ? ["", "O QUE OS TESTES DESTA CONTA JÁ ENSINARAM (receita real; não repita ângulo que perdeu, aprofunde o que venceu):", lista([...licoes])]
       : []),
+    blocoDaVariacao(b.variar ? (venc.find((v) => v.anuncio === b.variar) ?? null) : null, b.quantidade),
   ].join("\n");
 }
 
@@ -145,6 +173,7 @@ export async function gerarCriativos(admin: Admin, organizationId: string, b: Br
   if (!cerebro.ok) return { ok: false, codigo: cerebro.codigo };
 
   const [voz, venc, licoes] = await Promise.all([vozDoCliente(admin, organizationId, b.dias), vencedores(admin, organizationId, b.dias), aprendizados(admin, organizationId)]);
+  if (b.variar && !venc.some((v) => v.anuncio === b.variar && v.texto)) return { ok: false, codigo: "campeao_nao_encontrado" };
   const model = buildModel(cerebro.provider, cerebro.apiKey, cerebro.model);
   // Medido no 1º teste real (14/12/2026): a mesma chamada falhou uma vez e passou na seguinte. Uma nova tentativa.
   const pedir = async (prompt: string) => {

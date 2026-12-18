@@ -48,8 +48,11 @@ async function graph<T>(caminho: string, token: string, corpo?: Record<string, u
   return j;
 }
 
-/** Cria o criativo e o anúncio PAUSADO no conjunto do anúncio base. Devolve o id do anúncio novo. */
-export async function subirPausado(token: string, e: { anuncioBase: string; nome: string; texto: TextoDoCriativo }): Promise<string> {
+/**
+ * Cria o criativo e o anúncio PAUSADO no conjunto do anúncio base — ou em `conjunto` (18/12/2026: a variação de um
+ * campeão da ESCALA vai para o conjunto de TESTE, onde tem verba protegida e não disputa com os campeões).
+ */
+export async function subirPausado(token: string, e: { anuncioBase: string; nome: string; texto: TextoDoCriativo; conjunto?: string }): Promise<string> {
   const base = await graph<{ account_id: string; adset_id: string; creative?: { object_story_spec?: Spec; asset_feed_spec?: unknown } }>(
     `${e.anuncioBase}?fields=account_id,adset_id,creative{object_story_spec,asset_feed_spec}`,
     token,
@@ -60,11 +63,30 @@ export async function subirPausado(token: string, e: { anuncioBase: string; nome
   const criativo = await graph<{ id: string }>(`${conta}/adcreatives`, token, { name: e.nome, object_story_spec: spec });
   const anuncio = await graph<{ id: string }>(`${conta}/ads`, token, {
     name: e.nome,
-    adset_id: base.adset_id,
+    adset_id: e.conjunto ?? base.adset_id,
     creative: { creative_id: criativo.id },
     status: "PAUSED",
   });
   return anuncio.id;
+}
+
+export interface ConjuntoDaConta {
+  id: string;
+  nome: string;
+  campanha: string;
+  status: string;
+}
+
+/** Os conjuntos ligados ou pausados da conta, com os de TESTE primeiro (para a tela escolher onde subir). */
+export async function conjuntosDaConta(token: string, contaId: string): Promise<ConjuntoDaConta[]> {
+  const conta = contaId.startsWith("act_") ? contaId : `act_${contaId}`;
+  const r = await graph<{ data?: Array<{ id: string; name: string; effective_status: string; campaign?: { name?: string } }> }>(
+    `${conta}/adsets?fields=id,name,effective_status,campaign{name}&effective_status=${encodeURIComponent('["ACTIVE","PAUSED","CAMPAIGN_PAUSED"]')}&limit=100`,
+    token,
+  );
+  const lista = (r.data ?? []).map((a) => ({ id: a.id, nome: a.name, campanha: a.campaign?.name ?? "", status: a.effective_status }));
+  const teste = (c: ConjuntoDaConta) => (/\bteste\b/i.test(`${c.campanha} ${c.nome}`) ? 0 : 1);
+  return lista.sort((a, b) => teste(a) - teste(b));
 }
 
 /** O texto que um anúncio tem no ar (título e texto principal). Puro sobre o `object_story_spec`. */

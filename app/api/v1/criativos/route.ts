@@ -37,7 +37,10 @@ export async function POST(req: NextRequest): Promise<Response> {
 
   const admin = createAdminClient();
   const gerado = await gerarCriativos(admin, authz.org.orgId, lido.data);
-  if (!gerado.ok) return fail("unprocessable", mensagemDoErroDeRascunho(gerado.codigo), 422, { requestId });
+  if (!gerado.ok) {
+    const mensagem = gerado.codigo === "campeao_nao_encontrado" ? "Esse anúncio não aparece entre os que trouxeram venda no período." : mensagemDoErroDeRascunho(gerado.codigo);
+    return fail("unprocessable", mensagem, 422, { requestId });
+  }
   const guardados = await guardarAngulos(admin, { organizationId: authz.org.orgId, userId: authz.user.id, briefing: lido.data, angulos: gerado.resultado.angulos });
 
   await audit({
@@ -51,6 +54,8 @@ export async function POST(req: NextRequest): Promise<Response> {
       angulos: gerado.resultado.angulos.length,
       bloqueios: gerado.resultado.angulos.filter((a) => a.fiscal.some((x) => x.gravidade === "bloqueia")).length,
       vencedores: gerado.resultado.fontes.vencedores.length,
+      ...(lido.data.variar ? { variou: lido.data.variar } : {}),
+      gatilhos: gerado.resultado.angulos.map((a) => a.gatilho),
     },
   });
   return ok({ ...gerado.resultado, angulos: gerado.resultado.angulos.map((a, i) => ({ ...a, ...guardados[i] })) }, { requestId });
