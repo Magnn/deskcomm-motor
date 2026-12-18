@@ -478,6 +478,8 @@ export function textosDaManha(t: (s: string) => string): TextosDaManha {
     tentarDeNovo: t("Tentar de novo"),
     convite: t("Com o plano, toda manhã a sua carta do dia vem lida para você, e a energia do dia vem pelo seu Sol e a sua Lua. E você acende uma vela de 7 dias por quem você ama."),
     verPlano: t("Conhecer o plano"),
+    ouvir: t("Ouvir a sua carta"),
+    gravando: t("Gravando a sua carta…"),
   };
 }
 

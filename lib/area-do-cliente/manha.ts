@@ -9,6 +9,8 @@
  *
  * Pura.
  */
+import { createHash } from "node:crypto";
+
 import { NOME_DO_FOCO, type Foco } from "./perfil";
 
 export interface ManhaDela {
@@ -26,6 +28,40 @@ export interface DadosDaManha {
   carta: { nome: string; mensagem: string; sentidoGeral: string };
   nascimento: { sol: string; lua: string; luaCerta: boolean } | null;
   hoje: { dia: string; luaSigno: string; fase: string; solSigno: string };
+  /**
+   * O que ela contou no atendimento (as falas dela, da mais antiga para a mais nova). 18/12/2026: a carta passa a
+   * falar da vida DELA (o nome dele, o tempo de silêncio, o medo), não só do foco do perfil, que só 44 pessoas preencheram.
+   */
+  historia?: readonly string[];
+}
+
+/**
+ * O TESTE DA MANHÃ (18/12/2026): metade de quem não tem o plano recebe a manhã inteira — a carta com a história dela e a
+ * voz do agente —, a outra metade segue com o convite. Sorteio fixo pelo contato, para o grupo poder ser recontado depois
+ * sem gravar nada: volta à área e recompra de um grupo contra o outro. Puro.
+ */
+export function naProvaDaManha(contactId: string): boolean {
+  return createHash("sha256").update(`manha-prova:${contactId}`, "utf8").digest()[0]! % 2 === 0;
+}
+
+/** Quantas falas dela entram na manhã: o bastante para os nomes e a situação, pouco para o custo. */
+export const FALAS_DA_HISTORIA = 14;
+
+/**
+ * As falas (vindas da mais NOVA para a mais antiga, como a consulta devolve) prontas para o pedido: na ordem do tempo,
+ * sem reação, mídia ou mensagem curta demais para dizer algo da vida dela, cada uma com até 280 caracteres. Pura.
+ */
+export function historiaDasFalas(maisNovaPrimeiro: ReadonlyArray<string | null>): string[] {
+  return maisNovaPrimeiro
+    .map((f) => (f ?? "").replace(/\s+/g, " ").trim())
+    .filter((f) => f.length >= 12 && !f.startsWith("[") && !/^https?:\/\//.test(f))
+    .map((f) => f.slice(0, 280))
+    .reverse();
+}
+
+/** O que a voz fala no áudio da manhã: a carta e o gesto (a energia fica no texto). Puro. */
+export function falaDaManha(m: ManhaDela): string {
+  return `${m.carta} ${m.gesto}`.trim();
 }
 
 /** Quem tem a manhã: o Plano da Semana em dia ou o Círculo em dia. */
@@ -44,6 +80,12 @@ export function pedidoDaManha(empresa: string, d: DadosDaManha, regrasDeTom: str
     `Você escreve "a manhã" de uma cliente de ${empresa}${d.primeiroNome ? `, ${d.primeiroNome}` : ""}: a carta do dia lida para ela e a energia do dia dela, para abrir no celular de manhã.`,
     `A carta do dia dela é ${d.carta.nome}. O sentido geral da carta: ${d.carta.sentidoGeral} A mensagem curta que ela já viu: "${d.carta.mensagem}"`,
     foco ? `O que mais pede a atenção dela agora: ${foco.nome} (${foco.tema}).` : "Ela não disse o que mais pede a atenção dela agora.",
+    ...(d.historia && d.historia.length > 0
+      ? [
+          `O que ela contou nas conversas do atendimento (falas dela, da mais antiga para a mais nova):\n${d.historia.map((f) => `- ${f}`).join("\n")}\n` +
+            "Use a situação e os nomes que ELA citou para a carta falar da vida dela, como quem lembra da conversa. Não invente nada que não esteja nessas falas. Se ela perdeu alguém por morte, nunca fale dessa pessoa voltar, procurar ou mandar sinal. Não fale de preço nem de trabalho à venda.",
+        ]
+      : []),
     `${ceuDela} Hoje (${d.hoje.dia}) o Sol está em ${d.hoje.solSigno}, a Lua está em ${d.hoje.luaSigno} e é ${NOME_DA_FASE[d.hoje.fase] ?? d.hoje.fase}.`,
     `Escreva três partes, falando com ela (você):\n- "carta": a carta do dia mais funda que a mensagem curta, ligada ao foco dela (60 a 110 palavras). Termine com uma pergunta para ela levar no dia.\n- "energia": a energia do dia DELA, pela Lua de hoje conversando com o Sol e a Lua do nascimento (50 a 90 palavras). Cite os signos de verdade, como estão acima.\n- "gesto": um gesto pequeno e concreto para hoje, numa frase.`,
     `Regras:\n- ${regrasDeTom}\n- Astrologia e tarot aqui são reflexão, não previsão: use "pode", "convida", "pede"; nada de "vai acontecer".\n- Nunca fale de morte, doença, acidente ou perda como aviso.\n- Esta manhã é escrita automaticamente: não diga que é uma pessoa escrevendo.\n- Use o nome dela no máximo uma vez.`,

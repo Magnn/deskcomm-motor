@@ -15660,6 +15660,8 @@ export const DICIONARIO: Traducoes = {
   "A energia do seu dia": { es: "La energía de tu día" },
   "Um gesto para hoje": { es: "Un gesto para hoy" },
   "Escrevendo a sua manhã…": { es: "Escribiendo tu mañana…" },
+  "Ouvir a sua carta": { es: "Escuchar tu carta" },
+  "Gravando a sua carta…": { es: "Grabando tu carta…" },
   "Com o plano, toda manhã a sua carta do dia vem lida para você, e a energia do dia vem pelo seu Sol e a sua Lua.": { es: "Con el plan, cada mañana tu carta del día llega leída para ti, y la energía del día llega por tu Sol y tu Luna." },
   "Conhecer o plano": { es: "Conocer el plan" },
   "Uma leitura da mão por semana, inteira: as cinco linhas.": { es: "Una lectura de la mano por semana, completa: las cinco líneas." },

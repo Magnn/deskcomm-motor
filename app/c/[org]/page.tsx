@@ -33,7 +33,7 @@ import { destaqueDeHoje, fraseDoDia, lembrancaDaMesa } from "@/lib/area-do-clien
 import { numeroDoDia } from "@/lib/area-do-cliente/numero-do-dia";
 import { ehSigno, horoscopoDoDia } from "@/lib/area-do-cliente/horoscopo";
 import { gracasRecebidas, velaAberta } from "@/lib/area-do-cliente/intencao-servidor";
-import { temAManha } from "@/lib/area-do-cliente/manha";
+import { naProvaDaManha, temAManha } from "@/lib/area-do-cliente/manha";
 import { resumoDaLuaDoMes, temLuaDoMes } from "@/lib/area-do-cliente/lua-do-mes";
 import { ehFoco, type Foco } from "@/lib/area-do-cliente/perfil";
 import { vePassoAPasso } from "@/lib/area-do-cliente/simpatias";
@@ -597,7 +597,7 @@ export default async function AreaDoCliente({ params, searchParams }: Props) {
         };
       })()}
       tmd={textosDaMeditacao(t)}
-      manha={!org.config.carta_do_dia ? null : temAManha({ noPlano, noCirculo }) ? "dela" : cfgDoPlano.ativo ? "convite" : null}
+      manha={!org.config.carta_do_dia ? null : temAManha({ noPlano, noCirculo }) || naProvaDaManha(sessao.contactId) ? "dela" : cfgDoPlano.ativo ? "convite" : null}
       tmanha={textosDaManha(t)}
       vela={{ aberta: velaDela, gracas: gracasDela, podeAcender: temAManha({ noPlano, noCirculo }) }}
       tvela={textosDaVela(t)}

@@ -551,6 +551,8 @@ export const AREA_EN: Record<string, string> = {
   "A energia do seu dia": "The energy of your day",
   "Um gesto para hoje": "A gesture for today",
   "Escrevendo a sua manhã…": "Writing your morning…",
+  "Ouvir a sua carta": "Listen to your card",
+  "Gravando a sua carta…": "Recording your card…",
   "Com o plano, toda manhã a sua carta do dia vem lida para você, e a energia do dia vem pelo seu Sol e a sua Lua.": "With the plan, every morning your card of the day comes read for you, and the day's energy comes from your Sun and your Moon.",
   "Conhecer o plano": "See the plan",
   "Uma leitura da mão por semana, inteira: as cinco linhas.": "One palm reading a week, in full: all five lines.",
