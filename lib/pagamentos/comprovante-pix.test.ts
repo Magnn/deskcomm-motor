@@ -583,3 +583,16 @@ describe("leitura da imagem que nega ser comprovante", () => {
     expect(pareceComprovante(comprovante("R$ 27,00"))).toBe(true);
   });
 });
+
+describe("recebedor abreviado pelo banco (18/12/2026)", () => {
+  const EMPRESA = { key: CHAVE.key, holder: "Arcanum Imperium Digital", primary: true } as const;
+  const conferir = (nome: string) =>
+    conferirComprovante({ texto: comprovante("R$ 7,00", nome), chave: EMPRESA, cobrancas: cobrancasEnviadas([cobranca("R$ 7")]), extras: [PERGUNTA], valoresDoPrincipal: [6000], agora: AGORA });
+  it("⭐ \"Arcanum I D LTDA\" (Dock) confere com Arcanum Imperium Digital", () => {
+    expect(conferir("Arcanum I D LTDA").tipo).not.toBe("nao_confere");
+    expect(conferir("ARCANUM I. D. LTDA").tipo).not.toBe("nao_confere");
+  });
+  it("outro recebedor com a mesma primeira palavra não confere", () => {
+    expect(conferir("Arcanum Joias Ltda")).toMatchObject({ tipo: "nao_confere" });
+  });
+});
