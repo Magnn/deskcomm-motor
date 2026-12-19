@@ -279,7 +279,13 @@ export function valoresDoComprovante(texto: string, esperados: ReadonlySet<numbe
   for (const m of texto.matchAll(/R\$\s*(\d[0-9A-Za-z.,]*)/g)) {
     const bruto = m[1]!.replace(/[.,]+$/, "");
     if (!/[A-Za-z]/.test(bruto)) {
-      valores.push(...valoresDitos(`R$ ${bruto}`));
+      // A leitura perdeu a vírgula: "R$ 2700" num comprovante de R$ 27,00 (19/12/2026 — R$ 2.700 entrou no faturamento e
+      // a agente disse à cliente que o valor era "bem maior"). Só número inteiro, sem separador: vale o centavo quando é
+      // ele o esperado e o valor em reais não é.
+      const lidos = valoresDitos(`R$ ${bruto}`);
+      const centavos = /^\d{3,7}$/.test(bruto) ? Number(bruto) : null;
+      if (centavos !== null && !lidos.some((v) => esperados.has(v)) && esperados.has(centavos)) valores.push(centavos);
+      else valores.push(...lidos);
       continue;
     }
     const consertado = [...bruto].map((c) => DIGITO_TROCADO[c] ?? c).join("");
