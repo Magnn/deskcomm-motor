@@ -74,3 +74,35 @@ export function blocoDaConfirmacaoCurta(soConfirmou: boolean): string {
     '- Se a sua última fala era um lembrete, uma orientação já dada ou uma despedida, responda com UM balão curto, de poucas palavras, e pare: sem repetir, sem resumo e sem pergunta nova. Exemplo: "Combinado, [nome]. 🌙"',
   ].join('\n');
 }
+
+const REACAO = /^\[rea[çc][ãa]o(?:[:\s][^\]]*)?\]$|^\[rea[çc][ãa]o removida\]$/i;
+
+/**
+ * SÓ REAGIU, E NADA FOI PERGUNTADO (19/12/2026). Medido em 7 dias: 1.042 falas da agente em 146 conversas tiveram como
+ * único gatilho uma reação (🙏, ❤️) a uma despedida ou a um "amém". Cada resposta ganhava outra reação, e a conversa
+ * virava "Amém, Oraide" oito vezes em três minutos, para quem já tinha dito que não podia agora: custo de modelo e
+ * cara de robô no número.
+ *
+ * `true` quando tudo o que a pessoa mandou desde a última fala da agente são reações E nenhuma fala da agente desde
+ * a última mensagem de verdade da pessoa tem pergunta. Reação a "Posso te mandar a chave?" segue sendo o "sim" e o
+ * turno roda. Pura.
+ */
+export function soReagiuSemPergunta(mensagens: readonly MensagemDaConversa[]): boolean {
+  let i = mensagens.length - 1;
+  if (i < 0 || mensagens[i]!.direction !== 'inbound') return false;
+  for (; i >= 0 && mensagens[i]!.direction === 'inbound'; i--) {
+    if (!REACAO.test((mensagens[i]!.body ?? '').trim())) return false;
+  }
+  if (i < 0) return false; // conversa que começa com reação: não há fala da agente a que ela reagiu
+  // As falas da agente desde a última mensagem de verdade da pessoa (reações no meio não contam como mensagem).
+  for (; i >= 0; i--) {
+    const m = mensagens[i]!;
+    const corpo = (m.body ?? '').trim();
+    if (m.direction === 'inbound') {
+      if (REACAO.test(corpo)) continue;
+      break;
+    }
+    if (corpo.includes('?')) return false;
+  }
+  return true;
+}
