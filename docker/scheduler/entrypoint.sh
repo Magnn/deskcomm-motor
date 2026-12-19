@@ -79,6 +79,12 @@ CRONS="
 # A META DO DIA. Todo dia, 11:07 UTC (08:07 no Brasil): um aviso na Central de cada organizacao
 # com meta de receita - ontem contra a meta, o ritmo e o que falta por dia. Um por dia.
 7 11 * * *|120|api/v1/cron/relatorio-da-meta
+# A SAUDE DA OPERACAO. De 5 em 5 minutos: IA sem responder, numero fora do ar ou sem receber, chave Pix
+# recusada pelos bancos. Avisa so a mudanca (abriu / voltou) por e-mail e WhatsApp da equipe. Tres leituras de banco.
+*/5 * * * *|60|api/v1/cron/saude-da-operacao
+# O PLACAR DA SEMANA. Segunda, 11:13 UTC (08:13 no Brasil): os mesmos numeros toda semana contra a media das
+# 4 anteriores, por e-mail, WhatsApp da equipe e Central. Um por semana.
+13 11 * * 1|120|api/v1/cron/placar-semanal
 # O PILOTO DE TRAFEGO (modo sombra). De hora em hora: puxa as mudancas da conta de anuncios para a
 # linha do tempo e, uma vez por dia a partir das 7 h locais, abre a ficha viva com o que o piloto
 # faria. Barato para quem nao ligou: uma consulta vazia.

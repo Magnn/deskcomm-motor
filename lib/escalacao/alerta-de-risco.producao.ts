@@ -49,7 +49,8 @@ async function emailsDeQuemAdministra(admin: SupabaseClient, orgId: string): Pro
   return emails.filter((email): email is string => email !== null);
 }
 
-async function enviarEmail(admin: SupabaseClient, orgId: string, alerta: TextoDoAlerta): Promise<boolean> {
+/** E-mail a quem administra a organização (`admin` ativo). Também é a porta dos avisos da saúde da operação. */
+export async function enviarEmail(admin: SupabaseClient, orgId: string, alerta: TextoDoAlerta): Promise<boolean> {
   const destinatarios = await emailsDeQuemAdministra(admin, orgId);
   if (destinatarios.length === 0) return false;
   const marca = await marcaDaSaida(orgId);

@@ -16,6 +16,15 @@ describe("bancoBarrouAChave", () => {
     'O cliente enviou uma captura de tela de um aplicativo bancário exibindo uma mensagem de "Alerta de golpe!".',
   ])("pega o que as clientes disseram em 13/12: %s", (t) => expect(bancoBarrouAChave(t)).toBe(true));
 
+  // 19/12/2026, com a chave CNPJ: o app mostrou a chave como denunciada e a cliente desistiu.
+  it.each(["Quando eu vou fazer o pix  está denunciado   está faltando  se fizer o pix vou perder o dinheiro", "a chave aparece como denunciada"])(
+    "pega a chave denunciada (19/12): %s",
+    (t) => expect(bancoBarrouAChave(t)).toBe(true),
+  );
+  it.each(["Ou me responde ou denuncio", "vou denunciar esse perfil"])("ameaça de denúncia não é chave barrada: %s", (t) =>
+    expect(bancoBarrouAChave(t)).toBe(false),
+  );
+
   it.each([
     "Só pago depois do resultado porque até agora só tomei golpe",
     "Desconfio de golpe",
@@ -41,10 +50,10 @@ describe("chaveBarradaNaConversa", () => {
 });
 
 describe("não consigo com essa chave (18/12/2026)", () => {
-  it.each(["Não tém outra chave pix não", "Não consigo mandar 0 pix com está chave me desculpe", "Não  consigo  mandar 0 pix com está  chave  me desculpe", "tem outra chave?", "a chave não aparece aqui", "não aceita essa chave"])("pega: %s", (f) => {
+  it.each(["Não está dando certo essa chave", "Não tém outra chave pix não", "Não consigo mandar 0 pix com está chave me desculpe", "Não  consigo  mandar 0 pix com está  chave  me desculpe", "tem outra chave?", "a chave não aparece aqui", "não aceita essa chave"])("pega: %s", (f) => {
     expect(naoDeuComAChave(f)).toBe(true);
   });
-  it.each(["qual a chave?", "manda a chave", "vou pagar amanhã", "essa chave tá no nome de quem?"])("não pega: %s", (f) => {
+  it.each(["qual a chave?", "manda a chave", "vou pagar amanhã", "essa chave tá no nome de quem?", "As coisas não esta dando certo", "Mae e as 3 chave da conexão"])("não pega: %s", (f) => {
     expect(naoDeuComAChave(f)).toBe(false);
   });
   it("só conta depois de a chave sair na conversa", () => {
