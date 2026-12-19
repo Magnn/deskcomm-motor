@@ -82,7 +82,7 @@ import { temMarcaDeRelatorio } from '@/lib/preco/relatorio-pronto';
 import { pixNoLugarDoLink } from './pix-no-envio';
 import type { PedidoPix } from '@/lib/channels/pedido-pix';
 import { cobrancaPeloProvedorNoLugarDoLink } from './cobranca-pelo-provedor-no-envio';
-import { blocoDaConfirmacaoCurta, rodadaSoDeConfirmacao } from './confirmacao-curta';
+import { blocoDaConfirmacaoCurta, rodadaSoDeConfirmacao, soReagiuSemPergunta } from './confirmacao-curta';
 import { blocoDaRecusa, recusouNoTurno } from './recusa-da-oferta';
 import {
   TAMANHO_DA_RESPOSTA_LIMITADA,
@@ -4070,6 +4070,17 @@ async function executarTurnoDoAgente(
         [tenantId, input.conversationId],
       )
       .catch((err: unknown) => runLog.warn('marca do silêncio até o pagamento não gravada', { error: err instanceof Error ? err.message : String(err) }));
+    return;
+  }
+
+  // SÓ REAGIU A ALGO QUE NÃO ERA PERGUNTA (`soReagiuSemPergunta`): reação a despedida ou a "amém" não pede resposta, e
+  // responder a cada uma virava um laço de bênçãos (1.042 falas em 7 dias, 19/12/2026). Entrega devida e pagamento lançado
+  // pela equipe no turno continuam falando. O resgate já ignora reação, então este silêncio não vira aviso.
+  if (
+    !preview && liveJob().kind === 'inbound_turn' && entregaPendenteDoTurno === null && pagamentoDaEquipeNoTurno === null &&
+    soReagiuSemPergunta(openingContext.context.messages)
+  ) {
+    runLog.info('só reação a fala sem pergunta — turno sem resposta', {});
     return;
   }
 

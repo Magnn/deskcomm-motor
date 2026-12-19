@@ -6,6 +6,7 @@
  */
 import type pg from "pg";
 
+import { MARCA_DO_SILENCIO_ATE_O_PAGAMENTO } from "@/lib/agent-engine/agent/conversa-gratuita";
 import { bancoBarrouAChave, naoDeuComAChave } from "@/lib/pagamentos/chave-barrada";
 
 import type { Medicao, NumeroMedido } from "./sinais";
@@ -25,13 +26,26 @@ export async function organizacoesEmOperacao(db: Db): Promise<string[]> {
   return rows.map((r) => r.id);
 }
 
-/** A cliente escreveu há mais de 10 min (e menos de 3 h) e ninguém respondeu; conversa silenciada de propósito não conta. */
+/**
+ * A cliente escreveu há mais de 10 min (e menos de 3 h) e ninguém respondeu. A última mensagem da conversa tem de ser
+ * fala de verdade dela: reação e figurinha não pedem resposta (a agente cala diante delas de propósito), e o silêncio
+ * até o pagamento é marcado na própria mensagem. Mesmas exclusões do resgate (`resgate-de-lead-sem-resposta.ts`).
+ */
 const SEM_RESPOSTA = `
+  with ultima as (
+    select distinct on (m.conversation_id) m.conversation_id, m.direction, m.type, m.created_at, m.metadata
+      from messages m
+     where m.organization_id = $1 and m.created_at > now() - interval '180 minutes'
+     order by m.conversation_id, m.created_at desc
+  )
   select count(*)::int as n
-    from conversations c
-   where c.organization_id = $1 and not c.is_group and c.status <> 'closed'
-     and c.last_inbound_at between now() - interval '180 minutes' and now() - interval '10 minutes'
-     and (c.last_outbound_at is null or c.last_outbound_at < c.last_inbound_at)
+    from ultima u
+    join conversations c on c.id = u.conversation_id and c.organization_id = $1
+   where u.direction = 'inbound'
+     and u.type not in ('reaction', 'sticker')
+     and coalesce((u.metadata->>'${MARCA_DO_SILENCIO_ATE_O_PAGAMENTO}')::boolean, false) = false
+     and u.created_at < now() - interval '10 minutes'
+     and not c.is_group and c.status in ('open', 'ai_handling') and c.assigned_to_user_id is null
      and (c.bot_silenced_until is null or c.bot_silenced_until < now())`;
 
 const NUMEROS = `
