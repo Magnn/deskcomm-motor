@@ -166,8 +166,9 @@ export function textoDaMidia(corpo: string): string {
   return i < 0 ? "" : corpo.slice(i + marca.length);
 }
 
-/** A leitura da imagem nega: "não se trata de um comprovante de pagamento" (selfie, bom dia — 17/12/2026: 8 avisos falsos na Central). */
-const COMPROVANTE_NEGADO = /\bn[ãa]o\s+(?:se\s+trata\s+de|[ée]|parece\s+(?:ser\s+)?)\s*(?:um|uma|o|a)?\s*comprovante|sem\s+rela[çc][ãa]o\s+com\s+comprovante/i;
+/** A leitura da imagem nega: "não se trata de um comprovante de pagamento" (selfie, bom dia — 17/12/2026: 8 avisos falsos na Central),
+ * "não há comprovante", "sem comprovante" (flores, 19/12/2026). */
+const COMPROVANTE_NEGADO = /\bn[ãa]o\s+(?:se\s+trata\s+de|[ée]|parece\s+(?:ser\s+)?)\s*(?:um|uma|o|a)?\s*comprovante|sem\s+rela[çc][ãa]o\s+com\s+comprovante|\bn[ãa]o\s+h[áa]\s+(?:nenhum\s+)?comprovante|\b(?:sem|nenhum)\s+(?:nenhum\s+)?(?:texto\s+ou\s+)?comprovante/i;
 export const pareceComprovante = (texto: string): boolean =>
   idDoPix(texto) !== null || (FALA_DE_COMPROVANTE.test(texto) && !COMPROVANTE_NEGADO.test(texto));
 
@@ -184,10 +185,11 @@ function citaQuemRecebe(texto: string, chave: ChavePixDaEmpresa): boolean {
   const nomes = semAcento(chave.holder).split(/\s+/).filter(Boolean);
   if (nomes.length >= 2 && normalizado.includes(nomes[0]!) && normalizado.includes(nomes[nomes.length - 1]!)) return true;
   // O banco abrevia a razão social: "Arcanum I D LTDA" (Dock, 18/12/2026 — R$ 67 da Sinastria ficou sem registro). O
-  // primeiro nome por extenso e cada um dos seguintes por extenso OU pela inicial, na ordem.
+  // primeiro nome por extenso e cada um dos seguintes por extenso OU pela inicial, na ordem. As iniciais
+  // podem vir juntas: "Arcanum ID Ltda" (19/12/2026 — R$ 65 da Carmen ficou com a equipe).
   if (nomes.length >= 2) {
     const escapar = (t: string) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    const resto = nomes.slice(1).map((n) => `(?:${escapar(n)}|${escapar(n[0]!)}\\.?)`).join("\\s+");
+    const resto = nomes.slice(1).map((n) => `(?:${escapar(n)}|${escapar(n[0]!)}\\.?)`).join("\\s*");
     if (new RegExp(`\\b${escapar(nomes[0]!)}\\s+${resto}(?![a-z])`).test(normalizado)) return true;
   }
   const digitos = chave.key.replace(/\D/g, "");
