@@ -82,7 +82,7 @@ import { temMarcaDeRelatorio } from '@/lib/preco/relatorio-pronto';
 import { pixNoLugarDoLink } from './pix-no-envio';
 import type { PedidoPix } from '@/lib/channels/pedido-pix';
 import { cobrancaPeloProvedorNoLugarDoLink } from './cobranca-pelo-provedor-no-envio';
-import { blocoDaConfirmacaoCurta, rodadaSoDeConfirmacao } from './confirmacao-curta';
+import { blocoDaConfirmacaoCurta, rodadaSoDeConfirmacao, soReagiuSemPergunta } from './confirmacao-curta';
 import { blocoDaRecusa, recusouNoTurno } from './recusa-da-oferta';
 import {
   TAMANHO_DA_RESPOSTA_LIMITADA,
@@ -3100,11 +3100,13 @@ async function executarTurnoDoAgente(
   const entradaImediataDoTurno = comprovanteConfirmado || pagamentoDaEquipeNoTurno ? null : entradaImediataLida;
   // COMPROVANTE DE OUTRA RODADA SEM REGISTRO (`comprovanteSemRegistro`): a trava do "caiu" vale até o pagamento ser
   // registrado, não só na rodada em que o comprovante chegou. Falha ao ler o registro não liga a trava.
+  // Vale o mais tarde entre a hora do Pix e a do registro (19/12/2026: Pix 16:10, chave reenviada 16:11, registro à mão
+  // 16:51 — a hora do Pix ficava "antes da cobrança" e o pagamento contava como não registrado).
   let comprovanteSemRegistroNoTurno = false;
   if (!semBlocosDePreco && !comprovanteConfirmado && !comprovanteEmDuvida && agentConfig?.pricing?.enabled) {
     try {
       const { rows } = await pool.query<{ em: Date | null }>(
-        `select max(occurred_at) as em from revenue_ledger where organization_id = $1 and contact_id = $2 and event_type = 'charge'`,
+        `select max(greatest(occurred_at, created_at)) as em from revenue_ledger where organization_id = $1 and contact_id = $2 and event_type = 'charge'`,
         [tenantId, leadId],
       );
       comprovanteSemRegistroNoTurno = comprovanteSemRegistro(openingContext.context.messages, rows[0]?.em ?? null);
@@ -3121,7 +3123,7 @@ async function executarTurnoDoAgente(
   if (!semBlocosDePreco && !comprovanteConfirmado && !pagamentoDaEquipeNoTurno && agentConfig?.pricing?.enabled) {
     try {
       const { rows } = await pool.query<{ em: Date | null }>(
-        `select max(occurred_at) as em from revenue_ledger where organization_id = $1 and contact_id = $2 and event_type = 'charge'`,
+        `select max(greatest(occurred_at, created_at)) as em from revenue_ledger where organization_id = $1 and contact_id = $2 and event_type = 'charge'`,
         [tenantId, leadId],
       );
       pagamentoNaoConfereNoTurno = pagamentoNaoConfere({
@@ -4068,6 +4070,17 @@ async function executarTurnoDoAgente(
         [tenantId, input.conversationId],
       )
       .catch((err: unknown) => runLog.warn('marca do silêncio até o pagamento não gravada', { error: err instanceof Error ? err.message : String(err) }));
+    return;
+  }
+
+  // SÓ REAGIU A ALGO QUE NÃO ERA PERGUNTA (`soReagiuSemPergunta`): reação a despedida ou a "amém" não pede resposta, e
+  // responder a cada uma virava um laço de bênçãos (1.042 falas em 7 dias, 19/12/2026). Entrega devida e pagamento lançado
+  // pela equipe no turno continuam falando. O resgate já ignora reação, então este silêncio não vira aviso.
+  if (
+    !preview && liveJob().kind === 'inbound_turn' && entregaPendenteDoTurno === null && pagamentoDaEquipeNoTurno === null &&
+    soReagiuSemPergunta(openingContext.context.messages)
+  ) {
+    runLog.info('só reação a fala sem pergunta — turno sem resposta', {});
     return;
   }
 
