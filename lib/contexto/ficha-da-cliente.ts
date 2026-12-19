@@ -53,6 +53,8 @@ export function pedidoDaFicha(falas: readonly string[], produtos: readonly strin
     `{"assunto": um de ${ASSUNTOS.join('|')}, "outra_pessoa": um de ${OUTRA_PESSOA.join('|')}, "luto": true|false, "trabalho": nome exato de um trabalho do catálogo ou null, "depoimentos": [índices]}`,
     'Regras:',
     '- assunto = o que MAIS pesa para ela agora, pelo sentido (trabalho, emprego, chefe e colegas = trabalho; dívida, contas, comprar casa = dinheiro ou casa).',
+    // 19/12/2026: a Carmen (reconciliação) virou "dinheiro → Prosperidade" porque as últimas falas eram só o Pix da entrada.
+    '- Pagar o atendimento (Pix, comprovante, extrato, valor, entrada, "vou perder o dinheiro") NÃO é assunto: ignore essas falas e use o que ela trouxe para a leitura.',
     '- outra_pessoa = a pessoa de quem ela fala no amor: viva (estão juntos ou se falam), ex (separaram), falecida (morreu), nenhuma.',
     '- luto = ela perdeu alguém por morte e isso ainda pesa.',
     '- trabalho = o do catálogo que serve ao ASSUNTO dela (amor → o de amor; trabalho, dinheiro ou casa → o de prosperidade ou de caminhos; inveja ou energia pesada → o de limpeza e proteção).',
