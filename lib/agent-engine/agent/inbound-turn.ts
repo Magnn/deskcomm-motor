@@ -3085,7 +3085,12 @@ async function executarTurnoDoAgente(
         openingContext.context.messages,
         new Date(),
       );
-      if (pagamentoDaEquipeNoTurno) runLog.info('pagamento registrado ainda não anunciado — dito à agente', { valor_cents: pagamentoDaEquipeNoTurno.valorCents });
+      if (pagamentoDaEquipeNoTurno) {
+        runLog.info('pagamento registrado ainda não anunciado — dito à agente', { valor_cents: pagamentoDaEquipeNoTurno.valorCents });
+        // O registro da equipe vence a dúvida do print (19/12/2026: R$ 65 registrado à mão, um extrato novo em dúvida
+        // barrava "caiu" e a trava do pagamento da equipe barrava todo o resto — a cliente ouviu "estou conferindo").
+        comprovanteEmDuvida = false;
+      }
     } catch (err) {
       runLog.warn('registro de pagamento não lido — o turno segue sem o aviso do pagamento da equipe', {
         error: (err instanceof Error ? err.message : String(err)).slice(0, 160),
