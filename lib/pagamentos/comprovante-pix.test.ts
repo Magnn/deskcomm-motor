@@ -584,6 +584,11 @@ describe("leitura da imagem que nega ser comprovante", () => {
     expect(pareceComprovante("Uma vela acesa. Não é um comprovante de pagamento.")).toBe(false);
     expect(pareceComprovante("A imagem mostra uma cama, sem relação com comprovantes de pagamento.")).toBe(false);
   });
+  it("⭐ 19/12: 'não há comprovante', 'sem comprovante' e 'nenhum texto ou comprovante' também negam", () => {
+    expect(pareceComprovante("Imagem de flores diante de lápides. Não há comprovante de pagamento ou Pix visível.")).toBe(false);
+    expect(pareceComprovante("Captura de tela de uma conversa no WhatsApp, sem comprovante de pagamento.")).toBe(false);
+    expect(pareceComprovante("Um buquê de rosas, sem nenhum texto ou comprovante de pagamento associado.")).toBe(false);
+  });
   it("comprovante de verdade segue reconhecido", () => {
     expect(pareceComprovante("A imagem é um comprovante de pagamento Pix emitido pela Caixa. Valor R$ 27,00")).toBe(true);
     expect(pareceComprovante(comprovante("R$ 27,00"))).toBe(true);
@@ -597,6 +602,13 @@ describe("recebedor abreviado pelo banco (18/12/2026)", () => {
   it("⭐ \"Arcanum I D LTDA\" (Dock) confere com Arcanum Imperium Digital", () => {
     expect(conferir("Arcanum I D LTDA").tipo).not.toBe("nao_confere");
     expect(conferir("ARCANUM I. D. LTDA").tipo).not.toBe("nao_confere");
+  });
+  it("⭐ 19/12: iniciais juntas, \"Arcanum ID Ltda\", também confere", () => {
+    expect(conferir("Arcanum ID Ltda.").tipo).not.toBe("nao_confere");
+    expect(conferir("ARCANUM I.D. LTDA").tipo).not.toBe("nao_confere");
+  });
+  it("palavra que só começa com as iniciais não confere", () => {
+    expect(conferir("Arcanum Idiomas Ltda")).toMatchObject({ tipo: "nao_confere" });
   });
   it("outro recebedor com a mesma primeira palavra não confere", () => {
     expect(conferir("Arcanum Joias Ltda")).toMatchObject({ tipo: "nao_confere" });
