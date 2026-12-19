@@ -48,7 +48,7 @@ describe("textoDoPlacar", () => {
   });
 
   it("sem histórico, não divide por zero", () => {
-    const t = textoDoPlacar([REAIS[0]])!;
+    const t = textoDoPlacar([REAIS[0]!])!;
     expect(t.corpo).toContain("Receita: R$");
     expect(t.corpo).not.toContain("NaN");
   });

@@ -27,8 +27,8 @@ describe("avaliar", () => {
   it("pane da IA de 17/12 (13 conversas às 19:45) alerta que a IA parou", () => {
     const [a, ...resto] = avaliar(normal({ conversasSemResposta: 13 }));
     expect(resto).toEqual([]);
-    expect(a.titulo).toBe("Operação: a IA parou de responder");
-    expect(a.corpo).toContain("13 conversas");
+    expect(a!.titulo).toBe("Operação: a IA parou de responder");
+    expect(a!.corpo).toContain("13 conversas");
   });
 
   it("número fora do ar alerta; sessão sem uso nos últimos 7 dias não", () => {
@@ -48,7 +48,7 @@ describe("avaliar", () => {
       }),
     );
     expect(alertas.map((a) => a.titulo)).toEqual(["Operação: número final 5617 sem receber mensagens"]);
-    expect(alertas[0].corpo).toContain("38 por hora");
+    expect(alertas[0]!.corpo).toContain("38 por hora");
   });
 
   it("pane da chave de 13/12 (2 clientes no dia) alerta", () => {
@@ -60,7 +60,7 @@ describe("avaliar", () => {
   it("o título é estável entre rodadas, para a rodada reconhecer o mesmo aviso", () => {
     const a = avaliar(normal({ conversasSemResposta: 20 }))[0];
     const b = avaliar(normal({ conversasSemResposta: 55 }))[0];
-    expect(a.titulo).toBe(b.titulo);
+    expect(a!.titulo).toBe(b!.titulo);
   });
 });
 
