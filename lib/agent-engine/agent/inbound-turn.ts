@@ -3100,11 +3100,13 @@ async function executarTurnoDoAgente(
   const entradaImediataDoTurno = comprovanteConfirmado || pagamentoDaEquipeNoTurno ? null : entradaImediataLida;
   // COMPROVANTE DE OUTRA RODADA SEM REGISTRO (`comprovanteSemRegistro`): a trava do "caiu" vale até o pagamento ser
   // registrado, não só na rodada em que o comprovante chegou. Falha ao ler o registro não liga a trava.
+  // Vale o mais tarde entre a hora do Pix e a do registro (19/12/2026: Pix 16:10, chave reenviada 16:11, registro à mão
+  // 16:51 — a hora do Pix ficava "antes da cobrança" e o pagamento contava como não registrado).
   let comprovanteSemRegistroNoTurno = false;
   if (!semBlocosDePreco && !comprovanteConfirmado && !comprovanteEmDuvida && agentConfig?.pricing?.enabled) {
     try {
       const { rows } = await pool.query<{ em: Date | null }>(
-        `select max(occurred_at) as em from revenue_ledger where organization_id = $1 and contact_id = $2 and event_type = 'charge'`,
+        `select max(greatest(occurred_at, created_at)) as em from revenue_ledger where organization_id = $1 and contact_id = $2 and event_type = 'charge'`,
         [tenantId, leadId],
       );
       comprovanteSemRegistroNoTurno = comprovanteSemRegistro(openingContext.context.messages, rows[0]?.em ?? null);
@@ -3121,7 +3123,7 @@ async function executarTurnoDoAgente(
   if (!semBlocosDePreco && !comprovanteConfirmado && !pagamentoDaEquipeNoTurno && agentConfig?.pricing?.enabled) {
     try {
       const { rows } = await pool.query<{ em: Date | null }>(
-        `select max(occurred_at) as em from revenue_ledger where organization_id = $1 and contact_id = $2 and event_type = 'charge'`,
+        `select max(greatest(occurred_at, created_at)) as em from revenue_ledger where organization_id = $1 and contact_id = $2 and event_type = 'charge'`,
         [tenantId, leadId],
       );
       pagamentoNaoConfereNoTurno = pagamentoNaoConfere({
