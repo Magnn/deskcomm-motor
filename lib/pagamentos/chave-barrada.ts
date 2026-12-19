@@ -12,7 +12,7 @@
 import type { MensagemDoHistorico } from "@/lib/preco/pos-venda";
 
 const BANCO_BARROU =
-  /(alerta|aviso)s? de (golpe|golpista|fraude)|(deu|d[aá]|dando|t[aá] dando|est[aá] (dando|tanto)) (como )?golpe|chave (est[aá] |t[aá] )?com (alerta|aviso)|banco (n[aã]o (libera|deixa|aceita|autoriza)|(barrou|bloqueou|recusou|travou))|banco[^.!?\n]{0,30}(golpe|golpista|fraude)|(golpe|golpista|fraude)[^.!?\n]{0,30}banco/i;
+  /(alerta|aviso)s? de (golpe|golpista|fraude)|(deu|d[aá]|dando|t[aá] dando|est[aá] (dando|tanto)) (como )?golpe|chave (est[aá] |t[aá] )?com (alerta|aviso)|banco (n[aã]o (libera|deixa|aceita|autoriza)|(barrou|bloqueou|recusou|travou))|banco[^.!?\n]{0,30}(golpe|golpista|fraude)|(golpe|golpista|fraude)[^.!?\n]{0,30}banco|(chave|pix)[^.!?\n]{0,25}denunciad|denunciad[^.!?\n]{0,25}(chave|pix)/i;
 
 const JANELA_MS = 7 * 24 * 3_600_000;
 
@@ -51,7 +51,7 @@ export function chaveBarradaNaConversa(mensagens: readonly MensagemDoHistorico[]
  * repetia ou pulava para o cartão. Pura.
  */
 const NAO_DEU_COM_A_CHAVE =
-  /\b(tem|t[eé]m|teria|manda|me (passa|manda|envia)|n[aã]o tem)\b[^.!?\n]{0,15}\boutra chave|outra (chave|forma de pag|op[cç][aã]o de pag)|n[aã]o (consigo|consegui|t[oô] conseguindo|estou conseguindo)\b[^.!?\n]{0,30}\b(chave|pix)\b|chave\b[^.!?\n]{0,20}\bn[aã]o (aparece|encontrad|funciona|vai|aceita|existe|deu)|n[aã]o (aceita|aceitou|foi|vai|deu)\b[^.!?\n]{0,20}\b(essa|esta|a) chave/i;
+  /\b(tem|t[eé]m|teria|manda|me (passa|manda|envia)|n[aã]o tem)\b[^.!?\n]{0,15}\boutra chave|outra (chave|forma de pag|op[cç][aã]o de pag)|n[aã]o (consigo|consegui|t[oô] conseguindo|estou conseguindo)\b[^.!?\n]{0,30}\b(chave|pix)\b|chave\b[^.!?\n]{0,20}\bn[aã]o (aparece|encontrad|funciona|vai|aceita|existe|deu)|n[aã]o (aceita|aceitou|foi|vai|deu)\b[^.!?\n]{0,20}\b(essa|esta|a) chave|n[aã]o (est[aá] |t[aá] )?(dando certo|funcionando)\b[^.!?\n]{0,15}\b(essa|esta|a|com essa|com esta|com a) chave/i;
 
 export function naoDeuComAChave(texto: string): boolean {
   return NAO_DEU_COM_A_CHAVE.test(umEspaco(texto));

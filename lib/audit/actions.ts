@@ -223,6 +223,10 @@ export const AUDIT_ACTIONS = [
   "cron.relatorio_da_meta",
   // piloto de tráfego (modo sombra): linhas novas na linha do tempo e ficha do dia.
   "cron.piloto_de_trafego",
+  // Saúde da operação (`lib/operacao/saude`): a rodada que abriu ou fechou aviso "Operação:".
+  "cron.saude_da_operacao",
+  // O placar da semana (`lib/operacao/placar`): a rodada que mandou placar a alguma organização.
+  "cron.placar_semanal",
   // Motivo da perda (`lib/resultado/motivo-da-perda.ts`): a análise pedida por uma
   // pessoa que gravou algum motivo, e a correção manual de um motivo.
   "resultado.perdas_analisadas",
