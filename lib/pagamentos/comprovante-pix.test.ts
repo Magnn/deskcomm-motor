@@ -564,6 +564,12 @@ describe("valor do comprovante com letra no lugar de dígito", () => {
   it("não inventa valor quando o conserto não bate com nada esperado", () => {
     expect(valoresDoComprovante("Valor — R$15T00", new Set([13000]))).toEqual([]);
   });
+  it("⭐ 19/12: \"R$ 2700\" sem vírgula vira R$ 27,00 quando é o 27 o esperado", () => {
+    expect(valoresDoComprovante("Comprovante de Pix R$ 2700 º Realizado em 19/12/2026", new Set([2700, 13000]))).toEqual([2700]);
+    // Se R$ 2.700 for o esperado, ou nenhum dos dois, segue lendo em reais.
+    expect(valoresDoComprovante("Valor R$ 2700", new Set([270000]))).toEqual([270000]);
+    expect(valoresDoComprovante("Valor R$ 2700", new Set([13000]))).toEqual([270000]);
+  });
   it("número limpo continua como era", () => {
     expect(valoresDoComprovante("Valor R$ 157,00", esperados)).toEqual([15700]);
   });
