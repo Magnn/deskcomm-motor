@@ -12,6 +12,9 @@ import React from "react";
 
 import { NOME_DO_RESULTADO } from "./metricas";
 import { decimal, dinheiro, inteiro, type Fatia, type LinhaComMetricas, type Relatorio } from "./montar";
+
+/** "1 compra", "38 compras". */
+const plural = (n: number, um: string, varios: string): string => `${inteiro(n)} ${n === 1 ? um : varios}`;
 import type { ImagemLida } from "./pecas";
 
 const TINTA = "#16151c";
@@ -261,15 +264,26 @@ function RelatorioDeAnuncios({ r, marca, imagens, opcoes }: { r: Relatorio; marc
           {r.vendas ? (
             <Kpi s={s} destaque rotulo="Vendas registradas" valor={$(r.vendas.receitaCents)} nota={`${inteiro(r.vendas.compradores)} compradores`} />
           ) : (
-            <Kpi s={s} destaque rotulo="Compras (Meta)" valor={inteiro(r.total.compras)} nota={$(r.total.valorDeComprasCents)} />
+            <Kpi s={s} destaque rotulo="Valor das compras" valor={$(r.total.valorDeComprasCents)} nota={`${plural(r.total.compras, "compra", "compras")}, pela Meta`} />
           )}
-          <Kpi
-            s={s}
-            destaque
-            rotulo="Retorno"
-            valor={r.vendas && r.total.gastoCents > 0 ? `${decimal(r.vendas.receitaCents / r.total.gastoCents, 2)}×` : "—"}
-            nota={r.vendas ? "vendas ÷ investimento" : "sem vendas registradas"}
-          />
+          {/* Sem vendas registradas, o retorno sai do valor de compras que a Meta atribuiu — com o nome dizendo isso. */}
+          {r.vendas || r.total.valorDeComprasCents === 0 ? (
+            <Kpi
+              s={s}
+              destaque
+              rotulo="Retorno"
+              valor={r.vendas && r.total.gastoCents > 0 ? `${decimal(r.vendas.receitaCents / r.total.gastoCents, 2)}×` : "—"}
+              nota={r.vendas ? "vendas ÷ investimento" : "sem vendas registradas"}
+            />
+          ) : (
+            <Kpi
+              s={s}
+              destaque
+              rotulo="Retorno (Meta)"
+              valor={r.total.gastoCents > 0 ? `${decimal(r.total.valorDeComprasCents / r.total.gastoCents, 2)}×` : "—"}
+              nota="compras da Meta ÷ investimento"
+            />
+          )}
           <Kpi s={s} rotulo="Impressões" valor={inteiro(r.total.impressoes)} />
           <Kpi s={s} rotulo="Alcance" valor={inteiro(r.total.alcance)} nota={r.totalDerivadas.frequencia !== null ? `frequência ${decimal(r.totalDerivadas.frequencia, 1)}` : undefined} />
           <Kpi s={s} rotulo="Cliques no link" valor={inteiro(r.total.cliquesNoLink)} nota={r.totalDerivadas.ctrPct !== null ? `CTR ${decimal(r.totalDerivadas.ctrPct, 2)}%` : undefined} />
@@ -343,7 +357,7 @@ function RelatorioDeAnuncios({ r, marca, imagens, opcoes }: { r: Relatorio; marc
                     <View style={{ flex: 1 }}>
                       <Text style={s.pecaNome}>{p.nome}</Text>
                       <Text style={s.pecaDado}>Gasto {$(p.m.gastoCents)} ({decimal(p.fatiaPct, 1)}%)</Text>
-                      <Text style={s.pecaDado}>{inteiro(p.m[r.resultado])} {nome.varios} · {$(p.d.custoPorResultadoCents)} cada</Text>
+                      <Text style={s.pecaDado}>{plural(p.m[r.resultado], nome.um, nome.varios)} · {$(p.d.custoPorResultadoCents)} cada</Text>
                       <Text style={s.pecaDado}>{inteiro(p.m.impressoes)} impressões · CTR {p.d.ctrPct === null ? "—" : `${decimal(p.d.ctrPct, 2)}%`}</Text>
                       {p.m.thruplays > 0 ? <Text style={s.pecaDado}>{inteiro(p.m.thruplays)} ThruPlays</Text> : null}
                       <Text style={[s.pecaDado, { color: SUAVE }]}>{p.anuncios} {p.anuncios === 1 ? "anúncio" : "anúncios"}</Text>
