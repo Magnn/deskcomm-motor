@@ -12,6 +12,7 @@ import { PERGUNTAS_DA_PROSPERIDADE, PERGUNTAS_DA_SOMBRA, PERGUNTAS_DO_PAR, PERGU
 import { urlDaMidiaDaArea } from "@/lib/area-do-cliente/midia";
 import { dadosDaRetomada } from "@/lib/area-do-cliente/recuperacao-do-quiz";
 import { orgDaArea } from "@/lib/area-do-cliente/sessao";
+import { descricaoCurta } from "@/lib/area-do-cliente/descricao-curta";
 import { dicionarioDosQuizzes } from "@/lib/area-do-cliente/textos-dos-quizzes";
 import { traduzirNaArea } from "@/lib/i18n/area";
 import { baseDoStorage } from "@/lib/branding/logo";
@@ -29,8 +30,25 @@ export const dynamic = "force-dynamic";
 
 type Props = { params: Promise<{ org: string; tipo: string }>; searchParams: Promise<{ retomar?: string; k?: string }> };
 
-export async function generateMetadata(): Promise<Metadata> {
-  return { robots: { index: false, follow: false } };
+/**
+ * As páginas dos quizzes são páginas de VENDA para quem ainda não conhece a casa: podem aparecer no Google e nas buscas
+ * das IAs (ChatGPT, Perplexity), com título e descrição do próprio quiz. Até 20/12/2026 saíam com `noindex` e o título
+ * genérico da área, copiados da área privada quando os quizzes nasceram (#398/#399) — invisíveis para quem procurava.
+ * O endereço oficial (canônico) é o limpo, sem os parâmetros de anúncio e de retomada.
+ */
+export async function generateMetadata({ params }: Pick<Props, "params">): Promise<Metadata> {
+  const { org: slug, tipo } = await params;
+  if (!(TIPOS_DE_QUIZ as readonly string[]).includes(tipo)) return { robots: { index: false, follow: false } };
+  const idioma = await idiomaDaArea();
+  const tx = textosDoQuizDePessoa((texto) => traduzirNaArea(texto, idioma), tipo as TipoDeQuiz);
+  const description = descricaoCurta(tx.chamada);
+  return {
+    title: tx.titulo,
+    description,
+    alternates: { canonical: `/c/${slug}/quiz/${tipo}` },
+    openGraph: { title: tx.titulo, description },
+    robots: { index: true, follow: true },
+  };
 }
 
 export default async function PaginaDoQuizDePessoa({ params, searchParams }: Props) {
