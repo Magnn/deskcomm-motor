@@ -40506,7 +40506,9 @@ alter table public.area_eventos add constraint area_eventos_tipo_check check (ti
   -- migration 0989 (o clique no link pessoal de indicação).
   'indicacao_clicada',
   -- migration 0990 (os sinais dele).
-  'sinal_registrado', 'memoria_esquecida'
+  'sinal_registrado', 'memoria_esquecida',
+  -- migration 0994 (o funil de instalação do app).
+  'app_oferecido', 'app_instalar_tocado', 'app_instalado'
 ));
 
 -- ---- A conexão com a Stripe aceita a conta conectada — Stripe Connect (migration 0935) ----
@@ -41642,3 +41644,4 @@ comment on column public.area_sinais.sentimento is
   'O que ela sentiu com o sinal (migration 0992): em_paz, com_esperanca, com_ansiedade, com_tristeza, com_raiva, sem_entender. Nulo = não disse. Não entra no termômetro; o agente acolhe isto antes de falar da outra pessoa.';
 
 -- ---- o que a guia lembra de você (migration 0993): `memoria_esquecida` entrou no bloco de area_eventos_tipo_check acima (um bloco por constraint). ----
+-- ---- o app no celular (migration 0994): `app_oferecido`, `app_instalar_tocado` e `app_instalado` entraram no mesmo bloco de area_eventos_tipo_check. ----

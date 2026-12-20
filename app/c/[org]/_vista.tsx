@@ -42,6 +42,7 @@ import { CreditosNoTopo, RitualDeHoje, type TextosDoRitual } from "./_ritual";
 import { Aconteceu, type TextosDoAconteceu } from "./_aconteceu";
 import { AvisoDiario, type TextosDoAviso } from "./_aviso";
 import { PrimeiraSemanaNaArea, type TextosDaPrimeiraSemana } from "./_primeira-semana";
+import { AppNoCelular, InstalarApp, type TextosDoInstalar } from "./_app-no-celular";
 import { CarteiraDeCreditos, type CarteiraInicial, type TextosDaCarteira } from "./_carteira";
 import { CirculoDoCliente } from "./_circulo";
 import { EntradaDaArea, type TextosDaEntrada } from "./_entrada";
@@ -232,6 +233,8 @@ export interface VistaDaAreaProps {
   /** A jornada da primeira semana (`primeira-semana.ts`), só para a metade em teste e nos primeiros dias de visita. */
   primeiraSemana?: PrimeiraSemana | null;
   tps: TextosDaPrimeiraSemana;
+  /** O funil do app no celular (`_app-no-celular.tsx`): instalar e o número no ícone. */
+  ti: TextosDoInstalar;
   ta: TextosDoAviso;
   /** As simpatias (`_simpatias.tsx`); `null` = desligadas na empresa. Sem o passo a passo para quem não o vê. */
   simpatias: { preco: string; simpatias: SimpatiaNaArea[]; pedidos: PedidoNaArea[] } | null;
@@ -529,7 +532,7 @@ export function VistaDaArea(p: VistaDaAreaProps) {
         />
 
         {p.avisos && p.avisoPrimeiro ? (
-          <AvisoDiario slug={slug} ta={p.ta} hora={p.avisos.hora} convidarJa={p.avisos.convidarJa} premio={p.avisos.premio} destaque />
+          <AvisoDiario slug={slug} ta={p.ta} hora={p.avisos.hora} convidarJa={p.avisos.convidarJa} premio={p.avisos.premio} destaque ti={p.ti} />
         ) : null}
 
         {p.primeiraSemana ? <PrimeiraSemanaNaArea s={p.primeiraSemana} guia={p.guia.nome?.trim() || titulo} tx={p.tps} /> : null}
@@ -705,7 +708,7 @@ export function VistaDaArea(p: VistaDaAreaProps) {
         })()}
 
         {/* O aviso diário no celular, depois de tudo (o diário foi para o ritual). */}
-        {p.avisos && !p.avisoPrimeiro ? <AvisoDiario slug={slug} ta={p.ta} hora={p.avisos.hora} convidarJa={p.avisos.convidarJa} premio={p.avisos.premio} /> : null}
+        {p.avisos && !p.avisoPrimeiro ? <AvisoDiario slug={slug} ta={p.ta} hora={p.avisos.hora} convidarJa={p.avisos.convidarJa} premio={p.avisos.premio} ti={p.ti} /> : null}
       </div>
     </>
   );
@@ -714,6 +717,8 @@ export function VistaDaArea(p: VistaDaAreaProps) {
     <>
       {topo(rotulos.trabalho)}
       <div className={corpo}>
+        {/* O app no celular: abre com um toque e, no iPhone, é o que permite o aviso. Some depois de instalado. */}
+        <InstalarApp slug={slug} ti={p.ti} />
         <LeiturasDoQuiz slug={slug} leituras={p.leiturasDeQuiz.map((l) => ({ ...l, quandoCurto: dataCurta(l.quando) }))} aberta={p.leituraAberta} tx={p.tlq} />
         <MemoriasDaArea entradas={dados.diario} tag={tag} fuso={fuso} titulo={t("Suas memórias")} recentes={t("Reflexões recentes")} vazio={t("As suas reflexões ficam aqui. Comece pelo diário no ritual de hoje.")} />
         {p.grimorio.length > 0 ? <GrimorioDaArea cartas={p.grimorio} tg={p.tg} /> : null}
@@ -1152,6 +1157,7 @@ export function VistaDaArea(p: VistaDaAreaProps) {
   return (
     <main className={`${p.classeDaFonte} ${PAGINA} pb-32`}>
       <ProvedorDasCartas fotos={p.cartas ?? {}}>
+        <AppNoCelular slug={slug} />
       <EtapasDaArea slug={slug} inicial={dados.trabalhos} te={p.te} cor={cor} tag={tag} fuso={fuso}>
         <AbasDaArea
           inicial={p.abaInicial ?? "hoje"}

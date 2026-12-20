@@ -2,7 +2,7 @@
  * POST /api/v1/area/publica/[org]/eventos — o que o NAVEGADOR conta ao painel:
  * qual serviço a pessoa viu na tela e o que ela disse que gostaria de receber.
  *
- * Só esses dois tipos entram por aqui; entrar, abrir material e clicar em
+ * Só esses tipos entram por aqui (mais o funil do app no celular, 0994); entrar, abrir material e clicar em
  * comprar são registrados pelo próprio servidor, onde a ação acontece. Exige a
  * sessão da área, e o serviço tem de ser desta organização.
  */
@@ -11,6 +11,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 
 import { MAX_TEXTO_DO_EVENTO, registrarEvento } from "@/lib/area-do-cliente/eventos";
+import { APARELHOS } from "@/lib/area-do-cliente/aparelho";
 import { NAO_ENCONTRADA, contextoDaArea } from "@/lib/area-do-cliente/http";
 import { checkRateLimit } from "@/lib/ai/dispatcher/rate-limit";
 
@@ -20,6 +21,11 @@ export const runtime = "nodejs";
 const corpo = z.discriminatedUnion("tipo", [
   z.strictObject({ tipo: z.literal("servico_visto"), servico_id: z.string().uuid() }),
   z.strictObject({ tipo: z.literal("carta_do_dia"), carta: z.number().int().min(1).max(22) }),
+  // O funil do app no celular (0994): o aparelho vem do navegador e só serve para separar o funil no painel.
+  z.strictObject({
+    tipo: z.enum(["app_oferecido", "app_instalar_tocado", "app_instalado"]),
+    aparelho: z.enum(APARELHOS),
+  }),
   z.strictObject({
     tipo: z.literal("desejo"),
     opcao: z.string().trim().min(1).max(60).optional(),
@@ -89,7 +95,24 @@ export async function POST(req: NextRequest, { params }: Ctx): Promise<Response>
       const r = await recompensarSequencia(admin, { id: org.id, fuso: org.fuso }, sessao.contactId);
       if (r) sequencia = { seguidos: r.sequencia.seguidos, premio: r.premio };
     }
-  } else {
+  } else if (e.tipo === "app_oferecido" || e.tipo === "app_instalar_tocado" || e.tipo === "app_instalado") {
+    // Um de cada por sessão: o funil conta pessoas, e voltar à aba não pode inflar "viram como instalar".
+    const { count } = await admin
+      .from("area_eventos")
+      .select("id", { count: "exact", head: true })
+      .eq("organization_id", org.id)
+      .eq("sessao_id", sessao.sessaoId)
+      .eq("tipo", e.tipo);
+    if (!count) {
+      await registrarEvento(admin, {
+        organizationId: org.id,
+        contactId: sessao.contactId,
+        tipo: e.tipo,
+        sessaoId: sessao.sessaoId,
+        props: { aparelho: e.aparelho },
+      });
+    }
+  } else if (e.tipo === "desejo") {
     if (!e.opcao && !e.texto) {
       return NextResponse.json({ error: { code: "validation_failed", message: "Escolha uma opção ou escreva." } }, { status: 422 });
     }
