@@ -1079,7 +1079,14 @@ export async function lerCriativosDosAnuncios(
   const lidos = await lerAnunciosPorId<{
     id?: string;
     creative?: { id?: string; thumbnail_url?: string; image_url?: string; instagram_permalink_url?: string; title?: string; body?: string };
-  }>(token, contaId, anuncios, "creative{id,thumbnail_url,image_url,instagram_permalink_url,title,body}", "criativos_do_relatorio");
+  }>(
+    token,
+    contaId,
+    anuncios,
+    // Sem o tamanho, a Graph devolve a miniatura em 64×64 (medido em 20/12/2026), borrada no PDF.
+    "creative.thumbnail_width(480).thumbnail_height(480){id,thumbnail_url,image_url,instagram_permalink_url,title,body}",
+    "criativos_do_relatorio",
+  );
   for (const a of lidos ?? []) {
     if (!a.id) continue;
     criativos.set(a.id, {

@@ -36,8 +36,12 @@ describe("idiomas da área", () => {
     const codigo = PASTAS.flatMap((p) => arquivos(join(process.cwd(), p)))
       .map((f) => readFileSync(f, "utf8"))
       .join("\n");
+    // A busca solta vem primeiro: a maioria das chaves não aparece na área, e uma passada pelo código
+    // custa um terço de três (as três formas com aspas estouravam os 15 s do CI em 20/12/2026).
     const usadas = Object.keys(DICIONARIO).filter(
-      (k) => codigo.includes(JSON.stringify(k)) || codigo.includes(`'${k}'`) || codigo.includes("`" + k + "`"),
+      (k) =>
+        codigo.includes(k) &&
+        (codigo.includes(JSON.stringify(k)) || codigo.includes(`'${k}'`) || codigo.includes("`" + k + "`")),
     );
     expect(usadas.length).toBeGreaterThan(500);
     for (const [idioma, dic] of Object.entries(IDIOMAS)) {

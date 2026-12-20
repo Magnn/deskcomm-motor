@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { LinhaDoRelatorioCrua } from "@/lib/plataformas-de-anuncio/meta/insights";
 
 import { derivadas, impostoCents, metricasDaLinha, resultadoPrincipal, somar } from "./metricas";
-import { montarRelatorio, type EntradaDoRelatorio } from "./montar";
+import { montarRelatorio, publico, type EntradaDoRelatorio } from "./montar";
 import { agruparEmPecas, distancia, urlDaPlataforma } from "./pecas";
 import { montarPlanilha, paraCsv } from "./planilhas";
 
@@ -172,5 +172,14 @@ describe("relatório", () => {
     expect(r.vendas?.compradores).toBe(2);
     expect(r.vendas?.linhas.map((l) => l.nome)).toEqual(["Vídeo A", "Sem anúncio identificado"]);
     expect(r.vendas?.linhas[0]!.retorno).toBe(2.6);
+  });
+});
+
+describe("público", () => {
+  it("nomeia faixa e gênero como a Meta manda, inclusive o não informado", () => {
+    expect(publico("25-34", "female")).toBe("mulheres de 25 a 34 anos");
+    expect(publico("65+", "male")).toBe("homens de 65 anos ou mais");
+    expect(publico("45-54", "unknown")).toBe("gênero não informado, 45 a 54 anos");
+    expect(publico("Unknown", "unknown")).toBe("gênero não informado, idade não informada");
   });
 });
