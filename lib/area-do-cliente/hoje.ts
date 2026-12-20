@@ -123,7 +123,17 @@ export function naProvaDoInicioEnxuto(contactId: string): boolean {
   return createHash("sha256").update(`inicio-enxuto:${contactId}`, "utf8").digest()[0]! % 2 === 0;
 }
 
-export type BlocoDoHoje = "recado" | "sinais" | "lembranca" | "convites" | "vela";
+/**
+ * O TESTE DO AVISO PRIMEIRO (20/12/2026): em 30 dias, 111 entraram na área, 49 revelaram a carta e UMA ligou o aviso
+ * — o convite era uma faixa no fim do Hoje. Na metade sorteada ele vira o próximo passo, logo abaixo da carta, em
+ * cartão inteiro (caso do Calm: quem liga o lembrete diário volta 3×). Sal próprio, recontável sem gravar nada:
+ * `get_byte(sha256(('aviso-primeiro:'||contact_id)::bytea),0) % 2 = 0` contra `aviso_ligado` e volta à área.
+ */
+export function naProvaDoAvisoPrimeiro(contactId: string): boolean {
+  return createHash("sha256").update(`aviso-primeiro:${contactId}`, "utf8").digest()[0]! % 2 === 0;
+}
+
+export type BlocoDoHoje ="recado" | "sinais" | "lembranca" | "convites" | "vela";
 
 /**
  * O que vem depois do ritual, em ordem: o recado da casa (é conversa esperando resposta), os sinais dele (o motivo de

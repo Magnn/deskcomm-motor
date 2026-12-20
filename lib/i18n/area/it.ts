@@ -578,6 +578,8 @@ export const AREA_IT: Record<string, string> = {
   "Visualizou e não respondeu": "Ha visualizzato e non ha risposto",
   "Sumiu": "È sparito",
   "Vi com outra pessoa": "L'ho visto con un'altra persona",
+  "Amanhã tem uma carta nova para você.": "Domani c'è una nuova carta per te.",
+  "Me avise amanhã": "Avvisami domani",
   "{guia} lembra de você": "{guia} si ricorda di te",
   "Tudo o que ela usa para te acompanhar está aqui, e você pode pedir para esquecer. O seu diário ela nunca lê.": "Tutto ciò che usa per accompagnarti è qui, e puoi chiederle di dimenticarlo. Il tuo diario non lo legge mai.",
   "Ainda não há nada guardado sobre você.": "Non c'è ancora nulla di salvato su di te.",

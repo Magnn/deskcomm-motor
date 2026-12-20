@@ -20,6 +20,8 @@ import { Bell, BellOff, Download, Share, X } from "@/components/area/icones";
 
 import { EVENTO_DE_VALOR } from "@/lib/area-do-cliente/avisos";
 
+import { SERIF } from "./_tema";
+
 
 export interface TextosDoAviso {
   titulo: string;
@@ -39,6 +41,10 @@ export interface TextosDoAviso {
   bloqueado: string;
   iphone: string;
   falhou: string;
+  /** No destaque: "A sua próxima carta abre amanhã às {hora}". */
+  amanha: string;
+  /** No destaque: o botão único, "Me avise amanhã". */
+  meAvise: string;
 }
 
 type Estado = "carregando" | "disponivel" | "ligado" | "iphone_instalar" | "bloqueado" | "sem_suporte";
@@ -67,7 +73,11 @@ interface PedidoDeInstalacao extends Event {
 
 const OCULTO = (slug: string) => `area-aviso-oculto:${slug}`;
 
-export function AvisoDiario({ slug, ta, hora, convidarJa, premio = 0 }: { slug: string; ta: TextosDoAviso; hora: number; convidarJa: boolean; premio?: number }) {
+/**
+ * `destaque` (teste do aviso primeiro, `naProvaDoAvisoPrimeiro`): o convite vem logo abaixo da carta como o próximo
+ * passo — cartão inteiro, a promessa de amanhã como título e um botão só. Muda a forma, nunca o momento nem a lógica.
+ */
+export function AvisoDiario({ slug, ta, hora, convidarJa, premio = 0, destaque = false }: { slug: string; ta: TextosDoAviso; hora: number; convidarJa: boolean; premio?: number; destaque?: boolean }) {
   const [ganhou, setGanhou] = React.useState(0);
   const [estado, setEstado] = React.useState<Estado>("carregando");
   const [convidar, setConvidar] = React.useState(convidarJa);
@@ -195,6 +205,87 @@ export function AvisoDiario({ slug, ta, hora, convidarJa, premio = 0 }: { slug: 
   }
   if (oculto || !convidar) return null;
 
+  const botao = destaque
+    ? "flex h-12 w-full items-center justify-center gap-2 rounded-full bg-[#c9a54e] px-5 text-[16px] font-semibold text-[#1b1433]"
+    : "inline-flex h-11 items-center gap-2 rounded-full bg-[#c9a54e] px-5 text-sm font-semibold text-[#1b1433]";
+  const acoes = (
+    <>
+      {estado === "iphone_instalar" ? (
+        mostrarComoInstalar ? (
+          <p className="mt-3 flex items-start gap-2 rounded-xl bg-white/5 p-3 text-left text-sm text-[#e7def3]">
+            <Share className="mt-0.5 size-4 shrink-0 text-[#e2c47a]" aria-hidden />
+            {ta.iphone}
+          </p>
+        ) : (
+          <button type="button" onClick={() => setMostrarComoInstalar(true)} className={`mt-3 ${botao}`}>
+            <Bell className="size-4" aria-hidden />
+            {destaque ? ta.meAvise : ta.queroReceber}
+          </button>
+        )
+      ) : estado === "bloqueado" ? (
+        <p className="mt-3 flex items-start gap-2 rounded-xl bg-white/5 p-3 text-left text-sm text-[#e7def3]">
+          <BellOff className="mt-0.5 size-4 shrink-0 text-[#e2c47a]" aria-hidden />
+          {ta.bloqueado}
+        </p>
+      ) : (
+        <div className={destaque ? "mt-4 space-y-2" : "mt-3 flex flex-wrap gap-2"}>
+          <button
+            type="button"
+            onClick={() => void ativar()}
+            disabled={ocupado}
+            className={`${botao} transition active:scale-[0.98] disabled:opacity-60`}
+            data-testid="aviso-ativar"
+          >
+            <Bell className="size-4" aria-hidden />
+            {ocupado ? ta.ativando : destaque ? ta.meAvise : ta.ativar}
+          </button>
+          {instalacao ? (
+            <button
+              type="button"
+              onClick={() => void instalacao.prompt().then(() => setInstalacao(null))}
+              className={`inline-flex h-11 items-center justify-center gap-2 rounded-full border border-[#c9a54e]/60 px-5 text-sm font-semibold text-[#f0dca8] ${destaque ? "w-full" : ""}`}
+            >
+              <Download className="size-4" aria-hidden />
+              {ta.instalar}
+            </button>
+          ) : null}
+        </div>
+      )}
+      {erro ? (
+        <p role="alert" className="mt-2 text-sm text-[#f3b2a4]">
+          {ta.falhou}
+        </p>
+      ) : null}
+    </>
+  );
+
+  if (destaque) {
+    // O PRÓXIMO PASSO, logo abaixo da carta: a promessa de amanhã, o porquê numa frase e um botão só.
+    return (
+      <section className="rounded-3xl border border-[#c9a54e]/40 bg-[#c9a54e]/[0.09] p-6 text-center" data-testid="aviso-convite" data-destaque="sim">
+        <span aria-hidden className="mx-auto grid size-12 place-items-center rounded-full bg-[#c9a54e]/20 text-[#e2c47a]">
+          <Bell className="size-6" />
+        </span>
+        <p className={`${SERIF} mt-4 text-[22px] leading-snug text-[#f0dca8]`}>
+          {acabouDeVer ? `${ta.gostou} ` : ""}
+          {ta.amanha}
+        </p>
+        <p className="mt-2 text-[15px] leading-relaxed text-[#c3bad3]">
+          {ta.convite.replace("{hora}", `${hora}h`)} {ta.contencao}
+        </p>
+        {premio > 0 ? (
+          <p className="mt-3 text-[15px] font-semibold text-[#e2c47a]" data-testid="aviso-premio">
+            {ta.premio.replace("{n}", String(premio))}
+          </p>
+        ) : null}
+        {acoes}
+        <button type="button" onClick={esconder} className="mt-3 min-h-11 px-4 text-sm text-[#9d94b2] underline underline-offset-4">
+          {ta.agoraNao}
+        </button>
+      </section>
+    );
+  }
+
   // O convite é uma FAIXA, não mais um cartão do tamanho dos outros: o prêmio em destaque, o sino à esquerda e o
   // "agora não" num X. Ele segue no Hoje (é o único jeito de ela voltar sozinha), só sem pesar como a carta.
   return (
@@ -219,56 +310,7 @@ export function AvisoDiario({ slug, ta, hora, convidarJa, premio = 0 }: { slug: 
             {acabouDeVer ? `${ta.gostou} ` : ""}
             {ta.convite.replace("{hora}", `${hora}h`)} {ta.contencao}
           </p>
-          {estado === "iphone_instalar" ? (
-            mostrarComoInstalar ? (
-              <p className="mt-3 flex items-start gap-2 rounded-xl bg-white/5 p-3 text-sm text-[#e7def3]">
-                <Share className="mt-0.5 size-4 shrink-0 text-[#e2c47a]" aria-hidden />
-                {ta.iphone}
-              </p>
-            ) : (
-              <button
-                type="button"
-                onClick={() => setMostrarComoInstalar(true)}
-                className="mt-3 inline-flex h-11 items-center gap-2 rounded-full bg-[#c9a54e] px-5 text-sm font-semibold text-[#1b1433]"
-              >
-                <Bell className="size-4" aria-hidden />
-                {ta.queroReceber}
-              </button>
-            )
-          ) : estado === "bloqueado" ? (
-            <p className="mt-3 flex items-start gap-2 rounded-xl bg-white/5 p-3 text-sm text-[#e7def3]">
-              <BellOff className="mt-0.5 size-4 shrink-0 text-[#e2c47a]" aria-hidden />
-              {ta.bloqueado}
-            </p>
-          ) : (
-            <div className="mt-3 flex flex-wrap gap-2">
-              <button
-                type="button"
-                onClick={() => void ativar()}
-                disabled={ocupado}
-                className="inline-flex h-11 items-center gap-2 rounded-full bg-[#c9a54e] px-5 text-sm font-semibold text-[#1b1433] transition active:scale-[0.98] disabled:opacity-60"
-                data-testid="aviso-ativar"
-              >
-                <Bell className="size-4" aria-hidden />
-                {ocupado ? ta.ativando : ta.ativar}
-              </button>
-              {instalacao ? (
-                <button
-                  type="button"
-                  onClick={() => void instalacao.prompt().then(() => setInstalacao(null))}
-                  className="inline-flex h-11 items-center gap-2 rounded-full border border-[#c9a54e]/60 px-5 text-sm font-semibold text-[#f0dca8]"
-                >
-                  <Download className="size-4" aria-hidden />
-                  {ta.instalar}
-                </button>
-              ) : null}
-            </div>
-          )}
-          {erro ? (
-            <p role="alert" className="mt-2 text-sm text-[#f3b2a4]">
-              {ta.falhou}
-            </p>
-          ) : null}
+          {acoes}
         </div>
       </div>
     </section>
