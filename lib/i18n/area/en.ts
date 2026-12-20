@@ -611,6 +611,7 @@ export const AREA_EN: Record<string, string> = {
   "Ela lê e responde. É assim que o acompanhamento fica do seu jeito.": "She reads and replies. That's how the guidance becomes truly yours.",
   "Amanhã tem uma carta nova para você.": "Tomorrow there's a new card for you.",
   "Me avise amanhã": "Remind me tomorrow",
+  "Estados Unidos": "United States",
   "{guia} lembra de você": "{guia} remembers you",
   "Tudo o que ela usa para te acompanhar está aqui, e você pode pedir para esquecer. O seu diário ela nunca lê.": "Everything she uses to walk with you is here, and you can ask her to forget it. She never reads your journal.",
   "Ainda não há nada guardado sobre você.": "Nothing is saved about you yet.",

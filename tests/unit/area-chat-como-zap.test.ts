@@ -7,7 +7,7 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("@/lib/channels/pos-entrada", () => ({ aplicarEfeitosPosEntrada: vi.fn() }));
 vi.mock("@/lib/channels/marcar-conversa", () => ({ marcarConversaComMensagem: vi.fn() }));
 
-import { MARCA_DO_AVISO, mensagensDoChat, previaDaArea, sessaoParaAArea, tipoDoArquivo, type LinhaDaMensagem } from "@/lib/area-do-cliente/chat";
+import { MARCA_DO_AVISO, mensagensDoChat, mimePelosBytes, previaDaArea, sessaoParaAArea, tipoDoArquivo, type LinhaDaMensagem } from "@/lib/area-do-cliente/chat";
 import { LINHA_SEM_BOTAO } from "@/lib/channels/botoes-de-resposta";
 import { AUSENTE_DEPOIS_DE_MS, deveAvisar, textoDoAviso, vaiParaAArea } from "@/lib/area-do-cliente/canal-da-resposta";
 
@@ -119,6 +119,23 @@ describe("textos e arquivos", () => {
     expect(tipoDoArquivo("image/jpeg")).toBe("image");
     expect(tipoDoArquivo("application/pdf")).toBeNull();
     expect(tipoDoArquivo("image/svg+xml")).toBeNull();
+  });
+  it("o tipo do arquivo vem dos bytes, não do que o navegador declara", () => {
+    const b = (...xs: (number | string)[]) =>
+      Uint8Array.from(xs.flatMap((x) => (typeof x === "string" ? [...x].map((c) => c.charCodeAt(0)) : [x])));
+    expect(mimePelosBytes(b(0xff, 0xd8, 0xff, 0xe0))).toBe("image/jpeg");
+    expect(mimePelosBytes(b(0x89, "PNG\r\n", 0x1a, "\n"))).toBe("image/png");
+    expect(mimePelosBytes(b("RIFF", 0, 0, 0, 0, "WEBP"))).toBe("image/webp");
+    expect(mimePelosBytes(b(0, 0, 0, 0x18, "ftypheic"))).toBe("image/heic");
+    expect(mimePelosBytes(b(0, 0, 0, 0x18, "ftypM4A "))).toBe("audio/mp4");
+    expect(mimePelosBytes(b(0x1a, 0x45, 0xdf, 0xa3))).toBe("audio/webm");
+    expect(mimePelosBytes(b("OggS"))).toBe("audio/ogg");
+    expect(mimePelosBytes(b("ID3", 4))).toBe("audio/mpeg");
+    expect(mimePelosBytes(b(0xff, 0xf1))).toBe("audio/aac");
+    // Executável e PDF com nome de foto não passam; arquivo vazio também não.
+    expect(mimePelosBytes(b("MZ", 0x90, 0))).toBeNull();
+    expect(mimePelosBytes(b("%PDF-1.7"))).toBeNull();
+    expect(mimePelosBytes(new Uint8Array())).toBeNull();
   });
   it("a prévia no Desk diz que veio pela área", () => {
     expect(previaDaArea({ tipo: "arquivo", bytes: new Uint8Array(1), mime: "audio/webm", legenda: null })).toContain("pela área");

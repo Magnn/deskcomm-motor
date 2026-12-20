@@ -704,6 +704,26 @@ export default async function AreaDoCliente({ params, searchParams }: Props) {
       tp={textosDaEntrada(t)}
       guia={{ foto: urlDaMidiaDaArea(org.config.guia?.foto, baseDoStorage()), nome: org.config.guia?.nome ?? null }}
       abaInicial={abaValida(aba)}
+      analise={
+        org.config.analise
+          ? {
+              chave: org.config.analise.posthog_chave,
+              host: org.config.analise.posthog_host,
+              gravacao: org.config.analise.gravacao,
+              pessoa: sessao.contactId,
+              // Só o que serve para dividir o funil: nada que identifique a pessoa fora do sistema.
+              props: {
+                organizacao: org.slug,
+                idioma,
+                inicio_enxuto: naProvaDoInicioEnxuto(sessao.contactId),
+                comprou: dados.compras.some((c) => !c.estornada),
+                no_plano: noPlano,
+                no_circulo: noCirculo,
+              },
+              abaInicial: abaValida(aba),
+            }
+          : null
+      }
       chat={{
         inicial: chat,
         podeEscrever: chatAberto,
