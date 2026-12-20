@@ -263,7 +263,7 @@ export function textosDaCarteira(t: (s: string) => string): TextosDaCarteira {
     indicacaoTitulo: t("Indique uma amiga"),
     indicacaoTexto: t("Mande o seu link para quem precisa. Quando ela fizer o primeiro trabalho, você ganha {creditos} créditos aqui."),
     indicacaoMandar: t("Mandar pelo WhatsApp"),
-    indicacaoMensagem: t("Quero te indicar um atendimento que me ajudou muito. Toca no link e manda a mensagem:"),
+    indicacaoMensagem: t("Lembrei de você: este é o link do atendimento de tarot que eu uso. Se quiser conhecer, é só tocar:"),
     copiarLink: t("Copiar meu link"),
     linkCopiado: t("Link copiado"),
   };

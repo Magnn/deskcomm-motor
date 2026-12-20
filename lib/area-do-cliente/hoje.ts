@@ -112,3 +112,25 @@ export function destaqueDeHoje(d: { aniversario: boolean; lembranca: Lembranca |
   if (d.mesa) return "mesa";
   return null;
 }
+
+/**
+ * O TESTE DO INÍCIO ENXUTO (19/12/2026, depois das análises da tela por fora): metade das clientes vê o Hoje com o
+ * número, a lua e o signo numa linha só e, depois do ritual, UMA coisa em evidência — o resto recolhido em "Mais para
+ * hoje". A outra metade segue com o Hoje de antes. Sorteio fixo pelo contato, com sal próprio (independente do teste
+ * da manhã), para o grupo ser recontado depois sem gravar nada: volta à área, ritual feito e compra, um contra o outro.
+ */
+export function naProvaDoInicioEnxuto(contactId: string): boolean {
+  return createHash("sha256").update(`inicio-enxuto:${contactId}`, "utf8").digest()[0]! % 2 === 0;
+}
+
+export type BlocoDoHoje = "recado" | "sinais" | "lembranca" | "convites" | "vela";
+
+/**
+ * O que vem depois do ritual, em ordem: o recado da casa (é conversa esperando resposta), os sinais dele (o motivo de
+ * todo dia), a lembrança da última pergunta, os convites e a vela. No início enxuto o primeiro fica à vista e o resto
+ * vai para "Mais para hoje"; no de antes, todos aparecem. Puro.
+ */
+export function blocosDoHoje(tem: Record<BlocoDoHoje, boolean>): { principal: BlocoDoHoje | null; mais: BlocoDoHoje[] } {
+  const ordem = (["recado", "sinais", "lembranca", "convites", "vela"] as const).filter((b) => tem[b]);
+  return { principal: ordem[0] ?? null, mais: ordem.slice(1) };
+}
