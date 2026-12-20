@@ -2048,6 +2048,9 @@ export const DICIONARIO: Traducoes = {
   "Quando o cliente fica em silêncio depois de uma mensagem do agente, o agente retoma a conversa sozinho nos tempos abaixo. Ele para assim que o cliente responde, e não chama quem já combinou uma data de retorno.": {
     es: "Cuando el cliente queda en silencio después de un mensaje del agente, el agente retoma la conversación solo en los tiempos de abajo. Se detiene en cuanto el cliente responde, y no llama a quien ya acordó una fecha de regreso.",
   },
+  "Mostrando os primeiros {n} de {total}. Os demais estão em Contatos.": {
+    es: "Mostrando los primeros {n} de {total}. Los demás están en Contactos.",
+  },
   "{n}ª chamada após": {
     es: "{n}ª llamada tras",
   },
