@@ -22,6 +22,8 @@ interface KanbanBoardProps {
   stages?: Stage[];
   leads?: Lead[];
   pipeline?: Pipeline;
+  /** stage_id → total real da etapa (`BoardData.stage_totals`); omita com filtro ativo. */
+  totaisPorEtapa?: Record<string, number>;
   selectedIds?: string[];
   /**
    * Ids que chegaram por evento remoto, quando o board recebe os dados de fora.
@@ -74,6 +76,7 @@ export function KanbanBoard({
   stages: stagesProp,
   leads: leadsProp,
   pipeline: pipelineProp,
+  totaisPorEtapa: totaisProp,
   selectedIds,
   pulses: pulsesProp,
   onSelectionChange,
@@ -251,6 +254,7 @@ export function KanbanBoard({
             key={stage.id}
             stage={stage}
             leads={grouped.get(stage.id) ?? []}
+            total={(useExternal ? totaisProp : queryResult.data?.stage_totals)?.[stage.id]}
             pipelineId={pipelineId}
             ownerNames={ownerNames}
             coolingIds={coolingIds}

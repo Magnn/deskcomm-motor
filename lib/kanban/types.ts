@@ -37,5 +37,8 @@ export interface Stage {
 export interface BoardData {
   pipeline: Pipeline;
   stages: Stage[];
+  /** Os primeiros negócios de CADA etapa, pela posição — não o funil inteiro. */
   leads: Lead[];
+  /** stage_id → quantos negócios a etapa tem de verdade (o quadro traz só os primeiros). */
+  stage_totals?: Record<string, number>;
 }
