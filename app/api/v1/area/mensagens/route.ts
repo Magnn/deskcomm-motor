@@ -20,6 +20,7 @@ import { rotuloDoContato } from "@/lib/contacts/rotulo-do-contato";
 import { requireSupportWrite } from "@/lib/impersonate/support";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
+import { buscaEmLotes } from "@/lib/supabase/em-lotes";
 
 export const dynamic = "force-dynamic";
 
@@ -72,11 +73,9 @@ export async function GET(req: NextRequest): Promise<Response> {
   const ids = [...porContato.keys()];
   const nomes = new Map<string, string>();
   if (ids.length) {
-    const { data: contatos } = await supabase
-      .from("contacts")
-      .select("id, name, display_name, phone_number")
-      .eq("organization_id", authz.org.orgId)
-      .in("id", ids);
+    // Em lotes: até 1.000 conversas distintas, e mil ids num `.in()` estouram o header.
+    const { data: contatos } = await buscaEmLotes<{ id: string; name: string | null; display_name: string | null; phone_number: string | null }>(ids, (lote) =>
+      supabase.from("contacts").select("id, name, display_name, phone_number").eq("organization_id", authz.org.orgId).in("id", lote));
     for (const c of (contatos ?? []) as Array<{ id: string; name: string | null; display_name: string | null; phone_number: string | null }>) {
       nomes.set(c.id, rotuloDoContato(c));
     }

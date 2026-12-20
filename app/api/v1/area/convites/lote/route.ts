@@ -24,6 +24,7 @@ import { rotuloDoContato } from "@/lib/contacts/rotulo-do-contato";
 import { requireSupportWrite } from "@/lib/impersonate/support";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
+import { buscaEmLotes } from "@/lib/supabase/em-lotes";
 
 export const dynamic = "force-dynamic";
 
@@ -54,10 +55,14 @@ export async function POST(req: NextRequest): Promise<Response> {
   const ids = [...new Set(((compras ?? []) as Array<{ contact_id: string }>).map((c) => c.contact_id))].slice(0, MAX_DE_UMA_VEZ);
   if (ids.length === 0) return ok({ links: [] }, { requestId });
 
-  const [{ data: orgRow }, { data: contatos }] = await Promise.all([
+  // Em lotes: até MAX_DE_UMA_VEZ (500) ids num `.in()` estouram o header (`em-lotes.ts`), e a
+  // falha virava "nenhum convite" sem erro. Medido em 20/12/2026: 379 compradoras em 120 dias.
+  const [{ data: orgRow }, { data: contatos, error: erroContatos }] = await Promise.all([
     supabase.from("organizations").select("slug, settings").eq("id", org).maybeSingle(),
-    supabase.from("contacts").select("id, name, display_name, phone_number").eq("organization_id", org).in("id", ids),
+    buscaEmLotes<{ id: string; name: string | null; display_name: string | null; phone_number: string | null }>(ids, (lote) =>
+      supabase.from("contacts").select("id, name, display_name, phone_number").eq("organization_id", org).in("id", lote)),
   ]);
+  if (erroContatos) return fail("internal_error", erroContatos.message, 500, { requestId });
   const slug = (orgRow as { slug: string } | null)?.slug;
   if (!slug) return fail("not_found", "Organização não encontrada.", 404, { requestId });
 
