@@ -63,6 +63,8 @@ export const TIPOS_DE_EVENTO_DA_AREA = [
   "indicacao_clicada",
   // 0990: a cliente registrou um sinal dele.
   "sinal_registrado",
+  // 0993: a cliente mandou a guia esquecer uma parte do que guarda dela (o QUE, nunca o conteúdo).
+  "memoria_esquecida",
 ] as const;
 export type TipoDeEventoDaArea = (typeof TIPOS_DE_EVENTO_DA_AREA)[number];
 
