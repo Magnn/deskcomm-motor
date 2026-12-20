@@ -40506,7 +40506,7 @@ alter table public.area_eventos add constraint area_eventos_tipo_check check (ti
   -- migration 0989 (o clique no link pessoal de indicação).
   'indicacao_clicada',
   -- migration 0990 (os sinais dele).
-  'sinal_registrado'
+  'sinal_registrado', 'memoria_esquecida'
 ));
 
 -- ---- A conexão com a Stripe aceita a conta conectada — Stripe Connect (migration 0935) ----
@@ -41641,8 +41641,4 @@ alter table public.area_sinais add constraint area_sinais_sentimento_check check
 comment on column public.area_sinais.sentimento is
   'O que ela sentiu com o sinal (migration 0992): em_paz, com_esperanca, com_ansiedade, com_tristeza, com_raiva, sem_entender. Nulo = não disse. Não entra no termômetro; o agente acolhe isto antes de falar da outra pessoa.';
 
--- ---- o que a guia lembra de você: evento memoria_esquecida (migration 0993) ----
-alter table public.area_eventos drop constraint if exists area_eventos_tipo_check;
-alter table public.area_eventos add constraint area_eventos_tipo_check check (tipo in (
-  'convite_criado', 'entrou', 'visitou', 'material_aberto', 'servico_visto', 'checkout_clicado', 'desejo', 'email_salvo', 'saiu', 'carta_do_dia', 'diario_escrito', 'aniversario_salvo', 'circulo_checkout', 'circulo_ativado', 'pergunta_enviada', 'presente_checkout', 'presente_pago', 'presente_usado', 'ano_pessoal_checkout', 'ano_pessoal_pago', 'etapa_feita', 'leitura_checkout', 'leitura_paga', 'leitura_revelada', 'creditos_checkout', 'creditos_pagos', 'aviso_ligado', 'aviso_desligado', 'perfil_salvo', 'simpatia_checkout', 'simpatia_paga', 'simpatia_feita', 'contribuicao_checkout', 'contribuicao_paga', 'sinastria_checkout', 'sinastria_paga', 'quiz_checkout', 'quiz_pago', 'mao_lida', 'mao_checkout', 'mao_paga', 'sonho_lido', 'sonho_checkout', 'sonho_pago', 'plano_checkout', 'plano_ativado', 'mapa_lido', 'mapa_checkout', 'mapa_pago', 'indicacao_clicada', 'sinal_registrado', 'memoria_esquecida'
-));
+-- ---- o que a guia lembra de você (migration 0993): `memoria_esquecida` entrou no bloco de area_eventos_tipo_check acima (um bloco por constraint). ----
