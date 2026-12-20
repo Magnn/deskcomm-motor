@@ -52,6 +52,13 @@ export function criarBancoEmMemoria(
   // que não têm assinatura de índice.
   inicial: Record<string, readonly object[]> = {},
   unicos: Record<string, string[][]> = {},
+  /**
+   * Os dois limites do PostgREST real que um teste pode querer ligar:
+   * `tetoDaRest` corta todo SELECT nessa quantidade de linhas, SEM erro (o
+   * `db-max-rows`, 1.000 na instalação padrão); `maxIdsNoIn` recusa `.in()` com
+   * mais valores que isso, como o header estourado faz (ver `lib/supabase/em-lotes.ts`).
+   */
+  opcoes: { tetoDaRest?: number; maxIdsNoIn?: number } = {},
 ): BancoEmMemoria {
   const tabelas: Record<string, Linha[]> = {};
   for (const [nome, linhas] of Object.entries(inicial)) tabelas[nome] = linhas.map((l) => ({ ...(l as Linha) }));
@@ -75,6 +82,7 @@ export function criarBancoEmMemoria(
     let desde = 0;
     let contar = false;
     let soCabeca = false;
+    let inGrandeDemais = false;
 
     const executar = (): { data: Linha[]; error: Erro | null; count: number | null } => {
       const falha = falhas.get(tabela);
@@ -128,6 +136,8 @@ export function criarBancoEmMemoria(
       }
       const total = saida.length;
       if (limite !== null) saida = saida.slice(desde, desde + limite);
+      if (operacao === "select" && opcoes.tetoDaRest !== undefined) saida = saida.slice(0, opcoes.tetoDaRest);
+      if (inGrandeDemais) return { data: [], error: { message: "fetch failed (UND_ERR_HEADERS_OVERFLOW)" }, count: null };
       return { data: soCabeca ? [] : saida.map((l) => ({ ...l })), error: null, count: contar ? total : null };
     };
 
@@ -170,6 +180,7 @@ export function criarBancoEmMemoria(
         return q;
       },
       in(coluna, valores) {
+        if (opcoes.maxIdsNoIn !== undefined && valores.length > opcoes.maxIdsNoIn) inGrandeDemais = true;
         filtros.push((l) => valores.includes(l[coluna]));
         return q;
       },

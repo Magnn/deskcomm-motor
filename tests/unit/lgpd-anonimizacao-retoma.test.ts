@@ -89,6 +89,7 @@ function db(
         // mesma lista para todas não distinguiria "pulou a atividade já
         // redigida" de "reescreveu", que é metade do conserto.
         const filtros: Array<[string, string | boolean]> = [];
+        let faixa: [number, number] | null = null;
         const q: Record<string, unknown> = {
           eq: (col: string, val: string | boolean) => {
             filtros.push([col, val]);
@@ -96,10 +97,17 @@ function db(
           },
           in: () => q,
           limit: () => q,
+          // A cascata lê as atividades paginadas (`lerTodasAsLinhas`): ordena e pede a faixa.
+          order: () => q,
+          range: (de: number, ate: number) => {
+            faixa = [de, ate];
+            return q;
+          },
           maybeSingle: async () => ({ data: contato, error: null }),
           then: (r: (v: { data: unknown; error: null }) => unknown) => {
-            const linhas =
+            const todas =
               tabela === "crm_leads" ? leads : tabela === "crm_lead_activities" ? atividades : [];
+            const linhas = faixa ? todas.slice(faixa[0], faixa[1] + 1) : todas;
             return Promise.resolve({ data: linhas, error: null }).then(r);
           },
         };

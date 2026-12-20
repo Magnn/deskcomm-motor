@@ -36,6 +36,8 @@
  * numa requisição avulsa, e numa varredura diária seria escrita perpétua sobre
  * dado que já está certo, com a auditoria registrando "efeito" todo santo dia.
  */
+import { lerTodasAsLinhas } from "@/lib/resultado/ler-todas-as-linhas";
+import { IDS_POR_LOTE } from "@/lib/supabase/em-lotes";
 
 /** O sufixo que marca uma lead já redigida. É ele que torna a retomada segura. */
 export const SUFIXO_ANONIMIZADO = " (anonimizado)";
@@ -94,6 +96,8 @@ export interface Filtravel<T> extends PromiseLike<T> {
   eq(coluna: string, valor: string | boolean): Filtravel<T>;
   in(coluna: string, valores: string[]): Filtravel<T>;
   limit(n: number): Filtravel<T>;
+  order(coluna: string): Filtravel<T>;
+  range(de: number, ate: number): Filtravel<T>;
 }
 
 export interface ClienteDaCascata {
@@ -175,30 +179,47 @@ export async function completarRedacaoDoContato(
   // Seleciona ANTES de escrever: ver o cabeçalho. Sem isto a varredura diária
   // reescreveria para sempre o que já está redigido, e a auditoria registraria
   // "efeito" em toda rodada — trocando o defeito por ruído perpétuo.
-  const { data: atvData, error: atvSelErr } = await db
-    .from("crm_lead_activities")
-    .select("id, payload")
-    .eq("organization_id", contato.organizationId)
-    .eq("contact_id", contato.id);
-  if (atvSelErr) falhas.push(`crm_lead_activities select: ${atvSelErr.message}`);
+  //
+  // PAGINADO, e a escrita EM LOTES. Um contato chega a ter milhares de
+  // atividades (medido em 19/12/2026: 6.823), e a REST entrega 1.000 linhas por
+  // pedido sem erro. Lendo uma página só, o que passasse de mil nunca era
+  // redigido — e, se as mil primeiras já estivessem redigidas, nem a varredura
+  // diária alcançava o resto. Mil ids num `.in()` também estouram o header da
+  // resposta (ver `lib/supabase/em-lotes.ts`).
+  let atividades: { id: string; payload: unknown }[] = [];
+  try {
+    atividades = await lerTodasAsLinhas<{ id: string; payload: unknown }>((de, ate) =>
+      db
+        .from("crm_lead_activities")
+        .select("id, payload")
+        .eq("organization_id", contato.organizationId)
+        .eq("contact_id", contato.id)
+        .order("id")
+        .range(de, ate) as PromiseLike<{
+        data: { id: string; payload: unknown }[] | null;
+        error: { message: string } | null;
+      }>,
+    );
+  } catch (e) {
+    falhas.push(`crm_lead_activities select: ${e instanceof Error ? e.message : String(e)}`);
+  }
 
-  const pendentes = ((atvData ?? []) as { id: string; payload: unknown }[])
+  const pendentes = atividades
     .filter((a) => (a.payload as { redacted?: unknown } | null)?.redacted !== true)
     .map((a) => a.id);
 
   let atividadesRedigidas = 0;
-  if (pendentes.length > 0) {
+  for (let i = 0; i < pendentes.length; i += IDS_POR_LOTE) {
+    const lote = pendentes.slice(i, i + IDS_POR_LOTE);
     const { error } = await db
       .from("crm_lead_activities")
       .update({ payload: PAYLOAD_REDIGIDO })
       .eq("organization_id", contato.organizationId)
-      .in("id", pendentes);
+      .in("id", lote);
     if (error) falhas.push(`crm_lead_activities: ${error.message}`);
-    else {
-      atividadesRedigidas = pendentes.length;
-      tabelas.push("crm_lead_activities");
-    }
+    else atividadesRedigidas += lote.length;
   }
+  if (atividadesRedigidas > 0) tabelas.push("crm_lead_activities");
 
   // ── Passo 4 — a RÉGUA DE RECUPERAÇÃO do contato (issue #701) ──
   //
@@ -370,15 +391,28 @@ export async function varrerRedacoesIncompletas(
       .in("contact_id", bloco);
     if (leadErr) falhas.push(`crm_leads varredura: ${leadErr.message}`);
 
-    const { data: atvs, error: atvErr } = await db
-      .from("crm_lead_activities")
-      .select("contact_id, payload")
-      .in("contact_id", bloco);
-    if (atvErr) falhas.push(`crm_lead_activities varredura: ${atvErr.message}`);
+    // Paginado: cem contatos somam facilmente mais de mil atividades, e o
+    // resíduo de quem caísse depois da milésima linha nunca seria visto.
+    let atvs: { contact_id: string | null; payload: unknown }[] = [];
+    try {
+      atvs = await lerTodasAsLinhas<{ contact_id: string | null; payload: unknown }>((de, ate) =>
+        db
+          .from("crm_lead_activities")
+          .select("id, contact_id, payload")
+          .in("contact_id", bloco)
+          .order("id")
+          .range(de, ate) as PromiseLike<{
+          data: { contact_id: string | null; payload: unknown }[] | null;
+          error: { message: string } | null;
+        }>,
+      );
+    } catch (e) {
+      falhas.push(`crm_lead_activities varredura: ${e instanceof Error ? e.message : String(e)}`);
+    }
 
     const achados = idsComResiduo(
       (leads ?? []) as { contact_id: string | null; title: string | null }[],
-      (atvs ?? []) as { contact_id: string | null; payload: unknown }[],
+      atvs,
     );
     // A detecção não filtra org (ver o cabeçalho): um `contact_id` que não
     // saiu da lista de contatos anonimizados não vira visita.

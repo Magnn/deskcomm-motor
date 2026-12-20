@@ -16,7 +16,15 @@ describe("radar de risco", () => {
   it("nenhuma leitura leva a lista inteira de contatos num pedido só", () => {
     expect(fonte).not.toContain('.in("contact_id", contactIds)');
     expect(fonte).not.toContain('.in("id", contactIds)');
-    expect(fonte.match(/buscaEmLotes</g)?.length).toBe(3);
+    // 3 por contato + 3 no recorte do atendente (abaixo).
+    expect(fonte.match(/buscaEmLotes</g)?.length).toBe(6);
+  });
+
+  it("o recorte do atendente também lê em lotes: são até 500 demandas", () => {
+    // 20/12/2026: 9.318 demandas na org; SCAN_CAP=500 ids num `.in()` passam dos 16 KB do header.
+    expect(fonte).not.toContain('.in("id", leadIds)');
+    expect(fonte).not.toContain('.in("demanda_id", leadlessIds)');
+    expect(fonte).not.toMatch(/\.in\("id", ids\)/);
   });
 
   it("⭐ leitura que falha derruba a rodada, em vez de virar lista vazia", () => {

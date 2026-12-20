@@ -12,6 +12,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { nomeDoContato } from "@/lib/contacts/rotulo-do-contato";
+import { buscaEmLotes } from "@/lib/supabase/em-lotes";
 
 import type { PassoDoQuiz, QuizDaPagina } from "./passos-do-quiz";
 
@@ -73,7 +74,9 @@ type Marca = { visita: string; quiz: string; created_at: string };
 async function pessoas(db: SupabaseClient, orgId: string, ids: string[]): Promise<Map<string, { nome: string | null; email: string | null }>> {
   const unicos = [...new Set(ids)];
   if (unicos.length === 0) return new Map();
-  const { data, error } = await db.from("contacts").select("id, name, display_name, email").eq("organization_id", orgId).in("id", unicos);
+  // Em lotes: as visitas vêm até LIMITE (1.000), e mil ids num `.in()` estouram o header.
+  const { data, error } = await buscaEmLotes<{ id: string; name: string | null; display_name: string | null; email: string | null }>(unicos, (lote) =>
+    db.from("contacts").select("id, name, display_name, email").eq("organization_id", orgId).in("id", lote));
   if (error) throw new Error(error.message);
   return new Map(
     ((data ?? []) as Array<{ id: string; name: string | null; display_name: string | null; email: string | null }>).map((c) => [
@@ -87,8 +90,10 @@ async function pessoas(db: SupabaseClient, orgId: string, ids: string[]): Promis
 async function jaPagaram(db: SupabaseClient, orgId: string, ids: string[], desde: string): Promise<Set<string>> {
   if (ids.length === 0) return new Set();
   const [a, b] = await Promise.all([
-    db.from("area_quiz_pedidos").select("contact_id").eq("organization_id", orgId).in("contact_id", ids).not("pago_at", "is", null).gte("created_at", desde),
-    db.from("area_sinastrias").select("contact_id").eq("organization_id", orgId).in("contact_id", ids).not("pago_at", "is", null).gte("created_at", desde),
+    buscaEmLotes<{ contact_id: string }>(ids, (lote) =>
+      db.from("area_quiz_pedidos").select("contact_id").eq("organization_id", orgId).in("contact_id", lote).not("pago_at", "is", null).gte("created_at", desde)),
+    buscaEmLotes<{ contact_id: string }>(ids, (lote) =>
+      db.from("area_sinastrias").select("contact_id").eq("organization_id", orgId).in("contact_id", lote).not("pago_at", "is", null).gte("created_at", desde)),
   ]);
   if (a.error) throw new Error(a.error.message);
   if (b.error) throw new Error(b.error.message);

@@ -25,6 +25,8 @@ import type { NextRequest } from "next/server";
 import { fail, ok } from "@/lib/api/wrappers";
 import type { LeadCandidate } from "@/lib/leads/active-lead";
 import { roteiaProximasAcoes, type EstadoDoContato } from "@/lib/leads/next-action";
+import { lerTodasAsLinhas } from "@/lib/resultado/ler-todas-as-linhas";
+import { buscaEmLotes } from "@/lib/supabase/em-lotes";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isServiceRoleConfigured } from "@/lib/audit";
@@ -36,6 +38,8 @@ export const dynamic = "force-dynamic";
 
 /** Quantas decisões passadas a aba mostra. Histórico é contexto, não arquivo. */
 const LIMITE_HISTORICO = 50;
+/** Quantas pendentes vão para a tela (as mais antigas); o total vai em `pending_total`. */
+const LIMITE_PENDENTES = 500;
 
 export interface PropostaPendente {
   lead_id: string;
@@ -71,42 +75,62 @@ export async function GET(req: NextRequest): Promise<Response> {
   const supabase = await createClient();
 
   // ── PENDENTES ────────────────────────────────────────────────────────────
-  const [{ data: estados, error: estadosErr }, { data: candidatos, error: candErr }] =
-    await Promise.all([
-      supabase
-        .from("lead_state")
-        .select("contact_id, next_action, next_action_seq, updated_at")
-        .eq("organization_id", orgId)
-        .not("next_action", "is", null),
-      supabase
-        .from("crm_leads")
-        .select(
-          "id, organization_id, pipeline_id, status, last_activity_at, created_at, contact_id",
-        )
-        .eq("organization_id", orgId)
-        .eq("status", "open"),
+  // Paginado: a REST corta em 1.000 linhas sem erro, e numa org com ~7.800
+  // propostas e negócios abertos a lista saía com um pedaço arbitrário (19/12/2026).
+  let estados: EstadoDoContato[];
+  let candidatos: Array<LeadCandidate & { contact_id: string | null }>;
+  try {
+    [estados, candidatos] = await Promise.all([
+      lerTodasAsLinhas<EstadoDoContato>((de, ate) =>
+        supabase
+          .from("lead_state")
+          .select("contact_id, next_action, next_action_seq, updated_at")
+          .eq("organization_id", orgId)
+          .not("next_action", "is", null)
+          .order("contact_id")
+          .range(de, ate),
+      ),
+      lerTodasAsLinhas<LeadCandidate & { contact_id: string | null }>((de, ate) =>
+        supabase
+          .from("crm_leads")
+          .select(
+            "id, organization_id, pipeline_id, status, last_activity_at, created_at, contact_id",
+          )
+          .eq("organization_id", orgId)
+          .eq("status", "open")
+          .order("id")
+          .range(de, ate),
+      ),
     ]);
-  if (estadosErr) return fail("internal", estadosErr.message, 500, { requestId });
-  if (candErr) return fail("internal", candErr.message, 500, { requestId });
+  } catch (e) {
+    return fail("internal", e instanceof Error ? e.message : String(e), 500, { requestId });
+  }
 
-  const { porLead } = roteiaProximasAcoes(
-    (estados ?? []) as EstadoDoContato[],
-    (candidatos ?? []) as Array<LeadCandidate & { contact_id: string | null }>,
-  );
+  const { porLead } = roteiaProximasAcoes(estados, candidatos);
 
   // As ambíguas NÃO entram nesta lista: elas já viram item na caixa de avisos,
   // e repetir aqui faria o mesmo caso pedir duas ações em dois lugares. Lá a
   // pergunta é "de qual negócio é?"; aqui é "aprova ou não?" — perguntas
   // diferentes, telas diferentes.
-  const leadIds = [...porLead.keys()];
+  //
+  // A lista vai com as MAIS ANTIGAS até `LIMITE_PENDENTES`, e o total à parte: numa
+  // organização grande são milhares (7.870 em 19/12/2026), e mandar todas para a
+  // tela desenharia milhares de linhas para alguém decidir uma por vez.
+  const leadIds = [...porLead.entries()]
+    .sort(([, a], [, b]) => a.proposed_at.localeCompare(b.proposed_at))
+    .slice(0, LIMITE_PENDENTES)
+    .map(([id]) => id);
   const pendentes: PropostaPendente[] = [];
 
   if (leadIds.length > 0) {
-    const { data: leads, error: leadsErr } = await supabase
-      .from("crm_leads")
-      .select("id, title, contact_id, crm_stages(name), contacts(name, display_name)")
-      .eq("organization_id", orgId)
-      .in("id", leadIds);
+    // Em lotes: milhares de ids num `.in()` estouram o header da resposta (ver `em-lotes.ts`).
+    const { data: leads, error: leadsErr } = await buscaEmLotes(leadIds, (lote) =>
+      supabase
+        .from("crm_leads")
+        .select("id, title, contact_id, crm_stages(name), contacts(name, display_name)")
+        .eq("organization_id", orgId)
+        .in("id", lote),
+    );
     if (leadsErr) return fail("internal", leadsErr.message, 500, { requestId });
 
     for (const l of (leads ?? []) as unknown as Array<{
@@ -189,5 +213,5 @@ export async function GET(req: NextRequest): Promise<Response> {
     decided_at: d.performed_at,
   }));
 
-  return ok({ pending: pendentes, history: historico }, { requestId });
+  return ok({ pending: pendentes, pending_total: porLead.size, history: historico }, { requestId });
 }
