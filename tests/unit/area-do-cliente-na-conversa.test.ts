@@ -293,6 +293,17 @@ describe("⭐ 18/12/2026: o app para quem ainda não comprou", () => {
     expect(esfriouSemPagar([{ direction: "outbound", body: "Oi, meu bem", sent_at: HA(40) }], AGORA)).toBe(false);
   });
 
+  it("o convite no pico fala das cartas guardadas e dos sinais dele, sem pergunta e sem nada de cobrança", () => {
+    const p = paragrafoDoLinkDaArea(true, true);
+    expect(p).toMatch(/cartas que saíram pra você ficaram guardadas/);
+    expect(p).toMatch(/sinais dele/);
+    expect(p).toContain(MARCA_DA_AREA);
+    expect(p).not.toContain("?");
+    expect(respostaAceitaOLinkDaArea(p.replace(MARCA_DA_AREA, ""))).toBe(true);
+    // Só para quem não comprou: quem comprou segue com o convite de sempre.
+    expect(paragrafoDoLinkDaArea(false, true)).toBe(paragrafoDoLinkDaArea(false));
+  });
+
   it("o convite de quem não comprou promete o que existe (carta e sinais) e cria o link", async () => {
     expect(paragrafoDoLinkDaArea(true)).toMatch(/carta de hoje/);
     expect(paragrafoDoLinkDaArea(true)).toMatch(/sinais dele/);
