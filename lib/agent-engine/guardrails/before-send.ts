@@ -35,9 +35,9 @@ import { assertMeetingDeliveryPg, type MeetingDeliveryContext } from '@/lib/agen
  * espera o lock, relê o estado JÁ com o envio do primeiro contabilizado e veta.
  * O `channel.send` (POST ao CRM) roda na sua PRÓPRIA conexão/tx — o advisory lock
  * do nosso client serializa os concorrentes enquanto ele acontece.
- * ponytail: o lock fica retido durante o POST ao CRM (bounded por CRM_MCP_TIMEOUT_MS)
- * — aceitável no volume do MVP (throttle já espaça o número); se um número virar
- * gargalo, o upgrade é reservar o slot antes do POST e reconciliar no watchdog.
+ * O lock (e a conexão) só fica retido durante o envio onde ele protege algo: canal com
+ * `banRisk`, entrega de Meet e resposta aprovada. Nos demais a cadeia julga sob o lock,
+ * faz commit e o envio sai sem conexão na mão (`envioDispensaATransacao`, 20/12/2026).
  *
  * A fila é do NÚMERO só onde há o que proteger (`chaveDaVezDoEnvio`): pacing e copies são
  * as únicas leituras racy por número, e as duas só armam em canal com `banRisk`. Sem risco
@@ -1185,13 +1185,66 @@ export async function runBeforeSend(args: RunBeforeSendArgs): Promise<BeforeSend
   // Fora do lock (nem conexão tomada): aqui não existe transação aberta para segurar.
   if (args.esperaForaDoLock) await args.esperaForaDoLock();
   // A vaga vem ANTES da conexão: quem espera a vez não segura conexão (ver `vagas-do-envio.ts`).
-  return comVagaDeEnvio(args.pool, () => enviarSobOLock(args, gates));
+  const julgado = await comVagaDeEnvio(args.pool, () => enviarSobOLock(args, gates));
+  if (julgado.status !== 'liberado') return julgado;
+  return enviarForaDaTransacao(args, julgado);
+}
+
+/**
+ * A cadeia aprovou e NADA do que o envio faz precisa da transação: o envio sai sem conexão na mão.
+ *
+ * Medido em 19–20/12/2026: num número oficial a distância entre as bolhas de um turno é de 25 s em
+ * média (p90 53 s; entre fotos, 56 s) — a pausa entre bolhas, a síntese de voz e as cópias de mídia
+ * moram dentro do `send`. Com o envio sob a transação, cada turno segurava uma conexão "idle in
+ * transaction" por até 80 s, e o pool inteiro só admite `max − 2` envios (vagas-do-envio.ts): no
+ * pico, turno de outra cliente esperava vaga atrás de pausas que não protegem nada.
+ */
+interface EnvioLiberado {
+  status: 'liberado';
+  body: string;
+  trace: GateTraceEntry[];
+  throttleWaitMs: number;
+  tipo: TipoDeEnvio;
+  registrarCopia: boolean;
+}
+
+/**
+ * Só se solta a transação onde ela não protege nada durante o envio:
+ * - canal SEM risco de banimento: pacing e janela de cópias (as leituras racy por número) não armam,
+ *   e a vez é do contato — que a fila já garante, um job rodando por contato
+ *   (`uniq_job_queue_one_running_per_contact`). Com risco (`banRisk`), a fila do NÚMERO é o anti-ban: fica.
+ * - sem entrega de Meet: `fn_meet_delivery_policy` trava a linha (`for update`) até o envio sair.
+ * - sem resposta aprovada à mão: o recibo dela é conferido contra a mesma tentativa; fica como era.
+ */
+export function envioDispensaATransacao(
+  provider: Parameters<typeof capabilitiesOf>[0],
+  args: Pick<RunBeforeSendArgs, 'meetingDelivery' | 'approvedReply'>,
+): boolean {
+  return !capabilitiesOf(provider).banRisk && !args.meetingDelivery && !args.approvedReply;
+}
+
+async function enviarForaDaTransacao(args: RunBeforeSendArgs, j: EnvioLiberado): Promise<BeforeSendResult> {
+  if (j.throttleWaitMs > 0) await (args.sleep ?? realSleep)(j.throttleWaitMs);
+  const outcome = await args.send(j.body);
+  // Mesmo registro do caminho sob o lock, e só no envio físico fresco. Aqui a mensagem JÁ saiu:
+  // falhar o registro não pode virar "não enviou" (o turno reenviaria), então vira aviso.
+  if (outcome.kind === 'sent') {
+    try {
+      await recordSend(args.pool, args.tenantId, args.channelSessionId, args.now, j.tipo);
+      if (j.registrarCopia) await recordCopy(args.pool, args.tenantId, args.channelSessionId, j.body, args.now);
+    } catch (err) {
+      args.log.warn('envio saiu, mas o registro de pacing/cópia falhou', {
+        erro: err instanceof Error ? err.message : String(err),
+      });
+    }
+  }
+  return { status: 'sent', outcome, trace: j.trace };
 }
 
 async function enviarSobOLock(
   args: RunBeforeSendArgs,
   gates: NonNullable<RunBeforeSendArgs['gates']>,
-): Promise<BeforeSendResult> {
+): Promise<BeforeSendResult | EnvioLiberado> {
   const client = await args.pool.connect();
   try {
     // ANTES do `begin`, de propósito: preferência de estilo não precisa do lock,
@@ -1405,12 +1458,26 @@ async function enviarSobOLock(
       return { status: 'vetoed', trace, ...veto };
     }
 
-    // Throttle: espera o gap restante (bounded pelos knobs) antes do envio.
-    if (throttleWaitMs > 0) await (args.sleep ?? realSleep)(throttleWaitMs);
-
     // ctx.body é o corpo FINAL (emendado pelo disclosureGate F4-05 quando aplicável).
     if (args.approvedReply && ctx.body !== args.body)
       throw new Error('reply_body_changed_reapproval_required');
+
+    if (envioDispensaATransacao(provider, args)) {
+      // Nada foi escrito sob a transação: o commit só solta o lock e a conexão.
+      await client.query('commit');
+      return {
+        status: 'liberado',
+        body: ctx.body,
+        trace,
+        throttleWaitMs,
+        tipo: tipoDoEnvio(args.tipoDeEnvio, lastInboundAt, args.now),
+        registrarCopia: args.enforceSpinning !== false,
+      };
+    }
+
+    // Throttle: espera o gap restante (bounded pelos knobs) antes do envio.
+    if (throttleWaitMs > 0) await (args.sleep ?? realSleep)(throttleWaitMs);
+
     const outcome = await args.send(ctx.body);
 
     // Registra pacing + copy SÓ no envio físico fresco ('sent'). 'already_sent'/'queued'
