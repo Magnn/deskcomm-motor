@@ -478,6 +478,8 @@ export const AREA_DE: Record<string, string> = {
   "Quando sentir que é hora, este pode ser o seu próximo passo:": "Wenn du spürst, dass es Zeit ist, kann das dein nächster Schritt sein:",
   "Conhecer": "Kennenlernen",
   "Contar como foi": "Erzählen, wie es war",
+  "Esta etapa chega quando o restante do trabalho for acertado.": "Dieser Schritt kommt, sobald der Rest der Arbeit bezahlt ist.",
+  "Falar na conversa": "Im Chat sprechen",
   "Um recado para você": "Eine Botschaft für dich",
   "A Mesa": "Der Tisch",
   "Primeira leitura por": "Erste Deutung für",

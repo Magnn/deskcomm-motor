@@ -79,6 +79,31 @@ describe("os trabalhos com etapas de quem comprou", () => {
   });
 });
 
+describe("quem pagou só a entrada", () => {
+  const compra = (id: string, produto: string, quando: string) => ({ id, produto, valor_cents: 6500, currency: "BRL", quando, estornada: false });
+  it("recebe só a primeira etapa do trabalho mais recente, e as outras vão sem orientação", () => {
+    const [novo, velho] = trabalhosComEtapas(
+      [compra("c1", "Desate dos 7 Nós", "2026-10-01T12:00:00Z"), compra("c2", "Abertura do Coração", "2026-12-19T16:00:00Z")],
+      [
+        { id: "s1", nome: "Desate dos 7 Nós", etapas: sete },
+        { id: "s2", nome: "Abertura do Coração", etapas: sete.slice(0, 3) },
+      ],
+      [],
+      6500,
+    );
+    expect(novo?.servicoId).toBe("s2");
+    expect(novo?.liberadas).toBe(1);
+    expect(novo?.etapas[0]?.orientacao).toBe(sete[0]?.orientacao);
+    expect(novo?.etapas.slice(1).every((e) => e.orientacao === undefined)).toBe(true);
+    expect(velho?.liberadas).toBeNull();
+    expect(velho?.etapas[1]?.orientacao).toBe(sete[1]?.orientacao);
+  });
+  it("sem restante, tudo liberado", () => {
+    const [t] = trabalhosComEtapas([compra("c1", "Desate dos 7 Nós", "2026-10-01T12:00:00Z")], [{ id: "s1", nome: "Desate dos 7 Nós", etapas: sete }], []);
+    expect(t?.liberadas).toBeNull();
+  });
+});
+
 describe("o nome do produto no checkout", () => {
   it("'Categoria: Trabalho' também liga ao serviço 'Trabalho'", () => {
     expect(chavesDoProduto("Trabalho Espiritual: Abertura do Coração")).toEqual(["trabalho-espiritual-abertura-do-coracao", "abertura-do-coracao"]);

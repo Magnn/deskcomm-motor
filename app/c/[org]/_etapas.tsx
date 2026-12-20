@@ -31,12 +31,16 @@ export interface TextosDasEtapas {
   proximoPasso: string;
   conhecer: string;
   contarComoFoi: string;
+  /** A etapa que só chega quando o restante for pago (quem pagou só a entrada). */
+  chegaComORestante: string;
+  falarNaConversa: string;
 }
 
 export interface TrabalhoInicial {
   servicoId: string;
   nome: string;
   etapas: EtapaNaLinhaDoTempo[];
+  liberadas: number | null;
 }
 
 interface Trabalho {
@@ -44,7 +48,11 @@ interface Trabalho {
   nome: string;
   etapas: Etapa[];
   feitas: Map<number, string>;
+  /** As primeiras `liberadas` etapas valem; as outras chegam com o restante. `null` = todas. */
+  liberadas: number | null;
 }
+
+const bloqueada = (t: Trabalho, indice: number) => t.liberadas !== null && indice >= t.liberadas;
 
 interface Contexto {
   trabalhos: Trabalho[];
@@ -81,6 +89,7 @@ export function EtapasDaArea({
       nome: t.nome,
       etapas: t.etapas.map(({ titulo, orientacao }) => (orientacao ? { titulo, orientacao } : { titulo })),
       feitas: new Map(t.etapas.filter((e) => e.feitaEm).map((e) => [e.indice, e.feitaEm as string] as const)),
+      liberadas: t.liberadas,
     })),
   );
   const [erro, setErro] = React.useState<string | null>(null);
@@ -174,7 +183,7 @@ export function EtapaDeHoje({ proximo = null }: { proximo?: ProximoPasso | null 
   const marcarTodas = async () => {
     setMarcandoTodas(true);
     // Em sequência, não em paralelo: cada marcação é otimista e a rota tem limite por pessoa.
-    for (const e of linha) if (e.estado !== "feita") await marcar(t.servicoId, e.indice, true);
+    for (const e of linha) if (e.estado !== "feita" && !bloqueada(t, e.indice)) await marcar(t.servicoId, e.indice, true);
     setMarcandoTodas(false);
   };
 
@@ -212,6 +221,27 @@ export function EtapaDeHoje({ proximo = null }: { proximo?: ProximoPasso | null 
       </section>
     );
   }
+  if (bloqueada(t, vez.indice)) {
+    return (
+      <section className={CARTAO} data-testid="area-etapa-bloqueada">
+        <p className={SOBRETITULO}>
+          {vez.indice + 1} {te.de} {linha.length}
+        </p>
+        <p className={`${SERIF} mt-2 text-[24px] leading-tight`}>{vez.titulo}</p>
+        <p className={`mt-2 ${TEXTO_SUAVE}`}>{te.chegaComORestante}</p>
+        <p className={`mt-3 ${DETALHE}`}>{t.nome}</p>
+        <Progresso feitas={feitas} total={linha.length} />
+        <BotaoIrParaAba
+          aba="conversa"
+          className="mt-5 inline-flex h-11 items-center rounded-full px-5 text-[15px] font-semibold text-white"
+          style={{ background: cor, color: "#1b1433" }}
+        >
+          {te.falarNaConversa}
+        </BotaoIrParaAba>
+      </section>
+    );
+  }
+  const livres = t.liberadas ?? linha.length;
   return (
     <section className={CARTAO} data-testid="area-etapa-de-hoje">
       <p className={SOBRETITULO}>
@@ -236,7 +266,7 @@ export function EtapaDeHoje({ proximo = null }: { proximo?: ProximoPasso | null 
           {te.verTrabalho}
         </BotaoIrParaAba>
       </div>
-      {feitas < linha.length - 1 ? (
+      {linha.filter((e) => e.indice < livres && e.estado !== "feita").length > 1 ? (
         <button
           type="button"
           onClick={() => void marcarTodas()}
@@ -307,7 +337,9 @@ export function LinhasDoTempo() {
                           </button>
                         </p>
                       ) : null}
-                      {e.estado === "agora" ? (
+                      {e.estado === "agora" && bloqueada(t, e.indice) ? (
+                        <p className={`mt-1 ${DETALHE}`} data-testid="area-etapa-bloqueada-linha">{te.chegaComORestante}</p>
+                      ) : e.estado === "agora" ? (
                         <button
                           type="button"
                           onClick={() => void marcar(t.servicoId, e.indice, true)}

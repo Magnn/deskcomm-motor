@@ -237,8 +237,10 @@ import {
   pediuOLinkDaArea,
   podeReceberOLinkDaArea,
   respostaAceitaOLinkDaArea,
+  TESTE_DO_CONVITE_NO_PICO,
   temMarcaDaArea,
 } from '@/lib/area-do-cliente/link-na-conversa';
+import { blocoDaEntregaPeloApp, etapasDoTrabalhoNoApp } from '@/lib/area-do-cliente/entrega-no-app';
 import { produtosComFluxoDeEntrega } from '@/lib/catalogo/fluxos-de-entrega';
 import { valorErradoDeProduto } from '@/lib/catalogo/valor-do-produto';
 import { blocoDoPixQueNaoColou } from '@/lib/pagamentos/pix-que-nao-colou';
@@ -3455,6 +3457,14 @@ async function executarTurnoDoAgente(
   // Produto do catálogo entregue NA CONVERSA: o que ela pagou e o que pedir antes entram no bloco de
   // entrega, depois do guia (se houver).
   blocoDaEntrega += blocoDaEntregaNaConversa(entregaNaConversaNoTurno);
+  // O trabalho com etapas no app é entregue LÁ: a agente personaliza e manda o link (`lib/area-do-cliente/entrega-no-app.ts`).
+  if (trabalhoPago !== null && blocoDaEntrega !== '' && !preview) {
+    const etapasNoApp = await etapasDoTrabalhoNoApp(deps.crmCfg.supabase, tenantId, trabalhoPago.nome);
+    if (etapasNoApp > 0) {
+      blocoDaEntrega += blocoDaEntregaPeloApp(trabalhoPago.nome, etapasNoApp, restanteDoTurno !== null);
+      runLog.info('entrega do trabalho pelo app', { trabalho: trabalhoPago.slug, etapas: etapasNoApp });
+    }
+  }
   // Pagou só a entrada: a primeira noite agora, o resto com o restante (`blocoDaEntregaDaEntrada`).
   if (trabalhoPago !== null) blocoDaEntrega += blocoDaEntregaDaEntrada(restanteDoTurno);
   // Quem quer pagar e o Pix não funcionou: código novo + o link que tem o Pix com botão de copiar
@@ -3513,6 +3523,23 @@ async function executarTurnoDoAgente(
   }
   if (perguntaPagaNoTurno) {
     runLog.info('pergunta paga — rodada própria da leitura', { passo: passoDaLeituraNoTurno?.passo ?? 'aguardando_numeros' });
+  }
+  // O CONVITE NO PICO (`TESTE_DO_CONVITE_NO_PICO`): metade de quem ainda não comprou recebe o link do app na síntese
+  // das 3 cartas da leitura grátis, quando a vontade de saber dele está no alto. As travas do convite valem (1 a cada
+  // 20 h, nunca junto da cobrança).
+  let conviteNoPicoNoTurno = false;
+  if (!preview && semCompraNoTurno && !riscoDeVidaRecente && !perguntaPagaNoTurno && passoDaLeituraNoTurno?.passo === 'causa_raiz') {
+    const braco = bracoDoContato(TESTE_DO_CONVITE_NO_PICO, leadId);
+    runLog.info('teste do convite do app no pico', { teste: TESTE_DO_CONVITE_NO_PICO, braco });
+    if (braco === 'challenger' && !linkDaAreaPendente) {
+      linkDaAreaPendente = await podeReceberOLinkDaArea(deps.crmCfg.supabase, {
+        organizationId: tenantId,
+        contactId: leadId,
+        tags: openingContext.context.contact.tags ?? [],
+        semCompraLiberado: true,
+      });
+      conviteNoPicoNoTurno = linkDaAreaPendente;
+    }
   }
   // A mesa vai uma vez por conversa: já oferecida antes, ou já enviada neste turno.
   let mesaDaLeituraJaFoi = mesaJaMostrada(openingContext.context.messages);
@@ -5568,9 +5595,10 @@ async function executarTurnoDoAgente(
           // Vai no fim da primeira resposta que não cobra. Convite que não grava: a resposta segue sem ele.
           let anexouOLink = false;
           let anexouOsDados = false;
-          if (linkDaAreaPendente && respostaAceitaOLinkDaArea(body)) {
+          // O convite no pico vai no balão da síntese (o que leva a marca da raiz), não no primeiro balão do turno.
+          if (linkDaAreaPendente && respostaAceitaOLinkDaArea(body) && (!conviteNoPicoNoTurno || raizNesteEnvio)) {
             const comArea = await linkDaAreaNoLugarDaMarca({
-              corpo: `${body}\n\n${paragrafoDoLinkDaArea(semCompraNoTurno)}`,
+              corpo: `${body}\n\n${paragrafoDoLinkDaArea(semCompraNoTurno, conviteNoPicoNoTurno)}`,
               admin: deps.crmCfg.supabase,
               organizationId: tenantId,
               contactId: leadId,

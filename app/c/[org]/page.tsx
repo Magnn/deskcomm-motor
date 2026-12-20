@@ -48,6 +48,8 @@ import { configDoPlanoSemanal, lerPlanoSemanal, planoAtivo } from "@/lib/area-do
 import { sonhosDoContato, sonhosHoje } from "@/lib/area-do-cliente/sonho-servidor";
 import { abaValida } from "@/lib/area-do-cliente/abas";
 import { env } from "@/lib/env";
+import { getRequestPool } from "@/lib/agent-engine/db/request-pool";
+import { restanteDaCliente } from "@/lib/contacts/situacao-da-cliente";
 import { appDoGoogleDaArea } from "@/lib/area-do-cliente/google";
 import { caminhoPublicoDaArea, origemDaArea } from "@/lib/area-do-cliente/vocabulario";
 import { COR_PADRAO_DA_AREA } from "@/lib/area-do-cliente/config";
@@ -167,8 +169,10 @@ export default async function AreaDoCliente({ params, searchParams }: Props) {
 
   // O chat da área (`_chat.tsx`): a conversa inteira, de todas as origens. É aberto: quem nunca conversou
   // escreve mesmo assim, e a primeira mensagem cria a conversa (`garantirConversaDaArea`).
+  // Quem pagou só a entrada vê a primeira etapa do trabalho; as outras chegam com o restante. Sem leitura, nada trava.
+  const restante = await restanteDaCliente(getRequestPool(), org.id, sessao.contactId).catch(() => null);
   const [dados, chat, chatAberto, guias] = await Promise.all([
-    carregarDadosDaArea(admin, { id: org.id, fuso: org.fuso }, sessao.contactId),
+    carregarDadosDaArea(admin, { id: org.id, fuso: org.fuso }, sessao.contactId, restante?.valor_cents ?? null),
     lerChat(admin, org.id, sessao.contactId),
     chatDaAreaAberto(admin, org.id, sessao.contactId),
     guiasDaArea(admin, org.id, t("Olá! Vim pela minha área."), org.config.perfis_das_guias ?? {}),

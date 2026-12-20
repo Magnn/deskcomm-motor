@@ -478,6 +478,8 @@ export const AREA_EN: Record<string, string> = {
   "Quando sentir que é hora, este pode ser o seu próximo passo:": "When you feel it is time, this could be your next step:",
   "Conhecer": "Learn more",
   "Contar como foi": "Tell us how it went",
+  "Esta etapa chega quando o restante do trabalho for acertado.": "This step arrives once the rest of the work is paid.",
+  "Falar na conversa": "Talk in the chat",
   "Um recado para você": "A message for you",
   "A Mesa": "The Table",
   "Primeira leitura por": "First reading for",

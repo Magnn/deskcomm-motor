@@ -15575,6 +15575,8 @@ export const DICIONARIO: Traducoes = {
   "Quando sentir que é hora, este pode ser o seu próximo passo:": { es: "Cuando sientas que es el momento, este puede ser tu próximo paso:" },
   "Conhecer": { es: "Conocer" },
   "Contar como foi": { es: "Contar cómo fue" },
+  "Esta etapa chega quando o restante do trabalho for acertado.": { es: "Esta etapa llega cuando se pague el resto del trabajo." },
+  "Falar na conversa": { es: "Hablar en la conversación" },
   "Estou acompanhando o seu trabalho:": { es: "Estoy acompañando tu trabajo:" },
   "Um recado para você": { es: "Un mensaje para ti" },
   // Área do cliente: a Mesa de leituras (app/c/[org]/_mesa.tsx, _textos.ts)
