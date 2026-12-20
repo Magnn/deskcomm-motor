@@ -32,18 +32,30 @@ describe("a mesma venda pelos dois caminhos (16/12/2026)", () => {
     { organization_id: "org", event_name: "Purchase", lead_id: "L1", value_cents: 10000, status: "sent", event_id: "avulsa:manual-x:Purchase", created_at: "2026-12-14T19:46:00Z" },
     { organization_id: "org", event_name: "Purchase", lead_id: "L2", value_cents: 2700, status: "sent", event_id: "avulsa:pix-1:Purchase", created_at: "2026-12-14T19:46:00Z" },
     { organization_id: "org", event_name: "Purchase", lead_id: "L3", value_cents: 3000, status: "sent", event_id: "L3:Purchase", created_at: "2026-12-05T17:00:00Z" },
+    { organization_id: "org", event_name: "Purchase", lead_id: "L4", value_cents: 13000, status: "sent", event_id: "avulsa:manual-y:Purchase", created_at: "2026-12-14T19:46:00Z" },
   ];
-  const banco = () => {
-    const f: Array<(l: (typeof linhas)[number]) => boolean> = [];
-    const cadeia = {
-      select: () => cadeia, limit: () => cadeia,
-      eq: (k: string, v: unknown) => { f.push((l) => (l as Record<string, unknown>)[k] === v); return cadeia; },
-      gte: (k: string, v: string) => { f.push((l) => String((l as Record<string, unknown>)[k]) >= v); return cadeia; },
-      like: (k: string, v: string) => { const p = v.replace("%", ""); f.push((l) => String((l as Record<string, unknown>)[k]).startsWith(p)); return cadeia; },
-      maybeSingle: async () => ({ data: linhas.find((l) => f.every((t) => t(l))) ?? null, error: null }),
-    };
-    return { from: () => cadeia } as unknown as SupabaseClient;
-  };
+  // Negócios: L1/L2/L3 de clientes distintas; L4 e L5 são dois negócios da MESMA cliente (C4).
+  const negocios = [
+    { organization_id: "org", id: "L1", contact_id: "C1" }, { organization_id: "org", id: "L2", contact_id: "C2" },
+    { organization_id: "org", id: "L3", contact_id: "C3" }, { organization_id: "org", id: "L4", contact_id: "C4" },
+    { organization_id: "org", id: "L5", contact_id: "C4" },
+  ];
+  const banco = () => ({
+    from: (tabela: string) => {
+      const fonte: Array<Record<string, unknown>> = tabela === "crm_leads" ? negocios : linhas;
+      const f: Array<(l: Record<string, unknown>) => boolean> = [];
+      const cadeia = {
+        select: () => cadeia, limit: () => cadeia,
+        eq: (k: string, v: unknown) => { f.push((l) => l[k] === v); return cadeia; },
+        in: (k: string, v: unknown[]) => { f.push((l) => v.includes(l[k])); return cadeia; },
+        gte: (k: string, v: string) => { f.push((l) => String(l[k]) >= v); return cadeia; },
+        like: (k: string, v: string) => { const p = v.replace("%", ""); f.push((l) => String(l[k]).startsWith(p)); return cadeia; },
+        maybeSingle: async () => ({ data: fonte.find((l) => f.every((t) => t(l))) ?? null, error: null }),
+        then: (ok: (r: { data: unknown[]; error: null }) => unknown) => ok({ data: fonte.filter((l) => f.every((t) => t(l))), error: null }),
+      };
+      return cadeia;
+    },
+  }) as unknown as SupabaseClient;
   const agora = new Date("2026-12-14T20:16:00Z");
 
   it("⭐ o negócio ganho não manda de novo a venda que já saiu como avulsa", async () => {
@@ -59,5 +71,11 @@ describe("a mesma venda pelos dois caminhos (16/12/2026)", () => {
     const logo = new Date("2026-12-05T17:30:00Z");
     expect(await mesmaVendaJaEnviada(banco(), { organizationId: "org", leadId: "L3", valorCentavos: 3000, caminho: "avulsa", agora: logo })).toBe(true);
     expect(await mesmaVendaJaEnviada(banco(), { organizationId: "org", leadId: "L3", valorCentavos: 3000, caminho: "avulsa", agora })).toBe(false);
+  });
+
+  it("⭐ o comprovante num negócio e o ganho noutro negócio da MESMA cliente são uma venda só (20/12/2026)", async () => {
+    expect(await mesmaVendaJaEnviada(banco(), { organizationId: "org", leadId: "L5", valorCentavos: 13000, caminho: "negocio", agora })).toBe(true);
+    // Cliente diferente com o mesmo valor segue indo.
+    expect(await mesmaVendaJaEnviada(banco(), { organizationId: "org", leadId: "L1", valorCentavos: 13000, caminho: "negocio", agora })).toBe(false);
   });
 });

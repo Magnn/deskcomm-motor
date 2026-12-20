@@ -75,7 +75,10 @@ export const JANELA_DA_MESMA_VENDA_MS = 24 * 3_600_000;
  * (`avulsa:<ref>:Purchase`) e, 30 min depois, o negócio virava ganho e saía de novo (`<negócio>:Purchase`), com outro
  * id — a Meta contava duas compras (2 de 61 vendas em 7 dias). Compara só com o OUTRO caminho: duas avulsas de mesmo
  * valor no mesmo dia são compras diferentes (Pix diferentes) e as duas vão.
- * shortcut: compara por negócio + valor + 24 h; se um dia o mesmo negócio tiver duas vendas iguais por caminhos
+ * 20/12/2026: comparar só o MESMO negócio não bastava — o comprovante entrava num negócio da cliente e o ganho vinha
+ * noutro negócio dela (2 vendas em 30 h, R$ 65 e R$ 130, contadas duas vezes). A comparação é pela CLIENTE: todos os
+ * negócios do mesmo contato.
+ * shortcut: compara por cliente + valor + 24 h; se um dia a mesma cliente tiver duas vendas iguais por caminhos
  * diferentes no mesmo dia, a segunda não vai — ligar a venda ao recibo (related_event_id) resolve de vez.
  */
 export async function mesmaVendaJaEnviada(
@@ -83,20 +86,37 @@ export async function mesmaVendaJaEnviada(
   args: { organizationId: string; leadId: string; valorCentavos: number; caminho: "avulsa" | "negocio"; agora?: Date },
 ): Promise<boolean> {
   const desde = new Date((args.agora ?? new Date()).getTime() - JANELA_DA_MESMA_VENDA_MS).toISOString();
+  const negocios = await negociosDaMesmaCliente(admin, args.organizationId, args.leadId);
   let consulta = admin
     .from("ad_conversion_dispatches")
     .select("event_id")
     .eq("organization_id", args.organizationId)
     .eq("event_name", "Purchase")
-    .eq("lead_id", args.leadId)
+    .in("lead_id", negocios)
     .eq("value_cents", args.valorCentavos)
     .eq("status", "sent")
     .gte("created_at", desde);
   // A avulsa procura o envio do negócio ganho; o negócio ganho procura uma avulsa.
-  consulta = args.caminho === "avulsa" ? consulta.eq("event_id", `${args.leadId}:Purchase`) : consulta.like("event_id", "avulsa:%");
+  consulta = args.caminho === "avulsa"
+    ? consulta.in("event_id", negocios.map((id) => `${id}:Purchase`))
+    : consulta.like("event_id", "avulsa:%");
   const { data, error } = await consulta.limit(1).maybeSingle();
   if (error) throw new Error(`leitura do recibo de conversão falhou: ${error.message}`);
   return data !== null;
+}
+
+/** Os negócios do mesmo contato (o próprio incluído). Sem contato, só o próprio. */
+async function negociosDaMesmaCliente(admin: SupabaseClient, organizationId: string, leadId: string): Promise<string[]> {
+  const { data: lead, error } = await admin
+    .from("crm_leads").select("contact_id").eq("organization_id", organizationId).eq("id", leadId).maybeSingle();
+  if (error) throw new Error(`leitura do negócio falhou: ${error.message}`);
+  const contato = (lead as { contact_id?: string | null } | null)?.contact_id;
+  if (!contato) return [leadId];
+  const { data: irmaos, error: e2 } = await admin
+    .from("crm_leads").select("id").eq("organization_id", organizationId).eq("contact_id", contato).limit(200);
+  if (e2) throw new Error(`leitura dos negócios da cliente falhou: ${e2.message}`);
+  const ids = new Set([leadId, ...((irmaos ?? []) as { id: string }[]).map((l) => l.id)]);
+  return [...ids];
 }
 
 /**
