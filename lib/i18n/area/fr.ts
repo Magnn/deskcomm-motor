@@ -478,6 +478,8 @@ export const AREA_FR: Record<string, string> = {
   "Quando sentir que é hora, este pode ser o seu próximo passo:": "Quand vous sentirez que c'est le moment, voici peut-être votre prochaine étape :",
   "Conhecer": "Découvrir",
   "Contar como foi": "Raconter comment ça s'est passé",
+  "Esta etapa chega quando o restante do trabalho for acertado.": "Cette étape arrive dès que le reste du travail est réglé.",
+  "Falar na conversa": "Parler dans la conversation",
   "Um recado para você": "Un message pour vous",
   "A Mesa": "La Table",
   "Primeira leitura por": "Première lecture à",

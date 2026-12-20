@@ -240,6 +240,7 @@ import {
   TESTE_DO_CONVITE_NO_PICO,
   temMarcaDaArea,
 } from '@/lib/area-do-cliente/link-na-conversa';
+import { blocoDaEntregaPeloApp, etapasDoTrabalhoNoApp } from '@/lib/area-do-cliente/entrega-no-app';
 import { produtosComFluxoDeEntrega } from '@/lib/catalogo/fluxos-de-entrega';
 import { valorErradoDeProduto } from '@/lib/catalogo/valor-do-produto';
 import { blocoDoPixQueNaoColou } from '@/lib/pagamentos/pix-que-nao-colou';
@@ -3456,6 +3457,14 @@ async function executarTurnoDoAgente(
   // Produto do catálogo entregue NA CONVERSA: o que ela pagou e o que pedir antes entram no bloco de
   // entrega, depois do guia (se houver).
   blocoDaEntrega += blocoDaEntregaNaConversa(entregaNaConversaNoTurno);
+  // O trabalho com etapas no app é entregue LÁ: a agente personaliza e manda o link (`lib/area-do-cliente/entrega-no-app.ts`).
+  if (trabalhoPago !== null && blocoDaEntrega !== '' && !preview) {
+    const etapasNoApp = await etapasDoTrabalhoNoApp(deps.crmCfg.supabase, tenantId, trabalhoPago.nome);
+    if (etapasNoApp > 0) {
+      blocoDaEntrega += blocoDaEntregaPeloApp(trabalhoPago.nome, etapasNoApp, restanteDoTurno !== null);
+      runLog.info('entrega do trabalho pelo app', { trabalho: trabalhoPago.slug, etapas: etapasNoApp });
+    }
+  }
   // Pagou só a entrada: a primeira noite agora, o resto com o restante (`blocoDaEntregaDaEntrada`).
   if (trabalhoPago !== null) blocoDaEntrega += blocoDaEntregaDaEntrada(restanteDoTurno);
   // Quem quer pagar e o Pix não funcionou: código novo + o link que tem o Pix com botão de copiar
