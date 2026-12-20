@@ -247,6 +247,11 @@ export interface TrabalhoComEtapas {
   servicoId: string;
   nome: string;
   etapas: EtapaNaLinhaDoTempo[];
+  /**
+   * Quantas etapas estão liberadas (as primeiras), ou `null` = todas. Quem pagou só a ENTRADA recebe a primeira etapa;
+   * as outras chegam com o restante (decisão do dono, 30/11/2026). As bloqueadas vão sem a orientação.
+   */
+  liberadas: number | null;
 }
 
 /**
@@ -259,6 +264,8 @@ export function trabalhosComEtapas(
   compras: readonly Compra[],
   servicos: ReadonlyArray<{ id: string; nome: string; etapas: unknown }>,
   feitas: ReadonlyArray<{ servico_id: string; indice: number; feita_em: string }>,
+  /** O restante em aberto (`restanteDaCliente`): vale para o trabalho mais recente. */
+  restanteCents: number | null = null,
 ): TrabalhoComEtapas[] {
   const porSlug = new Map<string, { id: string; nome: string; etapas: unknown }>();
   for (const sv of servicos) if (!porSlug.has(slugDoProduto(sv.nome))) porSlug.set(slugDoProduto(sv.nome), sv);
@@ -272,7 +279,9 @@ export function trabalhosComEtapas(
     if (etapas.length === 0) continue;
     vistos.add(sv.id);
     const marcadas = new Map(feitas.filter((f) => f.servico_id === sv.id).map((f) => [f.indice, f.feita_em] as const));
-    saida.push({ servicoId: sv.id, nome: sv.nome, etapas: linhaDoTempo(etapas, marcadas) });
+    const liberadas = saida.length === 0 && restanteCents !== null ? 1 : null;
+    const linha = linhaDoTempo(etapas, marcadas).map((e) => (liberadas !== null && e.indice >= liberadas ? { ...e, orientacao: undefined } : e));
+    saida.push({ servicoId: sv.id, nome: sv.nome, etapas: linha, liberadas });
   }
   return saida;
 }
@@ -356,6 +365,7 @@ export async function carregarDadosDaArea(
   admin: SupabaseClient,
   org: { id: string; fuso: string },
   contactId: string,
+  restanteCents: number | null = null,
 ): Promise<DadosDaArea> {
   const [contatoR, comprasR, midiasR, servicosR, diarioR, conversaR, mensagensR, comEtapasR, feitasR, doMesR] = await Promise.all([
     admin
@@ -523,6 +533,7 @@ export async function carregarDadosDaArea(
     compras,
     (comEtapasR.data ?? []) as Array<{ id: string; nome: string; etapas: unknown }>,
     (feitasR.data ?? []) as Array<{ servico_id: string; indice: number; feita_em: string }>,
+    restanteCents,
   );
 
   return {

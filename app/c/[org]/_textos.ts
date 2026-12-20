@@ -181,6 +181,8 @@ export function textosDasEtapas(t: (s: string) => string): TextosDasEtapas {
     proximoPasso: t("Quando sentir que é hora, este pode ser o seu próximo passo:"),
     conhecer: t("Conhecer"),
     contarComoFoi: t("Contar como foi"),
+    chegaComORestante: t("Esta etapa chega quando o restante do trabalho for acertado."),
+    falarNaConversa: t("Falar na conversa"),
   };
 }
 
