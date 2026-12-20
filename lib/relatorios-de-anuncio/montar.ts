@@ -100,8 +100,9 @@ export interface Relatorio {
 
 const DIA_MS = 24 * 60 * 60 * 1000;
 export const DIAS_DA_SEMANA = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"] as const;
-const GENERO: Record<string, string> = { female: "mulheres", male: "homens", unknown: "não informado" };
+const GENERO: Record<string, string> = { female: "mulheres", male: "homens", unknown: "gênero não informado," };
 const PLATAFORMA: Record<string, string> = {
+  unknown: "Não informada",
   instagram: "Instagram",
   facebook: "Facebook",
   messenger: "Messenger",
@@ -114,10 +115,11 @@ const pct = (parte: number, todo: number): number => (todo > 0 ? (parte / todo) 
 
 /** "25-34" + "female" → "mulheres de 25 a 34 anos"; "65+" → "65 anos ou mais". */
 export function publico(idade: string | undefined, genero: string | undefined): string {
-  const quem = GENERO[genero ?? "unknown"] ?? genero ?? "não informado";
-  if (!idade || idade === "Unknown") return `${quem}, idade não informada`;
+  const quem = GENERO[genero ?? "unknown"] ?? genero ?? GENERO.unknown!;
+  if (!idade || idade === "Unknown") return `${quem.replace(/,$/, "")}, idade não informada`;
   const faixa = idade.endsWith("+") ? `${idade.slice(0, -1)} anos ou mais` : `${idade.replace("-", " a ")} anos`;
-  return `${quem} de ${faixa}`;
+  // "gênero não informado, 45 a 54 anos" — sem o "de" que só cabe depois de mulheres/homens.
+  return quem.endsWith(",") ? `${quem} ${faixa}` : `${quem} de ${faixa}`;
 }
 
 function comMetricas(id: string, nome: string, m: Metricas, resultado: TipoDeResultado, gastoTotal: number): LinhaComMetricas {
@@ -224,7 +226,7 @@ export function montarRelatorio(e: EntradaDoRelatorio): Relatorio {
     gasto,
   ).sort((a, b) => b.m.gastoCents - a.m.gastoCents);
   const porPlataforma = fatias(
-    e.plataformas.map((l) => ({ chave: PLATAFORMA[l.publisher_platform ?? ""] ?? l.publisher_platform ?? "?", m: metricasDaLinha(l) })),
+    e.plataformas.map((l) => ({ chave: PLATAFORMA[(l.publisher_platform ?? "").toLowerCase()] ?? l.publisher_platform ?? "?", m: metricasDaLinha(l) })),
     resultado,
     gasto,
   ).sort((a, b) => b.m.gastoCents - a.m.gastoCents);
