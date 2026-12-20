@@ -6,8 +6,10 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { baseDoStorage } from "@/lib/branding/logo";
 import { CHANNEL_PROVIDER_MESSENGER } from "@/lib/channels/capabilities";
+import * as pinterest from "@/lib/channels/pinterest/api";
 import { appDoPinterest } from "@/lib/channels/pinterest/app";
-import { precisaRenovar, renovarToken, type Fetch } from "@/lib/channels/pinterest/api";
+import * as tiktok from "@/lib/channels/tiktok/api";
+import { appDoTiktok } from "@/lib/channels/tiktok/app";
 import { decryptWebhookSecret, encryptWebhookSecret } from "@/lib/webhooks/secrets";
 
 import type { ContaParaPublicar } from "./motor";
@@ -40,7 +42,7 @@ function nomeDaConta(l: LinhaDaConta): string {
 
 interface LinhaDeOutraRede {
   id: string;
-  rede: "pinterest" | "kwai";
+  rede: "pinterest" | "kwai" | "tiktok";
   ref: string;
   nome: string;
   foto: string | null;
@@ -49,7 +51,7 @@ interface LinhaDeOutraRede {
   token_expira_em?: string | null;
 }
 
-/** Pinterest e Kwai (0995): as contas fora da Meta, vivas. */
+/** Pinterest, Kwai (0995) e TikTok (0996): as contas fora da Meta, vivas. */
 async function contasDeOutrasRedes(db: SupabaseClient, orgId: string, colunas: string, ids?: readonly string[]): Promise<LinhaDeOutraRede[]> {
   let q = db.from("contas_de_publicacao").select(colunas).eq("organization_id", orgId).is("archived_at", null);
   if (ids) q = q.in("id", [...ids]);
@@ -80,20 +82,48 @@ export async function contasPublicaveis(db: SupabaseClient, orgId: string): Prom
   ];
 }
 
+type Fetch = typeof fetch;
+
+/** Como cada rede com OAuth renova o acesso. */
+const RENOVACAO = {
+  pinterest: {
+    nome: "o Pinterest",
+    precisa: pinterest.precisaRenovar,
+    renovar: (f: Fetch, refresh: string, agora: Date) => {
+      const app = appDoPinterest();
+      return app ? pinterest.renovarToken(f, app, refresh, agora) : null;
+    },
+  },
+  tiktok: {
+    nome: "o TikTok",
+    precisa: tiktok.precisaRenovar,
+    renovar: (f: Fetch, refresh: string, agora: Date) => {
+      const app = appDoTiktok();
+      return app ? tiktok.renovarToken(f, app, refresh, agora) : null;
+    },
+  },
+} as const;
+
 /**
- * O token do Pinterest pronto para usar: renova com um dia de folga e grava os DOIS tokens novos (o de renovação é
- * contínuo — guardar só o de acesso mataria a conexão no fim do prazo do antigo). Falha vira erro na conta, não
- * exceção: as outras contas da publicação seguem.
+ * O token da conta pronto para usar: renova com folga e grava os DOIS tokens novos (o de renovação é contínuo no
+ * Pinterest e trocado a cada renovação no TikTok — guardar só o de acesso mataria a conexão). Falha vira erro na
+ * conta, não exceção: as outras contas da publicação seguem.
  */
-async function tokenDoPinterest(db: SupabaseClient, l: LinhaDeOutraRede, f: Fetch, agora: Date): Promise<{ token: string } | { erro: string }> {
+async function tokenDaConta(
+  db: SupabaseClient,
+  l: LinhaDeOutraRede & { rede: "pinterest" | "tiktok" },
+  f: Fetch,
+  agora: Date,
+): Promise<{ token: string } | { erro: string }> {
+  const rn = RENOVACAO[l.rede];
   const access = l.access_token_encrypted ? await decryptWebhookSecret(db, l.access_token_encrypted) : null;
   const refresh = l.refresh_token_encrypted ? await decryptWebhookSecret(db, l.refresh_token_encrypted) : null;
-  if (!access || !refresh) return { erro: "o Pinterest precisa ser reconectado" };
-  if (!precisaRenovar(l.token_expira_em, agora)) return { token: access };
-  const app = appDoPinterest();
-  if (!app) return { erro: "o Pinterest não está configurado nesta instalação" };
+  if (!access || !refresh) return { erro: `${rn.nome} precisa ser reconectado` };
+  if (!rn.precisa(l.token_expira_em, agora)) return { token: access };
   try {
-    const novo = await renovarToken(f, app, refresh, agora);
+    const pedido = rn.renovar(f, refresh, agora);
+    if (!pedido) return { erro: `${rn.nome} não está configurado nesta instalação` };
+    const novo = await pedido;
     const [a, r] = await Promise.all([encryptWebhookSecret(db, novo.access), encryptWebhookSecret(db, novo.refresh)]);
     if (!a || !r) return { erro: "a cifra da instalação não está ativa" };
     await db
@@ -102,7 +132,7 @@ async function tokenDoPinterest(db: SupabaseClient, l: LinhaDeOutraRede, f: Fetc
       .eq("id", l.id);
     return { token: novo.access };
   } catch (e) {
-    return { erro: `o Pinterest recusou renovar o acesso (${e instanceof Error ? e.message : String(e)}): reconecte o Pinterest` };
+    return { erro: `${rn.nome} recusou renovar o acesso (${e instanceof Error ? e.message : String(e)}): reconecte` };
   }
 }
 
@@ -132,8 +162,8 @@ export async function contasParaPublicar(
       mapa.set(l.id, { id: l.id, rede: "kwai", ref: l.ref, token: "" });
       continue;
     }
-    const t = await tokenDoPinterest(db, l, opcoes.fetch, opcoes.agora);
-    mapa.set(l.id, { id: l.id, rede: "pinterest", ref: l.ref, token: "token" in t ? t.token : "", ...("erro" in t ? { erro: t.erro } : {}) });
+    const t = await tokenDaConta(db, { ...l, rede: l.rede }, opcoes.fetch, opcoes.agora);
+    mapa.set(l.id, { id: l.id, rede: l.rede, ref: l.ref, token: "token" in t ? t.token : "", ...("erro" in t ? { erro: t.erro } : {}) });
   }
   return mapa;
 }

@@ -142,3 +142,28 @@ describe("Pinterest e Kwai no calendário (0995)", () => {
     expect(problemaDaPublicacao({ formato: "post", texto: "x", redes: ["kwai"], midia: { tipo: "imagem", mime: "image/jpeg" } })).toMatch(/vídeo/);
   });
 });
+
+describe("TikTok no calendário (0996)", () => {
+  const TT: ContaParaPublicar = { id: "s-tt", rede: "tiktok", ref: "open1", token: "act" };
+  it("baixa o vídeo, manda para a caixa e, quando chega lá, a publicação fica `a_postar`", async () => {
+    const f = vi.fn(async (url: string | URL) => {
+      const u = String(url);
+      if (u === "https://x/v.mp4") return new Response(new Uint8Array(10), { status: 200 });
+      if (u.endsWith("/inbox/video/init/")) return Response.json({ data: { publish_id: "p9", upload_url: "https://up/x" }, error: { code: "ok" } });
+      if (u === "https://up/x") return new Response(null, { status: 201 });
+      return Response.json({ data: { status: "SEND_TO_USER_INBOX" }, error: { code: "ok" } });
+    }) as unknown as typeof fetch;
+    const gravar = vi.fn(async (_r: Record<string, unknown>) => {});
+    const p: PublicacaoParaProcessar = { id: "p", formato: "reels", texto: "legenda", midia: { tipo: "video", url: "https://x/v.mp4" }, contas: ["s-tt"], resultado: {} };
+    const r = await processarPublicacao(p, new Map([[TT.id, TT]]), { fetch: f, agora, gravar });
+    expect(r.resultado["s-tt"]).toEqual({ rede: "tiktok", manual: "pendente", caixa: true });
+    expect(r.status).toBe("a_postar");
+    // O publish_id foi gravado antes de esperar: se o processo cair, a volta não envia de novo.
+    expect(gravar.mock.calls[0]![0]).toMatchObject({ "s-tt": { container: "p9" } });
+  });
+
+  it("regras: TikTok só com vídeo e nunca Story", () => {
+    expect(problemaDaPublicacao({ formato: "post", texto: "x", redes: ["tiktok"], midia: { tipo: "imagem", mime: "image/jpeg" } })).toMatch(/vídeo/);
+    expect(problemaDaPublicacao({ formato: "story", texto: "", redes: ["tiktok"], midia: { tipo: "video", mime: "video/mp4" } })).not.toBeNull();
+  });
+});

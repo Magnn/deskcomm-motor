@@ -929,6 +929,21 @@ const HOSTS_DECLARADOS: Record<string, EntradaDeHost> = {
     motivo:
       "API v5 do Pinterest (`lib/channels/pinterest/api.ts`): token, conta, pastas e criação de pin pelo calendário de posts. Contrato do Pinterest.",
   },
+  "open.tiktokapis.com": {
+    categoria: "FORNECEDOR",
+    motivo:
+      "API v2 do TikTok (`lib/channels/tiktok/api.ts`): token, conta e envio do vídeo do calendário para a caixa de entrada. Contrato do TikTok.",
+  },
+  "user.info": {
+    categoria: "FORNECEDOR",
+    motivo:
+      "não é host: é o começo do escopo OAuth `user.info.basic` do TikTok (`lib/channels/tiktok/api.ts`), que o detector lê como domínio porque `.info` é TLD. O nome do escopo é contrato do TikTok e não pode ser escrito de outro jeito.",
+  },
+  "www.tiktok.com": {
+    categoria: "FORNECEDOR",
+    motivo:
+      "tela de consentimento do OAuth do TikTok e o endereço público do vídeo publicado (`lib/channels/tiktok/api.ts`). Contrato do TikTok.",
+  },
   "www.pinterest.com": {
     categoria: "FORNECEDOR",
     motivo:

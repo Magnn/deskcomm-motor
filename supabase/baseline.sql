@@ -41683,3 +41683,11 @@ alter table public.publicacoes add column if not exists detalhes jsonb not null 
 alter table public.publicacoes drop constraint if exists publicacoes_status_check;
 alter table public.publicacoes add constraint publicacoes_status_check
   check (status in ('agendado', 'publicando', 'processando', 'publicado', 'parcial', 'falhou', 'cancelado', 'a_postar'));
+
+-- ---- TikTok no calendário de posts (migration 0996) ----
+alter table public.contas_de_publicacao drop constraint if exists contas_de_publicacao_rede_check;
+alter table public.contas_de_publicacao add constraint contas_de_publicacao_rede_check
+  check (rede in ('pinterest', 'kwai', 'tiktok'));
+alter table public.contas_de_publicacao drop constraint if exists contas_de_publicacao_pinterest_tem_token;
+alter table public.contas_de_publicacao add constraint contas_de_publicacao_pinterest_tem_token
+  check (rede not in ('pinterest', 'tiktok') or archived_at is not null or (access_token_encrypted is not null and refresh_token_encrypted is not null));
