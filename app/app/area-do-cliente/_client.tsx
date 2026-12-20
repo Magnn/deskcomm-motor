@@ -916,6 +916,9 @@ function AbaConfig({ inicial, numeros }: { inicial: ConfigDaArea; numeros: Array
   const [creditosDaIndicacao, setCreditosDaIndicacao] = useState(String(inicial.indicacao?.creditos ?? 30));
   const [premioDoAviso, setPremioDoAviso] = useState(String(inicial.recompensas?.aviso ?? 0));
   const [premioDosSeteDias, setPremioDosSeteDias] = useState(String(inicial.recompensas?.sete_dias ?? 0));
+  const [posthogChave, setPosthogChave] = useState(inicial.analise?.posthog_chave ?? "");
+  const [posthogHost, setPosthogHost] = useState<"https://eu.i.posthog.com" | "https://us.i.posthog.com">(inicial.analise?.posthog_host ?? "https://eu.i.posthog.com");
+  const [posthogGravacao, setPosthogGravacao] = useState(inicial.analise?.gravacao ?? true);
   const [circuloPreco, setCirculoPreco] = useState(((inicial.circulo?.preco_cents ?? 2900) / 100).toFixed(2).replace(".", ","));
   const salvar = useMutation({
     mutationFn: () =>
@@ -975,6 +978,8 @@ function AbaConfig({ inicial, numeros }: { inicial: ConfigDaArea; numeros: Array
           nome: circuloNome.trim() || "Círculo",
           preco_cents: Math.round(Number(circuloPreco.replace(/\./g, "").replace(",", ".")) * 100) || 2900,
         },
+        // Sem chave, sem medição: o campo some e nenhum script carrega na área.
+        analise: posthogChave.trim() ? { posthog_chave: posthogChave.trim(), posthog_host: posthogHost, gravacao: posthogGravacao } : undefined,
         // Campo vazio = sem o campo (`undefined` some do JSON), e não o valor que estava salvo.
         titulo: titulo.trim() || undefined,
         boas_vindas: boasVindas.trim() || undefined,
@@ -1395,6 +1400,36 @@ function AbaConfig({ inicial, numeros }: { inicial: ConfigDaArea; numeros: Array
               </option>
             ))}
           </select>
+        </div>
+      </div>
+      <div className="space-y-2 rounded-md border border-border p-3" data-testid="area-analise">
+        <div>
+          <Label htmlFor="area-posthog-chave">{t("Medição de uso (PostHog)")}</Label>
+          <p className="text-xs text-muted-foreground">
+            {t("O que as clientes abrem e tocam na área, para saber onde param e o que as faz voltar. Sem cookie, sem nome, telefone ou e-mail: cada uma é só um número. Na gravação de sessão, todo texto e todo campo aparecem mascarados. Vazio desliga.")}
+          </p>
+        </div>
+        <div>
+          <Label htmlFor="area-posthog-chave">{t("Chave do projeto (começa com phc_)")}</Label>
+          <Input id="area-posthog-chave" value={posthogChave} placeholder="phc_..." onChange={(e) => setPosthogChave(e.target.value)} autoComplete="off" spellCheck={false} />
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div>
+            <Label htmlFor="area-posthog-host">{t("Região do projeto")}</Label>
+            <select
+              id="area-posthog-host"
+              className="h-9 w-full rounded-md border border-input bg-background px-2 text-sm"
+              value={posthogHost}
+              onChange={(e) => setPosthogHost(e.target.value === "https://us.i.posthog.com" ? "https://us.i.posthog.com" : "https://eu.i.posthog.com")}
+            >
+              <option value="https://eu.i.posthog.com">{t("Europa")}</option>
+              <option value="https://us.i.posthog.com">{t("Estados Unidos")}</option>
+            </select>
+          </div>
+          <div className="flex items-center justify-between gap-3">
+            <Label htmlFor="area-posthog-gravacao">{t("Gravação de sessão (mascarada)")}</Label>
+            <Switch id="area-posthog-gravacao" checked={posthogGravacao} onCheckedChange={setPosthogGravacao} />
+          </div>
         </div>
       </div>
       <div>
