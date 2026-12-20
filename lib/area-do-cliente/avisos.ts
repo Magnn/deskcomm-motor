@@ -39,12 +39,30 @@ export function avisoDoDia(p: { titulo: string; slug: string; temCartaDoDia: boo
 }
 
 /**
+ * O AVISO DA RESPOSTA no celular (20/12/2026, pedido do dono: levar o atendimento das clientes para o chat do app).
+ * Até aqui quem avisava "te respondi na sua área" era uma mensagem pelo WhatsApp — o app não andava sozinho. Com o
+ * aviso ligado, a resposta chega como notificação do app. `tag` fixa: várias respostas seguidas viram UMA notificação
+ * atualizada, nunca uma pilha. Puro.
+ */
+export function avisoDaRespostaNoApp(p: { titulo: string; slug: string; quem: string | null; entregaDoTrabalho?: boolean }): AvisoDoDia {
+  const quem = p.quem?.trim() || "A gente";
+  return {
+    title: p.titulo,
+    body: p.entregaDoTrabalho ? "Chegou a próxima etapa do seu trabalho ✦ Toque para abrir." : `${quem} te respondeu ✦ Toque para ler.`,
+    tag: "area-conversa",
+    href: `/c/${p.slug}?aba=conversa`,
+  };
+}
+
+/**
  * O convite para o aviso vem DEPOIS do valor, nunca na primeira tela: a partir do segundo dia de visita,
  * ou depois de a pessoa já ter revelado a carta do dia ou terminado uma leitura. (Na mesma visita, a tela
- * também convida logo depois de ela revelar — `EVENTO_DE_VALOR`.)
+ * também convida logo depois de ela revelar — `EVENTO_DE_VALOR`.) Quem já CONVERSA pelo app é convidada
+ * na hora: sem o aviso, ela não fica sabendo da resposta (20/12/2026). Quem já comprou também: é ela que passa a ser
+ * atendida pelo app.
  */
-export function convidarParaOAviso(p: { diasDeVisita: number; jaViuValor: boolean }): boolean {
-  return p.diasDeVisita >= 2 || p.jaViuValor;
+export function convidarParaOAviso(p: { diasDeVisita: number; jaViuValor: boolean; conversaPeloApp?: boolean; comprou?: boolean }): boolean {
+  return p.diasDeVisita >= 2 || p.jaViuValor || p.conversaPeloApp === true || p.comprou === true;
 }
 
 /** O evento da janela que a área dispara quando a pessoa acaba de ver valor (revelou a carta, leu a mesa). */

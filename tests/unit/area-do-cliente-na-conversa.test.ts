@@ -203,7 +203,7 @@ ${paragrafoDoLinkDaArea()}`,
     });
     if (!("corpo" in r)) throw new Error(r.recusa);
     expect(r.corpo).not.toContain(MARCA_DA_AREA);
-    expect(r.corpo).toMatch(/me chama pelo seu app.*https:\/\//);
+    expect(r.corpo).toMatch(/atendimento comigo fica no seu app.*ativa o aviso.*https:\/\//);
   });
 });
 
