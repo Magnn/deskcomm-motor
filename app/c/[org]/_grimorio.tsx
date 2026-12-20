@@ -5,7 +5,7 @@
  * que falta.
  */
 import * as React from "react";
-import { BookOpen } from "lucide-react";
+import { BookOpen } from "@/components/area/icones";
 
 import { TituloDaSecao } from "./_client";
 import { CARTAO, SERIF, TEXTO_SUAVE } from "./_tema";

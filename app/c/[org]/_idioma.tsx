@@ -5,7 +5,7 @@
  */
 import * as React from "react";
 
-import { Languages } from "lucide-react";
+import { Languages } from "@/components/area/icones";
 
 import { IDIOMAS_DA_AREA, type IdiomaDaArea } from "@/lib/i18n/area-idiomas";
 

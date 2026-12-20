@@ -7,7 +7,7 @@
  */
 import * as React from "react";
 
-import { Loader2, Sunrise, Volume2 } from "lucide-react";
+import { Loader2, Sunrise, Volume2 } from "@/components/area/icones";
 
 import type { ManhaDela } from "@/lib/area-do-cliente/manha";
 

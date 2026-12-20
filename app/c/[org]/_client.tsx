@@ -7,7 +7,7 @@
  * A aparência (paleta, cartões, botões) vem de `_tema.ts`.
  */
 import * as React from "react";
-import { ArrowUp, BookOpen, Cake, Check, KeyRound, Mail, MessagesSquare, Sparkles } from "lucide-react";
+import { ArrowUp, BookOpen, Cake, Check, KeyRound, Mail, MessagesSquare, Sparkles } from "@/components/area/icones";
 
 import { EVENTO_DE_VALOR } from "@/lib/area-do-cliente/avisos";
 import { EVENTO_CARTA_REVELADA, EVENTO_DIARIO_SALVO } from "@/lib/area-do-cliente/ritual";

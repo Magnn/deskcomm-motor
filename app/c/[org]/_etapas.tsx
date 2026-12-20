@@ -8,7 +8,7 @@
  * volta atrás se a rota recusar.
  */
 import * as React from "react";
-import { Check, Sparkles } from "lucide-react";
+import { Check, Sparkles } from "@/components/area/icones";
 
 import { etapaDaVez, linhaDoTempo, type Etapa, type EtapaNaLinhaDoTempo } from "@/lib/area-do-cliente/etapas";
 

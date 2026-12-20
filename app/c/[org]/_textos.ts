@@ -217,7 +217,7 @@ export function textosDoAviso(t: (s: string) => string): TextosDoAviso {
     gostou: t("Gostou?"),
     queroReceber: t("Quero receber"),
     convite: t("Receba um aviso às {hora} quando a sua carta do dia abrir."),
-    contencao: t("A carta do dia e um aviso quando eu te responder na conversa. Desligue quando quiser."),
+    contencao: t("E outro quando eu te responder na conversa. Desligue quando quiser."),
     ativar: t("Ativar aviso"),
     ativando: t("Ativando…"),
     instalar: t("Instalar o app"),

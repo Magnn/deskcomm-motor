@@ -8,7 +8,7 @@
  * muda nada no atendimento.
  */
 import * as React from "react";
-import { ChevronDown, Flame, HandHeart } from "lucide-react";
+import { ChevronDown, Flame, HandHeart } from "@/components/area/icones";
 
 import { TituloDaSecao, type TextosDaArea } from "./_client";
 import { PagarNaArea } from "./_circulo";

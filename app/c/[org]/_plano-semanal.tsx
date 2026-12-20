@@ -12,7 +12,7 @@
  */
 import * as React from "react";
 
-import { CalendarHeart, Check, MoonStar, Sparkles } from "lucide-react";
+import { CalendarHeart, Check, MoonStar, Sparkles } from "@/components/area/icones";
 
 import { moedaDaOferta, precoDaOferta, valorNaMoedaDaPagina, type MoedaDaPagina } from "@/lib/area-do-cliente/moeda-do-visitante";
 import type { PrecoInternacional } from "@/lib/preco/tipos";
