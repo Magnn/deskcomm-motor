@@ -22,6 +22,7 @@ import { AnunciosComparados } from "./AnunciosComparados";
 import { PilotoDeTrafego } from "./PilotoDeTrafego";
 import { PublicoDasCompradoras } from "./PublicoDasCompradoras";
 import { PublicoEMomento } from "./PublicoEMomento";
+import { RelatoriosParaBaixar } from "./RelatoriosParaBaixar";
 import { ResumoDaConta } from "./ResumoDaConta";
 import { TabelaDeCampanhas } from "./TabelaDeCampanhas";
 
@@ -279,6 +280,13 @@ export function MetaAdsClient({ contaPadrao, podeGerenciar }: Props) {
       {publico.data && !erro && <PublicoEMomento dados={publico.data.data} moeda={moeda} />}
 
       {podeGerenciar && <PublicoDasCompradoras />}
+
+      <RelatoriosParaBaixar
+        contaId={contaEfetiva}
+        de={intervalo.de}
+        ate={intervalo.ate}
+        mensagemDoCodigo={(codigo) => t(MENSAGEM_POR_CODIGO[codigo ?? ""] ?? "Não consegui gerar o relatório agora.")}
+      />
 
       {campanhas.data && !erro && (
         <>

@@ -951,3 +951,145 @@ export async function lerAtividadesDaConta(token: string, contaId: string, desde
     "atividades_da_conta",
   );
 }
+
+// ─── Leitura do RELATÓRIO para baixar (`lib/relatorios-de-anuncio`) ────────────
+
+/** O nível em que a plataforma soma as linhas. `account` = a conta inteira numa linha. */
+export type NivelDoRelatorio = "account" | "campaign" | "adset" | "ad";
+
+/** A quebra pedida junto: um dia por linha, ou idade e gênero, plataforma, hora do dia. */
+export type QuebraDoRelatorio = "dia" | "idade_genero" | "plataforma" | "hora";
+
+/** Uma linha de insights do relatório, crua como a plataforma devolve. */
+export interface LinhaDoRelatorioCrua {
+  campaign_id?: string;
+  campaign_name?: string;
+  adset_id?: string;
+  adset_name?: string;
+  ad_id?: string;
+  ad_name?: string;
+  date_start?: string;
+  spend?: string;
+  impressions?: string;
+  /** Ausente na quebra por hora: a plataforma não calcula alcance por hora. */
+  reach?: string;
+  frequency?: string;
+  clicks?: string;
+  inline_link_clicks?: string;
+  actions?: AcaoDaPlataforma[];
+  action_values?: AcaoDaPlataforma[];
+  video_play_actions?: AcaoDaPlataforma[];
+  video_thruplay_watched_actions?: AcaoDaPlataforma[];
+  age?: string;
+  gender?: string;
+  publisher_platform?: string;
+  hourly_stats_aggregated_by_advertiser_time_zone?: string;
+}
+
+const IDS_DO_NIVEL: Record<NivelDoRelatorio, string[]> = {
+  account: [],
+  campaign: ["campaign_id", "campaign_name"],
+  adset: ["campaign_id", "campaign_name", "adset_id", "adset_name"],
+  ad: ["campaign_id", "campaign_name", "adset_id", "adset_name", "ad_id", "ad_name"],
+};
+
+const METRICAS_DO_RELATORIO = [
+  "spend", "impressions", "reach", "frequency", "clicks", "inline_link_clicks",
+  "actions", "action_values", "video_play_actions", "video_thruplay_watched_actions",
+];
+
+/**
+ * Alcance e frequência são métricas de pessoa única e a plataforma recusa as duas na quebra por
+ * hora (erro 100). Pedir sem elas ali é o que mantém a leitura de pé.
+ */
+const METRICAS_SEM_PESSOA_UNICA = METRICAS_DO_RELATORIO.filter((c) => c !== "reach" && c !== "frequency");
+
+const CAMPO_DA_QUEBRA_DO_RELATORIO: Record<Exclude<QuebraDoRelatorio, "dia">, string> = {
+  idade_genero: "age,gender",
+  plataforma: "publisher_platform",
+  hora: "hourly_stats_aggregated_by_advertiser_time_zone",
+};
+
+/**
+ * Os insights do período num nível, com uma quebra opcional — a matéria-prima do relatório que o
+ * cliente baixa. Uma chamada paginada por pedido; quem monta o relatório decide quantas faz.
+ */
+export async function lerInsightsDoRelatorio(
+  token: string,
+  contaId: string,
+  de: string,
+  ate: string,
+  nivel: NivelDoRelatorio,
+  quebra?: QuebraDoRelatorio,
+): Promise<ResultadoDeLeitura<LinhaDoRelatorioCrua[]>> {
+  const metricas = quebra === "hora" ? METRICAS_SEM_PESSOA_UNICA : METRICAS_DO_RELATORIO;
+  const parametros: Record<string, string> = {
+    level: nivel,
+    fields: [...IDS_DO_NIVEL[nivel], ...metricas].join(","),
+    time_range: JSON.stringify({ since: de, until: ate }),
+    limit: "500",
+  };
+  if (quebra === "dia") parametros.time_increment = "1";
+  else if (quebra) parametros.breakdowns = CAMPO_DA_QUEBRA_DO_RELATORIO[quebra];
+  return buscarPaginado<LinhaDoRelatorioCrua>(
+    montarUrl(`${encodeURIComponent(contaId)}/insights`, parametros),
+    token,
+    `relatorio_${nivel}${quebra ? `_${quebra}` : ""}`,
+  );
+}
+
+/** Nome, moeda e fuso da conta — o cabeçalho do relatório. */
+export async function lerDadosDaConta(
+  token: string,
+  contaId: string,
+): Promise<ResultadoDeLeitura<{ nome: string | null; moeda: string | null; fuso: string | null }>> {
+  const leitura = await buscarPaginado<{ name?: string; currency?: string; timezone_name?: string }>(
+    montarUrl(encodeURIComponent(contaId), { fields: "name,currency,timezone_name" }),
+    token,
+    "dados_da_conta",
+    // Nó único: a resposta é a própria conta, sem `data`.
+    (corpo) => [corpo as { name?: string; currency?: string; timezone_name?: string }],
+  );
+  if (!leitura.ok) return leitura;
+  const conta = leitura.dados[0];
+  return { ok: true, dados: { nome: conta?.name ?? null, moeda: conta?.currency ?? null, fuso: conta?.timezone_name ?? null } };
+}
+
+/** O criativo de um anúncio: o que o relatório usa para mostrar e juntar as peças. */
+export interface CriativoDoAnuncio {
+  criativoId: string | null;
+  miniatura: string | null;
+  imagem: string | null;
+  permalink: string | null;
+  titulo: string | null;
+  texto: string | null;
+}
+
+/**
+ * O criativo de cada anúncio pedido. Enfeite do relatório: falha devolve mapa vazio, e as peças
+ * saem sem imagem, cada anúncio na sua.
+ */
+export async function lerCriativosDosAnuncios(
+  token: string,
+  contaId: string,
+  anuncios: readonly string[],
+): Promise<Map<string, CriativoDoAnuncio>> {
+  const criativos = new Map<string, CriativoDoAnuncio>();
+  if (anuncios.length === 0) return criativos;
+  const lidos = await lerAnunciosPorId<{
+    id?: string;
+    creative?: { id?: string; thumbnail_url?: string; image_url?: string; instagram_permalink_url?: string; title?: string; body?: string };
+  }>(token, contaId, anuncios, "creative{id,thumbnail_url,image_url,instagram_permalink_url,title,body}", "criativos_do_relatorio");
+  for (const a of lidos ?? []) {
+    if (!a.id) continue;
+    criativos.set(a.id, {
+      criativoId: a.creative?.id ?? null,
+      miniatura: a.creative?.thumbnail_url ?? null,
+      imagem: a.creative?.image_url ?? null,
+      permalink: a.creative?.instagram_permalink_url ?? null,
+      titulo: a.creative?.title ?? null,
+      texto: a.creative?.body ?? null,
+    });
+  }
+  return criativos;
+}
