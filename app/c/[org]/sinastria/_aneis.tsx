@@ -62,7 +62,7 @@ export function AneisDeAfinidade({ aneis, tx }: { aneis: Aneis; tx: TextosDosAne
         </div>
         <p className={`${SERIF} text-[44px] leading-none text-[#f6f0e4]`} data-testid="sinastria-afinidade-total">
           {aneis.total}
-          <span className="text-[22px] text-[#c3bad3]">%</span>
+          <span className="text-[22px] text-[#cdbfaa]">%</span>
         </p>
       </div>
       <div className="mt-5 grid grid-cols-4 gap-2">
@@ -74,11 +74,11 @@ export function AneisDeAfinidade({ aneis, tx }: { aneis: Aneis; tx: TextosDosAne
               </div>
               <span className="text-[14px] font-semibold text-[#f6f0e4]">{i.valor}%</span>
             </div>
-            <span className="mt-1.5 text-center text-[12px] leading-tight text-[#c3bad3]">{i.rotulo}</span>
+            <span className="mt-1.5 text-center text-[12px] leading-tight text-[#cdbfaa]">{i.rotulo}</span>
           </div>
         ))}
       </div>
-      <p className="mt-4 text-center text-[12px] leading-snug text-[#9d94b2]">{tx.afinidadeNota}</p>
+      <p className="mt-4 text-center text-[12px] leading-snug text-[#a8998a]">{tx.afinidadeNota}</p>
     </div>
   );
 }

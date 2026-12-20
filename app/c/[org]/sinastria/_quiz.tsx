@@ -314,7 +314,7 @@ export function QuizDaSinastria(props: {
   }
 
   const botao = "w-full rounded-full px-6 py-4 text-base font-semibold text-white shadow-lg disabled:opacity-50";
-  const campo = "w-full rounded-2xl border border-[#c9a54e]/25 bg-[#120d22] px-4 py-3 text-base text-[#f6f0e4] placeholder:text-[#7d7495] focus:outline-hidden focus:ring-2";
+  const campo = "w-full rounded-2xl border border-[#c9a54e]/25 bg-[#120d0e] px-4 py-3 text-base text-[#f6f0e4] placeholder:text-[#857869] focus:outline-hidden focus:ring-2";
 
   return (
     <section className="mx-auto max-w-md px-5 py-8">
@@ -336,7 +336,7 @@ export function QuizDaSinastria(props: {
             {perguntas[atual.i]!.opcoes.map((o) => (
               <button
                 key={o}
-                className="w-full rounded-2xl border border-[#c9a54e]/25 bg-[#120d22] px-4 py-3 text-left text-base text-[#f6f0e4] hover:border-[#e2c47a]"
+                className="w-full rounded-2xl border border-[#c9a54e]/25 bg-[#120d0e] px-4 py-3 text-left text-base text-[#f6f0e4] hover:border-[#e2c47a]"
                 onClick={() => {
                   setRespostas((r) => ({ ...r, [perguntas[atual.i]!.id]: o }));
                   avancar();
@@ -347,7 +347,7 @@ export function QuizDaSinastria(props: {
             ))}
           </div>
           {tela > 0 && (
-            <button className="mt-4 text-sm text-[#9d94b2] underline" onClick={() => setTela(tela - 1)}>
+            <button className="mt-4 text-sm text-[#a8998a] underline" onClick={() => setTela(tela - 1)}>
               ← {tx.voltar}
             </button>
           )}
@@ -428,7 +428,7 @@ export function QuizDaSinastria(props: {
         <div className={CARTAO}>
           <h2 className={`${SERIF} text-2xl text-[#f6e3a8]`}>{tx.paraOnde}</h2>
           <input className={`${campo} mt-5`} type="email" placeholder={tx.seuEmail} value={email} maxLength={200} onChange={(e) => setEmail(e.target.value)} />
-          <p className="mt-2 text-xs text-[#9d94b2]">{tx.semSpam}</p>
+          <p className="mt-2 text-xs text-[#a8998a]">{tx.semSpam}</p>
           <button
             className={`${botao} mt-6`}
             style={{ background: cor }}
@@ -463,7 +463,7 @@ export function QuizDaSinastria(props: {
               <p className="mt-4 text-xs uppercase tracking-wide text-[#f3a3c0]">{tx.pontoDeAtencao}</p>
               <p className="mt-1 text-[16px] leading-relaxed text-[#f6f0e4]">{t(previaCalculada.atencao)}</p>
               {respostas.aperta ? (
-                <p className="mt-4 border-l-2 border-[#c9a54e]/40 pl-3 text-[15px] leading-relaxed text-[#c3bad3]">
+                <p className="mt-4 border-l-2 border-[#c9a54e]/40 pl-3 text-[15px] leading-relaxed text-[#cdbfaa]">
                   {tx.voceContou}{" "}
                   {respostas.briga && respostas.briga !== "Quase não brigamos"
                     ? `${tx.seDesentendemPor} ${naFrase(respostas.briga)} ${tx.eQueAperta}`
@@ -472,7 +472,7 @@ export function QuizDaSinastria(props: {
                   {respostas.falta ? ` ${tx.eQueSenteFaltaDe} ${naFrase(respostas.falta)}.` : ""}
                 </p>
               ) : null}
-              <p className="mt-4 text-[15px] leading-relaxed text-[#c3bad3]">{tx.ponte}</p>
+              <p className="mt-4 text-[15px] leading-relaxed text-[#cdbfaa]">{tx.ponte}</p>
             </div>
           }
           partes={[
@@ -499,7 +499,7 @@ export function QuizDaSinastria(props: {
           {cobranca?.forma === "pix" ? (
             <>
               <h2 className={`${SERIF} mt-2 text-2xl text-[#f6e3a8]`}>{tx.pagueComPix}</h2>
-              <ol className="mt-3 list-decimal space-y-1 pl-5 text-[15px] text-[#c3bad3]">
+              <ol className="mt-3 list-decimal space-y-1 pl-5 text-[15px] text-[#cdbfaa]">
                 <li>{tx.pixPasso1}</li>
                 <li>{tx.pixPasso2}</li>
                 <li>{tx.pixPasso3} ({valorNaMoedaDaPagina(preco, moeda)})</li>
@@ -528,7 +528,7 @@ export function QuizDaSinastria(props: {
           ) : (
             <h2 className={`${SERIF} mt-2 text-2xl text-[#f6e3a8]`}>{tx.esperando}</h2>
           )}
-          <p className="mt-4 text-center text-sm text-[#c3bad3]">{tx.assimQueCair}</p>
+          <p className="mt-4 text-center text-sm text-[#cdbfaa]">{tx.assimQueCair}</p>
         </div>
       )}
 
@@ -536,7 +536,7 @@ export function QuizDaSinastria(props: {
         <div className={`${CARTAO} text-center`}>
           <p className={SOBRETITULO}>{tx.confirmado}</p>
           <h2 className={`${SERIF} mt-2 text-2xl text-[#f6e3a8]`}>{tx.escrevendo}</h2>
-          <p className="mt-3 text-[15px] text-[#c3bad3]">{tx.menosDeUmMinuto}</p>
+          <p className="mt-3 text-[15px] text-[#cdbfaa]">{tx.menosDeUmMinuto}</p>
         </div>
       )}
 
@@ -550,7 +550,7 @@ export function QuizDaSinastria(props: {
           ) : null}
           {pedido ? <OuvirLeituraLonga url={`/api/v1/area/publica/${slug}/sinastria/${pedido.id}/voz`} segredo={pedido.segredo} tx={tx} /> : null}
           <div className="mt-4 space-y-4 whitespace-pre-line text-[16px] leading-relaxed text-[#f6f0e4]">{texto}</div>
-          <p className="mt-6 text-xs text-[#9d94b2]">{tx.guarde}</p>
+          <p className="mt-6 text-xs text-[#a8998a]">{tx.guarde}</p>
         </article>
       )}
       {fase === "pronto" && texto && pedido ? <AbrirMinhaArea url={`/api/v1/area/publica/${slug}/sinastria/${pedido.id}/entrar`} segredo={pedido.segredo} cor={cor} tx={tx} /> : null}

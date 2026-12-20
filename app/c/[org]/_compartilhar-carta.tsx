@@ -61,7 +61,7 @@ export function CompartilharCarta({ slug, cor, jaRevelada, link, tc }: { slug: s
         onClick={() => void compartilhar()}
         disabled={estado === "preparando"}
         className={`${BOTAO} min-h-11`}
-        style={{ background: cor, color: "#1b1433" }}
+        style={{ background: cor, color: "#1a1214" }}
       >
         <Share2 className="size-4" aria-hidden />
         {estado === "preparando" ? tc.preparando : tc.compartilhar}

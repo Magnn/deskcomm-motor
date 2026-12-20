@@ -40,7 +40,7 @@ function irAoBloco(testId: string) {
   el.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center" });
 }
 
-const BOTAO_DO_PASSO = "mt-4 inline-flex h-12 items-center justify-center rounded-full bg-[#c9a54e] px-6 text-[16px] font-semibold text-[#1b1433] transition active:scale-[0.98]";
+const BOTAO_DO_PASSO = "mt-4 inline-flex h-12 items-center justify-center rounded-full bg-[#c9a54e] px-6 text-[16px] font-semibold text-[#1a1214] transition active:scale-[0.98]";
 
 export function PrimeiraSemanaNaArea({ s, guia, tx }: { s: PrimeiraSemana; guia: string; tx: TextosDaPrimeiraSemana }) {
   const g = (x: string) => x.replaceAll("{guia}", guia);
@@ -75,7 +75,7 @@ export function PrimeiraSemanaNaArea({ s, guia, tx }: { s: PrimeiraSemana; guia:
           <h2 className={`${SERIF} mt-4 text-[22px] leading-snug`}>{g(hoje.titulo)}</h2>
           <p className={`mt-2 ${TEXTO_SUAVE}`}>{g(hoje.porque)}</p>
           {s.deHoje.feito ? (
-            <p className="mt-4 text-[15px] text-[#c3bad3]" data-testid="area-primeira-semana-feito">
+            <p className="mt-4 text-[15px] text-[#cdbfaa]" data-testid="area-primeira-semana-feito">
               <span className="inline-flex items-center gap-1.5 font-semibold text-[#8fd6a8]">
                 <Check className="size-4" aria-hidden />
                 {tx.feito}

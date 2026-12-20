@@ -70,7 +70,7 @@ export default async function PaginaDoPresente({ params }: Props) {
           <h1 className={`${SERIF} mt-3 text-[34px] leading-tight`}>
             {p.para_nome ? `${p.para_nome}, ${t("você ganhou um presente")}` : t("Você ganhou um presente")}
           </h1>
-          <p className="mt-3 text-[16px] leading-relaxed text-[#d9d0e6]">{t("Uma pergunta para as cartas. Escreva com calma o que você quer entender agora.")}</p>
+          <p className="mt-3 text-[16px] leading-relaxed text-[#d8cbb5]">{t("Uma pergunta para as cartas. Escreva com calma o que você quer entender agora.")}</p>
         </div>
       </header>
       <div className="relative mx-auto -mt-14 max-w-xl space-y-4 px-4">

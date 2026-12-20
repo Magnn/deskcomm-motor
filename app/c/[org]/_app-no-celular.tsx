@@ -105,7 +105,7 @@ export function ComoInstalar({ aparelho, ti }: { aparelho: Aparelho; ti: TextosD
     return (
       <ol className="mt-3 space-y-2 text-left" data-testid="app-como-instalar">
         {passos.map(({ icone: Icone, texto }, i) => (
-          <li key={texto} className="flex items-center gap-3 rounded-xl bg-white/5 p-3 text-[15px] text-[#e7def3]">
+          <li key={texto} className="flex items-center gap-3 rounded-xl bg-white/5 p-3 text-[15px] text-[#efe5d3]">
             <span className="grid size-8 shrink-0 place-items-center rounded-full bg-[#c9a54e]/15 text-[13px] font-semibold text-[#e2c47a]" aria-hidden>
               {i + 1}
             </span>
@@ -118,7 +118,7 @@ export function ComoInstalar({ aparelho, ti }: { aparelho: Aparelho; ti: TextosD
   }
   if (aparelho === "outro_app") {
     return (
-      <div className="mt-3 rounded-xl bg-white/5 p-3 text-left text-[15px] text-[#e7def3]" data-testid="app-como-instalar">
+      <div className="mt-3 rounded-xl bg-white/5 p-3 text-left text-[15px] text-[#efe5d3]" data-testid="app-como-instalar">
         <p>{ti.outroApp}</p>
         <button
           type="button"
@@ -132,7 +132,7 @@ export function ComoInstalar({ aparelho, ti }: { aparelho: Aparelho; ti: TextosD
     );
   }
   return (
-    <p className="mt-3 rounded-xl bg-white/5 p-3 text-left text-[15px] text-[#e7def3]" data-testid="app-como-instalar">
+    <p className="mt-3 rounded-xl bg-white/5 p-3 text-left text-[15px] text-[#efe5d3]" data-testid="app-como-instalar">
       {ti.android}
     </p>
   );
@@ -198,7 +198,7 @@ export function InstalarApp({ slug, ti }: { slug: string; ti: TextosDoInstalar }
         <button
           type="button"
           onClick={() => void instalarAgora()}
-          className="mt-4 inline-flex h-12 items-center gap-2 rounded-full bg-[#c9a54e] px-6 text-[16px] font-semibold text-[#1b1433]"
+          className="mt-4 inline-flex h-12 items-center gap-2 rounded-full bg-[#c9a54e] px-6 text-[16px] font-semibold text-[#1a1214]"
           data-testid="app-instalar-botao"
         >
           <Download className="size-5" aria-hidden />
@@ -213,7 +213,7 @@ export function InstalarApp({ slug, ti }: { slug: string; ti: TextosDoInstalar }
             contar("app_instalar_tocado");
             setAbriu(true);
           }}
-          className="mt-4 inline-flex h-12 items-center gap-2 rounded-full bg-[#c9a54e] px-6 text-[16px] font-semibold text-[#1b1433]"
+          className="mt-4 inline-flex h-12 items-center gap-2 rounded-full bg-[#c9a54e] px-6 text-[16px] font-semibold text-[#1a1214]"
           data-testid="app-instalar-como"
         >
           <Download className="size-5" aria-hidden />

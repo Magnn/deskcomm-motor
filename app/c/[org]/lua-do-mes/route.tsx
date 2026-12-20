@@ -82,7 +82,7 @@ export async function GET(req: NextRequest, { params }: Ctx): Promise<Response> 
           alignItems: "center",
           justifyContent: "space-between",
           padding: "110px 90px 90px",
-          background: "linear-gradient(170deg, #2a1f4d 0%, #1b1433 62%, #120d24 100%)",
+          background: "linear-gradient(170deg, #2a1f4d 0%, #1a1214 62%, #120d24 100%)",
           color: "#f6f0e4",
         }}
       >
@@ -90,7 +90,7 @@ export async function GET(req: NextRequest, { params }: Ctx): Promise<Response> 
           <div style={{ fontSize: 30, letterSpacing: 8, color: "#c9a54e", textTransform: "uppercase" }}>{titulo}</div>
           <div style={{ marginTop: 40, fontSize: 76, lineHeight: 1.1, textAlign: "center" }}>{cabecalho}</div>
           {/* Um texto só por bloco: o gerador recusa bloco com mais de um filho sem `display: flex`. */}
-          <div style={{ marginTop: 14, fontSize: 44, color: "#d9d0e6" }}>{`${t("em")} ${t(nomeDoMes(resumo.mes))}`}</div>
+          <div style={{ marginTop: 14, fontSize: 44, color: "#d8cbb5" }}>{`${t("em")} ${t(nomeDoMes(resumo.mes))}`}</div>
         </div>
 
         {/* A lua desenhada (dois círculos), não um caractere: a fonte padrão da imagem não garante o ☾. */}
@@ -100,7 +100,7 @@ export async function GET(req: NextRequest, { params }: Ctx): Promise<Response> 
               position: "absolute",
               inset: 0,
               borderRadius: 999,
-              background: `radial-gradient(circle, rgba(240,220,168,.35) 0%, ${cor}55 45%, rgba(27,20,51,0) 70%)`,
+              background: `radial-gradient(circle, rgba(240,220,168,.35) 0%, ${cor}55 45%, rgba(26,18,20,0) 70%)`,
             }}
           />
           <div style={{ position: "absolute", left: 90, top: 90, width: 180, height: 180, borderRadius: 999, background: "#f0dca8" }} />
@@ -114,7 +114,7 @@ export async function GET(req: NextRequest, { params }: Ctx): Promise<Response> 
               <div style={{ marginTop: 12, fontSize: 68, color: "#f0dca8" }}>{t(resumo.cartaDoMes)}</div>
             </div>
           ) : null}
-          <div style={{ marginTop: 44, display: "flex", gap: 70, fontSize: 34, color: "#d9d0e6" }}>
+          <div style={{ marginTop: 44, display: "flex", gap: 70, fontSize: 34, color: "#d8cbb5" }}>
             <div style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
               <span style={{ fontSize: 72, color: "#f6f0e4" }}>{resumo.perguntas}</span>
               <span>{resumo.perguntas === 1 ? t("pergunta às cartas") : t("perguntas às cartas")}</span>
@@ -126,7 +126,7 @@ export async function GET(req: NextRequest, { params }: Ctx): Promise<Response> 
           </div>
         </div>
 
-        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", fontSize: 28, color: "#b7aecb" }}>
+        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", fontSize: 28, color: "#bfb09c" }}>
           <span>{t("Faça a sua em")}</span>
           <span style={{ marginTop: 6, fontSize: 32, color: "#f0dca8" }}>{endereco}</span>
         </div>

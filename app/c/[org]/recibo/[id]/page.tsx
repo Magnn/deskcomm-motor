@@ -86,35 +86,35 @@ export default async function Recibo({ params }: Props) {
         <p className={`${SERIF} mt-6 text-[36px] leading-none`}>{valor}</p>
         <dl className="mt-6 space-y-3 border-t border-dashed border-white/15 print:border-[#e4dccb] pt-5 text-[15px]">
           <div className="flex justify-between gap-4">
-            <dt className="text-[#9d94b2] print:text-[#8b8497]">{t("Produto")}</dt>
+            <dt className="text-[#a8998a] print:text-[#918577]">{t("Produto")}</dt>
             <dd className="text-right font-medium">{produto ?? t("Compra")}</dd>
           </div>
           <div className="flex justify-between gap-4">
-            <dt className="text-[#9d94b2] print:text-[#8b8497]">{t("Valor")}</dt>
+            <dt className="text-[#a8998a] print:text-[#918577]">{t("Valor")}</dt>
             <dd className="font-medium">{valor}</dd>
           </div>
           <div className="flex justify-between gap-4">
-            <dt className="text-[#9d94b2] print:text-[#8b8497]">{t("Data")}</dt>
+            <dt className="text-[#a8998a] print:text-[#918577]">{t("Data")}</dt>
             <dd>{quando}</dd>
           </div>
           {metodo ? (
             <div className="flex justify-between gap-4">
-              <dt className="text-[#9d94b2] print:text-[#8b8497]">{t("Forma de pagamento")}</dt>
+              <dt className="text-[#a8998a] print:text-[#918577]">{t("Forma de pagamento")}</dt>
               <dd>{metodo === "pix" ? "Pix" : metodo === "boleto" ? t("Boleto") : t("Cartão")}</dd>
             </div>
           ) : null}
           <div className="flex justify-between gap-4">
-            <dt className="text-[#9d94b2] print:text-[#8b8497]">{t("Situação")}</dt>
+            <dt className="text-[#a8998a] print:text-[#918577]">{t("Situação")}</dt>
             <dd className="font-semibold text-[#8fd6a8] print:text-[#2f7a4f]">{t("pago ✓")}</dd>
           </div>
           {c.external_event_id && c.provider !== "manual" ? (
             <div className="flex justify-between gap-4">
-              <dt className="text-[#9d94b2] print:text-[#8b8497]">{t("Código do pagamento")}</dt>
+              <dt className="text-[#a8998a] print:text-[#918577]">{t("Código do pagamento")}</dt>
               <dd className="break-all text-right font-mono text-xs">{c.external_event_id}</dd>
             </div>
           ) : null}
         </dl>
-        <p className="mt-6 border-t border-dashed border-white/15 print:border-[#e4dccb] pt-4 text-xs text-[#9d94b2] print:text-[#8b8497]">
+        <p className="mt-6 border-t border-dashed border-white/15 print:border-[#e4dccb] pt-4 text-xs text-[#a8998a] print:text-[#918577]">
           {org.razaoSocial || org.nome}
           {org.cnpj ? ` · CNPJ ${org.cnpj}` : ""}
         </p>

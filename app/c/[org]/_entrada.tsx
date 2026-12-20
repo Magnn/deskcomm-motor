@@ -107,14 +107,14 @@ export function EntradaDaArea({
     etapa === "foco" || etapa === "peso" || etapa === "nascimento" ? (
       <div className="flex items-center justify-between">
         <p className={SOBRETITULO_NOTURNO}>{te.passo.replace("{n}", String(numero)).replace("{total}", String(total))}</p>
-        <button type="button" onClick={pularTudo} className="text-sm text-[#b7aecb] underline underline-offset-4" data-testid="entrada-pular">
+        <button type="button" onClick={pularTudo} className="text-sm text-[#bfb09c] underline underline-offset-4" data-testid="entrada-pular">
           {te.pular}
         </button>
       </div>
     ) : null;
 
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto bg-[#140f26] text-[#f6f0e4]" role="dialog" aria-modal="true" data-testid="entrada-da-area">
+    <div className="fixed inset-0 z-50 overflow-y-auto bg-[#120d0e] text-[#f6f0e4]" role="dialog" aria-modal="true" data-testid="entrada-da-area">
       <style>{ANIMACAO}</style>
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(201,165,78,0.18),transparent_60%)]" />
       <div className="relative mx-auto flex min-h-full max-w-md flex-col justify-center px-6 py-10">
@@ -151,7 +151,7 @@ export function EntradaDaArea({
         {etapa === "peso" ? (
           <div key="peso" className="entrada-surge mt-6">
             <h2 className={`${SERIF} text-[30px] leading-tight`}>{te.perguntaDoPeso}</h2>
-            <p className="mt-2 text-sm text-[#b7aecb]">{te.dicaDoPeso}</p>
+            <p className="mt-2 text-sm text-[#bfb09c]">{te.dicaDoPeso}</p>
             <textarea
               value={peso}
               onChange={(e) => setPeso(e.target.value.slice(0, 300))}
@@ -162,7 +162,7 @@ export function EntradaDaArea({
             <button
               type="button"
               onClick={() => (jaSabeONascimento ? concluir(null) : setEtapa("nascimento"))}
-              className="mt-4 inline-flex h-12 w-full items-center justify-center rounded-full bg-[#c9a54e] text-[15px] font-semibold text-[#1b1433]"
+              className="mt-4 inline-flex h-12 w-full items-center justify-center rounded-full bg-[#c9a54e] text-[15px] font-semibold text-[#1a1214]"
               data-testid="entrada-continuar"
             >
               {te.continuar}
@@ -173,7 +173,7 @@ export function EntradaDaArea({
         {etapa === "nascimento" ? (
           <div key="nascimento" className="entrada-surge mt-6">
             <h2 className={`${SERIF} text-[30px] leading-tight`}>{te.perguntaDoNascimento}</h2>
-            <p className="mt-2 text-sm text-[#b7aecb]">{te.dicaDoNascimento}</p>
+            <p className="mt-2 text-sm text-[#bfb09c]">{te.dicaDoNascimento}</p>
             <input
               type="date"
               value={nascimento}
@@ -185,7 +185,7 @@ export function EntradaDaArea({
             <button
               type="button"
               onClick={() => concluir(nascimento || null)}
-              className="mt-4 inline-flex h-12 w-full items-center justify-center rounded-full bg-[#c9a54e] text-[15px] font-semibold text-[#1b1433]"
+              className="mt-4 inline-flex h-12 w-full items-center justify-center rounded-full bg-[#c9a54e] text-[15px] font-semibold text-[#1a1214]"
               data-testid="entrada-concluir"
             >
               {te.continuar}
@@ -211,14 +211,14 @@ export function EntradaDaArea({
               </p>
             ) : null}
             {foco ? (
-              <p className="text-[15px] text-[#d9d0e6]">
+              <p className="text-[15px] text-[#d8cbb5]">
                 {te.paraCuidarDe} {te.focos[foco].tema}.
               </p>
             ) : null}
             <button
               type="button"
               onClick={entrar}
-              className="mt-3 inline-flex h-12 items-center justify-center rounded-full bg-[#c9a54e] px-8 text-[15px] font-semibold text-[#1b1433]"
+              className="mt-3 inline-flex h-12 items-center justify-center rounded-full bg-[#c9a54e] px-8 text-[15px] font-semibold text-[#1a1214]"
               data-testid="entrada-entrar"
             >
               {te.entrar}

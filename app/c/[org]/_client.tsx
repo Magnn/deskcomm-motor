@@ -7,7 +7,8 @@
  * A aparência (paleta, cartões, botões) vem de `_tema.ts`.
  */
 import * as React from "react";
-import { ArrowUp, BookOpen, Cake, Check, KeyRound, Mail, MessagesSquare, Sparkles } from "@/components/area/icones";
+import { ArrowRight, ArrowUp, BookOpen, Cake, Check, KeyRound, Mail, MessagesSquare, Sparkles } from "@/components/area/icones";
+import { LevarAMesa } from "./_mesa";
 
 import { EVENTO_DE_VALOR } from "@/lib/area-do-cliente/avisos";
 import { EVENTO_CARTA_REVELADA, EVENTO_DIARIO_SALVO } from "@/lib/area-do-cliente/ritual";
@@ -200,7 +201,7 @@ export function EntrarNaArea({
         <div className="mb-5 space-y-4">
           <BotaoDoGoogle slug={slug} rotulo={tx.entrarComGoogle} />
           {googleFalhou ? <Erro>{tx.googleFalhou}</Erro> : null}
-          <p className="text-center text-xs uppercase tracking-[0.18em] text-[#9d94b2]">{tx.ouComCodigo}</p>
+          <p className="text-center text-xs uppercase tracking-[0.18em] text-[#a8998a]">{tx.ouComCodigo}</p>
         </div>
       ) : null}
       {etapa === "email" ? (
@@ -221,7 +222,7 @@ export function EntrarNaArea({
               placeholder="voce@email.com"
             />
           </label>
-          <button type="submit" disabled={enviando} className={`${BOTAO} w-full`} style={{ background: cor, color: "#1b1433" }}>
+          <button type="submit" disabled={enviando} className={`${BOTAO} w-full`} style={{ background: cor, color: "#1a1214" }}>
             {enviando ? tx.enviando : tx.receberCodigo}
           </button>
         </form>
@@ -249,11 +250,11 @@ export function EntrarNaArea({
             type="submit"
             disabled={enviando || codigo.length !== 6}
             className={`${BOTAO} w-full`}
-            style={{ background: cor, color: "#1b1433" }}
+            style={{ background: cor, color: "#1a1214" }}
           >
             {enviando ? tx.entrando : tx.entrar}
           </button>
-          <button type="button" onClick={() => setEtapa("email")} className="w-full text-sm text-[#c3bad3] underline underline-offset-4">
+          <button type="button" onClick={() => setEtapa("email")} className="w-full text-sm text-[#cdbfaa] underline underline-offset-4">
             {tx.usarOutroEmail}
           </button>
         </form>
@@ -331,7 +332,7 @@ export function DesejoDoCliente({ slug, cor, tx }: { slug: string; cor: string; 
             type="submit"
             disabled={estado === "enviando" || texto.trim() === ""}
             className={BOTAO}
-            style={{ background: cor, color: "#1b1433" }}
+            style={{ background: cor, color: "#1a1214" }}
           >
             {estado === "enviando" ? tx.enviando : tx.enviar}
           </button>
@@ -376,7 +377,7 @@ export function EmailDoCliente({ slug, cor, tx, google = false }: { slug: string
         <KeyRound className="size-4 text-[#e2c47a]" aria-hidden />
         {tx.guardeSeuAcesso}
       </p>
-      <p className="mt-1 text-sm leading-relaxed text-[#c3bad3]">{tx.comSeuEmail}</p>
+      <p className="mt-1 text-sm leading-relaxed text-[#cdbfaa]">{tx.comSeuEmail}</p>
       {google ? (
         <div className="mt-3">
           <BotaoDoGoogle slug={slug} rotulo={tx.guardarComGoogle} />
@@ -394,7 +395,7 @@ export function EmailDoCliente({ slug, cor, tx, google = false }: { slug: string
           className={CAMPO}
           placeholder="voce@email.com"
         />
-        <button type="submit" disabled={estado === "enviando"} className={`${BOTAO} shrink-0`} style={{ background: cor, color: "#1b1433" }}>
+        <button type="submit" disabled={estado === "enviando"} className={`${BOTAO} shrink-0`} style={{ background: cor, color: "#1a1214" }}>
           {estado === "enviando" ? tx.enviando : tx.salvar}
         </button>
       </form>
@@ -406,7 +407,7 @@ export function EmailDoCliente({ slug, cor, tx, google = false }: { slug: string
 /** O verso das cartas: noite, moldura dourada e uma estrela no centro. */
 function VersoDaCarta() {
   return (
-    <span className="absolute inset-0 flex items-center justify-center rounded-2xl bg-[#1b1433] bg-[radial-gradient(circle_at_50%_40%,rgba(201,165,78,0.28),transparent_60%)] shadow-[0_14px_30px_-14px_rgba(20,15,38,0.8)] [backface-visibility:hidden]">
+    <span className="absolute inset-0 flex items-center justify-center rounded-2xl bg-[#1a1214] bg-[radial-gradient(circle_at_50%_40%,rgba(201,165,78,0.28),transparent_60%)] shadow-[0_14px_30px_-14px_rgba(14,10,11,0.8)] [backface-visibility:hidden]">
       <span className="absolute inset-2 rounded-xl border border-[#c9a54e]/60" />
       <span className="absolute inset-3.5 rounded-lg border border-[#c9a54e]/25" />
       <svg viewBox="0 0 160 240" className="absolute inset-0 size-full text-[#e2c47a]" fill="none" aria-hidden="true">
@@ -434,6 +435,7 @@ export function CartaDoDia({
   mensagem,
   foto,
   jaRevelada = false,
+  ponte = null,
 }: {
   slug: string;
   cor: string;
@@ -442,6 +444,11 @@ export function CartaDoDia({
   nome: string;
   mensagem: string;
   foto: string | null;
+  /**
+   * O passo seguinte à carta (o pico de valor do dia): levar a carta como pergunta à Mesa de leituras. Ausente =
+   * sem Mesa na área, nada aparece.
+   */
+  ponte?: { texto: string; pergunta: string } | null;
   /** Ela já virou a carta hoje (outra visita): abre virada, sem contar de novo. */
   jaRevelada?: boolean;
 }) {
@@ -459,15 +466,24 @@ export function CartaDoDia({
       return;
     }
     setRevelada(true);
+    // Um toque curto no celular que vibra (Android): o gesto vira cerimônia. Sem suporte, nada acontece.
+    navigator.vibrate?.(18);
     // O detalhe leva a sequência de dias que a rota devolveu (`_sequencia.tsx`).
     window.dispatchEvent(new CustomEvent(EVENTO_CARTA_REVELADA, { detail: r.data?.sequencia }));
     // Acabou de ver valor: é a hora de convidar para o aviso diário (depois de a carta virar).
     window.setTimeout(() => window.dispatchEvent(new Event(EVENTO_DE_VALOR)), 2500);
   };
   return (
-    <section className={`${CARTAO} text-center`} data-testid="area-carta-do-dia">
-      <p className={SOBRETITULO}>{tx.cartaDoDia}</p>
-      <div className="mt-5 flex flex-col items-center gap-5">
+    <section className={`${CARTAO} relative overflow-hidden text-center`} data-testid="area-carta-do-dia">
+      <style>{`@keyframes carta-respira{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}.carta-respira{animation:carta-respira 3.2s ease-in-out infinite}@keyframes carta-sobe{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}.carta-sobe{animation:carta-sobe .6s .35s cubic-bezier(.2,.8,.2,1) both}@media (prefers-reduced-motion:reduce){.carta-respira,.carta-sobe{animation:none}}`}</style>
+      {/* A luz atrás da carta: acende quando ela vira. */}
+      <span
+        aria-hidden
+        className="pointer-events-none absolute left-1/2 top-24 size-72 -translate-x-1/2 rounded-full bg-[radial-gradient(circle,rgba(226,196,122,0.28),transparent_65%)] transition-opacity duration-1000 motion-reduce:transition-none"
+        style={{ opacity: revelada ? 1 : 0.35 }}
+      />
+      <p className={`relative ${SOBRETITULO}`}>{tx.cartaDoDia}</p>
+      <div className="relative mt-5 flex flex-col items-center gap-5">
         <button
           type="button"
           onClick={() => void revelar()}
@@ -475,16 +491,16 @@ export function CartaDoDia({
           aria-busy={enviando}
           aria-label={tx.revelar}
           data-testid="area-revelar-carta"
-          className="relative aspect-[3/5] w-40 shrink-0 [perspective:900px] focus-visible:outline-2 focus-visible:outline-offset-4 disabled:cursor-default sm:w-44"
+          className={`relative aspect-[3/5] w-44 shrink-0 [perspective:1100px] focus-visible:outline-2 focus-visible:outline-offset-4 active:scale-[0.97] disabled:cursor-default sm:w-48 ${revelada ? "" : "carta-respira"}`}
           style={{ outlineColor: cor }}
         >
           <span
-            className={`absolute inset-0 transition-transform duration-700 ease-out [transform-style:preserve-3d] motion-reduce:transition-none ${
+            className={`absolute inset-0 transition-transform duration-[900ms] [transition-timing-function:cubic-bezier(.3,.7,.2,1)] [transform-style:preserve-3d] motion-reduce:transition-none ${
               revelada ? "[transform:rotateY(180deg)]" : ""
             }`}
           >
             <VersoDaCarta />
-            <span className="absolute inset-0 overflow-hidden rounded-2xl bg-[#1b1433] shadow-[0_14px_30px_-14px_rgba(20,15,38,0.8)] [backface-visibility:hidden] [transform:rotateY(180deg)]">
+            <span className="absolute inset-0 overflow-hidden rounded-2xl bg-[#1a1214] shadow-[0_14px_30px_-14px_rgba(14,10,11,0.8)] [backface-visibility:hidden] [transform:rotateY(180deg)]">
               {foto ? (
                 // eslint-disable-next-line @next/next/no-img-element -- URL assinada do Storage, sem otimizador
                 <img src={foto} alt={nome} className="size-full object-cover" />
@@ -497,10 +513,22 @@ export function CartaDoDia({
         <div className="min-w-0 max-w-sm" aria-live="polite">
           {revelada ? (
             <>
-              <p className={`${SERIF} text-[26px] leading-snug`} data-testid="area-carta-nome">
-                {nome}
-              </p>
-              <p className={`mt-2 ${TEXTO_SUAVE}`}>{mensagem}</p>
+              <div className={jaRevelada ? undefined : "carta-sobe"}>
+                <p className={`${SERIF} text-[30px] leading-snug`} data-testid="area-carta-nome">
+                  {nome}
+                </p>
+                <p className={`mt-2 ${TEXTO_SUAVE}`}>{mensagem}</p>
+              </div>
+              {ponte ? (
+                <LevarAMesa
+                  pergunta={ponte.pergunta}
+                  testId="area-carta-perguntar"
+                  className={`${jaRevelada ? "" : "carta-sobe"} mt-5 inline-flex min-h-11 items-center gap-2 rounded-full border border-[#c9a54e]/45 px-5 text-[15px] font-semibold text-[#f0dca8] transition hover:bg-white/[0.05] active:scale-[0.98] motion-reduce:transition-none`}
+                >
+                  {ponte.texto}
+                  <ArrowRight className="size-4" aria-hidden />
+                </LevarAMesa>
+              ) : null}
             </>
           ) : (
             <p className={TEXTO_SUAVE}>{enviando ? tx.enviando : tx.revelar}</p>
@@ -568,7 +596,7 @@ export function DiarioDoCliente({
           placeholder={tx.diarioExemplo}
           aria-label={tx.seuDiario}
         />
-        <button type="submit" disabled={enviando || texto.trim() === ""} className={BOTAO} style={{ background: cor, color: "#1b1433" }}>
+        <button type="submit" disabled={enviando || texto.trim() === ""} className={BOTAO} style={{ background: cor, color: "#1a1214" }}>
           {enviando ? tx.enviando : tx.salvar}
         </button>
         {erro ? <Erro>{erro}</Erro> : null}
@@ -578,7 +606,7 @@ export function DiarioDoCliente({
           {lista.map((d) => (
             <li key={d.id} className="border-l-2 border-[#e2c47a] pl-4">
               {d.quando ? <span className={`block ${DETALHE}`}>{d.quando}</span> : null}
-              <span className={`${SERIF} mt-0.5 block whitespace-pre-line text-[16px] leading-relaxed text-[#efe7f7]`}>{d.texto}</span>
+              <span className={`${SERIF} mt-0.5 block whitespace-pre-line text-[16px] leading-relaxed text-[#f2eadb]`}>{d.texto}</span>
             </li>
           ))}
         </ul>
@@ -618,7 +646,7 @@ export function AniversarioDoCliente({ slug, cor, tx }: { slug: string; cor: str
       <p className={`mt-2 ${TEXTO_SUAVE}`}>{tx.aniversarioConvite}</p>
       <form onSubmit={salvar} className="mt-4 flex flex-col gap-2 sm:flex-row">
         <input type="date" required value={data} onChange={(e) => setData(e.target.value)} className={CAMPO} aria-label={tx.aniversarioTitulo} />
-        <button type="submit" disabled={estado === "enviando" || data === ""} className={`${BOTAO} shrink-0`} style={{ background: cor, color: "#1b1433" }}>
+        <button type="submit" disabled={estado === "enviando" || data === ""} className={`${BOTAO} shrink-0`} style={{ background: cor, color: "#1a1214" }}>
           {tx.salvar}
         </button>
       </form>
@@ -711,7 +739,7 @@ export function FaleComAGente({
       {mensagens.length > 0 ? (
         <ul
           ref={lista}
-          className="mt-4 max-h-80 space-y-2 overflow-y-auto rounded-2xl bg-[#110c20] p-3"
+          className="mt-4 max-h-80 space-y-2 overflow-y-auto rounded-2xl bg-[#0e0a0b] p-3"
           aria-label={tx.conversaGuardada}
         >
           {mensagens.map((m) => (
@@ -720,7 +748,7 @@ export function FaleComAGente({
                 className={
                   m.autor === "cliente"
                     ? "max-w-[85%] whitespace-pre-line rounded-2xl rounded-br-md px-3.5 py-2 text-[15px] text-white shadow-sm"
-                    : "max-w-[85%] whitespace-pre-line rounded-2xl rounded-bl-md border border-white/10 bg-[#1d1638] px-3.5 py-2 text-[15px] shadow-sm"
+                    : "max-w-[85%] whitespace-pre-line rounded-2xl rounded-bl-md border border-white/10 bg-[#1d1618] px-3.5 py-2 text-[15px] shadow-sm"
                 }
                 style={m.autor === "cliente" ? { background: cor } : undefined}
               >
@@ -735,7 +763,7 @@ export function FaleComAGente({
         </ul>
       ) : null}
       <form onSubmit={enviar} className="mt-4">
-        <div className="flex items-end gap-2 rounded-3xl border border-white/15 bg-white/[0.05] p-1.5 pl-4 transition focus-within:border-[#a8842f] focus-within:bg-[#1d1638] focus-within:ring-4 focus-within:ring-[#c9a54e]/15">
+        <div className="flex items-end gap-2 rounded-3xl border border-white/15 bg-white/[0.05] p-1.5 pl-4 transition focus-within:border-[#a8842f] focus-within:bg-[#1d1618] focus-within:ring-4 focus-within:ring-[#c9a54e]/15">
           <textarea
             value={texto}
             onChange={(e) => setTexto(e.target.value)}
@@ -748,7 +776,7 @@ export function FaleComAGente({
             maxLength={2000}
             rows={1}
             required
-            className="max-h-40 min-h-[2.75rem] flex-1 resize-none bg-transparent py-2.5 text-base text-[#f6f0e4] placeholder:text-[#7d7494] outline-hidden [field-sizing:content]"
+            className="max-h-40 min-h-[2.75rem] flex-1 resize-none bg-transparent py-2.5 text-base text-[#f6f0e4] placeholder:text-[#857869] outline-hidden [field-sizing:content]"
             placeholder={tx.escrevaAqui}
             aria-label={tx.escrevaAqui}
             data-testid="area-fale-texto"
@@ -759,7 +787,7 @@ export function FaleComAGente({
             aria-label={tx.enviar}
             title={tx.enviar}
             className="flex size-11 shrink-0 items-center justify-center rounded-full text-white transition hover:brightness-110 active:scale-95 disabled:cursor-not-allowed disabled:opacity-35 motion-reduce:transition-none"
-            style={{ background: cor, color: "#1b1433" }}
+            style={{ background: cor, color: "#1a1214" }}
           >
             <ArrowUp className="size-5" strokeWidth={2.5} aria-hidden />
           </button>
@@ -799,7 +827,7 @@ export function ConversaGuardada({
       <p className={`mt-2 ${TEXTO_SUAVE}`}>{tx.conversaGuardadaConvite}</p>
       <div className="relative mt-4">
         <ul
-          className={`space-y-2 rounded-2xl bg-[#110c20] p-3 ${inteira ? "max-h-[70vh] overflow-y-auto" : ""}`}
+          className={`space-y-2 rounded-2xl bg-[#0e0a0b] p-3 ${inteira ? "max-h-[70vh] overflow-y-auto" : ""}`}
         >
           {visiveis.map((f, i) => {
             const anterior = visiveis[i - 1];
@@ -810,7 +838,7 @@ export function ConversaGuardada({
                   className={
                     f.de === "voce"
                       ? "max-w-[85%] whitespace-pre-line rounded-2xl rounded-br-md bg-[#1e3a2c] px-3.5 py-2 text-[15px] leading-relaxed text-[#8fd6a8]"
-                      : "max-w-[85%] whitespace-pre-line rounded-2xl rounded-bl-md border border-white/10 bg-[#1d1638] px-3.5 py-2 text-[15px] leading-relaxed"
+                      : "max-w-[85%] whitespace-pre-line rounded-2xl rounded-bl-md border border-white/10 bg-[#1d1618] px-3.5 py-2 text-[15px] leading-relaxed"
                   }
                 >
                   {mesmoAutor ? null : (
@@ -825,7 +853,7 @@ export function ConversaGuardada({
           })}
         </ul>
         {!inteira && falas.length > FALAS_INICIAIS ? (
-          <span className="pointer-events-none absolute inset-x-0 top-0 h-12 rounded-t-2xl bg-gradient-to-b from-[#110c20] to-transparent" />
+          <span className="pointer-events-none absolute inset-x-0 top-0 h-12 rounded-t-2xl bg-gradient-to-b from-[#0e0a0b] to-transparent" />
         ) : null}
       </div>
       {falas.length > FALAS_INICIAIS ? (

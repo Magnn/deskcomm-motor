@@ -83,7 +83,7 @@ export function PresenteDoCliente({
                     <Gift className="size-4 text-[#e2c47a]" aria-hidden />
                     {p.para ?? to.presenteTitulo}
                   </span>
-                  <span className={p.usado ? "text-xs font-semibold text-[#8fd6a8]" : "text-xs text-[#9d94b2]"}>
+                  <span className={p.usado ? "text-xs font-semibold text-[#8fd6a8]" : "text-xs text-[#a8998a]"}>
                     {p.usado ? to.presenteUsado : to.presenteNaoUsado}
                   </span>
                 </div>
@@ -94,7 +94,7 @@ export function PresenteDoCliente({
                       onClick={async () => {
                         if (await copyToClipboard(p.link)) setCopiado(p.id);
                       }}
-                      className="inline-flex h-10 w-full sm:flex-1 items-center justify-center gap-2 rounded-full border-2 bg-[#1d1638] px-4 text-xs font-semibold"
+                      className="inline-flex h-10 w-full sm:flex-1 items-center justify-center gap-2 rounded-full border-2 bg-[#1d1618] px-4 text-xs font-semibold"
                       style={{ borderColor: cor, color: cor }}
                     >
                       {copiado === p.id ? <Check className="size-4" aria-hidden /> : <Copy className="size-4" aria-hidden />}
@@ -170,15 +170,15 @@ export function AnoPessoalDoCliente({
       </h3>
       {pago ? (
         leitura ? (
-          <p className="relative mt-4 whitespace-pre-line text-[15px] leading-relaxed text-[#e6deef]" data-testid="area-ano-pessoal-texto">
+          <p className="relative mt-4 whitespace-pre-line text-[15px] leading-relaxed text-[#ece2d0]" data-testid="area-ano-pessoal-texto">
             {leitura}
           </p>
         ) : (
-          <p className="mt-3 text-[15px] text-[#b7aecb]">{to.anoPessoalPreparando}</p>
+          <p className="mt-3 text-[15px] text-[#bfb09c]">{to.anoPessoalPreparando}</p>
         )
       ) : (
         <>
-          <p className="relative mt-3 text-[15px] leading-relaxed text-[#d9d0e6]">{to.anoPessoalConvite}</p>
+          <p className="relative mt-3 text-[15px] leading-relaxed text-[#d8cbb5]">{to.anoPessoalConvite}</p>
           <p className={`${SERIF} mt-4 text-3xl text-[#f0dca8]`}>{preco}</p>
           <PagarNaArea endpoint={`/api/v1/area/publica/${slug}/ano-pessoal`} cor={cor} tx={tx} escuro />
         </>
@@ -222,9 +222,9 @@ export function PerguntaDoPresente({
   if (estado.pergunta) {
     return (
       <div className="space-y-4">
-        <p className={`${SERIF} text-xl italic leading-snug text-[#efe7f7]`}>{estado.pergunta}</p>
+        <p className={`${SERIF} text-xl italic leading-snug text-[#f2eadb]`}>{estado.pergunta}</p>
         {estado.resposta ? (
-          <p className="whitespace-pre-line text-[15px] leading-relaxed text-[#efe7f7]" data-testid="presente-resposta">
+          <p className="whitespace-pre-line text-[15px] leading-relaxed text-[#f2eadb]" data-testid="presente-resposta">
             {estado.resposta}
           </p>
         ) : (
@@ -267,7 +267,7 @@ export function PerguntaDoPresente({
         type="submit"
         disabled={consultando || texto.trim().length < 3}
         className={`${BOTAO} w-full`}
-        style={{ background: cor, color: "#1b1433" }}
+        style={{ background: cor, color: "#1a1214" }}
       >
         {consultando ? tx.consultando : tx.perguntar}
       </button>

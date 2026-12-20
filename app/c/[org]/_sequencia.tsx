@@ -52,7 +52,7 @@ export function SequenciaDaCarta({ inicial, presente, ts }: { inicial: Sequencia
           />
         ))}
       </div>
-      <p className="text-[13px] text-[#d9d0e6]">
+      <p className="text-[13px] text-[#d8cbb5]">
         {frase}
         {presente > 0 && s.hojeFeito && faltam > 0 && faltam < 7 ? ` · ${ts.faltam.replace("{n}", String(faltam)).replace("{c}", String(presente))}` : ""}
       </p>

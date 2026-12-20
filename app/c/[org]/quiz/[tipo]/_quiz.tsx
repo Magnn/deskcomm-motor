@@ -373,7 +373,7 @@ export function QuizDePessoa(props: {
   }
 
   const botao = "w-full rounded-full px-6 py-4 text-base font-semibold text-white shadow-lg disabled:opacity-50";
-  const campo = "w-full rounded-2xl border border-[#c9a54e]/25 bg-[#120d22] px-4 py-3 text-base text-[#f6f0e4] placeholder:text-[#7d7495] focus:outline-hidden focus:ring-2";
+  const campo = "w-full rounded-2xl border border-[#c9a54e]/25 bg-[#120d0e] px-4 py-3 text-base text-[#f6f0e4] placeholder:text-[#857869] focus:outline-hidden focus:ring-2";
 
   return (
     <section className="mx-auto max-w-md px-5 py-8">
@@ -391,7 +391,7 @@ export function QuizDePessoa(props: {
         <div className={CARTAO}>
           <p className={SOBRETITULO}>{t(perguntas[atual.i]!.capitulo)}</p>
           <h2 className={`${SERIF} mt-2 text-2xl text-[#f6e3a8]`}>{t(perguntas[atual.i]!.texto)}</h2>
-          {perguntas[atual.i]!.apoio ? <p className="mt-2 text-sm text-[#9d94b2]">{t(perguntas[atual.i]!.apoio!)}</p> : null}
+          {perguntas[atual.i]!.apoio ? <p className="mt-2 text-sm text-[#a8998a]">{t(perguntas[atual.i]!.apoio!)}</p> : null}
           <PerguntaDoQuiz
             key={perguntas[atual.i]!.id}
             p={perguntas[atual.i]!}
@@ -404,7 +404,7 @@ export function QuizDePessoa(props: {
             }}
           />
           {tela > 0 && (
-            <button className="mt-4 text-sm text-[#9d94b2] underline" onClick={() => setTela(tela - 1)}>
+            <button className="mt-4 text-sm text-[#a8998a] underline" onClick={() => setTela(tela - 1)}>
               ← {tx.voltar}
             </button>
           )}
@@ -429,7 +429,7 @@ export function QuizDePessoa(props: {
       {fase === "quiz" && atual?.tipo === "nome" && (
         <div className={CARTAO}>
           <h2 className={`${SERIF} text-2xl text-[#f6e3a8]`}>{tx.sobreVoce}</h2>
-          {tipo === "par" ? <p className="mt-2 text-sm text-[#9d94b2]">{tx.nomeCompletoAjuda}</p> : null}
+          {tipo === "par" ? <p className="mt-2 text-sm text-[#a8998a]">{tx.nomeCompletoAjuda}</p> : null}
           <input className={`${campo} mt-5`} placeholder={tipo === "par" ? tx.seuNomeCompleto : tx.seuNome} value={nome} maxLength={80} onChange={(e) => setNome(e.target.value)} />
           <button className={`${botao} mt-6`} style={{ background: cor }} disabled={nome.trim().length === 0} onClick={avancar}>
             {tx.continuar}
@@ -453,7 +453,7 @@ export function QuizDePessoa(props: {
       {fase === "quiz" && atual?.tipo === "hora" && (
         <div className={CARTAO}>
           <h2 className={`${SERIF} text-2xl text-[#f6e3a8]`}>{tx.horaTitulo}</h2>
-          <p className="mt-2 text-sm text-[#c3bad3]">{tx.horaAjuda}</p>
+          <p className="mt-2 text-sm text-[#cdbfaa]">{tx.horaAjuda}</p>
           <input
             type="time"
             className={`${campo} mt-5 text-center text-2xl`}
@@ -472,14 +472,14 @@ export function QuizDePessoa(props: {
           >
             {tx.horaNaoSei}
           </button>
-          <p className="mt-2 text-center text-xs text-[#9d94b2]">{tx.horaSemEla}</p>
+          <p className="mt-2 text-center text-xs text-[#a8998a]">{tx.horaSemEla}</p>
         </div>
       )}
 
       {fase === "quiz" && atual?.tipo === "lugar" && (
         <div className={CARTAO}>
           <h2 className={`${SERIF} text-2xl text-[#f6e3a8]`}>{tx.lugarTitulo}</h2>
-          <p className="mt-2 text-sm text-[#c3bad3]">{tx.lugarAjuda}</p>
+          <p className="mt-2 text-sm text-[#cdbfaa]">{tx.lugarAjuda}</p>
           <select
             className={`${campo} mt-5`}
             value={respostas.lugar ?? ""}
@@ -508,7 +508,7 @@ export function QuizDePessoa(props: {
         <div className={CARTAO}>
           <h2 className={`${SERIF} text-2xl text-[#f6e3a8]`}>{tx.paraOnde}</h2>
           <input className={`${campo} mt-5`} type="email" placeholder={tx.seuEmail} value={email} maxLength={200} onChange={(e) => setEmail(e.target.value)} />
-          <p className="mt-2 text-xs text-[#9d94b2]">{tx.semSpam}</p>
+          <p className="mt-2 text-xs text-[#a8998a]">{tx.semSpam}</p>
           <button className={`${botao} mt-6`} style={{ background: cor }} disabled={!/^\S+@\S+\.\S+$/.test(email.trim())} onClick={verPrevia}>
             {tx.verResultado}
           </button>
@@ -561,9 +561,9 @@ export function QuizDePessoa(props: {
               {prosperidade ? (
                 <>
                   <p className="text-[16px] leading-relaxed text-[#f6f0e4]">{t(prosperidade.texto)}</p>
-                  <p className="mt-4 text-[14px] text-[#c3bad3]">{tx.oQueEleAnoPede}</p>
+                  <p className="mt-4 text-[14px] text-[#cdbfaa]">{tx.oQueEleAnoPede}</p>
                   {respostas.estilo && respostas.pesa ? (
-                    <p className="mt-4 border-l-2 border-[#c9a54e]/40 pl-3 text-[15px] leading-relaxed text-[#c3bad3]">
+                    <p className="mt-4 border-l-2 border-[#c9a54e]/40 pl-3 text-[15px] leading-relaxed text-[#cdbfaa]">
                       {tx.comDinheiroE} {naFrase(respostas.estilo)} {tx.eQuePesa} “{naFrase(respostas.pesa)}”.
                     </p>
                   ) : null}
@@ -578,7 +578,7 @@ export function QuizDePessoa(props: {
                     {par.retrato.descendente ? `${maiuscula(t(par.retrato.descendente.fazBem))}.` : tx.encontroSemHora}
                   </p>
                   {par.retrato.encontro !== "sem_hora" ? (
-                    <p className="mt-4 rounded-2xl border border-[#c9a54e]/25 bg-[#120d22] p-4 text-[15px] leading-relaxed text-[#f6f0e4]">
+                    <p className="mt-4 rounded-2xl border border-[#c9a54e]/25 bg-[#120d0e] p-4 text-[15px] leading-relaxed text-[#f6f0e4]">
                       {par.retrato.encontro === "conversam" ? tx.encontroConversam : tx.encontroDesencontram}
                     </p>
                   ) : null}
@@ -588,14 +588,14 @@ export function QuizDePessoa(props: {
                     </p>
                   ) : null}
                   {par.letras.length ? (
-                    <div className="mt-4 rounded-2xl border border-[#c9a54e]/25 bg-[#120d22] p-4 text-center">
-                      <p className="text-xs uppercase tracking-[0.18em] text-[#9d94b2]">{tx.rotuloLetras}</p>
+                    <div className="mt-4 rounded-2xl border border-[#c9a54e]/25 bg-[#120d0e] p-4 text-center">
+                      <p className="text-xs uppercase tracking-[0.18em] text-[#a8998a]">{tx.rotuloLetras}</p>
                       <p className="mt-2 font-[family-name:var(--font-area-serif)] text-4xl tracking-[0.3em] text-[#f6e3a8]">{par.letras.join(" ")}</p>
-                      <p className="mt-2 text-[13px] text-[#c3bad3]">{tx.letrasExplica}</p>
+                      <p className="mt-2 text-[13px] text-[#cdbfaa]">{tx.letrasExplica}</p>
                     </div>
                   ) : null}
                   {respostas.termina ? (
-                    <p className="mt-4 border-l-2 border-[#c9a54e]/40 pl-3 text-[15px] leading-relaxed text-[#c3bad3]">
+                    <p className="mt-4 border-l-2 border-[#c9a54e]/40 pl-3 text-[15px] leading-relaxed text-[#cdbfaa]">
                       {tx.voceContouRepete} “{naFrase(respostas.termina)}”.
                     </p>
                   ) : null}
@@ -609,7 +609,7 @@ export function QuizDePessoa(props: {
                   <p className="mt-1 text-[15px] leading-relaxed text-[#f6f0e4]">{t(caminhos.sentidoDaCarta)}</p>
                   <p className="mt-4 text-[16px] leading-relaxed text-[#f6f0e4]">{t(caminhos.texto)}</p>
                   {respostas.precisa ? (
-                    <p className="mt-4 border-l-2 border-[#c9a54e]/40 pl-3 text-[15px] leading-relaxed text-[#c3bad3]">
+                    <p className="mt-4 border-l-2 border-[#c9a54e]/40 pl-3 text-[15px] leading-relaxed text-[#cdbfaa]">
                       {tx.voceContou} {tx.quePrecisaDe} “{naFrase(respostas.precisa)}”.
                     </p>
                   ) : null}
@@ -617,11 +617,11 @@ export function QuizDePessoa(props: {
               ) : null}
               {sombra ? (
                 <>
-                  <p className="mb-3 text-[13px] italic leading-snug text-[#9d94b2]">{tx.sugeremOPadrao}</p>
+                  <p className="mb-3 text-[13px] italic leading-snug text-[#a8998a]">{tx.sugeremOPadrao}</p>
                   <p className="text-[16px] leading-relaxed text-[#f6f0e4]">{t(sombra.texto)}</p>
                   <EscalaDos200 ele={sombra.nivel} ela={sombra.dela.nivel} rotuloEle={tx.rotuloNivelDele} rotuloEla={tx.rotuloSeuNivel} />
-                  <p className="mt-3 text-[15px] leading-relaxed text-[#c3bad3]">{tx.abaixoDaLinha}</p>
-                  <p className="mt-4 rounded-2xl border border-[#c9a54e]/25 bg-[#120d22] p-4 text-[15px] leading-relaxed text-[#f6f0e4]">
+                  <p className="mt-3 text-[15px] leading-relaxed text-[#cdbfaa]">{tx.abaixoDaLinha}</p>
+                  <p className="mt-4 rounded-2xl border border-[#c9a54e]/25 bg-[#120d0e] p-4 text-[15px] leading-relaxed text-[#f6f0e4]">
                     <span className="text-[#e2c47a]">{tx.oErroQuePiora}:</span> {t(sombra.erro)}.
                   </p>
                   <p className="mt-5 text-xs uppercase tracking-wide text-[#7fd1a0]">{tx.desarmeTitulo}</p>
@@ -631,13 +631,13 @@ export function QuizDePessoa(props: {
                     ))}
                   </ul>
                   {respostas.quer ? (
-                    <p className="mt-4 border-l-2 border-[#c9a54e]/40 pl-3 text-[15px] leading-relaxed text-[#c3bad3]">
+                    <p className="mt-4 border-l-2 border-[#c9a54e]/40 pl-3 text-[15px] leading-relaxed text-[#cdbfaa]">
                       {tx.voceContouQuer} “{naFrase(respostas.quer)}”.
                     </p>
                   ) : null}
                 </>
               ) : null}
-              <p className="mt-4 text-[15px] leading-relaxed text-[#c3bad3]">{tx.ponte}</p>
+              <p className="mt-4 text-[15px] leading-relaxed text-[#cdbfaa]">{tx.ponte}</p>
             </div>
           }
           partes={tx.partes.map((titulo, i) => ({
@@ -679,7 +679,7 @@ export function QuizDePessoa(props: {
           {cobranca?.forma === "pix" ? (
             <>
               <h2 className={`${SERIF} mt-2 text-2xl text-[#f6e3a8]`}>{tx.pagueComPix}</h2>
-              <ol className="mt-3 list-decimal space-y-1 pl-5 text-[15px] text-[#c3bad3]">
+              <ol className="mt-3 list-decimal space-y-1 pl-5 text-[15px] text-[#cdbfaa]">
                 <li>{tx.pixPasso1}</li>
                 <li>{tx.pixPasso2}</li>
                 <li>
@@ -704,7 +704,7 @@ export function QuizDePessoa(props: {
           ) : (
             <h2 className={`${SERIF} mt-2 text-2xl text-[#f6e3a8]`}>{tx.esperando}</h2>
           )}
-          <p className="mt-4 text-center text-sm text-[#c3bad3]">{tx.assimQueCair}</p>
+          <p className="mt-4 text-center text-sm text-[#cdbfaa]">{tx.assimQueCair}</p>
         </div>
       )}
 
@@ -712,7 +712,7 @@ export function QuizDePessoa(props: {
         <div className={`${CARTAO} text-center`}>
           <p className={SOBRETITULO}>{tx.confirmado}</p>
           <h2 className={`${SERIF} mt-2 text-2xl text-[#f6e3a8]`}>{tx.escrevendo}</h2>
-          <p className="mt-3 text-[15px] text-[#c3bad3]">{tx.menosDeUmMinuto}</p>
+          <p className="mt-3 text-[15px] text-[#cdbfaa]">{tx.menosDeUmMinuto}</p>
         </div>
       )}
 
@@ -722,7 +722,7 @@ export function QuizDePessoa(props: {
           {previa ? <h2 className={`${SERIF} mt-2 text-2xl text-[#f6e3a8]`}>{tituloNaTela(previa.titulo)}</h2> : null}
           {pedido ? <OuvirLeituraLonga url={`${base}/${pedido.id}/voz`} segredo={pedido.segredo} tx={tx} /> : null}
           <div className="mt-4 space-y-4 whitespace-pre-line text-[16px] leading-relaxed text-[#f6f0e4]">{texto}</div>
-          <p className="mt-6 text-xs text-[#9d94b2]">{tx.guarde}</p>
+          <p className="mt-6 text-xs text-[#a8998a]">{tx.guarde}</p>
         </article>
       )}
       {fase === "pronto" && texto && pedido ? <AbrirMinhaArea url={`${base}/${pedido.id}/entrar`} segredo={pedido.segredo} cor={cor} tx={tx} /> : null}
@@ -739,10 +739,10 @@ function EscalaDos200({ ele, ela, rotuloEle, rotuloEla }: { ele: number; ela: nu
     <div className="mt-5" role="img" aria-label={`${rotuloEle} ${ele}, ${rotuloEla} ${ela}, linha ${LINHA_DOS_200}`}>
       <div className="relative h-3 rounded-full bg-gradient-to-r from-[#3a2340] via-[#6b4a7a] to-[#c9a54e]">
         <div className="absolute -top-1 h-5 w-0.5 bg-[#f6e3a8]" style={{ left: pos(LINHA_DOS_200) }} />
-        <div className="absolute -top-1.5 h-6 w-6 -translate-x-1/2 rounded-full border-2 border-[#120d22] bg-[#f3a3c0]" style={{ left: pos(ela) }} />
-        <div className="absolute -top-1.5 h-6 w-6 -translate-x-1/2 rounded-full border-2 border-[#120d22] bg-[#8fb3ff]" style={{ left: pos(ele) }} />
+        <div className="absolute -top-1.5 h-6 w-6 -translate-x-1/2 rounded-full border-2 border-[#120d0e] bg-[#f3a3c0]" style={{ left: pos(ela) }} />
+        <div className="absolute -top-1.5 h-6 w-6 -translate-x-1/2 rounded-full border-2 border-[#120d0e] bg-[#8fb3ff]" style={{ left: pos(ele) }} />
       </div>
-      <div className="mt-3 flex justify-between text-xs text-[#c3bad3]">
+      <div className="mt-3 flex justify-between text-xs text-[#cdbfaa]">
         <span>
           <span className="text-[#8fb3ff]">●</span> {rotuloEle}: {ele} · <span className="text-[#f3a3c0]">●</span> {rotuloEla}: {ela}
         </span>

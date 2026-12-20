@@ -68,6 +68,12 @@ export function convidarParaOAviso(p: { diasDeVisita: number; jaViuValor: boolea
 /** O evento da janela que a área dispara quando a pessoa acaba de ver valor (revelou a carta, leu a mesa). */
 export const EVENTO_DE_VALOR = "area-viu-valor";
 
+/**
+ * O evento que leva uma pergunta à Mesa de leituras de fora dela (o "Pergunte às cartas" do Hoje, o convite depois
+ * da carta do dia): a gaveta da Mesa abre e a pergunta já vem escrita.
+ */
+export const EVENTO_PERGUNTAR = "area-perguntar";
+
 /** A jornada da primeira semana pede o aviso: o convite volta mesmo se ela tinha tocado em "Agora não". */
 export const EVENTO_PEDIR_AVISO = "area-pedir-aviso";
 

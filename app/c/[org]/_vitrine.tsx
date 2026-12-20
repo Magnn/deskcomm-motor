@@ -82,11 +82,11 @@ export type NomeDoIcone = keyof typeof ICONES;
 
 /** Os tons dos cartões: noite com uma luz de cor diferente, para a prateleira não ser uma fila de iguais. */
 const TONS = {
-  ouro: "from-[#3a2c12] via-[#1d1638] to-[#140f26]",
-  rosa: "from-[#4a1f3a] via-[#1d1638] to-[#140f26]",
-  lilas: "from-[#352063] via-[#1d1638] to-[#140f26]",
-  azul: "from-[#1c2f5a] via-[#1d1638] to-[#140f26]",
-  verde: "from-[#173d33] via-[#1d1638] to-[#140f26]",
+  ouro: "from-[#3a2c12] via-[#1d1618] to-[#120d0e]",
+  rosa: "from-[#4a1f3a] via-[#1d1618] to-[#120d0e]",
+  lilas: "from-[#4a1f24] via-[#1d1618] to-[#120d0e]",
+  azul: "from-[#1c2f5a] via-[#1d1618] to-[#120d0e]",
+  verde: "from-[#173d33] via-[#1d1618] to-[#120d0e]",
 } as const;
 export type TomDoCartao = keyof typeof TONS;
 
@@ -103,6 +103,7 @@ export function CartaoDaVitrine({
   formato = "padrao",
   prova,
   irPara,
+  abreCom,
   testId,
   children,
 }: {
@@ -128,10 +129,18 @@ export function CartaoDaVitrine({
   testId?: string;
   /** Só no `poster`: o toque leva direto a esta aba, sem gaveta (gaveta com um botão só é um toque a mais). */
   irPara?: AbaDaArea;
+  /** Um evento da janela que também abre a gaveta (ex.: `EVENTO_PERGUNTAR`, para a Mesa abrir de outra aba). */
+  abreCom?: string;
   /** O que a gaveta mostra ao tocar. */
   children?: React.ReactNode;
 }) {
   const [aberta, setAberta] = React.useState(false);
+  React.useEffect(() => {
+    if (!abreCom) return;
+    const abrir = () => setAberta(true);
+    window.addEventListener(abreCom, abrir);
+    return () => window.removeEventListener(abreCom, abrir);
+  }, [abreCom]);
   const ir = React.useContext(IrParaAba);
   const foto = useFotoDaCarta(tema, carta);
   const Icone = ICONES[icone];
@@ -157,14 +166,14 @@ export function CartaoDaVitrine({
             )}
           </span>
           {sobretitulo ? (
-            <span className="absolute left-2 top-2 rounded-full bg-[#c9a54e] px-2 py-0.5 text-[9.5px] font-bold uppercase tracking-[0.12em] text-[#1b1433]">
+            <span className="absolute left-2 top-2 rounded-full bg-[#c9a54e] px-2 py-0.5 text-[9.5px] font-bold uppercase tracking-[0.12em] text-[#1a1214]">
               {sobretitulo}
             </span>
           ) : null}
-          <span className="relative block rounded-b-2xl bg-gradient-to-t from-[#0d0919] via-[#0d0919]/85 to-transparent px-3 pb-3 pt-6">
+          <span className="relative block rounded-b-2xl bg-gradient-to-t from-[#0b0809] via-[#0b0809]/85 to-transparent px-3 pb-3 pt-6">
             <span className={`${SERIF} line-clamp-2 text-[16px] leading-tight text-[#f6f0e4]`}>{titulo}</span>
             {preco ? <span className="mt-1 block text-[13px] font-semibold text-[#f0dca8]">{preco}</span> : null}
-            {prova ? <span className="mt-0.5 block text-[11.5px] leading-tight text-[#c3bad3]" data-testid="area-prova-do-cartao">{prova}</span> : null}
+            {prova ? <span className="mt-0.5 block text-[11.5px] leading-tight text-[#cdbfaa]" data-testid="area-prova-do-cartao">{prova}</span> : null}
           </span>
         </button>
         {aberta ? <Gaveta titulo={titulo} fechar={() => setAberta(false)}>{children}</Gaveta> : null}
@@ -195,7 +204,7 @@ export function CartaoDaVitrine({
         <span className={`relative block ${tema ? "mt-1" : "mt-5"}`}>
           {sobretitulo ? <span className="block text-[10.5px] font-semibold uppercase tracking-[0.2em] text-[#e2c47a]">{sobretitulo}</span> : null}
           <span className={`${SERIF} mt-1 block text-[21px] leading-snug text-[#f6f0e4]`}>{titulo}</span>
-          {linha ? <span className="mt-1 line-clamp-2 block text-[13.5px] leading-snug text-[#c3bad3]">{linha}</span> : null}
+          {linha ? <span className="mt-1 line-clamp-2 block text-[13.5px] leading-snug text-[#cdbfaa]">{linha}</span> : null}
           <span className="mt-3 flex items-center justify-between gap-2">
             {preco ? <span className="text-[15px] font-semibold text-[#f0dca8]">{preco}</span> : <span />}
             <ChevronRight className="size-5 text-[#e2c47a] transition group-hover:translate-x-0.5" aria-hidden />
@@ -241,7 +250,7 @@ export function DestaqueDaLoja({
   return (
     <section
       data-testid={testId}
-      className="relative overflow-hidden rounded-3xl border border-[#c9a54e]/25 bg-gradient-to-br from-[#3a2c12] via-[#1d1638] to-[#140f26] p-5 shadow-[0_24px_50px_-28px_rgba(0,0,0,0.95)]"
+      className="relative overflow-hidden rounded-3xl border border-[#c9a54e]/25 bg-gradient-to-br from-[#3a2c12] via-[#1d1618] to-[#120d0e] p-5 shadow-[0_24px_50px_-28px_rgba(0,0,0,0.95)]"
     >
       {foto ? (
         <CartaReal foto={foto} classe="absolute right-4 top-5 w-[26%] max-w-[120px] rotate-[6deg]" />
@@ -253,14 +262,14 @@ export function DestaqueDaLoja({
           {sobretitulo}
         </span>
         <h2 className={`${SERIF} mt-3 text-[30px] leading-[1.05] text-[#f6f0e4]`}>{titulo}</h2>
-        {linha ? <p className="mt-2 line-clamp-3 text-[14px] leading-snug text-[#d9d0e6]">{linha}</p> : null}
+        {linha ? <p className="mt-2 line-clamp-3 text-[14px] leading-snug text-[#d8cbb5]">{linha}</p> : null}
         <p className={`${SERIF} mt-3 text-[24px] text-[#f0dca8]`}>{preco}</p>
-        {prova ? <p className="mt-1 text-[13px] text-[#d9d0e6]" data-testid="area-prova-do-destaque">{prova}</p> : null}
+        {prova ? <p className="mt-1 text-[13px] text-[#d8cbb5]" data-testid="area-prova-do-destaque">{prova}</p> : null}
       </div>
       <div className="relative mt-4 flex flex-wrap gap-2">
         <a
           href={comprar.href}
-          className="inline-flex h-12 items-center rounded-full bg-[#c9a54e] px-6 text-[15px] font-semibold text-[#1b1433] transition hover:brightness-110"
+          className="inline-flex h-12 items-center rounded-full bg-[#c9a54e] px-6 text-[15px] font-semibold text-[#1a1214] transition hover:brightness-110"
           data-testid="area-destaque-comprar"
         >
           {comprar.rotulo}
@@ -268,7 +277,7 @@ export function DestaqueDaLoja({
         <button
           type="button"
           onClick={() => setAberta(true)}
-          className="inline-flex h-12 items-center rounded-full border border-white/20 bg-white/[0.06] px-5 text-[15px] font-semibold text-[#efe7f7] transition hover:bg-white/[0.1]"
+          className="inline-flex h-12 items-center rounded-full border border-white/20 bg-white/[0.06] px-5 text-[15px] font-semibold text-[#f2eadb] transition hover:bg-white/[0.1]"
           data-testid="area-destaque-detalhes"
         >
           {detalhes}
@@ -297,16 +306,16 @@ export function Gaveta({ titulo, fechar, children }: { titulo: string; fechar: (
   return (
     <dialog ref={dialogo} onCancel={(e) => { e.preventDefault(); fechar(); }} onClose={fechar} className="fixed inset-0 m-0 h-dvh max-h-none w-screen max-w-none items-end justify-center border-0 bg-transparent p-0 text-[#f6f0e4] backdrop:bg-transparent open:flex" aria-label={titulo} data-testid="area-gaveta">
       <button type="button" aria-label="Fechar" tabIndex={-1} onClick={fechar} className="absolute inset-0 bg-black/60 backdrop-blur-[2px]" />
-      <div className="relative max-h-[88vh] w-full max-w-xl overflow-y-auto rounded-t-[28px] border-t border-[#c9a54e]/25 bg-[#110c20] px-4 pb-[calc(env(safe-area-inset-bottom)+24px)] pt-3 shadow-[0_-24px_60px_-20px_rgba(0,0,0,0.9)] [animation:gaveta-sobe_.28s_ease-out] motion-reduce:[animation:none]">
+      <div className="relative max-h-[88vh] w-full max-w-xl overflow-y-auto rounded-t-[28px] border-t border-[#c9a54e]/25 bg-[#0e0a0b] px-4 pb-[calc(env(safe-area-inset-bottom)+24px)] pt-3 shadow-[0_-24px_60px_-20px_rgba(0,0,0,0.9)] [animation:gaveta-sobe_.28s_ease-out] motion-reduce:[animation:none]">
         <style>{"@keyframes gaveta-sobe{from{transform:translateY(40px);opacity:.6}to{transform:none;opacity:1}}"}</style>
         {/* O topo da gaveta tem altura própria: o X não pode cair por cima do cartão que vem embaixo. */}
-        <div className="sticky top-0 z-10 -mx-4 flex h-12 items-center justify-center bg-[#110c20]/95 px-4 backdrop-blur">
+        <div className="sticky top-0 z-10 -mx-4 flex h-12 items-center justify-center bg-[#0e0a0b]/95 px-4 backdrop-blur">
           <span aria-hidden className="h-1.5 w-10 rounded-full bg-white/15" />
           <button
             type="button"
             onClick={fechar}
             aria-label="Fechar"
-            className="absolute right-3 top-1.5 flex size-9 items-center justify-center rounded-full bg-white/[0.06] text-[#c3bad3]"
+            className="absolute right-3 top-1.5 flex size-9 items-center justify-center rounded-full bg-white/[0.06] text-[#cdbfaa]"
           >
             <X className="size-4" aria-hidden />
           </button>
@@ -331,10 +340,10 @@ export function LinhaDaVitrine({ titulo, linha, icone, testId, children }: { tit
       >
         <Icone className="size-5 shrink-0 text-[#e2c47a]" aria-hidden />
         <span className="min-w-0 flex-1">
-          <span className="block text-[15px] font-semibold text-[#efe7f7]">{titulo}</span>
-          {linha ? <span className="block truncate text-[13px] text-[#9d94b2]">{linha}</span> : null}
+          <span className="block text-[15px] font-semibold text-[#f2eadb]">{titulo}</span>
+          {linha ? <span className="block truncate text-[13px] text-[#a8998a]">{linha}</span> : null}
         </span>
-        <ChevronRight className="size-4 shrink-0 text-[#9d94b2]" aria-hidden />
+        <ChevronRight className="size-4 shrink-0 text-[#a8998a]" aria-hidden />
       </button>
       {aberta ? <Gaveta titulo={titulo} fechar={() => setAberta(false)}>{children}</Gaveta> : null}
     </>

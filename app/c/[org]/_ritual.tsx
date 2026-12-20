@@ -73,11 +73,11 @@ export function RitualDeHoje({
 
   return (
     <section className="space-y-4" data-testid="area-ritual">
-      <div className="relative overflow-hidden rounded-[28px] border border-[#d5bc83]/25 bg-gradient-to-br from-[#2c2242] via-[#1a1430] to-[#19172a] p-4 shadow-[0_16px_44px_-26px_#000]">
+      <div className="relative overflow-hidden rounded-[28px] border border-[#d5bc83]/25 bg-gradient-to-br from-[#2c2242] via-[#1a1315] to-[#19172a] p-4 shadow-[0_16px_44px_-26px_#000]">
         <div className="flex items-center justify-between gap-4">
           <div>
             <p className={`${SERIF} text-[22px] text-[#f6f0e4]`}>{tr.titulo}</p>
-            <p className="mt-1 text-[12px] leading-relaxed text-[#c3bad3]">{tr.noSeuRitmo}</p>
+            <p className="mt-1 text-[12px] leading-relaxed text-[#cdbfaa]">{tr.noSeuRitmo}</p>
           </div>
           <div className="relative grid size-12 shrink-0 place-items-center">
             <svg viewBox="0 0 64 64" className="absolute inset-0 size-full -rotate-90" aria-hidden="true">
@@ -106,13 +106,13 @@ export function RitualDeHoje({
                       p.feito
                         ? "bg-[#1e3a2c] text-[#8fd6a8]"
                         : ativo
-                          ? "bg-[#e2c47a] text-[#1b1433]"
-                          : "border border-white/20 text-[#c3bad3]"
+                          ? "bg-[#e2c47a] text-[#1a1214]"
+                          : "border border-white/20 text-[#cdbfaa]"
                     }`}
                   >
                     {p.feito ? <Check className="size-4" strokeWidth={3} aria-hidden /> : p.passo === "conversa" ? <MessageCircle className="size-4" aria-hidden /> : p.passo === "diario" ? <BookOpen className="size-4" aria-hidden /> : <Sparkles className="size-4" aria-hidden />}
                   </span>
-                  <span className={`text-[12.5px] ${ativo ? "font-semibold text-[#f6f0e4]" : "text-[#a99fc0]"}`}>{tr.rotulos[p.passo]}</span>
+                  <span className={`text-[12.5px] ${ativo ? "font-semibold text-[#f6f0e4]" : "text-[#b0a291]"}`}>{tr.rotulos[p.passo]}</span>
                   {p.passo === "conversa" ? <span className="-mt-1 text-[10px] text-[#b9adc9]">{tr.opcional}</span> : null}
                 </button>
               </li>
@@ -125,7 +125,7 @@ export function RitualDeHoje({
         <div className={`${CARTAO_NOTURNO} text-center`} data-testid="area-ritual-completo">
           <span className="mx-auto grid size-14 place-items-center rounded-full border border-[#e2c47a]/30 bg-[#e2c47a]/10 text-[#e2c47a]"><Check className="size-6" aria-hidden /></span>
           <p className={`${SERIF} mt-2 text-[24px] leading-snug`}>{tr.completo}</p>
-          <p className="mt-2 text-[15px] text-[#d9d0e6]">{tr.completoTexto}</p>
+          <p className="mt-2 text-[15px] text-[#d8cbb5]">{tr.completoTexto}</p>
           <BotaoIrParaAba aba="conversa" className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-full border border-[#e2c47a]/30 px-5 text-sm text-[#e2c47a]">
             <MessageCircle className="size-4" aria-hidden />{tr.conversar}
           </BotaoIrParaAba>
@@ -137,7 +137,7 @@ export function RitualDeHoje({
       {aberto && aberto !== "conversa" && passoFeito ? (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#8fd6a8]/20 bg-[#8fd6a8]/5 px-4 py-3" data-testid="area-ritual-continuar">
           <p role="status" className="flex items-center gap-2 text-[13px] text-[#a8d8b7]"><Check className="size-4" aria-hidden />{tr.passoConcluido}</p>
-          <button type="button" onClick={() => setEscolhido(null)} className="inline-flex min-h-11 items-center gap-2 rounded-full bg-[#e2c47a] px-5 text-sm font-semibold text-[#1b1433] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e2c47a]">
+          <button type="button" onClick={() => setEscolhido(null)} className="inline-flex min-h-11 items-center gap-2 rounded-full bg-[#e2c47a] px-5 text-sm font-semibold text-[#1a1214] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e2c47a]">
             {tr.continuar}<ArrowRight className="size-4" aria-hidden />
           </button>
         </div>
@@ -146,11 +146,11 @@ export function RitualDeHoje({
         <div className={CARTAO_NOTURNO} data-testid="area-ritual-conversa">
           <p className={SOBRETITULO_NOTURNO}>{tr.rotulos.conversa}</p>
           <p className={`${SERIF} mt-2 text-[24px] leading-snug`}>{tr.conversaTitulo.replace("{guia}", nomeDaGuia)}</p>
-          <p className="mt-2 text-[15px] leading-relaxed text-[#d9d0e6]">{tr.conversaTexto}</p>
+          <p className="mt-2 text-[15px] leading-relaxed text-[#d8cbb5]">{tr.conversaTexto}</p>
           <BotaoIrParaAba
             aba="conversa"
             className="mt-5 inline-flex h-12 w-full items-center justify-center gap-2 rounded-full text-[15px] font-semibold"
-            style={{ background: "#e2c47a", color: "#1b1433" }}
+            style={{ background: "#e2c47a", color: "#1a1214" }}
           >
             <MessageCircle className="size-4" aria-hidden />
             {tr.conversar}
@@ -167,7 +167,7 @@ export function CreditosNoTopo({ inicial, rotulo }: { inicial: number; rotulo: s
   return (
     <BotaoIrParaAba
       aba="explorar"
-      className="inline-flex h-10 items-center gap-1.5 rounded-full border border-[#c9a54e]/35 bg-[#1b1433]/70 px-3 text-[12.5px] font-semibold text-[#f0dca8] backdrop-blur"
+      className="inline-flex h-10 items-center gap-1.5 rounded-full border border-[#c9a54e]/35 bg-[#1a1214]/70 px-3 text-[12.5px] font-semibold text-[#f0dca8] backdrop-blur"
     >
       <span aria-hidden>✦</span>
       {/* Zerado, só "créditos": a porta para a carteira continua, sem um "0" no alto da tela. */}

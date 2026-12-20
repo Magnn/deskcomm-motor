@@ -213,7 +213,7 @@ export function AvisoDiario({ slug, ta, hora, convidarJa, premio = 0, destaque =
   if (estado === "carregando" || estado === "sem_suporte") return null;
   if (estado === "ligado") {
     return (
-      <p className="flex items-center justify-center gap-2 text-xs text-[#9d94b2]" data-testid="aviso-ligado">
+      <p className="flex items-center justify-center gap-2 text-xs text-[#a8998a]" data-testid="aviso-ligado">
         <Bell className="size-3.5" aria-hidden />
         {ganhou > 0 ? `${ta.ganhou.replace("{n}", String(ganhou))} · ` : ""}
         {ta.ligado.replace("{hora}", `${hora}h`)} ·{" "}
@@ -234,8 +234,8 @@ export function AvisoDiario({ slug, ta, hora, convidarJa, premio = 0, destaque =
   if (oculto || !convidar) return null;
 
   const botao = destaque
-    ? "flex h-12 w-full items-center justify-center gap-2 rounded-full bg-[#c9a54e] px-5 text-[16px] font-semibold text-[#1b1433]"
-    : "inline-flex h-11 items-center gap-2 rounded-full bg-[#c9a54e] px-5 text-sm font-semibold text-[#1b1433]";
+    ? "flex h-12 w-full items-center justify-center gap-2 rounded-full bg-[#c9a54e] px-5 text-[16px] font-semibold text-[#1a1214]"
+    : "inline-flex h-11 items-center gap-2 rounded-full bg-[#c9a54e] px-5 text-sm font-semibold text-[#1a1214]";
   const acoes = (
     <>
       {estado === "iphone_instalar" ? (
@@ -243,7 +243,7 @@ export function AvisoDiario({ slug, ta, hora, convidarJa, premio = 0, destaque =
           ti ? (
             <ComoInstalar aparelho={aparelhoDoNavegador(navigator.userAgent)} ti={ti} />
           ) : (
-            <p className="mt-3 flex items-start gap-2 rounded-xl bg-white/5 p-3 text-left text-sm text-[#e7def3]">
+            <p className="mt-3 flex items-start gap-2 rounded-xl bg-white/5 p-3 text-left text-sm text-[#efe5d3]">
               <Share className="mt-0.5 size-4 shrink-0 text-[#e2c47a]" aria-hidden />
               {ta.iphone}
             </p>
@@ -262,7 +262,7 @@ export function AvisoDiario({ slug, ta, hora, convidarJa, premio = 0, destaque =
           </button>
         )
       ) : estado === "bloqueado" ? (
-        <p className="mt-3 flex items-start gap-2 rounded-xl bg-white/5 p-3 text-left text-sm text-[#e7def3]">
+        <p className="mt-3 flex items-start gap-2 rounded-xl bg-white/5 p-3 text-left text-sm text-[#efe5d3]">
           <BellOff className="mt-0.5 size-4 shrink-0 text-[#e2c47a]" aria-hidden />
           {ta.bloqueado}
         </p>
@@ -309,7 +309,7 @@ export function AvisoDiario({ slug, ta, hora, convidarJa, premio = 0, destaque =
           {acabouDeVer ? `${ta.gostou} ` : ""}
           {ta.amanha}
         </p>
-        <p className="mt-2 text-[15px] leading-relaxed text-[#c3bad3]">
+        <p className="mt-2 text-[15px] leading-relaxed text-[#cdbfaa]">
           {ta.convite.replace("{hora}", `${hora}h`)} {ta.contencao}
         </p>
         {premio > 0 ? (
@@ -318,7 +318,7 @@ export function AvisoDiario({ slug, ta, hora, convidarJa, premio = 0, destaque =
           </p>
         ) : null}
         {acoes}
-        <button type="button" onClick={esconder} className="mt-3 min-h-11 px-4 text-sm text-[#9d94b2] underline underline-offset-4">
+        <button type="button" onClick={esconder} className="mt-3 min-h-11 px-4 text-sm text-[#a8998a] underline underline-offset-4">
           {ta.agoraNao}
         </button>
       </section>
@@ -333,7 +333,7 @@ export function AvisoDiario({ slug, ta, hora, convidarJa, premio = 0, destaque =
         type="button"
         onClick={esconder}
         aria-label={ta.agoraNao}
-        className="absolute right-1.5 top-1.5 flex size-11 items-center justify-center rounded-full text-[#9d94b2] hover:bg-white/[0.06]"
+        className="absolute right-1.5 top-1.5 flex size-11 items-center justify-center rounded-full text-[#a8998a] hover:bg-white/[0.06]"
       >
         <X className="size-4" aria-hidden />
       </button>
@@ -345,7 +345,7 @@ export function AvisoDiario({ slug, ta, hora, convidarJa, premio = 0, destaque =
           <p className="text-[15px] font-semibold leading-snug text-[#f0dca8]" data-testid={premio > 0 ? "aviso-premio" : undefined}>
             {premio > 0 ? ta.premio.replace("{n}", String(premio)) : ta.titulo}
           </p>
-          <p className="mt-1 text-[13px] leading-relaxed text-[#c3bad3]">
+          <p className="mt-1 text-[13px] leading-relaxed text-[#cdbfaa]">
             {acabouDeVer ? `${ta.gostou} ` : ""}
             {ta.convite.replace("{hora}", `${hora}h`)} {ta.contencao}
           </p>

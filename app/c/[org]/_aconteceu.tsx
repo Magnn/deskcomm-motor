@@ -55,7 +55,7 @@ export function Aconteceu({ slug, compraId, produto, cor, ta, tx }: { slug: stri
         <>
           <h2 className={`${SERIF} mt-2 text-[24px] leading-snug`}>{ta.pergunta.replace("{produto}", produto)}</h2>
           <div className="mt-4 grid grid-cols-2 gap-3">
-            <button type="button" className={BOTAO} style={{ background: cor, color: "#1b1433" }} onClick={() => setPasso("contar")}>
+            <button type="button" className={BOTAO} style={{ background: cor, color: "#1a1214" }} onClick={() => setPasso("contar")}>
               {ta.sim}
             </button>
             <button type="button" className={BOTAO_CONTORNO} style={{ borderColor: cor, color: cor }} disabled={ocupado} onClick={() => void enviar(false)}>
@@ -72,7 +72,7 @@ export function Aconteceu({ slug, compraId, produto, cor, ta, tx }: { slug: stri
             void enviar(true);
           }}
         >
-          <label className="block text-[15px] font-semibold text-[#efe7f7]">
+          <label className="block text-[15px] font-semibold text-[#f2eadb]">
             {ta.conte}
             <textarea
               value={texto}
@@ -80,16 +80,16 @@ export function Aconteceu({ slug, compraId, produto, cor, ta, tx }: { slug: stri
               maxLength={TEXTO_MAXIMO}
               rows={3}
               placeholder={ta.conteExemplo}
-              className="mt-2 w-full rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-[16px] font-normal text-[#efe7f7] placeholder:text-[#8f86a6]"
+              className="mt-2 w-full rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-[16px] font-normal text-[#f2eadb] placeholder:text-[#978977]"
             />
           </label>
           {texto.trim().length >= 3 ? (
-            <label className="mt-3 flex min-h-11 items-start gap-3 text-[14px] leading-snug text-[#c3bad3]">
+            <label className="mt-3 flex min-h-11 items-start gap-3 text-[14px] leading-snug text-[#cdbfaa]">
               <input type="checkbox" checked={autorizo} onChange={(e) => setAutorizo(e.target.checked)} className="mt-0.5 size-5 shrink-0 accent-[#e2c47a]" />
               {ta.autorizo}
             </label>
           ) : null}
-          <button type="submit" disabled={ocupado} className={`mt-4 w-full ${BOTAO}`} style={{ background: cor, color: "#1b1433" }}>
+          <button type="submit" disabled={ocupado} className={`mt-4 w-full ${BOTAO}`} style={{ background: cor, color: "#1a1214" }}>
             {ocupado ? ta.guardando : ta.guardar}
           </button>
         </form>
