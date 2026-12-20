@@ -15708,6 +15708,8 @@ export const DICIONARIO: Traducoes = {
   "Visualizou e não respondeu": { es: "Vio y no respondió" },
   "Sumiu": { es: "Desapareció" },
   "Vi com outra pessoa": { es: "Lo vi con otra persona" },
+  "Amanhã tem uma carta nova para você.": { es: "Mañana hay una carta nueva para ti." },
+  "Me avise amanhã": { es: "Avísame mañana" },
   "Medição de uso (PostHog)": { es: "Medición de uso (PostHog)" },
   "O que as clientes abrem e tocam na área, para saber onde param e o que as faz voltar. Sem cookie, sem nome, telefone ou e-mail: cada uma é só um número. Na gravação de sessão, todo texto e todo campo aparecem mascarados. Vazio desliga.": { es: "Lo que las clientas abren y tocan en el área, para saber dónde se detienen y qué las hace volver. Sin cookie, sin nombre, teléfono ni e-mail: cada una es solo un número. En la grabación de sesión, todo texto y todo campo aparecen enmascarados. Vacío lo apaga." },
   "Chave do projeto (começa com phc_)": { es: "Clave del proyecto (empieza con phc_)" },

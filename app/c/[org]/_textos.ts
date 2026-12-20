@@ -229,6 +229,8 @@ export function textosDoAviso(t: (s: string) => string): TextosDoAviso {
     bloqueado: t("Os avisos deste site estão bloqueados no seu navegador. Para receber, libere as notificações nas configurações do navegador."),
     iphone: t("No iPhone: toque em Compartilhar, depois em Adicionar à Tela de Início. Abra a área pelo ícone novo e ative o aviso aqui."),
     falhou: t("Não foi possível ativar agora. Tente de novo em instantes."),
+    amanha: t("Amanhã tem uma carta nova para você."),
+    meAvise: t("Me avise amanhã"),
   };
 }
 

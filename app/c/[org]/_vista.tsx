@@ -225,6 +225,8 @@ export interface VistaDaAreaProps {
   creditosDoCirculo: number | null;
   /** O aviso diário no celular (`_aviso.tsx`); `null` = desligado na empresa. */
   avisos: { hora: number; convidarJa: boolean; premio: number } | null;
+  /** Teste do aviso primeiro (`naProvaDoAvisoPrimeiro`): o convite logo abaixo da carta, como próximo passo. */
+  avisoPrimeiro?: boolean;
   ta: TextosDoAviso;
   /** As simpatias (`_simpatias.tsx`); `null` = desligadas na empresa. Sem o passo a passo para quem não o vê. */
   simpatias: { preco: string; simpatias: SimpatiaNaArea[]; pedidos: PedidoNaArea[] } | null;
@@ -521,6 +523,10 @@ export function VistaDaArea(p: VistaDaAreaProps) {
           }
         />
 
+        {p.avisos && p.avisoPrimeiro ? (
+          <AvisoDiario slug={slug} ta={p.ta} hora={p.avisos.hora} convidarJa={p.avisos.convidarJa} premio={p.avisos.premio} destaque />
+        ) : null}
+
         {p.sequencia && p.carta ? <SequenciaDaCarta inicial={p.sequencia} presente={p.presenteDaSequencia} ts={p.tsq} /> : null}
         {p.carta ? <CompartilharCarta slug={slug} cor={cor} jaRevelada={p.ritual.cartaJaRevelada} link={p.linkDoCompartilhar} tc={p.tcc} /> : null}
 
@@ -689,7 +695,7 @@ export function VistaDaArea(p: VistaDaAreaProps) {
         })()}
 
         {/* O aviso diário no celular, depois de tudo (o diário foi para o ritual). */}
-        {p.avisos ? <AvisoDiario slug={slug} ta={p.ta} hora={p.avisos.hora} convidarJa={p.avisos.convidarJa} premio={p.avisos.premio} /> : null}
+        {p.avisos && !p.avisoPrimeiro ? <AvisoDiario slug={slug} ta={p.ta} hora={p.avisos.hora} convidarJa={p.avisos.convidarJa} premio={p.avisos.premio} /> : null}
       </div>
     </>
   );
