@@ -128,6 +128,8 @@ function banco(linhas: Linha[]) {
         const filtros: Array<[string, unknown]> = [];
         let dentro: [string, string[]] | null = null;
         let teto: number | null = null;
+        let ordenar = false;
+        let faixa: [number, number] | null = null;
         const q: Record<string, unknown> = {
           eq: (col: string, val: unknown) => {
             filtros.push([col, val]);
@@ -141,9 +143,23 @@ function banco(linhas: Linha[]) {
             teto = n;
             return q;
           },
+          order: () => {
+            ordenar = true;
+            return q;
+          },
+          range: (de: number, ate: number) => {
+            faixa = [de, ate];
+            return q;
+          },
           then: (r: (v: unknown) => unknown) => {
             let achadas = casar(filtros, dentro);
+            if (ordenar) achadas = [...achadas].sort((a, b) => (a.id < b.id ? -1 : 1));
             if (teto !== null) achadas = achadas.slice(0, teto);
+            // Como o PostgREST: todo SELECT para em 1.000 linhas, sem erro.
+            if (modo === "select") {
+              const [de, ate] = faixa ?? [0, Infinity];
+              achadas = achadas.slice(de, Math.min(ate + 1, de + 1000));
+            }
             if (modo === "update") {
               aplicar(tabela, patch, achadas);
               return Promise.resolve({ error: null }).then(r);
@@ -203,6 +219,26 @@ describe("varredura: a retomada acontece sem ninguém clicar", () => {
     expect(alvo.linhas.find((l) => l.id === "crm_lead_activities:1")!.payload).toEqual({
       redacted: true,
     });
+  });
+
+  it("⭐ contato com milhares de atividades e as MIL primeiras já redigidas: o resto também é redigido", async () => {
+    // O corte de 1.000 linhas da REST: lendo uma página só, as primeiras mil
+    // (já redigidas) escondiam as outras — nem a varredura as alcançava.
+    const atividades: Linha[] = Array.from({ length: 2500 }, (_, i) => ({
+      id: `crm_lead_activities:${String(i).padStart(5, "0")}`,
+      organization_id: ORG,
+      contact_id: "contacts:a",
+      payload: i < 1000 ? { redacted: true } : { texto: "PII" },
+    }));
+    alvo = banco([contatoAnonimizado(), ...atividades]);
+
+    const r = await varrerRedacoesIncompletas(alvo.cliente);
+
+    expect(r.completados).toHaveLength(1);
+    expect(r.completados[0]!.resultado.atividadesRedigidas).toBe(1500);
+    expect(alvo.linhas.filter((l) => l.id.startsWith("crm_lead_activities:") && (l.payload as { redacted?: boolean }).redacted !== true)).toHaveLength(0);
+    // Nenhum UPDATE com mais de 100 ids: mil ids num `.in()` estouram o header.
+    expect(Math.max(...alvo.escritas.filter((e) => e.tabela === "crm_lead_activities").map((e) => e.alvos.length))).toBeLessThanOrEqual(100);
   });
 
   it("⭐ rodar a varredura duas vezes não escreve nada na segunda", async () => {

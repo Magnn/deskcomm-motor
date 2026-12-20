@@ -10,6 +10,7 @@ import { PERIODO_MAXIMO, calcularIntervalo, deltaDoPeriodo, gastoTemComparacao, 
 import { custoDeIaPorVenda, lerConsumoDeIa } from "@/lib/resultado/custo-de-ia";
 import { descontarIa, lerCotacaoDoDolar } from "@/lib/resultado/cotacao-do-dolar";
 import { lerTodasAsLinhas } from "@/lib/resultado/ler-todas-as-linhas";
+import { buscaEmLotes } from "@/lib/supabase/em-lotes";
 import { lerVendasDoPagamento, type VendaDoPainel } from "@/lib/resultado/vendas-do-pagamento";
 import {
   canaisDoAgente,
@@ -381,18 +382,27 @@ export async function GET(req: NextRequest) {
         (s.contact_id ? contactsMap.get(s.contact_id)?.channelSessionId ?? null : null);
 
       if (contactIds.length > 0) {
-        const { data: contactsData } = await admin
-          .from("contacts")
-          .select("id, name, display_name, phone_number")
-          .in("id", contactIds);
+        // Em lotes: as vendas de um trimestre passam de 400 contatos, e a lista inteira num `.in()`
+        // estoura o header da resposta — a consulta falhava calada e a tabela saía sem nome nem canal.
+        const { data: contactsData } = await buscaEmLotes(contactIds, (lote) =>
+          admin
+            .from("contacts")
+            .select("id, name, display_name, phone_number")
+            .eq("organization_id", orgId)
+            .in("id", lote),
+        );
 
         // Buscar conversas para vincular o channel_session_id
-        const { data: convData } = await admin
-          .from("conversations")
-          .select("id, contact_id, channel_session_id, updated_at")
-          .in("contact_id", contactIds)
-          // A MAIS RECENTE vence (o Map fica com a última): quem trocou de número aparece na conexão de hoje.
-          .order("updated_at", { ascending: true });
+        const { data: convData } = await buscaEmLotes(contactIds, (lote) =>
+          admin
+            .from("conversations")
+            .select("id, contact_id, channel_session_id, updated_at")
+            .eq("organization_id", orgId)
+            .in("contact_id", lote)
+            // A MAIS RECENTE vence (o Map fica com a última): quem trocou de número aparece na conexão de hoje.
+            // A ordem sobrevive ao lote: as conversas de um contato caem todas no mesmo lote.
+            .order("updated_at", { ascending: true }),
+        );
 
         const convByContact = new Map(convData?.map((c) => [c.contact_id, c.channel_session_id]) ?? []);
         for (const c of convData ?? []) canalDaConversa.set(c.id, c.channel_session_id);
@@ -490,10 +500,12 @@ export async function GET(req: NextRequest) {
       let performanceProdutos: Array<{ name: string; valor: number; qtd: number; percentual: number }> = [];
 
       if (saleIds.length > 0) {
-        const { data: items } = await admin
-          .from("sale_items")
-          .select("sale_id, description, quantity, total_cents")
-          .in("sale_id", saleIds);
+        const { data: items } = await buscaEmLotes(saleIds, (lote) =>
+          admin
+            .from("sale_items")
+            .select("sale_id, description, quantity, total_cents")
+            .in("sale_id", lote),
+        );
 
         const prodMap = new Map<string, { name: string; valor: number; qtd: number }>();
         let totalItensValor = 0;

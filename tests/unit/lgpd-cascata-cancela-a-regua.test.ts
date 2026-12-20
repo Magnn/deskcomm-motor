@@ -115,6 +115,8 @@ function banco(linhas: Linha[]) {
         const filtros: Array<[string, unknown]> = [];
         let dentro: [string, string[]] | null = null;
         let teto: number | null = null;
+        let ordenar = false;
+        let faixa: [number, number] | null = null;
         const q: Record<string, unknown> = {
           eq: (col: string, val: unknown) => {
             filtros.push([col, val]);
@@ -128,9 +130,23 @@ function banco(linhas: Linha[]) {
             teto = n;
             return q;
           },
+          order: () => {
+            ordenar = true;
+            return q;
+          },
+          range: (de: number, ate: number) => {
+            faixa = [de, ate];
+            return q;
+          },
           then: (r: (v: unknown) => unknown) => {
             let achadas = casar(filtros, dentro);
+            if (ordenar) achadas = [...achadas].sort((a, b) => (a.id < b.id ? -1 : 1));
             if (teto !== null) achadas = achadas.slice(0, teto);
+            // Como o PostgREST: todo SELECT para em 1.000 linhas, sem erro.
+            if (modo === "select") {
+              const [de, ate] = faixa ?? [0, Infinity];
+              achadas = achadas.slice(de, Math.min(ate + 1, de + 1000));
+            }
             if (modo === "update") {
               aplicar(tabela, patch, achadas);
               return Promise.resolve({ error: null }).then(r);

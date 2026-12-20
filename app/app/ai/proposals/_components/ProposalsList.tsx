@@ -36,7 +36,7 @@ export function ProposalsList({ canDecide }: { canDecide: boolean }) {
       <Tabs value={tab} onValueChange={(v) => setTab(v as "pending" | "history")}>
         <TabsList>
           <TabsTrigger value="pending">
-            {t("Aguardando decisão")}{data ? ` (${data.pending.length})` : ""}
+            {t("Aguardando decisão")}{data ? ` (${data.pending_total ?? data.pending.length})` : ""}
           </TabsTrigger>
           <TabsTrigger value="history">{t("Já decididas")}</TabsTrigger>
         </TabsList>

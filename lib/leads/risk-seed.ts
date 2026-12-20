@@ -3,6 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { classifyRisk, resolveStageWindow, type RiskBucket } from "@/lib/leads/risk-radar";
 import { sinceDoBucket } from "@/lib/leads/risk-since";
+import { lerTodasAsLinhas } from "@/lib/resultado/ler-todas-as-linhas";
 
 /**
  * A ESTREIA do estado de risco: grava o que JÁ existe, sem mentir sobre quando
@@ -70,42 +71,6 @@ export interface ResultadoDoSeed {
   itemDeCaixaId: string | null;
 }
 
-type Pagina<T> = PromiseLike<{ data: T[] | null; error: { message: string } | null }>;
-
-/**
- * TODAS as linhas, em páginas por chave (keyset).
- *
- * ⚠️ O PostgREST corta cada resposta em `db-max-rows` (1.000 na instalação
- * padrão do Supabase) SEM erro. Medido em produção em 19/12/2026: com 7.830
- * negócios abertos, o observador enxergava 1.000 por passada — e um conjunto
- * DIFERENTE a cada vez, porque a leitura não tinha ordem. Quem saía do corte
- * voltava como "nunca visto" e esfriava de novo: ~38 mil `lead_cooled` e ~400
- * propostas de reativação refeitas por dia para os mesmos ~400 negócios.
- *
- * Só página VAZIA prova o fim (como em `protecaoAgendaSupabase`): uma página
- * "curta" pode ser só o corte do servidor.
- */
-export async function lerTodasAsLinhas<T>(
-  pagina: (depoisDe: string | null) => Pagina<T>,
-  chave: (linha: T) => string,
-  rotulo: string,
-): Promise<T[]> {
-  const todas: T[] = [];
-  let depoisDe: string | null = null;
-  for (;;) {
-    const { data, error } = await pagina(depoisDe);
-    if (error) throw new Error(`${rotulo}: ${error.message}`);
-    if (!data?.length) return todas;
-    const ultima = chave(data[data.length - 1]!);
-    if (depoisDe !== null && ultima <= depoisDe) throw new Error(`${rotulo}: página não avançou`);
-    todas.push(...data);
-    depoisDe = ultima;
-  }
-}
-
-/** Tamanho pedido por página; o servidor pode cortar antes, e o laço aguenta. */
-export const LINHAS_POR_PAGINA = 1000;
-
 interface LeadRow {
   id: string;
   stage_id: string;
@@ -141,19 +106,16 @@ async function coletaEClassifica(
   organizationId: string,
   now: Date,
 ): Promise<{ estados: EstadoCalculado[]; semRelogio: number }> {
-  const leads = await lerTodasAsLinhas<LeadRow>(
-    (depoisDe) => {
-      const q = admin
-        .from("crm_leads")
-        .select("id, stage_id, contact_id, last_activity_at, created_at")
-        .eq("organization_id", organizationId)
-        .eq("status", "open")
-        .order("id", { ascending: true })
-        .limit(LINHAS_POR_PAGINA);
-      return depoisDe === null ? q : q.gt("id", depoisDe);
-    },
-    (l) => l.id,
-    "seed de risco",
+  // Paginado: o corte de 1.000 linhas da REST fazia o observador enxergar um
+  // pedaço diferente da carteira a cada passada (19/12/2026, #830).
+  const leads = await lerTodasAsLinhas<LeadRow>((de, ate) =>
+    admin
+      .from("crm_leads")
+      .select("id, stage_id, contact_id, last_activity_at, created_at")
+      .eq("organization_id", organizationId)
+      .eq("status", "open")
+      .order("id", { ascending: true })
+      .range(de, ate),
   );
 
   const stageIds = [...new Set(leads.map((l) => l.stage_id).filter(Boolean))];

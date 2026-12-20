@@ -27,6 +27,8 @@ export interface DecisaoPassada {
 
 export interface Propostas {
   pending: PropostaPendente[];
+  /** Total aguardando decisão; `pending` traz só as mais antigas. */
+  pending_total?: number;
   history: DecisaoPassada[];
 }
 

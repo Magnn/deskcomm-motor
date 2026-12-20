@@ -40,20 +40,16 @@ const logado = vi.hoisted(() => ({ error: vi.fn(), warn: vi.fn(), info: vi.fn(),
 vi.mock("@/lib/logger", () => ({ logger: logado }));
 
 let estados: EstadoCalculado[] = [];
-vi.mock("@/lib/leads/risk-seed", async (original) => ({
-  ...(await original<typeof import("@/lib/leads/risk-seed")>()),
+vi.mock("@/lib/leads/risk-seed", () => ({
   calculaBucketsAtuais: async () => estados,
 }));
 
-/** Leitura paginada de uma página só: a 1ª resposta traz as linhas; a seguinte (`gt`), nada. */
+/** Leitura paginada (`order` + `range`) que cabe numa página só. */
 function paginaUnica(linhas: unknown[]) {
   const q = {
-    depois: false,
     eq: () => q,
     order: () => q,
-    limit: () => q,
-    gt: () => ({ ...q, depois: true, then: (ok: (r: unknown) => unknown) => ok({ data: [], error: null }) }),
-    then: (ok: (r: unknown) => unknown) => ok({ data: linhas, error: null }),
+    range: () => Promise.resolve({ data: linhas, error: null }),
   };
   return q;
 }

@@ -38,7 +38,7 @@ import { ok, fail } from "@/lib/api/wrappers";
 import { logger } from "@/lib/logger";
 import { venceReativacoes } from "@/lib/leads/reactivation";
 import { observaTravessias } from "@/lib/leads/risk-worker";
-import { lerTodasAsLinhas, LINHAS_POR_PAGINA } from "@/lib/leads/risk-seed";
+import { lerTodasAsLinhas } from "@/lib/resultado/ler-todas-as-linhas";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { autorizaCron } from "@/lib/auth/cron-auth";
 
@@ -60,18 +60,13 @@ async function handle(req: NextRequest): Promise<Response> {
   // negócios abertos ocupava a resposta inteira e as outras nunca eram vigiadas.
   let rows: Array<{ id: string; organization_id: string }>;
   try {
-    rows = await lerTodasAsLinhas<{ id: string; organization_id: string }>(
-      (depoisDe) => {
-        const q = admin
-          .from("crm_leads")
-          .select("id, organization_id")
-          .eq("status", "open")
-          .order("id", { ascending: true })
-          .limit(LINHAS_POR_PAGINA);
-        return depoisDe === null ? q : q.gt("id", depoisDe);
-      },
-      (r) => r.id,
-      "risk-watcher",
+    rows = await lerTodasAsLinhas<{ id: string; organization_id: string }>((de, ate) =>
+      admin
+        .from("crm_leads")
+        .select("id, organization_id")
+        .eq("status", "open")
+        .order("id", { ascending: true })
+        .range(de, ate),
     );
   } catch (e) {
     logger.error("[risk-watcher] query failed", {

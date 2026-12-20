@@ -55,6 +55,29 @@ describe("a rota de uso lê UMA tabela de telemetria", () => {
   });
 });
 
+describe("o painel de PLATAFORMA também soma no banco", () => {
+  // A rota do cliente foi consertada em 09/10/2026; a do painel de plataforma
+  // seguiu lendo linha a linha até 20/12/2026 — 1.000 de 290 mil mensagens.
+  const ROTA_ADMIN = "app/api/v1/admin/usage/route.ts";
+
+  it("soma pela função do banco, que lê llm_calls, messages e conversations", () => {
+    const fonte = readFileSync(ROTA_ADMIN, "utf8");
+    expect(fonte).toContain('.rpc("fn_uso_diario_da_plataforma"');
+    const baseline = readFileSync("supabase/baseline.sql", "utf8");
+    const funcao = baseline.slice(baseline.lastIndexOf("create or replace function public.fn_uso_diario_da_plataforma("));
+    const corpo = funcao.slice(0, funcao.indexOf("$$;"));
+    for (const tabela of ["llm_calls", "messages", "conversations"]) expect(corpo).toContain(`from public.${tabela}`);
+    expect(corpo.includes("ai_invocations")).toBe(false);
+  });
+
+  it("⭐ NÃO lê uso linha por linha", () => {
+    const fonte = readFileSync(ROTA_ADMIN, "utf8");
+    for (const tabela of ["llm_calls", "messages", "conversations", "ai_invocations"]) {
+      expect(fonte.includes(`.from("${tabela}")`), `o painel voltou a ler ${tabela} linha por linha`).toBe(false);
+    }
+  });
+});
+
 describe("quem escreve telemetria escreve num lugar só", () => {
   it("logInvocation grava em llm_calls", () => {
     const fonte = readFileSync(LOG, "utf8");
