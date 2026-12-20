@@ -30,13 +30,13 @@ export const CEU =
   "relative overflow-hidden bg-[#140f26] text-[#f6f0e4] " +
   "bg-[radial-gradient(1px_1px_at_12%_22%,rgba(255,255,255,0.75),transparent),radial-gradient(1px_1px_at_68%_14%,rgba(255,255,255,0.6),transparent),radial-gradient(1.5px_1.5px_at_84%_48%,rgba(240,214,150,0.8),transparent),radial-gradient(1px_1px_at_32%_64%,rgba(255,255,255,0.5),transparent),radial-gradient(1px_1px_at_52%_36%,rgba(255,255,255,0.45),transparent),radial-gradient(1.5px_1.5px_at_22%_86%,rgba(240,214,150,0.6),transparent),radial-gradient(1px_1px_at_92%_80%,rgba(255,255,255,0.5),transparent)]";
 
-/** Cartão padrão: um vidro escuro sobre a noite, com o fio dourado bem fino. */
+/** Cartão padrão: superfície lisa sobre a noite. O degradê e o dourado ficam para o que é especial (`CARTAO_NOTURNO`). */
 export const CARTAO =
-  "rounded-[28px] border border-[#d5bc83]/15 bg-gradient-to-br from-[#211a35] to-[#19142b] p-5 text-[#f6f0e4] shadow-[0_18px_40px_-24px_rgba(0,0,0,0.8)] sm:p-6";
+  "rounded-[20px] border border-white/[0.08] bg-[#1a1529] p-5 text-[#f6f0e4] shadow-[0_8px_24px_-16px_rgba(0,0,0,0.7)] sm:p-6";
 
 /** Cartão escuro, para o que é especial (Círculo, Ano Pessoal). */
 export const CARTAO_NOTURNO =
-  "relative overflow-hidden rounded-[28px] border border-[#d5bc83]/30 bg-gradient-to-br from-[#302341] via-[#211832] to-[#191729] p-5 text-[#f6f0e4] shadow-[0_18px_40px_-18px_rgba(20,15,38,0.7)] sm:p-6";
+  "relative overflow-hidden rounded-[20px] border border-[#d5bc83]/30 bg-gradient-to-br from-[#302341] via-[#211832] to-[#191729] p-5 text-[#f6f0e4] shadow-[0_18px_40px_-18px_rgba(20,15,38,0.7)] sm:p-6";
 
 /** A linha dourada pequena acima de um título. */
 export const SOBRETITULO = "text-[11px] font-semibold uppercase tracking-[0.22em] text-[#e2c47a]";

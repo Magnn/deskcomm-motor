@@ -148,7 +148,7 @@ export function CarteiraDeCreditos({
     <section id="carteira" className={`${CARTAO_NOTURNO} relative overflow-hidden p-5`} data-testid="area-carteira">
       <style>{ANIMACOES}</style>
       <div className="pointer-events-none absolute -right-10 -top-10 size-40 rounded-full bg-[#c9a54e]/15 blur-2xl" aria-hidden />
-      <p className={SOBRETITULO_NOTURNO}>✦ {tc.titulo}</p>
+      <p className={SOBRETITULO_NOTURNO}>{tc.titulo}</p>
       <div className="mt-3 flex items-end justify-between gap-3">
         {/* Saldo zero não vira manchete: um "0" enorme é a primeira coisa que ela veria; os pacotes falam por si. */}
         {saldo > 0 || chegou ? (

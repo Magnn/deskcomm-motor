@@ -354,7 +354,7 @@ export function SonhosNaArea({ slug, cor, tx, ts, inicial }: { slug: string; cor
   return (
     <section className="space-y-4 rounded-3xl bg-gradient-to-b from-[#1b1433] to-[#140f27] p-5 text-[#f6f0e4] shadow-xl" data-testid="area-sonho">
       <style>{ANIMACOES}</style>
-      <p className={SOBRETITULO_NOTURNO}>☾ {ts.titulo}</p>
+      <p className={SOBRETITULO_NOTURNO}>{ts.titulo}</p>
       {conteudo}
       {erro ? (
         <p role="alert" className="rounded-xl bg-[#3a1f2e] p-3 text-center text-sm text-[#ffd5dc]" data-testid="area-sonho-erro">

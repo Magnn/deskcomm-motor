@@ -459,7 +459,7 @@ export function MesaDeLeituras({
 
   const topo = (
     <div className="relative">
-      <p className={SOBRETITULO_NOTURNO}>✦ {tm.titulo}</p>
+      <p className={SOBRETITULO_NOTURNO}>{tm.titulo}</p>
       <p className="mt-1 text-xs text-[#b7aecb]">{tm.automatica}</p>
     </div>
   );

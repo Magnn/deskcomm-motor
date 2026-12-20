@@ -144,7 +144,7 @@ export function RitualDeHoje({
       ) : null}
       <div hidden={aberto !== "conversa"}>
         <div className={CARTAO_NOTURNO} data-testid="area-ritual-conversa">
-          <p className={SOBRETITULO_NOTURNO}>✦ {tr.rotulos.conversa}</p>
+          <p className={SOBRETITULO_NOTURNO}>{tr.rotulos.conversa}</p>
           <p className={`${SERIF} mt-2 text-[24px] leading-snug`}>{tr.conversaTitulo.replace("{guia}", nomeDaGuia)}</p>
           <p className="mt-2 text-[15px] leading-relaxed text-[#d9d0e6]">{tr.conversaTexto}</p>
           <BotaoIrParaAba
