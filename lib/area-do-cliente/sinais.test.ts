@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { SINAL, TIPOS_DE_SINAL, blocoDosSinais, ehTipoDeSinal, termometroDosSinais, type SinalRegistrado } from "./sinais";
+import { SENTIMENTO, SENTIMENTOS, SINAL, TIPOS_DE_SINAL, blocoDosSinais, ehSentimento, ehTipoDeSinal, termometroDosSinais, type SinalRegistrado } from "./sinais";
 
 const agora = new Date("2026-12-18T15:00:00Z");
 const ha = (dias: number) => new Date(agora.getTime() - dias * 86_400_000).toISOString();
@@ -55,5 +55,29 @@ describe("o bloco que o agente lê", () => {
   it("sem sinal na janela, nada entra no turno", () => {
     expect(blocoDosSinais([], agora)).toBe("");
     expect(blocoDosSinais([s("ligou", 30)], agora)).toBe("");
+  });
+});
+
+describe("o que ela sentiu (0992)", () => {
+  it("o sentimento não mexe no termômetro", () => {
+    const sem = termometroDosSinais([s("sumiu", 0)], agora);
+    const com = termometroDosSinais([{ ...s("sumiu", 0), sentimento: "com_tristeza" }], agora);
+    expect(com).toEqual(sem);
+  });
+
+  it("⭐ o agente lê como ela ficou e acolhe isso antes de falar dele", () => {
+    const b = blocoDosSinais([{ ...s("sumiu", 0), sentimento: "com_ansiedade" }], agora);
+    expect(b).toContain("Sumiu (hoje; ela ficou: com ansiedade)");
+    expect(b).toContain("acolha ISSO primeiro");
+    expect(blocoDosSinais([s("sumiu", 0)], agora)).not.toContain("acolha ISSO primeiro");
+  });
+
+  it("a devolução de cada sentimento fala dela, nunca prevê o que ele sente", () => {
+    for (const k of SENTIMENTOS) {
+      const d = SENTIMENTO[k].devolucao.toLowerCase();
+      expect(d).not.toMatch(/\bele (vai|sente|está|pensa|volta)/);
+      expect(ehSentimento(k)).toBe(true);
+    }
+    expect(ehSentimento("feliz")).toBe(false);
   });
 });
