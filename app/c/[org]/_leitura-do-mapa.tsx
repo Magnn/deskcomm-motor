@@ -266,7 +266,7 @@ export function LeituraDoMapa({
 
   return (
     <section className="space-y-4 rounded-3xl bg-gradient-to-b from-[#1b1433] to-[#140f27] p-5 text-[#f6f0e4] shadow-xl" data-testid="area-mapa-leitura-bloco">
-      <p className={SOBRETITULO_NOTURNO}>✦ {tl.titulo}</p>
+      <p className={SOBRETITULO_NOTURNO}>{tl.titulo}</p>
       {conteudo}
       {erro ? (
         <p role="alert" className="rounded-xl bg-[#3a1f2e] p-3 text-center text-sm text-[#ffd5dc]">

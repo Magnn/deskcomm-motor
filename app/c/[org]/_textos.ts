@@ -226,7 +226,7 @@ export function textosDoAviso(t: (s: string) => string): TextosDoAviso {
     agoraNao: t("Agora não"),
     ligado: t("Aviso diário ligado às {hora}"),
     premio: t("Ative e ganhe {n} créditos para as suas leituras."),
-    ganhou: t("✦ {n} créditos na sua carteira"),
+    ganhou: t("{n} créditos na sua carteira"),
     desligar: t("Desligar"),
     bloqueado: t("Os avisos deste site estão bloqueados no seu navegador. Para receber, libere as notificações nas configurações do navegador."),
     iphone: t("No iPhone: toque em Compartilhar, depois em Adicionar à Tela de Início. Abra a área pelo ícone novo e ative o aviso aqui."),
@@ -259,7 +259,7 @@ export function textosDaPrimeiraSemana(t: (s: string) => string): TextosDaPrimei
     feito: t("Feito"),
     amanha: t("Amanhã: {passo}"),
     fazerAgora: t("Fazer agora"),
-    completaTitulo: t("Você completou a sua primeira semana ✦"),
+    completaTitulo: t("Você completou a sua primeira semana"),
     completaTexto: t("{guia} já te conhece melhor. O que ela guardou de você fica na aba Você."),
     verMemoria: t("Ver o que ela lembra"),
     passos: {
@@ -686,7 +686,7 @@ export function textosDaSequencia(t: (s: string) => string): import("./_sequenci
     manter: t("Revele a carta de hoje para manter os seus {n} dias seguidos"),
     comecar: t("Revele a carta de hoje e comece a sua sequência"),
     faltam: t("faltam {n} para ganhar {c} créditos"),
-    ganhou: t("✦ Sete dias seguidos: {c} créditos na sua carteira"),
+    ganhou: t("Sete dias seguidos: {c} créditos na sua carteira"),
   };
 }
 

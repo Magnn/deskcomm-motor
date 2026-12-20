@@ -339,15 +339,14 @@ export function VistaDaArea(p: VistaDaAreaProps) {
   const recado = recadoDaEmpresa(dados.conversa, p.agora);
   // Quem terminou o trabalho vê um próximo passo; o primeiro da vitrine que ela ainda não tem.
   const proximo = vitrine[0] ? { nome: vitrine[0].nome, descricao: vitrine[0].descricao ?? null } : null;
-  const rotulos = { hoje: t("Hoje"), trabalho: t("Você"), conversa: t("Guia"), explorar: t("Leituras"), catalogo: t("Catálogo") };
+  const rotulos = { hoje: t("Hoje"), trabalho: t("Você"), conversa: t("Conversa"), explorar: t("Leituras"), catalogo: t("Guias") };
 
   /** O topo das abas que não são a Hoje: o mesmo céu, mais baixo, com o nome da aba. */
   const topo = (nome: string) => (
     <header className={`${CEU} px-5 pb-20 pt-9`}>
       <div className="pointer-events-none absolute inset-0" style={brilho(corDaEmpresa)} />
       <div className="relative mx-auto max-w-xl">
-        <p className={SOBRETITULO_NOTURNO}>{titulo}</p>
-        <h1 className={`${SERIF} mt-2 text-[34px] leading-tight`}>{nome}</h1>
+        <h1 className={`${SERIF} text-[34px] leading-tight`}>{nome}</h1>
       </div>
     </header>
   );
@@ -401,7 +400,7 @@ export function VistaDaArea(p: VistaDaAreaProps) {
                 <span className="min-w-0 text-[12px] font-semibold leading-snug text-[#f0dca8]">
                   {p.hojeTela.doDia.rotulo}: {p.hojeTela.doDia.numero} · {nomeDaFase}
                   {p.horoscopo ? ` · ${p.horoscopo.signo}` : ""}
-                  <span className="ml-1" aria-hidden>＋</span>
+                  <ChevronDown className="ml-1 inline size-3.5 align-[-2px] text-[#e2c47a]" aria-hidden />
                 </span>
               </summary>
               <div className="mt-3 space-y-3 border-t border-white/10 pt-3 text-[13px] leading-relaxed text-[#c3bad3]">
@@ -438,10 +437,8 @@ export function VistaDaArea(p: VistaDaAreaProps) {
               {p.hojeTela.doDia.numero}
             </span>
             <span className="min-w-0 text-[11px] leading-snug text-[#c3bad3]">
-              <span className="block font-semibold text-[#f0dca8]">
-                {p.hojeTela.doDia.rotulo}: {p.hojeTela.doDia.numero}
-              </span>
-              {p.hojeTela.doDia.cor}<span className="ml-1 text-[#e2c47a]" aria-hidden>＋</span>
+              <span className="block font-semibold text-[#f0dca8]">{p.hojeTela.doDia.rotulo}</span>
+              {p.hojeTela.doDia.cor}<ChevronDown className="ml-1 inline size-3.5 align-[-2px] text-[#e2c47a]" aria-hidden />
             </span>
             </summary>
             <p className="mt-3 border-t border-white/10 pt-3 text-[13px] leading-relaxed text-[#c3bad3]">{p.hojeTela.doDia.sentido}</p>
@@ -449,7 +446,7 @@ export function VistaDaArea(p: VistaDaAreaProps) {
           <details className="min-w-0 rounded-2xl border border-white/10 bg-[#171126]/70 p-3" data-testid="area-lua">
             <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-lg focus-visible:outline-2 focus-visible:outline-[#e2c47a] [&::-webkit-details-marker]:hidden">
               <LuaDeHoje quando={p.agora} tamanho={28} />
-              <span className="text-[11px] font-semibold leading-snug text-[#f0dca8]">{nomeDaFase}<span className="ml-1" aria-hidden>＋</span></span>
+              <span className="text-[11px] font-semibold leading-snug text-[#f0dca8]">{nomeDaFase}<ChevronDown className="ml-1 inline size-3.5 align-[-2px] text-[#e2c47a]" aria-hidden /></span>
             </summary>
             <p className="mt-3 border-t border-white/10 pt-3 text-[13px] leading-relaxed text-[#c3bad3]">
               {maiuscula(fraseDaLua.replace(/^[^:]+:\s*/, ""))}
@@ -467,7 +464,7 @@ export function VistaDaArea(p: VistaDaAreaProps) {
               <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-lg focus-visible:outline-2 focus-visible:outline-[#e2c47a] [&::-webkit-details-marker]:hidden">
                 <span aria-hidden className="grid size-8 shrink-0 place-items-center rounded-full bg-[#e2c47a]/15 text-[16px] text-[#e2c47a]">☉</span>
                 <span className="text-[11px] font-semibold leading-snug text-[#f0dca8]">
-                  {t("Hoje para")} {p.horoscopo.signo}<span className="ml-1" aria-hidden>＋</span>
+                  {t("Hoje para")} {p.horoscopo.signo}<ChevronDown className="ml-1 inline size-3.5 align-[-2px] text-[#e2c47a]" aria-hidden />
                 </span>
               </summary>
               <p className="mt-3 border-t border-white/10 pt-3 text-[13px] leading-relaxed text-[#c3bad3]">
@@ -546,7 +543,6 @@ export function VistaDaArea(p: VistaDaAreaProps) {
         {p.buscasHoje ? (
           // Número real (conversas com mensagem dela hoje), nunca inventado: ela não está sozinha nisso.
           <p className="text-center text-[13px] text-[#c3bad3]" data-testid="area-buscas-hoje">
-            <span aria-hidden className="mr-1">🕯</span>
             {t("Hoje, {n} pessoas buscaram orientação aqui.").replace("{n}", new Intl.NumberFormat(tag).format(p.buscasHoje))}
           </p>
         ) : null}
@@ -615,7 +611,7 @@ export function VistaDaArea(p: VistaDaAreaProps) {
                       selo: null,
                       caixa: (
                       <section className={CARTAO_NOTURNO} data-testid="area-convite-mesa">
-                        <p className={SOBRETITULO_NOTURNO}>✦ {p.tm.titulo}</p>
+                        <p className={SOBRETITULO_NOTURNO}>{p.tm.titulo}</p>
                         <p className={`${SERIF} mt-2 text-[22px] leading-snug`}>
                           {p.perfil.foco
                             ? `${t("Faça uma pergunta às cartas sobre")} ${p.tp.focos[p.perfil.foco].tema}.`
@@ -855,19 +851,21 @@ export function VistaDaArea(p: VistaDaAreaProps) {
 
   const catalogo = (
     <>
-      {topo(t("Catálogo"))}
+      {topo(t("Guias"))}
       <div className={corpo}>
         <CatalogoDeGuias guia={p.catalogo.guia} guias={p.catalogo.guias} cor={cor} tc={p.tcat} />
         {vitrine.length > 0 ? (
           // A loja mora em Leituras; aqui, uma porta para ela — o Catálogo não fica só com a guia.
           <BotaoIrParaAba
             aba="explorar"
-            className="mt-7 flex w-full items-center justify-between gap-4 rounded-3xl border border-[#c9a54e]/25 bg-gradient-to-br from-[#211a35] to-[#19142b] p-5 text-left"
+            className="mt-7 flex w-full items-center justify-between gap-4 rounded-[20px] border border-white/[0.08] bg-[#1a1529] p-5 text-left"
           >
             <span>
               <span className={SOBRETITULO}>{t("Trabalhos e leituras")}</span>
-              <span className={`${SERIF} mt-1 block text-[22px] leading-snug text-[#fff7e3]`}>
-                {vitrine.slice(0, 3).map((sv) => sv.nome).join(" · ")}
+              <span className="mt-2 block space-y-1 text-[15px] leading-snug text-[#f6f0e4]">
+                {vitrine.slice(0, 3).map((sv) => (
+                  <span key={sv.nome} className="block">{sv.nome}</span>
+                ))}
               </span>
             </span>
             <span aria-hidden className="text-2xl text-[#e2c47a]">→</span>

@@ -466,7 +466,7 @@ export function CartaDoDia({
   };
   return (
     <section className={`${CARTAO} text-center`} data-testid="area-carta-do-dia">
-      <p className={SOBRETITULO}>✦ {tx.cartaDoDia}</p>
+      <p className={SOBRETITULO}>{tx.cartaDoDia}</p>
       <div className="mt-5 flex flex-col items-center gap-5">
         <button
           type="button"

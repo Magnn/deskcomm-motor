@@ -34,6 +34,7 @@ import {
   Cake as PCake,
   CalendarHeart as PCalendarHeart,
   Camera as PCamera,
+  CardsThree,
   CaretDown,
   CaretRight,
   CaretUp,
@@ -71,6 +72,7 @@ import {
   Receipt as PReceipt,
   ShareNetwork,
   Sparkle,
+  StarFour,
   SpeakerHigh,
   Square as PSquare,
   Star as PStar,
@@ -154,7 +156,9 @@ export const RotateCcw = daCasa(ArrowCounterClockwise, "RotateCcw");
 export const Send = daCasa(PaperPlaneRight, "Send");
 export const Share = daCasa(Export, "Share");
 export const Share2 = daCasa(ShareNetwork, "Share2");
-export const Sparkles = daCasa(Sparkle, "Sparkles");
+// A estrela de quatro pontas do verso das cartas, não o brilho múltiplo que virou ícone de IA.
+export const Sparkles = daCasa(StarFour, "Sparkles");
+export const Cartas = daCasa(CardsThree, "Cartas");
 export const Square = daCasa(PSquare, "Square");
 export const Star = daCasa(PStar, "Star");
 export const Sun = daCasa(PSun, "Sun");

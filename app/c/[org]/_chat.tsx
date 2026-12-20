@@ -10,7 +10,7 @@
  */
 import * as React from "react";
 import { EVENTO_CONVERSA_ENVIADA } from "@/lib/area-do-cliente/ritual";
-import { ArrowUp, Camera, Check, CheckCheck, Copy, Mic, Square, Trash2, TriangleAlert } from "@/components/area/icones";
+import { ArrowUp, Camera, Check, CheckCheck, Copy, FileText, Mic, Square, Trash2, TriangleAlert } from "@/components/area/icones";
 
 import type { MensagemDoChat } from "@/lib/area-do-cliente/chat";
 import { copyToClipboard } from "@/lib/clipboard";
@@ -121,8 +121,9 @@ function Balao({ m, hora, tc }: { m: MensagemDoChat; hora: string; tc: TextosDoC
         {m.tipo === "video" && m.midia ? <video src={m.midia} controls preload="metadata" className="mb-1 max-h-72 w-full rounded-xl" /> : null}
         {m.tipo === "audio" && m.midia ? <audio src={m.midia} controls preload="metadata" className="my-1 h-10 w-64 max-w-full" /> : null}
         {m.tipo === "documento" && m.midia ? (
-          <a href={m.midia} target="_blank" rel="noopener noreferrer" className="mb-1 block text-[#9cc9ff] underline">
-            📄 {m.texto || "PDF"}
+          <a href={m.midia} target="_blank" rel="noopener noreferrer" className="mb-1 inline-flex items-center gap-1.5 text-[#9cc9ff] underline">
+            <FileText className="size-4 shrink-0" aria-hidden />
+            {m.texto || "PDF"}
           </a>
         ) : null}
         {m.texto && m.tipo !== "documento" ? (
