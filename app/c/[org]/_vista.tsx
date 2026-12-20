@@ -8,7 +8,7 @@
 import { CompartilharCarta, type TextosDoCompartilhar } from "./_compartilhar-carta";
 import { SequenciaDaCarta, type SequenciaInicial, type TextosDaSequencia } from "./_sequencia";
 import { Fragment, type CSSProperties, type ReactNode } from "react";
-import { Check, ChevronDown, FileText, Film, Headphones, MessageCircle, Receipt } from "lucide-react";
+import { Check, ChevronDown, FileText, Film, Headphones, MessageCircle, Receipt } from "@/components/area/icones";
 
 import { recadoDaEmpresa, type DadosDaArea } from "@/lib/area-do-cliente/dados";
 import type { IdiomaDaArea } from "@/lib/i18n/area";

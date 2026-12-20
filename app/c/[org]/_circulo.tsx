@@ -8,7 +8,7 @@
  */
 import * as React from "react";
 
-import { Check, Copy, CreditCard, QrCode, Sparkles } from "lucide-react";
+import { Check, Copy, CreditCard, QrCode, Sparkles } from "@/components/area/icones";
 
 import { copyToClipboard } from "@/lib/clipboard";
 

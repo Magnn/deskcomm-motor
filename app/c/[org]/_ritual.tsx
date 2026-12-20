@@ -5,7 +5,7 @@
  * Tocar num passo da linha mostra aquele passo de novo (para reler a carta, por exemplo).
  */
 import * as React from "react";
-import { ArrowRight, BookOpen, Check, MessageCircle, Sparkles } from "lucide-react";
+import { ArrowRight, BookOpen, Check, MessageCircle, Sparkles } from "@/components/area/icones";
 
 import { EVENTO_CARTA_REVELADA, EVENTO_CONVERSA_ENVIADA, EVENTO_DIARIO_SALVO, passoDaVez, progressoDoRitual, type PassoDoRitual } from "@/lib/area-do-cliente/ritual";
 

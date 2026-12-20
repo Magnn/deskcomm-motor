@@ -8,6 +8,7 @@ vi.mock("@/lib/channels/pos-entrada", () => ({ aplicarEfeitosPosEntrada: vi.fn()
 vi.mock("@/lib/channels/marcar-conversa", () => ({ marcarConversaComMensagem: vi.fn() }));
 
 import { MARCA_DO_AVISO, mensagensDoChat, previaDaArea, sessaoParaAArea, tipoDoArquivo, type LinhaDaMensagem } from "@/lib/area-do-cliente/chat";
+import { LINHA_SEM_BOTAO } from "@/lib/channels/botoes-de-resposta";
 import { AUSENTE_DEPOIS_DE_MS, deveAvisar, textoDoAviso, vaiParaAArea } from "@/lib/area-do-cliente/canal-da-resposta";
 
 const linha = (p: Partial<LinhaDaMensagem> & { id: string; created_at: string }): LinhaDaMensagem => ({
@@ -23,6 +24,14 @@ const linha = (p: Partial<LinhaDaMensagem> & { id: string; created_at: string })
 });
 
 describe("mensagensDoChat", () => {
+  it("tira a saída por texto do WhatsApp, que no app não tem efeito; mensagem só com ela some", () => {
+    const r = mensagensDoChat([
+      linha({ id: "1", created_at: "2026-11-02T10:00:00Z", direction: "outbound", body: `Quer seguir?\n\n${LINHA_SEM_BOTAO}` }),
+      linha({ id: "2", created_at: "2026-11-02T10:01:00Z", direction: "outbound", body: LINHA_SEM_BOTAO }),
+    ]);
+    expect(r.map((m) => [m.id, m.texto])).toEqual([["1", "Quer seguir?"]]);
+  });
+
   it("ordena do mais antigo, junta os dois canais e tira o aviso", () => {
     const r = mensagensDoChat([
       linha({ id: "3", created_at: "2026-11-02T10:02:00Z", direction: "outbound", body: "oi, querida" }),

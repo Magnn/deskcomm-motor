@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { BookOpen, LockKeyhole } from "lucide-react";
+import { BookOpen, LockKeyhole } from "@/components/area/icones";
 
 import { EVENTO_DIARIO_SALVO } from "@/lib/area-do-cliente/ritual";
 

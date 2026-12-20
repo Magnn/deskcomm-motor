@@ -6,7 +6,7 @@
  * semana leva alguns segundos) e o toque só toca — o celular só deixa tocar som dentro do toque.
  */
 import * as React from "react";
-import { Headphones, Loader2, Pause, Play } from "lucide-react";
+import { Headphones, Loader2, Pause, Play } from "@/components/area/icones";
 
 import { CARTAO, DETALHE, SERIF, SOBRETITULO } from "./_tema";
 
