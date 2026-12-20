@@ -104,7 +104,7 @@ import { linkDePagamentoNoCorpo, linksDePagamentoDaConfig } from '@/lib/pagament
 import { blocoDoLugarDoContato, blocoDoPrecoInternacional, precoInternacionalDoContato } from '@/lib/preco/preco-internacional';
 import { recusaDoModelo } from './recusa-do-modelo';
 import { adiantaRelatorio, blocoDoRelatorioAguardando, relatoriosAguardandoPagamento } from '@/lib/preco/relatorio-antes-de-pagar';
-import { JANELA_DIAS as JANELA_DOS_SINAIS, blocoDosSinais, ehTipoDeSinal, type TipoDeSinal } from '@/lib/area-do-cliente/sinais';
+import { JANELA_DIAS as JANELA_DOS_SINAIS, blocoDosSinais, ehSentimento, ehTipoDeSinal, type TipoDeSinal } from '@/lib/area-do-cliente/sinais';
 import { blocoDoPedidoDaChave, complementoDaChave, pediuAChave, trazPix } from '@/lib/preco/pediu-a-chave';
 import { blocoDosDadosDoCliente, dadosQueFaltam, dadosValidos, DIAS_PARA_PEDIR, jaPediuOsDados, paragrafoDoPedidoDosDados, type DadoQueFalta } from '@/lib/conversoes/dados-do-cliente';
 import { partesDoNome } from '@/lib/conversoes/identidade-do-cliente';
@@ -3260,14 +3260,16 @@ async function executarTurnoDoAgente(
   // a guia mostra que acompanha ("vi que ele te ligou ontem") e sabe se o momento esquentou ou esfriou.
   let blocoDosSinaisDoTurno = '';
   try {
-    const { rows } = await pool.query<{ tipo: string; created_at: Date }>(
-      `select tipo, created_at from area_sinais
+    const { rows } = await pool.query<{ tipo: string; sentimento: string | null; created_at: Date }>(
+      `select tipo, sentimento, created_at from area_sinais
         where organization_id = $1 and contact_id = $2 and created_at > now() - make_interval(days => $3)
         order by created_at desc limit 20`,
       [tenantId, leadId, JANELA_DOS_SINAIS],
     );
     blocoDosSinaisDoTurno = blocoDosSinais(
-      rows.filter((r) => ehTipoDeSinal(r.tipo)).map((r) => ({ tipo: r.tipo as TipoDeSinal, em: new Date(r.created_at).toISOString() })),
+      rows
+        .filter((r) => ehTipoDeSinal(r.tipo))
+        .map((r) => ({ tipo: r.tipo as TipoDeSinal, em: new Date(r.created_at).toISOString(), sentimento: ehSentimento(r.sentimento) ? r.sentimento : null })),
       new Date(),
     );
   } catch (err) {

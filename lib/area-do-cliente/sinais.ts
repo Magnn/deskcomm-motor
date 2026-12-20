@@ -45,10 +45,35 @@ export const SINAL: Readonly<Record<TipoDeSinal, { rotulo: string; emoji: string
 
 export const ehTipoDeSinal = (v: unknown): v is TipoDeSinal => typeof v === "string" && (TIPOS_DE_SINAL as readonly string[]).includes(v);
 
+/**
+ * O QUE ELA SENTIU (migration 0992, 20/12/2026): depois do sinal, como ELA ficou com aquilo. O termômetro lê o outro; o
+ * sentimento devolve o centro para ela — e a resposta da tela é sobre o cuidado dela, nunca sobre o que ele sente.
+ * Não entra no termômetro.
+ */
+export const SENTIMENTOS = ["em_paz", "com_esperanca", "com_ansiedade", "com_tristeza", "com_raiva", "sem_entender"] as const;
+export type Sentimento = (typeof SENTIMENTOS)[number];
+
+/** O rótulo e a devolução (chaves do dicionário, em português) de cada sentimento. A devolução não prevê nada. */
+export const SENTIMENTO: Readonly<Record<Sentimento, { rotulo: string; emoji: string; devolucao: string }>> = {
+  em_paz: { rotulo: "Em paz", emoji: "🕊️", devolucao: "Guarde esta calma: ela é sua e não depende do outro. Vale anotar no diário o que te trouxe até aqui." },
+  com_esperanca: { rotulo: "Com esperança", emoji: "🌱", devolucao: "A esperança é bonita quando anda junto com o seu cuidado. Vá no seu ritmo, sem pressa de responder." },
+  com_ansiedade: { rotulo: "Com ansiedade", emoji: "🌀", devolucao: "Antes de olhar o celular de novo, respire fundo três vezes. O que é seu não precisa de pressa." },
+  com_tristeza: { rotulo: "Com tristeza", emoji: "🌧️", devolucao: "Você pode sentir isso sem se culpar. Hoje, faça uma coisa pequena só por você." },
+  com_raiva: { rotulo: "Com raiva", emoji: "🔥", devolucao: "A raiva mostra um limite seu. Espere ela baixar antes de responder qualquer coisa." },
+  sem_entender: { rotulo: "Sem entender", emoji: "🧭", devolucao: "Nem tudo se entende num dia. Escreva o que aconteceu; amanhã você lê com outros olhos." },
+};
+
+export const ehSentimento = (v: unknown): v is Sentimento => typeof v === "string" && (SENTIMENTOS as readonly string[]).includes(v);
+
+/** Até quando, depois de marcar o sinal, ela ainda pode dizer o que sentiu sobre ele. */
+export const PRAZO_DO_SENTIMENTO_MS = 24 * 3_600_000;
+
 export interface SinalRegistrado {
   tipo: TipoDeSinal;
   /** ISO. */
   em: string;
+  /** O que ela sentiu com esse sinal, quando disse. */
+  sentimento?: Sentimento | null;
 }
 
 export type FaixaDoTermometro = "frio" | "morno" | "aquecendo" | "quente";
@@ -110,8 +135,10 @@ export function blocoDosSinais(sinais: readonly SinalRegistrado[], agora: Date):
     .slice(0, 8)
     .map((s) => {
       const dias = Math.floor((agora.getTime() - new Date(s.em).getTime()) / DIA_MS);
-      return `${SINAL[s.tipo].rotulo} (${dias === 0 ? "hoje" : dias === 1 ? "ontem" : `há ${dias} dias`})`;
+      const quando = dias === 0 ? "hoje" : dias === 1 ? "ontem" : `há ${dias} dias`;
+      return `${SINAL[s.tipo].rotulo} (${quando}${s.sentimento ? `; ela ficou: ${SENTIMENTO[s.sentimento].rotulo.toLowerCase()}` : ""})`;
     });
+  const sentiu = sinais.some((s) => s.sentimento && (agora.getTime() - new Date(s.em).getTime()) / DIA_MS <= JANELA_DIAS);
   return [
     "",
     "",
@@ -119,5 +146,6 @@ export function blocoDosSinais(sinais: readonly SinalRegistrado[], agora: Date):
     `- ${lista.join("; ")}.`,
     `- Termômetro dos sinais: ${t.valor}/100 (${t.faixa}, ${t.tendencia}).`,
     "- Use para mostrar que você acompanha a vida dela (\"vi que ele te ligou ontem\"). Não prometa resultado e não trate o termômetro como previsão. Se o sinal esquentou, é um bom momento para o trabalho que serve a ela; se esfriou, acolha antes de qualquer oferta.",
+    ...(sentiu ? ["- Onde ela disse como ficou, acolha ISSO primeiro (\"vi que você ficou com ansiedade depois que ele sumiu\"): fale do que ela sente antes de falar dele, e nunca afirme o que ele sente."] : []),
   ].join("\n");
 }
