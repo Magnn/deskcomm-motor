@@ -237,6 +237,7 @@ import {
   pediuOLinkDaArea,
   podeReceberOLinkDaArea,
   respostaAceitaOLinkDaArea,
+  TESTE_DO_CONVITE_NO_PICO,
   temMarcaDaArea,
 } from '@/lib/area-do-cliente/link-na-conversa';
 import { produtosComFluxoDeEntrega } from '@/lib/catalogo/fluxos-de-entrega';
@@ -3514,6 +3515,23 @@ async function executarTurnoDoAgente(
   if (perguntaPagaNoTurno) {
     runLog.info('pergunta paga — rodada própria da leitura', { passo: passoDaLeituraNoTurno?.passo ?? 'aguardando_numeros' });
   }
+  // O CONVITE NO PICO (`TESTE_DO_CONVITE_NO_PICO`): metade de quem ainda não comprou recebe o link do app na síntese
+  // das 3 cartas da leitura grátis, quando a vontade de saber dele está no alto. As travas do convite valem (1 a cada
+  // 20 h, nunca junto da cobrança).
+  let conviteNoPicoNoTurno = false;
+  if (!preview && semCompraNoTurno && !riscoDeVidaRecente && !perguntaPagaNoTurno && passoDaLeituraNoTurno?.passo === 'causa_raiz') {
+    const braco = bracoDoContato(TESTE_DO_CONVITE_NO_PICO, leadId);
+    runLog.info('teste do convite do app no pico', { teste: TESTE_DO_CONVITE_NO_PICO, braco });
+    if (braco === 'challenger' && !linkDaAreaPendente) {
+      linkDaAreaPendente = await podeReceberOLinkDaArea(deps.crmCfg.supabase, {
+        organizationId: tenantId,
+        contactId: leadId,
+        tags: openingContext.context.contact.tags ?? [],
+        semCompraLiberado: true,
+      });
+      conviteNoPicoNoTurno = linkDaAreaPendente;
+    }
+  }
   // A mesa vai uma vez por conversa: já oferecida antes, ou já enviada neste turno.
   let mesaDaLeituraJaFoi = mesaJaMostrada(openingContext.context.messages);
   // PORTAS DE ENTRADA (`lib/preco/porta-de-entrada.ts`): indicação, quem já teve a leitura grátis, primeira leitura.
@@ -5568,9 +5586,10 @@ async function executarTurnoDoAgente(
           // Vai no fim da primeira resposta que não cobra. Convite que não grava: a resposta segue sem ele.
           let anexouOLink = false;
           let anexouOsDados = false;
-          if (linkDaAreaPendente && respostaAceitaOLinkDaArea(body)) {
+          // O convite no pico vai no balão da síntese (o que leva a marca da raiz), não no primeiro balão do turno.
+          if (linkDaAreaPendente && respostaAceitaOLinkDaArea(body) && (!conviteNoPicoNoTurno || raizNesteEnvio)) {
             const comArea = await linkDaAreaNoLugarDaMarca({
-              corpo: `${body}\n\n${paragrafoDoLinkDaArea(semCompraNoTurno)}`,
+              corpo: `${body}\n\n${paragrafoDoLinkDaArea(semCompraNoTurno, conviteNoPicoNoTurno)}`,
               admin: deps.crmCfg.supabase,
               organizationId: tenantId,
               contactId: leadId,

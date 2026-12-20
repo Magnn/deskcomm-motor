@@ -99,7 +99,19 @@ export function esfriouSemPagar(mensagens: ReadonlyArray<{ direction: string; bo
   );
 }
 
-export function paragrafoDoLinkDaArea(semCompra = false): string {
+/**
+ * O CONVITE NO PICO (19/12/2026, pedido do dono: "levar o máximo para o app"). Em 7 dias, 1.372 pessoas falaram pelo
+ * WhatsApp e 88 receberam o link (6%): o convite só ia na despedida ou depois de esfriar, quando a vontade já passou.
+ * O pico é a síntese das 3 cartas — ela acabou de ouvir sobre ele e quer mais. Metade das pessoas (sorteio fixo pelo
+ * contato) recebe ali o convite, com o que é dela de verdade no app: as cartas guardadas e os Sinais dele.
+ * Medir pela receita por lead em 7 dias nos dois braços, não pelas entradas no app.
+ */
+export const TESTE_DO_CONVITE_NO_PICO = "convite-do-app-no-pico-2026-12-19";
+
+export function paragrafoDoLinkDaArea(semCompra = false, noPico = false): string {
+  if (semCompra && noPico) {
+    return `As três cartas que saíram pra você ficaram guardadas no seu app, e lá tem o termômetro dos sinais dele: você marca o que ele fizer e vê se está esquentando. Me chama por lá também, que eu te respondo. É só tocar: ${MARCA_DA_AREA}`;
+  }
   if (semCompra) {
     return `Enquanto isso, deixei um cantinho seu no app, de presente: a sua carta de hoje já está te esperando, e tem um lugar pra você marcar os sinais dele e ver se está esquentando. É só tocar: ${MARCA_DA_AREA}`;
   }
