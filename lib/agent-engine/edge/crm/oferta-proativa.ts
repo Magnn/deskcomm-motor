@@ -19,7 +19,8 @@
  * arquivado, contato dentro de um fluxo, turno em andamento, quem falou há menos de `quieto_ha_minutos`
  * (a conversa está viva e é do atendimento), quem recebeu do agente a última
  * mensagem há menos de 6 h sem responder (insistir em cima de quem não respondeu é o passo antes do
- * bloqueio), quem recebeu oferta proativa e não falou desde então, e quem recebeu oferta há menos de
+ * bloqueio), quem recebeu QUALQUER retorno automático e não falou desde então (um por silêncio, compromisso
+ * com a Meta de 07/12/2026), e quem recebeu oferta há menos de
  * `horas_entre_ofertas` (0 = sem esse relógio). Depois de um não, de "sem dinheiro" ou de uma compra nas últimas 24 h,
  * só as ofertas com `depois_da_resposta_a` (`escolherOferta`).
  */
@@ -160,9 +161,13 @@ export const CONSULTA_DE_CANDIDATAS = `${SELECAO_DA_CANDIDATA}
                      and q.status in ('pending', 'running'))
     and not exists (select 1 from job_queue q where q.organization_id = v.organization_id and q.contact_id = v.contact_id
                      and q.payload ? '${CHAVE_DA_OFERTA}' and q.created_at > now() - make_interval(hours => $5::int))
-    -- Nunca duas ofertas seguidas em quem ficou calada: a próxima só depois que ela voltou a falar.
+    -- UMA iniciativa por silêncio — compromisso dado à Meta no pedido de análise de 07/12/2026 ("no máximo um
+    -- lembrete por conversa para quem não responde"). Qualquer retorno automático depois da última fala dela
+    -- (lembrete, janela, oferta, retorno) conta: a próxima só depois que ela voltar a falar. Antes só a oferta
+    -- anterior contava, e o relógio de 6 h abaixo soltava a oferta em cima do lembrete — medido 17–20/12: 232 de
+    -- 572 ofertas foram a 2ª mensagem a quem não tinha respondido, com 5416 e 7336 em qualidade vermelha.
     and not exists (select 1 from job_queue q where q.organization_id = v.organization_id and q.contact_id = v.contact_id
-                     and q.payload ? '${CHAVE_DA_OFERTA}' and q.created_at > v.last_inbound_at)
+                     and q.kind = 'followup_turn' and q.created_at > v.last_inbound_at)
     and not exists (select 1 from followup_enrollments e where e.organization_id = v.organization_id
                      and e.contact_id = v.contact_id and e.status in ('active', 'waiting_reply', 'paused_handoff'))
     -- Combinado é silêncio (decisão do dono, 28/11/2026): com retorno marcado, nenhuma oferta até a data. Medido: um
