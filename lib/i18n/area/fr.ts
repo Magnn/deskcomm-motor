@@ -1456,7 +1456,7 @@ export const AREA_FR: Record<string, string> = {
   "Indicação de uma amiga": "Parrainage d'une amie",
   "Indique uma amiga": "Recommandez une amie",
   "Mande o seu link para quem precisa. Quando ela fizer o primeiro trabalho, você ganha {creditos} créditos aqui.": "Envoyez votre lien à qui en a besoin. Quand elle fera son premier travail, vous gagnez {creditos} crédits ici.",
-  "Quero te indicar um atendimento que me ajudou muito. Toca no link e manda a mensagem:": "Je veux te recommander une voyante qui m'a beaucoup aidée. Touche le lien et envoie le message :",
+  "Lembrei de você: este é o link do atendimento de tarot que eu uso. Se quiser conhecer, é só tocar:": "J'ai pensé à toi : voici le lien de la voyance au tarot que j'utilise. Si tu veux découvrir, il suffit de toucher :",
   "Copiar meu link": "Copier mon lien",
   "Link copiado": "Lien copié",
   "imagem": "image",

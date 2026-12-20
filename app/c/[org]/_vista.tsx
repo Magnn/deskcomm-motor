@@ -7,15 +7,15 @@
  */
 import { CompartilharCarta, type TextosDoCompartilhar } from "./_compartilhar-carta";
 import { SequenciaDaCarta, type SequenciaInicial, type TextosDaSequencia } from "./_sequencia";
-import { Fragment, type CSSProperties } from "react";
-import { Check, FileText, Film, Headphones, MessageCircle, Receipt } from "lucide-react";
+import { Fragment, type CSSProperties, type ReactNode } from "react";
+import { Check, ChevronDown, FileText, Film, Headphones, MessageCircle, Receipt } from "lucide-react";
 
 import { recadoDaEmpresa, type DadosDaArea } from "@/lib/area-do-cliente/dados";
 import type { IdiomaDaArea } from "@/lib/i18n/area";
 import type { CeuDoNascimento } from "@/lib/area-do-cliente/ceu";
 import type { MensagemDoChat } from "@/lib/area-do-cliente/chat";
 import type { PassoDoRitual } from "@/lib/area-do-cliente/ritual";
-import type { DestaqueDeHoje } from "@/lib/area-do-cliente/hoje";
+import { blocosDoHoje, type BlocoDoHoje, type DestaqueDeHoje } from "@/lib/area-do-cliente/hoje";
 import { faseDaLua } from "@/lib/area-do-cliente/lua";
 import { PERGUNTAS_DO_FOCO, type Foco } from "@/lib/area-do-cliente/perfil";
 
@@ -282,6 +282,8 @@ export interface VistaDaAreaProps {
   /** O ritual de hoje (`lib/area-do-cliente/ritual.ts`): os passos e quais já foram feitos. */
   ritual: { passos: Array<{ passo: PassoDoRitual; feito: boolean }>; cartaJaRevelada: boolean };
   tr: TextosDoRitual;
+  /** O teste do início enxuto (`naProvaDoInicioEnxuto`): o céu numa linha e uma coisa em evidência depois do ritual. */
+  inicioEnxuto?: boolean;
 }
 
 /** "tempo de agir…" → "Tempo de agir…": a frase da lua perde o começo ("Lua crescente:") e não pode começar em minúscula. */
@@ -366,7 +368,48 @@ export function VistaDaArea(p: VistaDaAreaProps) {
           <p className={`${SERIF} mt-3 max-w-[24rem] text-[21px] italic leading-snug text-[#e9e1f3]`} data-testid="area-frase-do-dia">
             “{p.hojeTela.frase}”
           </p>
-          {/* O número e a cor do dia: conta da numerologia, sem IA, a mesma o dia todo. */}
+          {p.inicioEnxuto ? (
+            // O INÍCIO ENXUTO: número, lua e signo numa linha só, que abre para os três textos. Eram três caixas
+            // disputando o topo com a carta, que é o herói.
+            <details className="mt-5 min-w-0 rounded-2xl border border-white/10 bg-[#171126]/70 p-3" data-testid="area-resumo-do-dia">
+              <summary className="flex min-h-11 cursor-pointer list-none items-center gap-3 rounded-lg focus-visible:outline-2 focus-visible:outline-[#e2c47a] [&::-webkit-details-marker]:hidden">
+                <span
+                  className={`${SERIF} grid size-8 shrink-0 place-items-center rounded-full text-[20px] font-semibold text-[#120d1d]`}
+                  style={{ background: p.hojeTela.doDia.hex, boxShadow: `0 0 22px ${p.hojeTela.doDia.hex}66` }}
+                  aria-hidden
+                >
+                  {p.hojeTela.doDia.numero}
+                </span>
+                <LuaDeHoje quando={p.agora} tamanho={28} />
+                <span className="min-w-0 text-[12px] font-semibold leading-snug text-[#f0dca8]">
+                  {p.hojeTela.doDia.rotulo}: {p.hojeTela.doDia.numero} · {nomeDaFase}
+                  {p.horoscopo ? ` · ${p.horoscopo.signo}` : ""}
+                  <span className="ml-1" aria-hidden>＋</span>
+                </span>
+              </summary>
+              <div className="mt-3 space-y-3 border-t border-white/10 pt-3 text-[13px] leading-relaxed text-[#c3bad3]">
+                <p data-testid="area-numero-do-dia">
+                  <span className="font-semibold text-[#f0dca8]">{p.hojeTela.doDia.cor}.</span> {p.hojeTela.doDia.sentido}
+                </p>
+                <p data-testid="area-lua">
+                  {maiuscula(fraseDaLua.replace(/^[^:]+:\s*/, ""))}
+                  {p.ceu ? (
+                    <span className="block text-[#9d94b2]" data-testid="area-ceu">
+                      ☉ {p.tp.solEm} {p.ceu.sol} · ☾ {p.tp.luaEm} {p.ceu.lua}
+                      {p.ceu.luaOutra ? ` ${p.tp.ou} ${p.ceu.luaOutra}` : ""}
+                    </span>
+                  ) : null}
+                </p>
+                {p.horoscopo ? (
+                  <p data-testid="area-horoscopo">
+                    <span className="font-semibold text-[#f0dca8]">{t("Hoje para")} {p.horoscopo.signo}.</span> {p.horoscopo.texto}{" "}
+                    <span className="text-[#9d94b2]">{t("O mesmo para todo mundo do seu signo hoje.")}</span>
+                  </p>
+                ) : null}
+              </div>
+            </details>
+          ) : (
+          /* O número e a cor do dia: conta da numerologia, sem IA, a mesma o dia todo. */
           <div className="mt-5 grid grid-cols-2 items-start gap-3">
           <details className="min-w-0 rounded-2xl border border-white/10 bg-[#171126]/70 p-3" data-testid="area-numero-do-dia">
             <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-lg focus-visible:outline-2 focus-visible:outline-[#e2c47a] [&::-webkit-details-marker]:hidden">
@@ -416,6 +459,7 @@ export function VistaDaArea(p: VistaDaAreaProps) {
             </details>
           ) : null}
           </div>
+          )}
         </div>
       </header>
 
@@ -482,122 +526,160 @@ export function VistaDaArea(p: VistaDaAreaProps) {
         ) : null}
 
         {/* Sem atalhos para Você e Leituras aqui: repetiam a barra de baixo, e caixa que repete a navegação é ruído. */}
-
-        {/* A lembrança (sem culpa): a última pergunta que ela fez às cartas, e o convite a contar como foi. */}
-        {p.hojeTela.destaque === "lembranca" && p.hojeTela.lembranca ? (
-          <section className={CARTAO_NOTURNO} data-testid="area-lembranca">
-            <p className={SOBRETITULO_NOTURNO}>
-              ✦ {p.hojeTela.lembranca.quando} {t("você perguntou às cartas")}
-            </p>
-            <p className={`${SERIF} mt-2 text-[22px] leading-snug`}>“{p.hojeTela.lembranca.pergunta}”</p>
-            <p className="mt-2 text-[15px] leading-relaxed text-[#d9d0e6]">
-              {t("Como foi desde então? Anote no seu diário, no ritual de hoje, ou leve uma nova pergunta à mesa.")}
-            </p>
-            <BotaoIrParaAba
-              aba="explorar"
-              className="mt-4 inline-flex h-11 items-center rounded-full px-5 text-[15px] font-semibold"
-              style={{ background: "#c9a54e", color: "#1b1433" }}
-            >
-              {t("Voltar à mesa")}
-            </BotaoIrParaAba>
-          </section>
-        ) : null}
-
-        {/*
-          SÓ PARA VOCÊ: Mesa, meditação e manhã numa prateleira de cartões em pé, e cada um abre a mesma caixa de antes
-          numa gaveta (a Mesa vai direto à aba: a gaveta dela só tinha um botão). Empilhadas, eram três caixas do mesmo peso — o Hoje virava uma parede de cartões iguais.
-          Com um item só não há prateleira: a caixa fica inteira, como antes.
-        */}
         {(() => {
-          const convites = [
-            p.mesa && p.hojeTela.destaque === "mesa"
-              ? {
-                  chave: "mesa",
-                  titulo: p.tm.titulo,
-                  tema: "cartas" as const,
-                  tom: "ouro" as const,
-                  selo: null,
-                  caixa: (
-                  <section className={CARTAO_NOTURNO} data-testid="area-convite-mesa">
-                    <p className={SOBRETITULO_NOTURNO}>✦ {p.tm.titulo}</p>
-                    <p className={`${SERIF} mt-2 text-[22px] leading-snug`}>
-                      {p.perfil.foco
-                        ? `${t("Faça uma pergunta às cartas sobre")} ${p.tp.focos[p.perfil.foco].tema}.`
-                        : t("Faça uma pergunta às cartas e veja a leitura na hora.")}
-                    </p>
-                    <BotaoIrParaAba
-                      aba="explorar"
-                      className="mt-4 inline-flex h-11 items-center rounded-full px-5 text-[15px] font-semibold"
-                      style={{ background: "#c9a54e", color: "#1b1433" }}
-                    >
-                      {t("Ir para a mesa")}
-                    </BotaoIrParaAba>
-                  </section>
-                  ),
-                }
-              : null,
-            p.meditacao
-              ? {
-                  chave: "meditacao",
-                  titulo: p.tmd.sobretitulo,
-                  tema: "lua" as const,
-                  tom: "azul" as const,
-                  selo: p.tmd.minutos.replace("{n}", String(p.meditacao.minutos)),
-                  caixa: <MeditacaoDaSemana m={p.meditacao} tx={p.tmd} />,
-                }
-              : null,
-            p.manha
-              ? {
-                  chave: "manha",
-                  titulo: p.tmanha.sobretitulo,
-                  tema: "estrela" as const,
-                  tom: "rosa" as const,
-                  selo: null,
-                  caixa: p.manha === "dela" ? <ManhaDoCliente slug={slug} cor={cor} tx={tx} tm={p.tmanha} /> : p.manha === "convite" ? <ConviteDaManha cor={cor} tm={p.tmanha} /> : null,
-                }
-              : null,
-          ].filter((c) => c !== null);
-          if (convites.length < 2) return convites.map((c) => <Fragment key={c.chave}>{c.caixa}</Fragment>);
+          const blocos: Record<BlocoDoHoje, ReactNode> = {
+            // A continuidade: a última palavra da empresa, com o caminho para responder.
+            recado:
+            recado ? (
+              <section className={CARTAO} data-testid="area-ultima-mensagem">
+                <p className={SOBRETITULO}>
+                  {t("Um recado para você")} · {dataCurta(recado.quando)}
+                </p>
+                <p className={`${SERIF} mt-3 line-clamp-5 whitespace-pre-line text-[18px] leading-relaxed text-[#efe7f7]`}>
+                  {recado.texto}
+                </p>
+                <p className="mt-2 text-sm font-semibold text-[#e2c47a]">— {titulo}</p>
+                <BotaoIrParaAba
+                  aba="conversa"
+                  className="mt-4 inline-flex h-11 items-center gap-2 rounded-full px-5 text-[15px] font-semibold text-white"
+                  style={{ background: cor, color: "#1b1433" }}
+                >
+                  <MessageCircle className="size-4" aria-hidden />
+                  {t("Responder")}
+                </BotaoIrParaAba>
+              </section>
+            ) : null,
+            // Sinais dele: o que a outra pessoa fez hoje, num toque, e o termômetro (0990).
+            sinais:
+            p.sinais ? <SinaisDele slug={slug} cor={cor} tx={tx} ts={p.tsinais} /> : null,
+            // A lembrança (sem culpa): a última pergunta que ela fez às cartas, e o convite a contar como foi.
+            lembranca:
+            p.hojeTela.destaque === "lembranca" && p.hojeTela.lembranca ? (
+              <section className={CARTAO_NOTURNO} data-testid="area-lembranca">
+                <p className={SOBRETITULO_NOTURNO}>
+                  ✦ {p.hojeTela.lembranca.quando} {t("você perguntou às cartas")}
+                </p>
+                <p className={`${SERIF} mt-2 text-[22px] leading-snug`}>“{p.hojeTela.lembranca.pergunta}”</p>
+                <p className="mt-2 text-[15px] leading-relaxed text-[#d9d0e6]">
+                  {t("Como foi desde então? Anote no seu diário, no ritual de hoje, ou leve uma nova pergunta à mesa.")}
+                </p>
+                <BotaoIrParaAba
+                  aba="explorar"
+                  className="mt-4 inline-flex h-11 items-center rounded-full px-5 text-[15px] font-semibold"
+                  style={{ background: "#c9a54e", color: "#1b1433" }}
+                >
+                  {t("Voltar à mesa")}
+                </BotaoIrParaAba>
+              </section>
+            ) : null,
+            /*
+              SÓ PARA VOCÊ: Mesa, meditação e manhã numa prateleira de cartões em pé, e cada um abre a mesma caixa de antes
+              numa gaveta (a Mesa vai direto à aba: a gaveta dela só tinha um botão). Empilhadas, eram três caixas do mesmo peso — o Hoje virava uma parede de cartões iguais.
+              Com um item só não há prateleira: a caixa fica inteira, como antes.
+            */
+            convites:
+            (() => {
+              const convites = [
+                p.mesa && p.hojeTela.destaque === "mesa"
+                  ? {
+                      chave: "mesa",
+                      titulo: p.tm.titulo,
+                      tema: "cartas" as const,
+                      tom: "ouro" as const,
+                      selo: null,
+                      caixa: (
+                      <section className={CARTAO_NOTURNO} data-testid="area-convite-mesa">
+                        <p className={SOBRETITULO_NOTURNO}>✦ {p.tm.titulo}</p>
+                        <p className={`${SERIF} mt-2 text-[22px] leading-snug`}>
+                          {p.perfil.foco
+                            ? `${t("Faça uma pergunta às cartas sobre")} ${p.tp.focos[p.perfil.foco].tema}.`
+                            : t("Faça uma pergunta às cartas e veja a leitura na hora.")}
+                        </p>
+                        <BotaoIrParaAba
+                          aba="explorar"
+                          className="mt-4 inline-flex h-11 items-center rounded-full px-5 text-[15px] font-semibold"
+                          style={{ background: "#c9a54e", color: "#1b1433" }}
+                        >
+                          {t("Ir para a mesa")}
+                        </BotaoIrParaAba>
+                      </section>
+                      ),
+                    }
+                  : null,
+                p.meditacao
+                  ? {
+                      chave: "meditacao",
+                      titulo: p.tmd.sobretitulo,
+                      tema: "lua" as const,
+                      tom: "azul" as const,
+                      selo: p.tmd.minutos.replace("{n}", String(p.meditacao.minutos)),
+                      caixa: <MeditacaoDaSemana m={p.meditacao} tx={p.tmd} />,
+                    }
+                  : null,
+                p.manha
+                  ? {
+                      chave: "manha",
+                      titulo: p.tmanha.sobretitulo,
+                      tema: "estrela" as const,
+                      tom: "rosa" as const,
+                      selo: null,
+                      caixa: p.manha === "dela" ? <ManhaDoCliente slug={slug} cor={cor} tx={tx} tm={p.tmanha} /> : p.manha === "convite" ? <ConviteDaManha cor={cor} tm={p.tmanha} /> : null,
+                    }
+                  : null,
+              ].filter((c) => c !== null);
+              if (convites.length < 2) return convites.map((c) => <Fragment key={c.chave}>{c.caixa}</Fragment>);
+              return (
+                <Prateleira titulo={t("Só para você")} testId="area-hoje-para-voce">
+                  {convites.map((c) => (
+                    <CartaoDaVitrine key={c.chave} formato="poster" icone="brilho" titulo={c.titulo} tema={c.tema} tom={c.tom} sobretitulo={c.selo} testId={`area-hoje-cartao-${c.chave}`} irPara={c.chave === "mesa" ? "explorar" : undefined}>
+                      {c.chave === "mesa" ? null : c.caixa}
+                    </CartaoDaVitrine>
+                  ))}
+                </Prateleira>
+              );
+            })(),
+            // Por quem eu peço: a vela de 7 dias com uma intenção, e as graças que ela marcou (0957).
+            vela:
+            <VelaDoCliente slug={slug} cor={cor} tx={tx} tv={p.tvela} vela={p.vela.aberta} gracas={p.vela.gracas} podeAcender={p.vela.podeAcender} />,
+          };
+          if (!p.inicioEnxuto) {
+            return (
+              <>
+                {blocos.lembranca}
+                {blocos.convites}
+                {blocos.sinais}
+                {blocos.vela}
+                {blocos.recado}
+              </>
+            );
+          }
+          // O INÍCIO ENXUTO: uma coisa em evidência; o resto, recolhido, a um toque.
+          const { principal, mais } = blocosDoHoje({
+            recado: Boolean(recado),
+            sinais: Boolean(p.sinais),
+            lembranca: p.hojeTela.destaque === "lembranca" && Boolean(p.hojeTela.lembranca),
+            convites: Boolean((p.mesa && p.hojeTela.destaque === "mesa") || p.meditacao || p.manha),
+            vela: true,
+          });
           return (
-            <Prateleira titulo={t("Só para você")} testId="area-hoje-para-voce">
-              {convites.map((c) => (
-                <CartaoDaVitrine key={c.chave} formato="poster" icone="brilho" titulo={c.titulo} tema={c.tema} tom={c.tom} sobretitulo={c.selo} testId={`area-hoje-cartao-${c.chave}`} irPara={c.chave === "mesa" ? "explorar" : undefined}>
-                  {c.chave === "mesa" ? null : c.caixa}
-                </CartaoDaVitrine>
-              ))}
-            </Prateleira>
+            <>
+              {principal ? blocos[principal] : null}
+              {mais.length > 0 ? (
+                <details className="group" data-testid="area-mais-para-hoje">
+                  <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 rounded-2xl border border-white/10 bg-white/[0.04] px-5 py-3 text-[15px] font-semibold text-[#f0dca8] focus-visible:outline-2 focus-visible:outline-[#e2c47a] [&::-webkit-details-marker]:hidden">
+                    {t("Mais para hoje")}
+                    <ChevronDown className="size-5 shrink-0 transition-transform group-open:rotate-180" aria-hidden />
+                  </summary>
+                  <div className="mt-5 space-y-5">
+                    {mais.map((b) => (
+                      <Fragment key={b}>{blocos[b]}</Fragment>
+                    ))}
+                  </div>
+                </details>
+              ) : null}
+            </>
           );
         })()}
-
-
-        {/* Sinais dele: o que a outra pessoa fez hoje, num toque, e o termômetro (0990). */}
-        {p.sinais ? <SinaisDele slug={slug} cor={cor} tx={tx} ts={p.tsinais} /> : null}
-
-        {/* Por quem eu peço: a vela de 7 dias com uma intenção, e as graças que ela marcou (0957). */}
-        <VelaDoCliente slug={slug} cor={cor} tx={tx} tv={p.tvela} vela={p.vela.aberta} gracas={p.vela.gracas} podeAcender={p.vela.podeAcender} />
-
-
-
-        {/* A continuidade: a última palavra da empresa, com o caminho para responder. */}
-        {recado ? (
-          <section className={CARTAO} data-testid="area-ultima-mensagem">
-            <p className={SOBRETITULO}>
-              {t("Um recado para você")} · {dataCurta(recado.quando)}
-            </p>
-            <p className={`${SERIF} mt-3 line-clamp-5 whitespace-pre-line text-[18px] leading-relaxed text-[#efe7f7]`}>
-              {recado.texto}
-            </p>
-            <p className="mt-2 text-sm font-semibold text-[#e2c47a]">— {titulo}</p>
-            <BotaoIrParaAba
-              aba="conversa"
-              className="mt-4 inline-flex h-11 items-center gap-2 rounded-full px-5 text-[15px] font-semibold text-white"
-              style={{ background: cor, color: "#1b1433" }}
-            >
-              <MessageCircle className="size-4" aria-hidden />
-              {t("Responder")}
-            </BotaoIrParaAba>
-          </section>
-        ) : null}
 
         {/* O aviso diário no celular, depois de tudo (o diário foi para o ritual). */}
         {p.avisos ? <AvisoDiario slug={slug} ta={p.ta} hora={p.avisos.hora} convidarJa={p.avisos.convidarJa} premio={p.avisos.premio} /> : null}
