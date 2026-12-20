@@ -575,6 +575,11 @@ const schema = z.object({
   GOOGLE_CALENDAR_CLIENT_ID: z.string().optional().default(""),
   GOOGLE_CALENDAR_CLIENT_SECRET: z.string().optional().default(""),
 
+  // Pinterest — o app da INSTALAÇÃO que publica pins pelo calendário de posts (lib/channels/pinterest).
+  // Configurado = ter as duas chaves; sem elas o botão "Conectar Pinterest" explica o que falta.
+  PINTEREST_APP_ID: z.string().optional().default(""),
+  PINTEREST_APP_SECRET: z.string().optional().default(""),
+
   // Google Ads — credencial da INSTALAÇÃO, não da organização (migration 0307).
   // O developer token pertence a quem construiu o software, não à conta de
   // anúncios de cada cliente: uma instalação usa o MESMO token pra reportar

@@ -137,6 +137,9 @@ export const PUBLIC_PATHS: RegExp[] = [
   // Volta do login do Facebook que conecta a página do Messenger. Mesma natureza:
   // a organização vem do `state` assinado (`lib/channels/messenger/estado.ts`).
   /^\/api\/v1\/messenger\/oauth\/callback$/,
+  // Volta do consentimento do Pinterest (calendário de posts). Mesma natureza: a organização vem do `state`
+  // assinado com a finalidade "pinterest" (`lib/channels/pinterest/app.ts`).
+  /^\/api\/v1\/pinterest\/oauth\/callback$/,
   // Volta do consentimento do Google Ads. Mesma natureza das duas linhas
   // acima: a identidade vem do `state` assinado
   // (`lib/plataformas-de-anuncio/google/estado.ts`), não da sessão — quem

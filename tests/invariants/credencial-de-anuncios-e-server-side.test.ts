@@ -104,6 +104,8 @@ const TABELAS = [
   // 0971. Teste A/B do roteiro: quem decide e grava é o worker, sem sessão. Deny-all.
   "agent_experiments",
   "agent_experiment_contacts",
+  // 0995. Contas do calendário fora da Meta (Pinterest com token cifrado, Kwai): a tela lê pela API. Deny-all.
+  "contas_de_publicacao",
 ] as const;
 
 function erroSob(papel: string, comando: string): string | null {

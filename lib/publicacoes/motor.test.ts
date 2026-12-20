@@ -87,3 +87,58 @@ describe("o que cada rede aceita", () => {
     expect(statusFinal(["a", "b"], { a: { rede: "facebook", id: "1" }, b: { rede: "instagram", erro: "x" } })).toBe("parcial");
   });
 });
+
+describe("Pinterest e Kwai no calendário (0995)", () => {
+  const PIN: ContaParaPublicar = { id: "s-pin", rede: "pinterest", ref: "meumisterio", token: "pina_x" };
+  const KW: ContaParaPublicar = { id: "s-kw", rede: "kwai", ref: "@meumisterio", token: "" };
+  const todas = new Map([[FB.id, FB], [PIN.id, PIN], [KW.id, KW]]);
+  const foto = { tipo: "imagem" as const, url: "https://x/a.jpg" };
+
+  it("pin sai na pasta escolhida, com título, link e texto alternativo", async () => {
+    const corpos: unknown[] = [];
+    const f = vi.fn(async (url: string | URL, init?: RequestInit) => {
+      expect(String(url)).toBe("https://api.pinterest.com/v5/pins");
+      expect((init?.headers as Record<string, string>).Authorization).toBe("Bearer pina_x");
+      corpos.push(JSON.parse(String(init?.body)));
+      return new Response(JSON.stringify({ id: "987" }), { status: 201 });
+    }) as unknown as typeof fetch;
+    const p: PublicacaoParaProcessar = {
+      id: "p", formato: "post", texto: "descrição", midia: foto, contas: ["s-pin"], resultado: {},
+      detalhes: { pinterest: { titulo: "Ritual", link: "https://meumisterio.com/x", alt: "vela" }, pastas: { "s-pin": "123" } },
+    };
+    const r = await processarPublicacao(p, todas, { fetch: f, agora, gravar: async () => {} });
+    expect(r.status).toBe("publicado");
+    expect(r.resultado["s-pin"]).toMatchObject({ id: "987", link: "https://www.pinterest.com/pin/987/" });
+    expect(corpos[0]).toMatchObject({ board_id: "123", title: "Ritual", description: "descrição", link: "https://meumisterio.com/x", alt_text: "vela", media_source: { source_type: "image_url", url: foto.url } });
+  });
+
+  it("Kwai vira lembrete: a publicação fica `a_postar` e o cron não volta nela", async () => {
+    const { f, chamadas } = fakeFetch({ "POST PAGE/videos": { id: "v1" } });
+    const p: PublicacaoParaProcessar = { id: "p", formato: "post", texto: "oi", midia: { tipo: "video", url: "https://x/v.mp4" }, contas: ["s-fb", "s-kw"], resultado: {} };
+    const r = await processarPublicacao(p, todas, { fetch: f, agora, gravar: async () => {} });
+    expect(r.resultado["s-kw"]).toEqual({ rede: "kwai", manual: "pendente" });
+    expect(r.status).toBe("a_postar");
+    expect(chamadas.some((c) => c.includes("kwai"))).toBe(false);
+    // Marcado "postei": as regras do cron fecham a publicação.
+    expect(statusFinal(p.contas, { ...r.resultado, "s-kw": { rede: "kwai", id: "manual" } })).toBe(r.resultado["s-fb"]?.id ? "publicado" : "parcial");
+  });
+
+  it("Pinterest que pediu reconexão falha só nele, sem chamar a API", async () => {
+    const f = vi.fn() as unknown as typeof fetch;
+    const comErro = new Map([[PIN.id, { ...PIN, token: "", erro: "o Pinterest precisa ser reconectado" }]]);
+    const p: PublicacaoParaProcessar = { id: "p", formato: "post", texto: "", midia: foto, contas: ["s-pin"], resultado: {}, detalhes: { pastas: { "s-pin": "1" } } };
+    const r = await processarPublicacao(p, comErro, { fetch: f, agora, gravar: async () => {} });
+    expect(r.status).toBe("falhou");
+    expect(r.resultado["s-pin"]!.erro).toMatch(/reconectado/);
+    expect(f).not.toHaveBeenCalled();
+  });
+
+  it("regras: pin só com foto e título; Kwai só com vídeo", () => {
+    const base = { formato: "post" as const, texto: "x", redes: ["pinterest" as const] };
+    expect(problemaDaPublicacao({ ...base, midia: null, pinterest: { titulo: "t", link: "", alt: "" } })).toMatch(/foto/);
+    expect(problemaDaPublicacao({ ...base, midia: { tipo: "imagem", mime: "image/jpeg" }, pinterest: { titulo: " ", link: "", alt: "" } })).toMatch(/título/);
+    expect(problemaDaPublicacao({ ...base, midia: { tipo: "imagem", mime: "image/jpeg" }, pinterest: { titulo: "t", link: "http://x", alt: "" } })).toMatch(/https/);
+    expect(problemaDaPublicacao({ ...base, midia: { tipo: "imagem", mime: "image/jpeg" }, pinterest: { titulo: "t", link: "https://x.com", alt: "" } })).toBeNull();
+    expect(problemaDaPublicacao({ formato: "post", texto: "x", redes: ["kwai"], midia: { tipo: "imagem", mime: "image/jpeg" } })).toMatch(/vídeo/);
+  });
+});

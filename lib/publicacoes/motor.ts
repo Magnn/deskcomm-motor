@@ -4,7 +4,11 @@
  * Facebook sai de uma vez. Instagram cria o contêiner, e só publica quando a Meta diz FINISHED — vídeo leva minutos,
  * então a publicação fica em "processando" e o cron seguinte volta nela. O resultado de cada conta é gravado assim
  * que sai (`gravar`): se o processo cair no meio, a volta não publica de novo o que já saiu.
+ *
+ * Pinterest sai de uma vez (pin de foto). Kwai não tem API: na hora marcada a conta vira `manual: "pendente"` e a
+ * publicação fica `a_postar` até a pessoa marcar "postei".
  */
+import { PinterestError, criarPin } from "@/lib/channels/pinterest/api";
 import { GraphError, conteinerNoInstagram, estadoDoConteiner, publicarConteiner, publicarNoFacebook, type Fetch, type Midia } from "@/lib/channels/messenger/publicar";
 import { PRAZO_DO_PROCESSAMENTO_MS, contaResolvida, statusFinal, type Formato, type Rede, type ResultadoDaConta, type StatusDaPublicacao } from "./regras";
 
@@ -15,6 +19,13 @@ export interface ContaParaPublicar {
   /** A página (Facebook) ou a conta do Instagram. */
   ref: string;
   token: string;
+  /** A conta existe mas não dá para publicar agora (ex.: o Pinterest pediu reconexão). */
+  erro?: string;
+}
+
+export interface DetalhesDaPublicacao {
+  pinterest?: { titulo?: string; link?: string; alt?: string } | null;
+  pastas?: Record<string, string>;
 }
 
 export interface PublicacaoParaProcessar {
@@ -24,6 +35,7 @@ export interface PublicacaoParaProcessar {
   midia: Midia | null;
   contas: string[];
   resultado: Record<string, ResultadoDaConta>;
+  detalhes?: DetalhesDaPublicacao;
 }
 
 export interface DepsDoMotor {
@@ -33,7 +45,23 @@ export interface DepsDoMotor {
   gravar(resultado: Record<string, ResultadoDaConta>): Promise<void>;
 }
 
-const mensagem = (e: unknown): string => (e instanceof GraphError ? e.detalhe : e instanceof Error ? e.message : String(e)).slice(0, 300);
+const mensagem = (e: unknown): string =>
+  (e instanceof GraphError || e instanceof PinterestError ? e.detalhe : e instanceof Error ? e.message : String(e)).slice(0, 300);
+
+async function pinNoPinterest(p: PublicacaoParaProcessar, c: ContaParaPublicar, d: DepsDoMotor): Promise<ResultadoDaConta> {
+  const pasta = p.detalhes?.pastas?.[c.id];
+  if (!pasta) return { rede: "pinterest", erro: "a pasta do Pinterest não foi escolhida" };
+  if (p.midia?.tipo !== "imagem") return { rede: "pinterest", erro: "o pin precisa de uma foto" };
+  const pin = await criarPin(d.fetch, c.token, {
+    pasta,
+    titulo: p.detalhes?.pinterest?.titulo ?? "",
+    descricao: p.texto,
+    link: p.detalhes?.pinterest?.link || null,
+    alt: p.detalhes?.pinterest?.alt || null,
+    imagem: p.midia.url,
+  });
+  return { rede: "pinterest", id: pin.id, link: pin.link };
+}
 
 async function passoDoInstagram(p: PublicacaoParaProcessar, c: ContaParaPublicar, atual: ResultadoDaConta | undefined, d: DepsDoMotor): Promise<ResultadoDaConta> {
   const base: ResultadoDaConta = { rede: "instagram" };
@@ -67,8 +95,13 @@ export async function processarPublicacao(
       resultado[id] = { rede: resultado[id]?.rede ?? "facebook", erro: "a conta foi desconectada" };
     } else {
       try {
-        resultado[id] =
-          c.rede === "facebook"
+        resultado[id] = c.erro
+          ? { rede: c.rede, erro: c.erro }
+          : c.rede === "kwai"
+          ? { rede: "kwai", manual: "pendente" }
+          : c.rede === "pinterest"
+          ? await pinNoPinterest(p, c, d)
+          : c.rede === "facebook"
             ? { rede: "facebook", ...(await (async () => {
                 const postId = await publicarNoFacebook(d.fetch, { pageId: c.ref, token: c.token, formato: p.formato, texto: p.texto, midia: p.midia });
                 return { id: postId, link: `https://www.facebook.com/${postId}` };
