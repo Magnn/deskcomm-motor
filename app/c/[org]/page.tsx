@@ -75,7 +75,7 @@ import { haVozParaMeditar } from "@/lib/area-do-cliente/meditacao-voz";
 
 import { fontesDaArea } from "./_fonte";
 import { CARTAS_DA_VITRINE } from "./_ilustracoes";
-import { textosDoCompartilhar, textosDaSequencia, textosDaPrimeiraSemana, textosDaCarteira, textosDaEntrada, textosDaMesa, textosDoAviso, textosDasEtapas, textosDasOfertas, textosDasSimpatias, textosDoGrimorio, textosDaLuaDoMes, textosDoChat, textosDoCatalogo, textosDoNavegador, textosDoRitual, textosDaMao, textosDaManha, textosDosSinais, textosDaMeditacao, textosDaVela, textosDoAconteceu, textosDoSonho, textosDoPlano, textosDoMapa, textosDaLeituraDoMapa } from "./_textos";
+import { textosDoCompartilhar, textosDaSequencia, textosDaPrimeiraSemana, textosDoInstalar, textosDaCarteira, textosDaEntrada, textosDaMesa, textosDoAviso, textosDasEtapas, textosDasOfertas, textosDasSimpatias, textosDoGrimorio, textosDaLuaDoMes, textosDoChat, textosDoCatalogo, textosDoNavegador, textosDoRitual, textosDaMao, textosDaManha, textosDosSinais, textosDaMeditacao, textosDaVela, textosDoAconteceu, textosDoSonho, textosDoPlano, textosDoMapa, textosDaLeituraDoMapa } from "./_textos";
 import { VistaDaArea, VistaDeEntrada } from "./_vista";
 
 export const dynamic = "force-dynamic";
@@ -444,6 +444,7 @@ export default async function AreaDoCliente({ params, searchParams }: Props) {
       avisoPrimeiro={naProvaDoAvisoPrimeiro(sessao.contactId)}
       primeiraSemana={primeiraSemanaDela}
       tps={textosDaPrimeiraSemana(t)}
+      ti={textosDoInstalar(t)}
       google={comGoogle}
       cartas={cartasDaVitrine}
       classeDaFonte={fontesDaArea.variable}

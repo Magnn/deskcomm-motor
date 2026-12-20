@@ -274,6 +274,22 @@ function AbaPainel() {
                   <span className="tabular-nums">{p.engajamento.aniversarios}</span>
                 </li>
               </ul>
+              {/* O funil do app no celular (0994): no iPhone, sem instalar, não há aviso. */}
+              <h3 className="mt-4 border-t border-border pt-3 text-sm font-semibold">{t("O app no celular")}</h3>
+              <ul className="mt-2 space-y-1 text-sm" data-testid="area-app-no-celular">
+                {([
+                  [t("Viram como instalar"), p.aplicativo.viram],
+                  [t("Tocaram em instalar"), p.aplicativo.tocaram],
+                  [t("Instalaram"), p.aplicativo.instalaram],
+                  [t("Abriram pelo ícone"), p.aplicativo.peloIcone],
+                  [t("Ligaram o aviso"), p.aplicativo.aviso],
+                ] as const).map(([rotulo, n]) => (
+                  <li key={rotulo} className="flex justify-between">
+                    <span>{rotulo}</span>
+                    <span className="tabular-nums">{n}</span>
+                  </li>
+                ))}
+              </ul>
             </Card>
           </div>
 

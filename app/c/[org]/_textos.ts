@@ -8,6 +8,7 @@ import type { TextosDosSinais } from "./_sinais";
 
 import type { TextosDoAconteceu } from "./_aconteceu";
 import type { TextosDoAviso } from "./_aviso";
+import type { TextosDoInstalar } from "./_app-no-celular";
 import type { TextosDaPrimeiraSemana } from "./_primeira-semana";
 import type { TextosDoMapa } from "./_mapa";
 import type { TextosDaLeituraDoMapa } from "./_leitura-do-mapa";
@@ -232,6 +233,23 @@ export function textosDoAviso(t: (s: string) => string): TextosDoAviso {
     falhou: t("Não foi possível ativar agora. Tente de novo em instantes."),
     amanha: t("Amanhã tem uma carta nova para você."),
     meAvise: t("Me avise amanhã"),
+  };
+}
+
+export function textosDoInstalar(t: (s: string) => string): TextosDoInstalar {
+  return {
+    titulo: t("O app no seu celular"),
+    texto: t("Abre com um toque, direto na sua área, sem procurar o link na conversa."),
+    instalar: t("Instalar o app"),
+    comoInstalar: t("Como instalar"),
+    pronto: t("Pronto! Abra pelo ícone novo na sua tela."),
+    passoCompartilhar: t("Toque em Compartilhar, na barra do Safari"),
+    passoAdicionar: t("Escolha Adicionar à Tela de Início"),
+    passoAbrir: t("Abra a área pelo ícone novo"),
+    android: t("No menu ⋮ do navegador, toque em Instalar app ou Adicionar à tela inicial."),
+    outroApp: t("Este navegador, de dentro de outro app, não instala. Toque em ⋮ ou ••• e escolha Abrir no navegador; depois instale por lá."),
+    copiar: t("Copiar o link"),
+    copiado: t("Link copiado"),
   };
 }
 

@@ -18,8 +18,10 @@ import * as React from "react";
 
 import { Bell, BellOff, Download, Share, X } from "@/components/area/icones";
 
+import { aparelhoDoNavegador } from "@/lib/area-do-cliente/aparelho";
 import { EVENTO_DE_VALOR, EVENTO_PEDIR_AVISO } from "@/lib/area-do-cliente/avisos";
 
+import { ComoInstalar, useFunilDoApp, type TextosDoInstalar } from "./_app-no-celular";
 import { SERIF } from "./_tema";
 
 
@@ -77,7 +79,8 @@ const OCULTO = (slug: string) => `area-aviso-oculto:${slug}`;
  * `destaque` (teste do aviso primeiro, `naProvaDoAvisoPrimeiro`): o convite vem logo abaixo da carta como o próximo
  * passo — cartão inteiro, a promessa de amanhã como título e um botão só. Muda a forma, nunca o momento nem a lógica.
  */
-export function AvisoDiario({ slug, ta, hora, convidarJa, premio = 0, destaque = false }: { slug: string; ta: TextosDoAviso; hora: number; convidarJa: boolean; premio?: number; destaque?: boolean }) {
+export function AvisoDiario({ slug, ta, hora, convidarJa, premio = 0, destaque = false, ti }: { slug: string; ta: TextosDoAviso; hora: number; convidarJa: boolean; premio?: number; destaque?: boolean; ti?: TextosDoInstalar }) {
+  const contar = useFunilDoApp(slug);
   const [ganhou, setGanhou] = React.useState(0);
   const [estado, setEstado] = React.useState<Estado>("carregando");
   const [convidar, setConvidar] = React.useState(convidarJa);
@@ -196,6 +199,17 @@ export function AvisoDiario({ slug, ta, hora, convidarJa, premio = 0, destaque =
     }
   };
 
+  // O funil do app (0994): este convite também é a porta de instalar — no iPhone, a única para o aviso.
+  const ofereceInstalar =
+    (estado === "iphone_instalar" && convidar && !oculto) || (instalacao !== null && (estado === "ligado" || (estado === "disponivel" && convidar && !oculto)));
+  React.useEffect(() => {
+    if (ofereceInstalar) contar("app_oferecido");
+  }, [ofereceInstalar, contar]);
+  const instalarAgora = () => {
+    contar("app_instalar_tocado");
+    void instalacao?.prompt().then(() => setInstalacao(null));
+  };
+
   if (estado === "carregando" || estado === "sem_suporte") return null;
   if (estado === "ligado") {
     return (
@@ -206,6 +220,14 @@ export function AvisoDiario({ slug, ta, hora, convidarJa, premio = 0, destaque =
         <button type="button" onClick={() => void desligar()} disabled={ocupado} className="underline underline-offset-4">
           {ta.desligar}
         </button>
+        {instalacao ? (
+          <>
+            {" · "}
+            <button type="button" onClick={instalarAgora} className="underline underline-offset-4" data-testid="aviso-instalar">
+              {ta.instalar}
+            </button>
+          </>
+        ) : null}
       </p>
     );
   }
@@ -218,12 +240,23 @@ export function AvisoDiario({ slug, ta, hora, convidarJa, premio = 0, destaque =
     <>
       {estado === "iphone_instalar" ? (
         mostrarComoInstalar ? (
-          <p className="mt-3 flex items-start gap-2 rounded-xl bg-white/5 p-3 text-left text-sm text-[#e7def3]">
-            <Share className="mt-0.5 size-4 shrink-0 text-[#e2c47a]" aria-hidden />
-            {ta.iphone}
-          </p>
+          ti ? (
+            <ComoInstalar aparelho={aparelhoDoNavegador(navigator.userAgent)} ti={ti} />
+          ) : (
+            <p className="mt-3 flex items-start gap-2 rounded-xl bg-white/5 p-3 text-left text-sm text-[#e7def3]">
+              <Share className="mt-0.5 size-4 shrink-0 text-[#e2c47a]" aria-hidden />
+              {ta.iphone}
+            </p>
+          )
         ) : (
-          <button type="button" onClick={() => setMostrarComoInstalar(true)} className={`mt-3 ${botao}`}>
+          <button
+            type="button"
+            onClick={() => {
+              contar("app_instalar_tocado");
+              setMostrarComoInstalar(true);
+            }}
+            className={`mt-3 ${botao}`}
+          >
             <Bell className="size-4" aria-hidden />
             {destaque ? ta.meAvise : ta.queroReceber}
           </button>
@@ -248,7 +281,7 @@ export function AvisoDiario({ slug, ta, hora, convidarJa, premio = 0, destaque =
           {instalacao ? (
             <button
               type="button"
-              onClick={() => void instalacao.prompt().then(() => setInstalacao(null))}
+              onClick={instalarAgora}
               className={`inline-flex h-11 items-center justify-center gap-2 rounded-full border border-[#c9a54e]/60 px-5 text-sm font-semibold text-[#f0dca8] ${destaque ? "w-full" : ""}`}
             >
               <Download className="size-4" aria-hidden />
