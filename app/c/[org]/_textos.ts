@@ -8,6 +8,8 @@ import type { TextosDosSinais } from "./_sinais";
 
 import type { TextosDoAconteceu } from "./_aconteceu";
 import type { TextosDoAviso } from "./_aviso";
+import type { TextosDoInstalar } from "./_app-no-celular";
+import type { TextosDaPrimeiraSemana } from "./_primeira-semana";
 import type { TextosDoMapa } from "./_mapa";
 import type { TextosDaLeituraDoMapa } from "./_leitura-do-mapa";
 import type { TextosDaCarteira } from "./_carteira";
@@ -229,6 +231,46 @@ export function textosDoAviso(t: (s: string) => string): TextosDoAviso {
     bloqueado: t("Os avisos deste site estão bloqueados no seu navegador. Para receber, libere as notificações nas configurações do navegador."),
     iphone: t("No iPhone: toque em Compartilhar, depois em Adicionar à Tela de Início. Abra a área pelo ícone novo e ative o aviso aqui."),
     falhou: t("Não foi possível ativar agora. Tente de novo em instantes."),
+    amanha: t("Amanhã tem uma carta nova para você."),
+    meAvise: t("Me avise amanhã"),
+  };
+}
+
+export function textosDoInstalar(t: (s: string) => string): TextosDoInstalar {
+  return {
+    titulo: t("O app no seu celular"),
+    texto: t("Abre com um toque, direto na sua área, sem procurar o link na conversa."),
+    instalar: t("Instalar o app"),
+    comoInstalar: t("Como instalar"),
+    pronto: t("Pronto! Abra pelo ícone novo na sua tela."),
+    passoCompartilhar: t("Toque em Compartilhar, na barra do Safari"),
+    passoAdicionar: t("Escolha Adicionar à Tela de Início"),
+    passoAbrir: t("Abra a área pelo ícone novo"),
+    android: t("No menu ⋮ do navegador, toque em Instalar app ou Adicionar à tela inicial."),
+    outroApp: t("Este navegador, de dentro de outro app, não instala. Toque em ⋮ ou ••• e escolha Abrir no navegador; depois instale por lá."),
+    copiar: t("Copiar o link"),
+    copiado: t("Link copiado"),
+  };
+}
+
+export function textosDaPrimeiraSemana(t: (s: string) => string): TextosDaPrimeiraSemana {
+  return {
+    sobretitulo: t("Sua primeira semana · Dia {n} de {total}"),
+    feito: t("Feito"),
+    amanha: t("Amanhã: {passo}"),
+    fazerAgora: t("Fazer agora"),
+    completaTitulo: t("Você completou a sua primeira semana ✦"),
+    completaTexto: t("{guia} já te conhece melhor. O que ela guardou de você fica na aba Você."),
+    verMemoria: t("Ver o que ela lembra"),
+    passos: {
+      carta: { titulo: t("Revele a sua carta do dia"), porque: t("É por ela que {guia} começa a te conhecer: uma carta por dia, a mesma o dia todo.") },
+      aviso: { titulo: t("Ligue o aviso da sua carta"), porque: t("Assim a carta te encontra, sem você precisar lembrar. Um aviso por dia, e você desliga quando quiser.") },
+      diario: { titulo: t("Escreva uma linha no diário"), porque: t("O que a carta de hoje mexeu em você? Uma linha basta, e só você lê.") },
+      sinais: { titulo: t("Anote um sinal"), porque: t("Alguém apareceu, sumiu ou mandou mensagem? Anotar ajuda a enxergar o padrão com calma.") },
+      mesa: { titulo: t("Faça uma pergunta às cartas"), porque: t("Na mesa, você pergunta o que quiser e as cartas respondem na hora.") },
+      vela: { titulo: t("Acenda uma vela por alguém"), porque: t("Uma intenção por 7 dias, por você ou por quem você ama.") },
+      conversa: { titulo: t("Conte para {guia} como foi a sua semana"), porque: t("Ela lê e responde. É assim que o acompanhamento fica do seu jeito.") },
+    },
   };
 }
 

@@ -68,6 +68,9 @@ export function convidarParaOAviso(p: { diasDeVisita: number; jaViuValor: boolea
 /** O evento da janela que a área dispara quando a pessoa acaba de ver valor (revelou a carta, leu a mesa). */
 export const EVENTO_DE_VALOR = "area-viu-valor";
 
+/** A jornada da primeira semana pede o aviso: o convite volta mesmo se ela tinha tocado em "Agora não". */
+export const EVENTO_PEDIR_AVISO = "area-pedir-aviso";
+
 export function configDosAvisos(bruto: Partial<ConfigDosAvisos> | undefined): ConfigDosAvisos {
   return { ativo: bruto?.ativo ?? false, hora: bruto?.hora ?? HORA_PADRAO_DO_AVISO };
 }
