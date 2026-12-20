@@ -15860,7 +15860,7 @@ export const DICIONARIO: Traducoes = {
   "Indicação de uma amiga": { es: "Recomendación de una amiga" },
   "Indique uma amiga": { es: "Recomienda a una amiga" },
   "Mande o seu link para quem precisa. Quando ela fizer o primeiro trabalho, você ganha {creditos} créditos aqui.": { es: "Envía tu enlace a quien lo necesite. Cuando ella haga su primer trabajo, ganas {creditos} créditos aquí." },
-  "Quero te indicar um atendimento que me ajudou muito. Toca no link e manda a mensagem:": { es: "Quiero recomendarte una atención que me ayudó mucho. Toca el enlace y envía el mensaje:" },
+  "Lembrei de você: este é o link do atendimento de tarot que eu uso. Se quiser conhecer, é só tocar:": { es: "Me acordé de ti: este es el enlace de la lectura de tarot que yo uso. Si quieres conocerla, solo toca:" },
   "Copiar meu link": { es: "Copiar mi enlace" },
   "Depoimentos": { es: "Testimonios" },
   "Todas as páginas": { es: "Todas las páginas" },

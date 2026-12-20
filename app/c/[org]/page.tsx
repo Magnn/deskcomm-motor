@@ -29,7 +29,7 @@ import { ceuDoNascimento } from "@/lib/area-do-cliente/ceu";
 import { bonusDoPacote, creditosDoPreco, pacoteEmDestaque } from "@/lib/area-do-cliente/creditos";
 import { carregarCarteira, codigoDeIndicacao, configDosCreditos } from "@/lib/area-do-cliente/creditos-servidor";
 import { caminhoDaIndicacao } from "@/lib/area-do-cliente/indicacao";
-import { destaqueDeHoje, fraseDoDia, lembrancaDaMesa } from "@/lib/area-do-cliente/hoje";
+import { destaqueDeHoje, fraseDoDia, lembrancaDaMesa, naProvaDoInicioEnxuto } from "@/lib/area-do-cliente/hoje";
 import { numeroDoDia } from "@/lib/area-do-cliente/numero-do-dia";
 import { ehSigno, horoscopoDoDia } from "@/lib/area-do-cliente/horoscopo";
 import { gracasRecebidas, velaAberta } from "@/lib/area-do-cliente/intencao-servidor";
@@ -367,6 +367,7 @@ export default async function AreaDoCliente({ params, searchParams }: Props) {
   return (
     <VistaDaArea
       idioma={idioma}
+      inicioEnxuto={naProvaDoInicioEnxuto(sessao.contactId)}
       google={comGoogle}
       cartas={cartasDaVitrine}
       classeDaFonte={fontesDaArea.variable}
