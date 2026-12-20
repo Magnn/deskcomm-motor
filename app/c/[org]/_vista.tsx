@@ -64,6 +64,8 @@ import type { LeituraDoQuizNaArea } from "@/lib/area-do-cliente/leitura-do-quiz"
 import { LeiturasDoQuiz, type TextosDasLeiturasDoQuiz } from "./_leituras-do-quiz";
 import { MapaAstral, type TextosDoMapa } from "./_mapa";
 import { MemoriasDaArea } from "./_memorias";
+import { MemoriaDaGuiaNaArea, ceuNumaLinha } from "./_memoria";
+import type { MemoriaDaGuia } from "@/lib/area-do-cliente/memoria";
 import { CartaoDaVitrine, DestaqueDaLoja, LinhaDaVitrine, ProvedorDasCartas, Prateleira } from "./_vitrine";
 
 type Traduzir = (texto: string) => string;
@@ -282,6 +284,8 @@ export interface VistaDaAreaProps {
   /** O ritual de hoje (`lib/area-do-cliente/ritual.ts`): os passos e quais já foram feitos. */
   ritual: { passos: Array<{ passo: PassoDoRitual; feito: boolean }>; cartaJaRevelada: boolean };
   tr: TextosDoRitual;
+  /** O que a guia lembra dela (`lib/area-do-cliente/memoria.ts`); `null` = a leitura falhou e a seção some. */
+  memoria?: MemoriaDaGuia | null;
   /** O teste do início enxuto (`naProvaDoInicioEnxuto`): o céu numa linha e uma coisa em evidência depois do ritual. */
   inicioEnxuto?: boolean;
 }
@@ -802,6 +806,21 @@ export function VistaDaArea(p: VistaDaAreaProps) {
               ))}
             </ul>
           </section>
+        ) : null}
+
+        {/* O que a guia lembra dela, com o esquecer: depois do que é dela, antes do pedido de e-mail. */}
+        {p.memoria ? (
+          <MemoriaDaGuiaNaArea
+            slug={slug}
+            m={p.memoria}
+            guia={p.guia.nome?.trim() || titulo}
+            ceu={ceuNumaLinha(p.ceu, p.tp)}
+            foco={p.perfil.foco ? p.tp.focos[p.perfil.foco].tema : null}
+            t={t}
+            tx={tx}
+            tag={tag}
+            fuso={fuso}
+          />
         ) : null}
 
         {/* Um pedido só por visita: guardar o acesso. Discreto, depois do que é dela. */}

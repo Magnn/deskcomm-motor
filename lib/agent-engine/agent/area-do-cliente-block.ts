@@ -29,7 +29,7 @@ import type { Queryable } from "../queue/queue";
 const TETO = 1400;
 const LEITURAS = 5;
 
-const NOME_DO_QUIZ: Record<string, string> = {
+export const NOME_DO_QUIZ: Record<string, string> = {
   par: "O Retrato do Par",
   prosperidade: "O Código da Prosperidade",
   caminhos: "Abrir os Caminhos",
