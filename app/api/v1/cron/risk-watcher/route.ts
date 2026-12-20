@@ -38,6 +38,7 @@ import { ok, fail } from "@/lib/api/wrappers";
 import { logger } from "@/lib/logger";
 import { venceReativacoes } from "@/lib/leads/reactivation";
 import { observaTravessias } from "@/lib/leads/risk-worker";
+import { lerTodasAsLinhas, LINHAS_POR_PAGINA } from "@/lib/leads/risk-seed";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { autorizaCron } from "@/lib/auth/cron-auth";
 
@@ -55,18 +56,32 @@ async function handle(req: NextRequest): Promise<Response> {
 
   const admin = createAdminClient();
 
-  const { data: rows, error } = await admin
-    .from("crm_leads")
-    .select("organization_id")
-    .eq("status", "open");
-  if (error) {
-    logger.error("[risk-watcher] query failed", { error: error.message, requestId });
+  // Paginado: com o corte de 1.000 linhas do PostgREST, uma org com milhares de
+  // negócios abertos ocupava a resposta inteira e as outras nunca eram vigiadas.
+  let rows: Array<{ id: string; organization_id: string }>;
+  try {
+    rows = await lerTodasAsLinhas<{ id: string; organization_id: string }>(
+      (depoisDe) => {
+        const q = admin
+          .from("crm_leads")
+          .select("id, organization_id")
+          .eq("status", "open")
+          .order("id", { ascending: true })
+          .limit(LINHAS_POR_PAGINA);
+        return depoisDe === null ? q : q.gt("id", depoisDe);
+      },
+      (r) => r.id,
+      "risk-watcher",
+    );
+  } catch (e) {
+    logger.error("[risk-watcher] query failed", {
+      error: e instanceof Error ? e.message : String(e),
+      requestId,
+    });
     return fail("internal_error", "Failed to list organizations.", 500, { requestId });
   }
 
-  const orgs = [
-    ...new Set(((rows ?? []) as Array<{ organization_id: string }>).map((r) => r.organization_id)),
-  ].slice(0, ORG_LIMIT);
+  const orgs = [...new Set(rows.map((r) => r.organization_id))].slice(0, ORG_LIMIT);
 
   let travessias = 0;
   let esfriaram = 0;
