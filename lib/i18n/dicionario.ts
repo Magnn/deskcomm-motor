@@ -15708,7 +15708,7 @@ export const DICIONARIO: Traducoes = {
   "Visualizou e não respondeu": { es: "Vio y no respondió" },
   "Sumiu": { es: "Desapareció" },
   "Vi com outra pessoa": { es: "Lo vi con otra persona" },
-  "O que {guia} lembra de você": { es: "Lo que {guia} recuerda de ti" },
+  "{guia} lembra de você": { es: "{guia} te recuerda" },
   "Tudo o que ela usa para te acompanhar está aqui, e você pode pedir para esquecer. O seu diário ela nunca lê.": { es: "Todo lo que ella usa para acompañarte está aquí, y puedes pedir que lo olvide. Tu diario ella nunca lo lee." },
   "Ainda não há nada guardado sobre você.": { es: "Todavía no hay nada guardado sobre ti." },
   "O que você contou": { es: "Lo que contaste" },
