@@ -180,8 +180,12 @@ umask 077
 : > "$DESTINO"
 echo "$CRONS" | while IFS='|' read -r quando timeout rota; do
   [ -n "$rota" ] || continue
-  printf '%s curl -fsS -m%s -H '"'"'Authorization: Bearer %s'"'"' "%s/%s" >/dev/null 2>&1\n' \
-    "$quando" "$timeout" "$SEGREDO_SEGURO" "$APP_ORIGIN" "$rota" >> "$DESTINO"
+  # O corpo vai para /dev/null; a FALHA vai para o log do contêiner (o stderr do
+  # PID 1, que é o que `docker logs` mostra). Antes as duas iam para /dev/null, e
+  # um cron respondendo 500 ou estourando o tempo a cada minuto não deixava rastro
+  # em lugar nenhum (achado do pente fino de 20/12/2026).
+  printf '%s curl -fsS -o /dev/null -m%s -H '"'"'Authorization: Bearer %s'"'"' "%s/%s" 2>/proc/1/fd/2 || echo "scheduler: cron falhou: %s" >/proc/1/fd/2\n' \
+    "$quando" "$timeout" "$SEGREDO_SEGURO" "$APP_ORIGIN" "$rota" "$rota" >> "$DESTINO"
 done
 
 exec crond -f -l 2

@@ -10,3 +10,4 @@ O servidor de dados entrega no máximo 1.000 linhas por consulta e corta o resto
 - **Painel de uso da plataforma:** soma mensagens, conversas e custo de IA de verdade (mostrava no máximo mil de cada).
 - **Painel de vendas:** a tabela de vendas não perde nome nem canal quando o período tem centenas de clientes.
 - **Configurações › Tokens:** as credenciais temporárias que o agente cria a cada atendimento não aparecem mais na lista e não escondem os tokens criados por pessoas.
+- **Agendador:** quando uma rotina automática falha ou estoura o tempo, o motivo aparece no log do contêiner `scheduler` (antes ia para o lixo, sem deixar rastro).
