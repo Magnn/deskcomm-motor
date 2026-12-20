@@ -32,6 +32,7 @@ import {
   type TextosDaArea,
 } from "./_client";
 import { AbasDaArea, BotaoIrParaAba, type AbaDaArea } from "./_abas";
+import { AnaliseNaArea, type AnaliseDaArea } from "./_analise";
 import { CatalogoDeGuias, type TextosDoCatalogo } from "./_catalogo";
 import type { GuiaDoCatalogo } from "@/lib/area-do-cliente/guias";
 import { SimboloDaArea } from "./_simbolo";
@@ -288,6 +289,8 @@ export interface VistaDaAreaProps {
   tr: TextosDoRitual;
   /** O que a guia lembra dela (`lib/area-do-cliente/memoria.ts`); `null` = a leitura falhou e a seção some. */
   memoria?: MemoriaDaGuia | null;
+  /** A medição de uso pelo PostHog (`_analise.tsx`); `null` = sem chave configurada, nenhum script carrega. */
+  analise?: AnaliseDaArea | null;
   /** O teste do início enxuto (`naProvaDoInicioEnxuto`): o céu numa linha e uma coisa em evidência depois do ritual. */
   inicioEnxuto?: boolean;
 }
@@ -1150,6 +1153,7 @@ export function VistaDaArea(p: VistaDaAreaProps) {
         />
       </EtapasDaArea>
       </ProvedorDasCartas>
+      {p.analise ? <AnaliseNaArea a={p.analise} /> : null}
       {/* Quem chega do quiz com a leitura (`?leitura=`) lê primeiro; as 3 perguntas ficam para a próxima visita. */}
       {!p.perfil.feito && !p.leituraAberta ? (
         <EntradaDaArea slug={slug} nome={dados.contato.primeiroNome} jaSabeONascimento={Boolean(dados.contato.nascimento)} tx={tx} te={p.tp} />

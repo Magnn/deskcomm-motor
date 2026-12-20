@@ -326,6 +326,24 @@ export function tipoDoArquivo(mime: string): "audio" | "image" | null {
   return null;
 }
 
+/**
+ * O tipo REAL do arquivo, pelos primeiros bytes — o MIME que o navegador declara é dado da cliente e pode mentir
+ * (um executável chamado `foto.jpg` chega com `image/jpeg`). Só os formatos que a área aceita; `null` = nenhum.
+ * Áudio vale pela assinatura e não pelo subtipo declarado: o Safari grava `audio/mp4` e há navegador que diz `webm`.
+ */
+export function mimePelosBytes(b: Uint8Array): string | null {
+  const ascii = (de: number, ate: number) => String.fromCharCode(...b.subarray(de, ate));
+  if (b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return "image/jpeg";
+  if (ascii(0, 8) === "\x89PNG\r\n\x1a\n") return "image/png";
+  if (ascii(0, 4) === "RIFF" && ascii(8, 12) === "WEBP") return "image/webp";
+  if (ascii(0, 4) === "RIFF" && ascii(8, 12) === "WAVE") return "audio/wav";
+  if (ascii(4, 8) === "ftyp") return /^(heic|heix|heim|heis|mif1|msf1)/.test(ascii(8, 12)) ? "image/heic" : "audio/mp4";
+  if (b[0] === 0x1a && b[1] === 0x45 && b[2] === 0xdf && b[3] === 0xa3) return "audio/webm";
+  if (ascii(0, 4) === "OggS") return "audio/ogg";
+  if (ascii(0, 3) === "ID3" || (b[0] === 0xff && (b[1]! & 0xe0) === 0xe0)) return (b[1]! & 0x06) === 0 ? "audio/aac" : "audio/mpeg";
+  return null;
+}
+
 const EXTENSAO: Record<string, string> = {
   "audio/webm": "webm",
   "audio/ogg": "ogg",
@@ -336,6 +354,7 @@ const EXTENSAO: Record<string, string> = {
   "image/png": "png",
   "image/webp": "webp",
   "image/heic": "heic",
+  "audio/wav": "wav",
 };
 
 /** A prévia da conversa no Desk para o que chegou pela área. */
@@ -367,11 +386,13 @@ export async function receberDaArea(
     corpo = args.conteudo.texto;
   } else {
     const t = tipoDoArquivo(args.conteudo.mime);
-    if (!t || args.conteudo.bytes.byteLength === 0 || args.conteudo.bytes.byteLength > TETO_DO_ARQUIVO_BYTES) {
+    const real = mimePelosBytes(args.conteudo.bytes);
+    if (!t || !real || tipoDoArquivo(real) !== t || args.conteudo.bytes.byteLength > TETO_DO_ARQUIVO_BYTES) {
       return { ok: false, motivo: "arquivo_recusado" };
     }
     tipo = t;
-    mime = args.conteudo.mime.split(";")[0]!.trim().toLowerCase();
+    // Grava com o tipo dos bytes: é ele que o bucket serve e que a transcrição/visão recebe.
+    mime = real;
     tamanho = args.conteudo.bytes.byteLength;
     corpo = args.conteudo.legenda;
     // O caminho é o da conversa: é o que o envio e a área conferem (`isMediaPathOwnedBy`).
