@@ -1212,7 +1212,7 @@ interface EnvioLiberado {
  * Só se solta a transação onde ela não protege nada durante o envio:
  * - canal SEM risco de banimento: pacing e janela de cópias (as leituras racy por número) não armam,
  *   e a vez é do contato — que a fila já garante, um job rodando por contato
- *   (`uniq_job_queue_one_running_per_contact`). Com risco (WAHA), a fila do NÚMERO é o anti-ban: fica.
+ *   (`uniq_job_queue_one_running_per_contact`). Com risco (`banRisk`), a fila do NÚMERO é o anti-ban: fica.
  * - sem entrega de Meet: `fn_meet_delivery_policy` trava a linha (`for update`) até o envio sair.
  * - sem resposta aprovada à mão: o recibo dela é conferido contra a mesma tentativa; fica como era.
  */
