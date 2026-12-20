@@ -6,9 +6,11 @@
  * que sai (`gravar`): se o processo cair no meio, a volta não publica de novo o que já saiu.
  *
  * Pinterest sai de uma vez (pin de foto). Kwai não tem API: na hora marcada a conta vira `manual: "pendente"` e a
- * publicação fica `a_postar` até a pessoa marcar "postei".
+ * publicação fica `a_postar` até a pessoa marcar "postei". TikTok: o vídeo vai para a caixa de entrada do app (como o
+ * contêiner do Instagram, acompanhado nos passos seguintes) e, quando chega lá, também fica `a_postar`.
  */
 import { PinterestError, criarPin } from "@/lib/channels/pinterest/api";
+import { TiktokError, enviarParaACaixa, estadoDoEnvio } from "@/lib/channels/tiktok/api";
 import { GraphError, conteinerNoInstagram, estadoDoConteiner, publicarConteiner, publicarNoFacebook, type Fetch, type Midia } from "@/lib/channels/messenger/publicar";
 import { PRAZO_DO_PROCESSAMENTO_MS, contaResolvida, statusFinal, type Formato, type Rede, type ResultadoDaConta, type StatusDaPublicacao } from "./regras";
 
@@ -46,7 +48,7 @@ export interface DepsDoMotor {
 }
 
 const mensagem = (e: unknown): string =>
-  (e instanceof GraphError || e instanceof PinterestError ? e.detalhe : e instanceof Error ? e.message : String(e)).slice(0, 300);
+  (e instanceof GraphError || e instanceof PinterestError || e instanceof TiktokError ? e.detalhe : e instanceof Error ? e.message : String(e)).slice(0, 300);
 
 async function pinNoPinterest(p: PublicacaoParaProcessar, c: ContaParaPublicar, d: DepsDoMotor): Promise<ResultadoDaConta> {
   const pasta = p.detalhes?.pastas?.[c.id];
@@ -81,6 +83,29 @@ async function passoDoInstagram(p: PublicacaoParaProcessar, c: ContaParaPublicar
   return { ...base, container, container_desde: desde };
 }
 
+async function passoDoTiktok(p: PublicacaoParaProcessar, c: ContaParaPublicar, atual: ResultadoDaConta | undefined, d: DepsDoMotor): Promise<ResultadoDaConta> {
+  const base: ResultadoDaConta = { rede: "tiktok" };
+  let container = atual?.container;
+  let desde = atual?.container_desde;
+  if (!container) {
+    if (p.midia?.tipo !== "video") return { ...base, erro: "o TikTok precisa de um vídeo" };
+    const res = await d.fetch(p.midia.url, { signal: AbortSignal.timeout(120_000) });
+    if (!res.ok) return { ...base, erro: `não deu para ler o vídeo guardado (HTTP ${res.status})` };
+    const video = new Uint8Array(await res.arrayBuffer());
+    container = await enviarParaACaixa(d.fetch, c.token, video, /\.mov$/i.test(p.midia.url) ? "video/quicktime" : "video/mp4");
+    desde = d.agora.toISOString();
+    await d.gravar({ ...p.resultado, [c.id]: { ...base, container, container_desde: desde } });
+  }
+  const e = await estadoDoEnvio(d.fetch, c.token, container);
+  if (e.estado === "na_caixa") return { ...base, manual: "pendente", caixa: true };
+  if (e.estado === "publicado") return { ...base, id: e.id ?? container, link: e.id ? `https://www.tiktok.com/video/${e.id}` : null };
+  if (e.estado === "falhou") return { ...base, erro: `o TikTok recusou o vídeo: ${e.motivo}` };
+  if (desde && d.agora.getTime() - new Date(desde).getTime() > PRAZO_DO_PROCESSAMENTO_MS) {
+    return { ...base, erro: "o TikTok não terminou de receber o vídeo em 30 minutos" };
+  }
+  return { ...base, container, container_desde: desde };
+}
+
 /** Um passo em cada conta ainda não resolvida. `contas` só traz as conexões vivas desta organização. */
 export async function processarPublicacao(
   p: PublicacaoParaProcessar,
@@ -101,6 +126,8 @@ export async function processarPublicacao(
           ? { rede: "kwai", manual: "pendente" }
           : c.rede === "pinterest"
           ? await pinNoPinterest(p, c, d)
+          : c.rede === "tiktok"
+          ? await passoDoTiktok({ ...p, resultado }, c, resultado[id], d)
           : c.rede === "facebook"
             ? { rede: "facebook", ...(await (async () => {
                 const postId = await publicarNoFacebook(d.fetch, { pageId: c.ref, token: c.token, formato: p.formato, texto: p.texto, midia: p.midia });

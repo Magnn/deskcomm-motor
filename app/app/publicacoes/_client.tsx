@@ -26,9 +26,9 @@ import { useT } from "@/hooks/i18n/useT";
 import { apiClient } from "@/lib/api/client";
 import { copyToClipboard } from "@/lib/clipboard";
 import { LIMITES_DO_PINTEREST, problemaDaPublicacao, type Formato } from "@/lib/publicacoes/regras";
-import { CaretLeft, CaretRight, Copy, DownloadSimple, FacebookLogo, InstagramLogo, PinterestLogo, Plus, Trash, VideoCamera } from "@/lib/ui/icons";
+import { CaretLeft, CaretRight, Copy, DownloadSimple, FacebookLogo, InstagramLogo, PinterestLogo, Plus, TiktokLogo, Trash, VideoCamera } from "@/lib/ui/icons";
 
-type Rede = "facebook" | "instagram" | "pinterest" | "kwai";
+type Rede = "facebook" | "instagram" | "pinterest" | "kwai" | "tiktok";
 
 interface Detalhes {
   pinterest: { titulo: string; link: string; alt: string } | null;
@@ -51,7 +51,7 @@ interface Publicacao {
   contas: string[];
   agendado_para: string;
   status: string;
-  resultado: Record<string, { rede: Rede; id?: string; link?: string | null; erro?: string; container?: string; manual?: "pendente" }>;
+  resultado: Record<string, { rede: Rede; id?: string; link?: string | null; erro?: string; container?: string; manual?: "pendente"; caixa?: boolean }>;
   detalhes?: Partial<Detalhes> | null;
   midia_url?: string | null;
 }
@@ -214,6 +214,7 @@ function IconeDaRede({ rede }: { rede: Rede }) {
   if (rede === "instagram") return <InstagramLogo className="size-4" aria-hidden />;
   if (rede === "pinterest") return <PinterestLogo className="size-4" aria-hidden />;
   if (rede === "kwai") return <VideoCamera className="size-4" aria-hidden />;
+  if (rede === "tiktok") return <TiktokLogo className="size-4" aria-hidden />;
   return <FacebookLogo className="size-4" aria-hidden />;
 }
 
@@ -226,6 +227,10 @@ function useAvisoDaVolta() {
     const erro = q.get("erro");
     if (!conectado && !erro) return;
     if (conectado === "pinterest") toast.success(t("Pinterest conectado. Já dá para agendar pins."));
+    if (conectado === "tiktok") toast.success(t("TikTok conectado. Na hora marcada o vídeo chega na caixa de entrada do app."));
+    if (erro === "tiktok_nao_configurado") toast.error(t("O TikTok ainda não está configurado nesta instalação (faltam TIKTOK_CLIENT_KEY e TIKTOK_CLIENT_SECRET)."));
+    else if (erro === "tiktok_recusado") toast.error(t("A conexão com o TikTok foi cancelada."));
+    else if (erro?.startsWith("tiktok_")) toast.error(t("Não deu para conectar o TikTok. Tente de novo."));
     if (erro === "pinterest_nao_configurado") toast.error(t("O Pinterest ainda não está configurado nesta instalação (faltam PINTEREST_APP_ID e PINTEREST_APP_SECRET)."));
     else if (erro === "pinterest_recusado") toast.error(t("A conexão com o Pinterest foi cancelada."));
     else if (erro?.startsWith("pinterest_")) toast.error(t("Não deu para conectar o Pinterest. Tente de novo."));
@@ -239,7 +244,7 @@ function OutrasVitrines({ contas }: { contas: Conta[] }) {
   const qc = useQueryClient();
   useAvisoDaVolta();
   const [kwai, setKwai] = useState<string | null>(null);
-  const outras = contas.filter((c) => c.rede === "pinterest" || c.rede === "kwai");
+  const outras = contas.filter((c) => c.rede === "pinterest" || c.rede === "kwai" || c.rede === "tiktok");
   const adicionar = useMutation({
     mutationFn: (nome: string) => apiClient.post("/api/v1/publicacoes/contas", { rede: "kwai", nome }),
     onSuccess: () => {
@@ -269,6 +274,11 @@ function OutrasVitrines({ contas }: { contas: Conta[] }) {
       <Button variant="outline" size="sm" asChild>
         <a href="/api/v1/pinterest/oauth/start" data-testid="conectar-pinterest">
           <PinterestLogo /> {outras.some((c) => c.rede === "pinterest") ? t("Reconectar Pinterest") : t("Conectar Pinterest")}
+        </a>
+      </Button>
+      <Button variant="outline" size="sm" asChild>
+        <a href="/api/v1/tiktok/oauth/start" data-testid="conectar-tiktok">
+          <TiktokLogo /> {outras.some((c) => c.rede === "tiktok") ? t("Reconectar TikTok") : t("Conectar TikTok")}
         </a>
       </Button>
       {kwai === null ? (
@@ -324,7 +334,7 @@ function EscolhaDaPasta({ conta, valor, aoMudar }: { conta: Conta; valor: string
 }
 
 /** Kwai na hora: baixar o vídeo, copiar a legenda, postar no celular e marcar. */
-function PostarNoKwai({ publicacao, conta }: { publicacao: Publicacao; conta: string }) {
+function PostarNoKwai({ publicacao, conta, caixa }: { publicacao: Publicacao; conta: string; caixa: boolean }) {
   const t = useT();
   const qc = useQueryClient();
   const [link, setLink] = useState("");
@@ -338,9 +348,13 @@ function PostarNoKwai({ publicacao, conta }: { publicacao: Publicacao; conta: st
   });
   return (
     <div className="mt-1 space-y-2" data-testid="postar-no-kwai">
-      <p className="text-warning-fg">{t("Hora de postar no Kwai: baixe o vídeo, copie a legenda e poste pelo celular.")}</p>
+      <p className="text-warning-fg">
+        {caixa
+          ? t("O vídeo já está na caixa de entrada do TikTok: abra o app, cole a legenda e publique.")
+          : t("Hora de postar no Kwai: baixe o vídeo, copie a legenda e poste pelo celular.")}
+      </p>
       <div className="flex flex-wrap gap-2">
-        {publicacao.midia_url ? (
+        {publicacao.midia_url && !caixa ? (
           <Button size="sm" variant="outline" asChild>
             <a href={publicacao.midia_url} download target="_blank" rel="noopener noreferrer">
               <DownloadSimple /> {t("Baixar o vídeo")}
@@ -353,7 +367,7 @@ function PostarNoKwai({ publicacao, conta }: { publicacao: Publicacao; conta: st
           </Button>
         ) : null}
       </div>
-      <Input placeholder={t("Link do post no Kwai (opcional)")} value={link} onChange={(e) => setLink(e.target.value)} />
+      <Input placeholder={caixa ? t("Link do post no TikTok (opcional)") : t("Link do post no Kwai (opcional)")} value={link} onChange={(e) => setLink(e.target.value)} />
       <Button size="sm" disabled={postei.isPending} onClick={() => postei.mutate()}>
         {t("Postei")}
       </Button>
@@ -458,7 +472,7 @@ function Editor({ dia, publicacao, contas, aoFechar }: { dia: Date; publicacao: 
                         {t("Ver o post")}
                       </a>
                     ) : null}
-                    {r?.manual === "pendente" && !r.id ? <PostarNoKwai publicacao={publicacao} conta={id} /> : null}
+                    {r?.manual === "pendente" && !r.id ? <PostarNoKwai publicacao={publicacao} conta={id} caixa={!!r.caixa} /> : null}
                     {r?.id === "manual" ? <p className="text-muted-foreground">{t("Postado à mão.")}</p> : null}
                     {!r?.erro && !r?.id && !r?.manual ? <p className="text-muted-foreground">{r?.container ? t("O Instagram está processando o vídeo.") : t("Ainda não saiu.")}</p> : null}
                   </div>

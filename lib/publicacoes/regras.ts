@@ -11,12 +11,13 @@
  * - Story do Facebook precisa de foto ou vídeo.
  * - Pinterest (0995): só pin de foto (JPG ou PNG), com título; a pasta é conferida em `entrada.ts`.
  * - Kwai (0995): sem API de postagem — precisa de vídeo, e na hora marcada vira lembrete (`a_postar`).
+ * - TikTok (0996): precisa de vídeo; vai para a caixa de entrada do TikTok e a pessoa publica pelo app (`a_postar`).
  *
  * Pura.
  */
 export const FORMATOS = ["post", "reels", "story"] as const;
 export type Formato = (typeof FORMATOS)[number];
-export type Rede = "facebook" | "instagram" | "pinterest" | "kwai";
+export type Rede = "facebook" | "instagram" | "pinterest" | "kwai" | "tiktok";
 
 /** Os limites do pin (os mesmos de `lib/channels/pinterest/api.ts`, repetidos aqui porque esta camada é pura). */
 export const LIMITES_DO_PINTEREST = { titulo: 100, descricao: 800, alt: 500 } as const;
@@ -62,6 +63,10 @@ export function problemaDaPublicacao(r: Rascunho): string | null {
     if (link && !/^https:\/\/\S+$/.test(link)) return "O link do pin precisa começar com https://.";
   }
   if (r.redes.includes("kwai") && r.midia?.tipo !== "video") return "O Kwai precisa de um vídeo.";
+  if (r.redes.includes("tiktok")) {
+    if (r.midia?.tipo !== "video") return "O TikTok precisa de um vídeo.";
+    if (r.formato === "story") return "No TikTok sai post ou Reels, não Story.";
+  }
   return null;
 }
 
@@ -69,8 +74,10 @@ export interface ResultadoDaConta {
   rede: Rede;
   id?: string;
   link?: string | null;
-  /** Kwai: a hora chegou e falta a pessoa postar (`postei` grava `id: "manual"`). */
+  /** Kwai: a hora chegou e falta a pessoa postar (`postei` grava `id: "manual"`). TikTok: o vídeo já está na caixa
+   * de entrada do app e falta ela publicar (`caixa: true`). */
   manual?: "pendente";
+  caixa?: boolean;
   /** O contêiner do Instagram ainda em processamento. */
   container?: string;
   container_desde?: string;
