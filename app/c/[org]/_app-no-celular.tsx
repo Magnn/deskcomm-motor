@@ -16,6 +16,7 @@ import * as React from "react";
 import { Check, Copy, Download, Share, Sparkles, Square } from "@/components/area/icones";
 
 import { aparelhoDoNavegador, type Aparelho } from "@/lib/area-do-cliente/aparelho";
+import { copyToClipboard } from "@/lib/clipboard";
 
 import { CARTAO, SERIF, SOBRETITULO } from "./_tema";
 
@@ -121,7 +122,7 @@ export function ComoInstalar({ aparelho, ti }: { aparelho: Aparelho; ti: TextosD
         <p>{ti.outroApp}</p>
         <button
           type="button"
-          onClick={() => void navigator.clipboard?.writeText(window.location.href).then(() => setCopiado(true)).catch(() => undefined)}
+          onClick={() => void copyToClipboard(window.location.href).then((ok) => setCopiado(ok))}
           className="mt-3 inline-flex h-11 items-center gap-2 rounded-full border border-[#c9a54e]/60 px-5 text-sm font-semibold text-[#f0dca8]"
         >
           {copiado ? <Check className="size-4" aria-hidden /> : <Copy className="size-4" aria-hidden />}
