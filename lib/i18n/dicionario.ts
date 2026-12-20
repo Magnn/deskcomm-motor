@@ -2922,6 +2922,8 @@ export const DICIONARIO: Traducoes = {
   "Política": { es: "Política" },
   "Conversa": { es: "Conversación" },
   "Catálogo": { es: "Catálogo" },
+  // Aba da área do cliente com as guias (antes "Catálogo"; a conversa era "Guia" e as duas se confundiam).
+  "Guias": { es: "Guías" },
   Fonte: { es: "Fuente" },
   "Mostrar citações da resposta": { es: "Mostrar referencias de la respuesta" },
   "Perguntas frequentes do tenant.": { es: "Preguntas frecuentes del tenant." },

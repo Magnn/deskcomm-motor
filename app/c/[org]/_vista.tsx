@@ -339,7 +339,7 @@ export function VistaDaArea(p: VistaDaAreaProps) {
   const recado = recadoDaEmpresa(dados.conversa, p.agora);
   // Quem terminou o trabalho vê um próximo passo; o primeiro da vitrine que ela ainda não tem.
   const proximo = vitrine[0] ? { nome: vitrine[0].nome, descricao: vitrine[0].descricao ?? null } : null;
-  const rotulos = { hoje: t("Hoje"), trabalho: t("Você"), conversa: t("Guia"), explorar: t("Leituras"), catalogo: t("Catálogo") };
+  const rotulos = { hoje: t("Hoje"), trabalho: t("Você"), conversa: t("Conversa"), explorar: t("Leituras"), catalogo: t("Guias") };
 
   /** O topo das abas que não são a Hoje: o mesmo céu, mais baixo, com o nome da aba. */
   const topo = (nome: string) => (
@@ -851,7 +851,7 @@ export function VistaDaArea(p: VistaDaAreaProps) {
 
   const catalogo = (
     <>
-      {topo(t("Catálogo"))}
+      {topo(t("Guias"))}
       <div className={corpo}>
         <CatalogoDeGuias guia={p.catalogo.guia} guias={p.catalogo.guias} cor={cor} tc={p.tcat} />
         {vitrine.length > 0 ? (

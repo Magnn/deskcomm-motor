@@ -51,6 +51,7 @@ export const AREA_IT: Record<string, string> = {
   "Não": "No",
   "Sempre": "Sempre",
   "Conversa": "Conversazione",
+  "Guias": "Guide",
   "ativo": "attivo",
   "Confiança": "Fiducia",
   "Tentar de novo": "Riprova",
