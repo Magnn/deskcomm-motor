@@ -580,6 +580,11 @@ const schema = z.object({
   PINTEREST_APP_ID: z.string().optional().default(""),
   PINTEREST_APP_SECRET: z.string().optional().default(""),
 
+  // TikTok — o app da INSTALAÇÃO (developers.tiktok.com: Login Kit + Content Posting API) que manda o vídeo do
+  // calendário para a caixa de entrada do TikTok (lib/channels/tiktok). Configurado = ter as duas chaves.
+  TIKTOK_CLIENT_KEY: z.string().optional().default(""),
+  TIKTOK_CLIENT_SECRET: z.string().optional().default(""),
+
   // Google Ads — credencial da INSTALAÇÃO, não da organização (migration 0307).
   // O developer token pertence a quem construiu o software, não à conta de
   // anúncios de cada cliente: uma instalação usa o MESMO token pra reportar
