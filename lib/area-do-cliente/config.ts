@@ -353,6 +353,22 @@ export const configDaAreaSchema = z.strictObject({
       minimo_cents: z.number().int().min(100).max(100_000).default(500),
     })
     .optional(),
+  /**
+   * A MEDIÇÃO DE USO pelo PostHog (`app/c/[org]/_analise.tsx`, 20/12/2026): o que ela abre e toca na área, para saber onde
+   * para e o que a faz voltar. Sem cookie (memória da página), identificada só pelo id do contato — nunca nome, telefone
+   * ou e-mail — e a gravação de sessão com TODO texto e campo mascarado. `chave` é a chave pública do projeto (phc_…).
+   * Ausente = nenhum script carrega.
+   */
+  analise: z
+    .strictObject({
+      posthog_chave: z
+        .string()
+        .trim()
+        .regex(/^phc_[A-Za-z0-9_-]{20,100}$/, "a chave do projeto PostHog começa com phc_"),
+      posthog_host: z.enum(["https://eu.i.posthog.com", "https://us.i.posthog.com"]).default("https://eu.i.posthog.com"),
+      gravacao: z.boolean().default(true),
+    })
+    .optional(),
   /** Cor principal da área, em hex. Vazio = a cor do produto. */
   cor: z
     .string()
