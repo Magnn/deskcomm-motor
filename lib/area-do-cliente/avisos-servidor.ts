@@ -51,16 +51,55 @@ export interface RodadaDosAvisos {
 
 type Envio = (inscricao: { endpoint: string; keys: { p256dh: string; auth: string } }, corpo: string) => Promise<unknown>;
 
+/** O envio pelo web-push com as chaves VAPID da instalação, ou `null` quando elas não estão configuradas. */
+async function envioPadrao(): Promise<Envio | null> {
+  if (!vapidPronto()) return null;
+  webpush.setVapidDetails(await vapidSubject(), vapidPublica()!, env.VAPID_PRIVATE_KEY.trim());
+  return (inscricao, corpo) => webpush.sendNotification(inscricao, corpo, { TTL: 6 * 3600 });
+}
+
+/**
+ * Manda um aviso a TODOS os aparelhos deste contato. Devolve quantos receberam (0 = ninguém: quem chama cai no
+ * caminho de sempre). Aparelho que cancelou (404/410) sai da tabela. Nunca lança.
+ */
+export async function avisarOContato(
+  admin: SupabaseClient,
+  args: { organizationId: string; contactId: string; corpo: string },
+  enviar?: Envio,
+): Promise<number> {
+  try {
+    if (!vapidPronto()) return 0;
+    const mandar = enviar ?? (await envioPadrao());
+    if (!mandar) return 0;
+    const { data } = await admin
+      .from("area_avisos")
+      .select("id, endpoint, p256dh, auth")
+      .eq("organization_id", args.organizationId)
+      .eq("contact_id", args.contactId)
+      .limit(10);
+    let entregues = 0;
+    for (const a of (data ?? []) as Array<{ id: string; endpoint: string; p256dh: string; auth: string }>) {
+      try {
+        await mandar({ endpoint: a.endpoint, keys: { p256dh: a.p256dh, auth: a.auth } }, args.corpo);
+        entregues += 1;
+      } catch (err) {
+        const status = (err as { statusCode?: number }).statusCode;
+        if (status === 404 || status === 410) await admin.from("area_avisos").delete().eq("id", a.id).eq("organization_id", args.organizationId);
+        else logger.warn("[area.avisos] aviso ao contato falhou", { organization_id: args.organizationId, status: status ?? 0 });
+      }
+    }
+    return entregues;
+  } catch {
+    return 0;
+  }
+}
+
 /** A rodada: para cada empresa com avisos ligados e na hora marcada, um aviso por aparelho que ainda não recebeu hoje. */
 export async function enviarAvisosDoDia(admin: SupabaseClient, agora: Date, enviar?: Envio): Promise<RodadaDosAvisos> {
   const r: RodadaDosAvisos = { organizacoes: 0, enviados: 0, removidos: 0, falhas: 0 };
   if (!vapidPronto()) return r;
-  const mandar: Envio =
-    enviar ??
-    (await (async () => {
-      webpush.setVapidDetails(await vapidSubject(), vapidPublica()!, env.VAPID_PRIVATE_KEY.trim());
-      return (inscricao, corpo) => webpush.sendNotification(inscricao, corpo, { TTL: 6 * 3600 });
-    })());
+  const mandar = enviar ?? (await envioPadrao());
+  if (!mandar) return r;
 
   const { data: orgs, error } = await admin
     .from("organizations")

@@ -11,7 +11,7 @@
  * não mudou, só o momento em que ela aparece.
  */
 import * as React from "react";
-import { BookOpen, ChevronRight, Flame, Gift, HandHeart, Heart, Moon, Sparkles, Star, X, type LucideIcon } from "lucide-react";
+import { BookOpen, ChevronRight, Flame, Gift, HandHeart, Heart, Moon, Sparkles, Star, X, type LucideIcon } from "@/components/area/icones";
 
 import type { AbaDaArea } from "@/lib/area-do-cliente/abas";
 

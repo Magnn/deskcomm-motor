@@ -10,7 +10,7 @@
  */
 import * as React from "react";
 import { EVENTO_CONVERSA_ENVIADA } from "@/lib/area-do-cliente/ritual";
-import { ArrowUp, Camera, Check, CheckCheck, Copy, Mic, Square, Trash2, TriangleAlert } from "lucide-react";
+import { ArrowUp, Camera, Check, CheckCheck, Copy, Mic, Square, Trash2, TriangleAlert } from "@/components/area/icones";
 
 import type { MensagemDoChat } from "@/lib/area-do-cliente/chat";
 import { copyToClipboard } from "@/lib/clipboard";
@@ -45,7 +45,15 @@ const VISIVEL_MS = 3_000;
 const ESCONDIDO_MS = 20_000;
 const LINK = /(https?:\/\/[^\s]+)/g;
 
-/** O texto com os links tocáveis. */
+/** O negrito do WhatsApp (`*assim*`, sem espaço colado aos asteriscos), que o agente escreve para os dois canais. */
+const NEGRITO = /\*([^\s*](?:[^*\n]*[^\s*])?)\*/g;
+
+function ComNegrito({ texto }: { texto: string }) {
+  const partes = texto.split(NEGRITO);
+  return <>{partes.map((p, i) => (i % 2 === 1 ? <strong key={i} className="font-semibold">{p}</strong> : <React.Fragment key={i}>{p}</React.Fragment>))}</>;
+}
+
+/** O texto com os links tocáveis e o negrito. */
 function ComLinks({ texto }: { texto: string }) {
   const partes = texto.split(LINK);
   return (
@@ -56,7 +64,7 @@ function ComLinks({ texto }: { texto: string }) {
             {p}
           </a>
         ) : (
-          <React.Fragment key={i}>{p}</React.Fragment>
+          <ComNegrito key={i} texto={p} />
         ),
       )}
     </>
@@ -439,7 +447,7 @@ export function ChatDaArea({
             className="flex size-11 items-center justify-center rounded-full bg-[#e2c47a] text-[#1b1433] active:scale-95"
             data-testid="area-chat-parar-audio"
           >
-            <Square className="size-4" fill="currentColor" aria-hidden />
+            <Square className="size-4" weight="fill" aria-hidden />
           </button>
         </div>
       ) : (

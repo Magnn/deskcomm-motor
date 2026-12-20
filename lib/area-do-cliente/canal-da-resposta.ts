@@ -27,6 +27,8 @@ import type { ChannelProvider } from "@/lib/channels/types";
 
 import { lerConfigDaArea } from "./config";
 import { MARCA_DA_ENTREGA_DO_TRABALHO, MARCA_DO_AVISO, ORIGEM_DA_AREA } from "./marcas";
+import { avisoDaRespostaNoApp } from "./avisos";
+import { avisarOContato } from "./avisos-servidor";
 import { registrarEvento } from "./eventos";
 import { gerarToken, hashDoToken } from "./token";
 import { VALIDADE_DO_CONVITE_DIAS, caminhoPublicoDaArea, origemDaArea } from "./vocabulario";
@@ -187,9 +189,22 @@ export async function avisoDaResposta(
     const slug = (org as { slug?: string } | null)?.slug;
     if (!slug || !config.ativo) return null;
     const linhas = (entradas ?? []) as Array<{ created_at: string; metadata: Record<string, unknown> | null }>;
+    const vistoEm = ((sessoes ?? [])[0] as { last_seen_at?: string } | undefined)?.last_seen_at ?? null;
+    if (vistoEm && Date.now() - new Date(vistoEm).getTime() < AUSENTE_DEPOIS_DE_MS) return null;
+    // Com o aviso do app ligado, a resposta chega como notificação no celular dela e o WhatsApp fica de fora
+    // (20/12/2026, atendimento das clientes no app). Sem aparelho inscrito, segue o aviso pelo canal de sempre.
+    const pelaNotificacao = await avisarOContato(admin, {
+      organizationId: args.organizationId,
+      contactId: args.contactId,
+      corpo: JSON.stringify({
+        ...avisoDaRespostaNoApp({ titulo: config.titulo || "", slug, quem: config.guia?.nome ?? null, entregaDoTrabalho: args.entregaDoTrabalho }),
+        icon: `/c/${slug}/icone`,
+      }),
+    });
+    if (pelaNotificacao > 0) return null;
     const sai = deveAvisar(
       {
-        vistoEm: ((sessoes ?? [])[0] as { last_seen_at?: string } | undefined)?.last_seen_at ?? null,
+        vistoEm,
         avisadoEm: ((avisos ?? [])[0] as { created_at?: string } | undefined)?.created_at ?? null,
         ultimaEntradaEm: linhas[0]?.created_at ?? null,
         ultimaEntradaPeloCanalEm: linhas.find((l) => l.metadata?.origem !== ORIGEM_DA_AREA)?.created_at ?? null,

@@ -9,7 +9,7 @@
  */
 import * as React from "react";
 
-import { Loader2 } from "lucide-react";
+import { Loader2 } from "@/components/area/icones";
 
 import { DIAS_DA_VELA, PEDIDO_MAXIMO, POR_QUEM_MAXIMO, type VelaNaArea } from "@/lib/area-do-cliente/intencao";
 

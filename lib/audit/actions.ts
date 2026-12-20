@@ -221,6 +221,7 @@ export const AUDIT_ACTIONS = [
   "cron.marcos_da_conversa",
   "cron.resumo_pos_venda",
   "cron.relatorio_da_meta",
+  "cron.publicos_de_anuncio",
   // piloto de tráfego (modo sombra): linhas novas na linha do tempo e ficha do dia.
   "cron.piloto_de_trafego",
   // Saúde da operação (`lib/operacao/saude`): a rodada que abriu ou fechou aviso "Operação:".
@@ -566,6 +567,7 @@ export const AUDIT_ACTIONS = [
   // Piloto de tráfego: ligar/desligar o modo e a carta no WhatsApp.
   // As compradoras enviadas à conta de anúncios como público personalizado (só hash).
   "ads.publico_de_compradoras_enviado",
+  "ads.publicos_automaticos_alterado",
   "ads.piloto_alterado",
   // Copiloto: proposta do dia aprovada (executada na Meta), recusada (com o motivo) ou desfeita em 24 h.
   "ads.piloto_executada",

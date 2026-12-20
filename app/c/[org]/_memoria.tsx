@@ -40,7 +40,7 @@ export function MemoriaDaGuiaNaArea(p: {
 
   return (
     <section className={CARTAO} data-testid="area-memoria">
-      <p className={SOBRETITULO}>✦ {t("O que {guia} lembra de você").replace("{guia}", p.guia)}</p>
+      <p className={SOBRETITULO}>✦ {t("{guia} lembra de você").replace("{guia}", p.guia)}</p>
       <p className={`mt-2 ${TEXTO_SUAVE}`}>{t("Tudo o que ela usa para te acompanhar está aqui, e você pode pedir para esquecer. O seu diário ela nunca lê.")}</p>
 
       {nadaGuardado(m) ? (

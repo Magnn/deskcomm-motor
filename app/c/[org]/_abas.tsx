@@ -11,7 +11,7 @@
  * "voltar" do celular não tira a pessoa da área.
  */
 import * as React from "react";
-import { MessagesSquare, Moon, Sparkles, UserRound, UsersRound } from "lucide-react";
+import { MessagesSquare, Moon, Sparkles, UserRound, UsersRound } from "@/components/area/icones";
 
 import { ABAS_DA_AREA, abaValida, type AbaDaArea } from "@/lib/area-do-cliente/abas";
 

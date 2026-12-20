@@ -6,7 +6,7 @@
  */
 import * as React from "react";
 
-import { Check, Copy, CreditCard, Loader2, Lock, QrCode, Sparkles, WalletCards } from "lucide-react";
+import { Check, Copy, CreditCard, Loader2, Lock, QrCode, Sparkles, WalletCards } from "@/components/area/icones";
 
 import { EVENTO_DE_VALOR } from "@/lib/area-do-cliente/avisos";
 import type { ParteDoMapa } from "@/lib/area-do-cliente/leitura-do-mapa";

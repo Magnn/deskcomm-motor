@@ -6,7 +6,7 @@
  */
 import * as React from "react";
 
-import { Check, Copy, CreditCard, Loader2, Lock, MoonStar, PenLine, QrCode, WalletCards } from "lucide-react";
+import { Check, Copy, CreditCard, Loader2, Lock, MoonStar, PenLine, QrCode, WalletCards } from "@/components/area/icones";
 
 import { copyToClipboard } from "@/lib/clipboard";
 import { EVENTO_DE_VALOR } from "@/lib/area-do-cliente/avisos";

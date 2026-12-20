@@ -112,41 +112,57 @@ export interface ResultadoDoPublico {
   enviadas: number;
 }
 
-/** Acha ou cria o público na conta `contaId` (sem `act_`) e envia as linhas. */
-export async function sincronizarPublicoDeCompradoras(
+/** Acha o público pelo nome na conta (`act_…`); não achou, cria. */
+async function garantirPublico(
+  buscar: Buscar,
   token: string,
-  contaId: string,
-  linhas: readonly string[][],
-  buscar: Buscar = fetch,
-): Promise<ResultadoDoPublico> {
-  const conta = `act_${contaId.replace(/^act_/, "")}`;
+  conta: string,
+  nome: string,
+  descricao: string,
+): Promise<{ publicoId: string; criado: boolean }> {
   const lista = await chamar<{ data?: { id: string; name?: string }[] }>(buscar, "leitura", `${conta}/customaudiences`, {
     method: "GET",
     fields: "id,name",
     limit: "200",
     access_token: token,
   });
-  let publicoId = lista.data?.find((p) => p.name === NOME_DO_PUBLICO)?.id ?? null;
-  const criado = publicoId === null;
-  if (publicoId === null) {
-    const novo = await chamar<{ id?: string }>(buscar, "criacao", `${conta}/customaudiences`, {
-      name: NOME_DO_PUBLICO,
-      subtype: "CUSTOM",
-      description: "Quem já pagou, atualizado pelo acassIA. Use para público semelhante e para excluir clientes da prospecção.",
-      customer_file_source: "USER_PROVIDED_ONLY",
+  const achado = lista.data?.find((p) => p.name === nome)?.id ?? null;
+  if (achado) return { publicoId: achado, criado: false };
+  const novo = await chamar<{ id?: string }>(buscar, "criacao", `${conta}/customaudiences`, {
+    name: nome,
+    subtype: "CUSTOM",
+    description: descricao,
+    customer_file_source: "USER_PROVIDED_ONLY",
+    access_token: token,
+  });
+  if (!novo.id) throw new PublicoError("criacao", "a Meta não devolveu o id do público", null, null);
+  return { publicoId: novo.id, criado: true };
+}
+
+const contaDaMeta = (contaId: string) => `act_${contaId.replace(/^act_/, "")}`;
+
+/**
+ * Acha ou cria o público e SUBSTITUI a lista inteira pelas `linhas` (`/usersreplace`, uma sessão em lotes): quem
+ * saiu da regra sai do público. É o que um público como "conversou e não comprou" precisa — por acréscimo, quem
+ * comprou ficaria nele para sempre. Lista vazia não substitui nada (a Meta recusa sessão sem linha).
+ */
+export async function substituirPublico(
+  token: string,
+  contaId: string,
+  publico: { nome: string; descricao: string },
+  linhas: readonly string[][],
+  buscar: Buscar = fetch,
+): Promise<ResultadoDoPublico> {
+  const { publicoId, criado } = await garantirPublico(buscar, token, contaDaMeta(contaId), publico.nome, publico.descricao);
+  if (linhas.length === 0) return { publicoId, criado, enviadas: 0 };
+  const sessao = Math.floor(Math.random() * 9_000_000_000) + 1_000_000_000;
+  const lotes = Math.ceil(linhas.length / LOTE);
+  for (let i = 0; i < lotes; i += 1) {
+    await chamar(buscar, "envio", `${publicoId}/usersreplace`, {
+      payload: JSON.stringify({ schema: ["PHONE", "EMAIL"], data: linhas.slice(i * LOTE, (i + 1) * LOTE) }),
+      session: JSON.stringify({ session_id: sessao, batch_seq: i + 1, last_batch_flag: i === lotes - 1, estimated_num_total: linhas.length }),
       access_token: token,
     });
-    if (!novo.id) throw new PublicoError("criacao", "a Meta não devolveu o id do público", null, null);
-    publicoId = novo.id;
   }
-  let enviadas = 0;
-  for (let i = 0; i < linhas.length; i += LOTE) {
-    const lote = linhas.slice(i, i + LOTE);
-    await chamar(buscar, "envio", `${publicoId}/users`, {
-      payload: JSON.stringify({ schema: ["PHONE", "EMAIL"], data: lote }),
-      access_token: token,
-    });
-    enviadas += lote.length;
-  }
-  return { publicoId, criado, enviadas };
+  return { publicoId, criado, enviadas: linhas.length };
 }

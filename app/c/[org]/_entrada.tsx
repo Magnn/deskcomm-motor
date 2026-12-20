@@ -13,7 +13,7 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 
-import { Sparkles } from "lucide-react";
+import { Sparkles } from "@/components/area/icones";
 
 import type { CeuDoNascimento } from "@/lib/area-do-cliente/ceu";
 import { FOCOS, type Foco } from "@/lib/area-do-cliente/perfil";

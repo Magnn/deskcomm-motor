@@ -79,6 +79,9 @@ CRONS="
 # A META DO DIA. Todo dia, 11:07 UTC (08:07 no Brasil): um aviso na Central de cada organizacao
 # com meta de receita - ontem contra a meta, o ritmo e o que falta por dia. Um por dia.
 7 11 * * *|120|api/v1/cron/relatorio-da-meta
+# OS PUBLICOS DE ANUNCIO. Todo dia, 10:17 UTC (07:17 no Brasil): troca na conta de anuncios as listas de
+# compradoras, recompra e conversou-sem-comprar de quem ligou Atualizar sozinho. Vazio para quem nao ligou.
+17 10 * * *|300|api/v1/cron/publicos-de-anuncio
 # A SAUDE DA OPERACAO. De 5 em 5 minutos: IA sem responder, numero fora do ar ou sem receber, chave Pix
 # recusada pelos bancos. Avisa so a mudanca (abriu / voltou) por e-mail e WhatsApp da equipe. Tres leituras de banco.
 */5 * * * *|60|api/v1/cron/saude-da-operacao

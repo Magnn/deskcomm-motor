@@ -8,7 +8,7 @@
  * mostra quando chega.
  */
 import * as React from "react";
-import { Check, Copy, Gift, Send, Sun } from "lucide-react";
+import { Check, Copy, Gift, Send, Sun } from "@/components/area/icones";
 
 import { copyToClipboard } from "@/lib/clipboard";
 
