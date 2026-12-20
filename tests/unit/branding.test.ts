@@ -924,6 +924,16 @@ const HOSTS_DECLARADOS: Record<string, EntradaDeHost> = {
     motivo:
       "endpoint de envio de vídeo da Meta (Reels e Story da página, `lib/channels/messenger/publicar.ts`): o passo do meio do upload em três fases. Contrato da Meta.",
   },
+  "api.pinterest.com": {
+    categoria: "FORNECEDOR",
+    motivo:
+      "API v5 do Pinterest (`lib/channels/pinterest/api.ts`): token, conta, pastas e criação de pin pelo calendário de posts. Contrato do Pinterest.",
+  },
+  "www.pinterest.com": {
+    categoria: "FORNECEDOR",
+    motivo:
+      "tela de consentimento do OAuth do Pinterest e o endereço público do pin criado (`lib/channels/pinterest/api.ts`). Contrato do Pinterest.",
+  },
   "www.googleapis.com": {
     categoria: "FORNECEDOR",
     motivo:

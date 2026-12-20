@@ -422,6 +422,10 @@ export const AUDIT_ACTIONS = [
   "publicacao.cancelada",
   "publicacao.publicada",
   "publicacao.falhou",
+  /** Pinterest e Kwai no calendário (migration 0995): conta ligada/tirada e o "postei" do Kwai. */
+  "publicacao.conta_conectada",
+  "publicacao.conta_removida",
+  "publicacao.postada_a_mao",
   // Rodada do cron que devolve ao agente o handoff parado além do prazo da
   // organização — só quando devolveu (ou falhou) alguma.
   "conversation.handoff_auto_return_run",

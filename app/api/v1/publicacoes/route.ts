@@ -11,7 +11,7 @@ import { audit } from "@/lib/audit";
 import { requireRole } from "@/lib/auth/require-role";
 import { requireSupportWrite } from "@/lib/impersonate/support";
 import { corpoDaPublicacao, validarContra } from "@/lib/publicacoes/entrada";
-import { COLUNAS_DA_PUBLICACAO, contasPublicaveis } from "@/lib/publicacoes/servidor";
+import { COLUNAS_DA_PUBLICACAO, contasPublicaveis, urlDaMidia } from "@/lib/publicacoes/servidor";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export const dynamic = "force-dynamic";
@@ -38,7 +38,9 @@ export async function GET(req: NextRequest): Promise<Response> {
     contasPublicaveis(admin, authz.org.orgId).catch(() => null),
   ]);
   if (lista.error || contas === null) return fail("internal_error", lista.error?.message ?? "contas não lidas", 500, { requestId });
-  return ok({ publicacoes: lista.data ?? [], contas }, { requestId });
+  // `midia_url`: o endereço público do arquivo — o Kwai é postado à mão, e a pessoa baixa o vídeo por ele.
+  const publicacoes = ((lista.data ?? []) as { midia_path: string | null }[]).map((p) => ({ ...p, midia_url: p.midia_path ? urlDaMidia(p.midia_path) : null }));
+  return ok({ publicacoes, contas }, { requestId });
 }
 
 export async function POST(req: NextRequest): Promise<Response> {
@@ -63,6 +65,7 @@ export async function POST(req: NextRequest): Promise<Response> {
       midia_path: lido.data.midia?.caminho ?? null,
       midia_tipo: lido.data.midia?.tipo ?? null,
       contas: lido.data.contas,
+      detalhes: lido.data.detalhes,
       agendado_para: lido.data.agendado_para,
       criado_por: authz.user.id,
     })
