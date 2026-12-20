@@ -17201,6 +17201,25 @@ export const DICIONARIO: Traducoes = {
   "sem veredito": { es: "sin veredicto" },
   "não saiu": { es: "no salió" },
   "Está pausada: ligue no Gerenciador para o teste começar.": { es: "Está pausada: actívala en el Administrador para que empiece la prueba." },
+  // Relatório de anúncios para baixar (/app/ads/meta)
+  "Baixar relatório": { es: "Descargar informe" },
+  "Da conta e do período escolhidos acima. O completo sai em PDF com a sua marca; as planilhas abrem no Excel.": {
+    es: "De la cuenta y el período elegidos arriba. El completo sale en PDF con tu marca; las planillas se abren en Excel.",
+  },
+  "Para quem (aparece na capa)": { es: "Para quién (aparece en la portada)" },
+  "Nome do cliente": { es: "Nombre del cliente" },
+  "Imposto da Meta (%)": { es: "Impuesto de Meta (%)" },
+  "ex.: 13,83": { es: "ej.: 13,83" },
+  "Gerando o PDF… (até 1 minuto)": { es: "Generando el PDF… (hasta 1 minuto)" },
+  "Baixar relatório completo (PDF)": { es: "Descargar informe completo (PDF)" },
+  "Planilhas simples (CSV)": { es: "Planillas simples (CSV)" },
+  "Conjuntos": { es: "Conjuntos" },
+  "Anúncios": { es: "Anuncios" },
+  "Peças (criativos somados)": { es: "Piezas (creativos sumados)" },
+  "Dia a dia": { es: "Día a día" },
+  "Idade e gênero": { es: "Edad y género" },
+  "Vendas por anúncio": { es: "Ventas por anuncio" },
+  "Não consegui gerar o relatório agora.": { es: "No pude generar el informe ahora." },
 };
 
 /**
