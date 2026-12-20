@@ -133,7 +133,15 @@ export function naProvaDoAvisoPrimeiro(contactId: string): boolean {
   return createHash("sha256").update(`aviso-primeiro:${contactId}`, "utf8").digest()[0]! % 2 === 0;
 }
 
-export type BlocoDoHoje ="recado" | "sinais" | "lembranca" | "convites" | "vela";
+/**
+ * O TESTE DA PRIMEIRA SEMANA (20/12/2026, `primeira-semana.ts`): metade vê a jornada de um passo por dia nos primeiros
+ * dias de visita. Sal próprio: `get_byte(sha256(('primeira-semana:'||contact_id)::bytea),0) % 2 = 0`.
+ */
+export function naProvaDaPrimeiraSemana(contactId: string): boolean {
+  return createHash("sha256").update(`primeira-semana:${contactId}`, "utf8").digest()[0]! % 2 === 0;
+}
+
+export type BlocoDoHoje = "recado" | "sinais" | "lembranca" | "convites" | "vela";
 
 /**
  * O que vem depois do ritual, em ordem: o recado da casa (é conversa esperando resposta), os sinais dele (o motivo de
