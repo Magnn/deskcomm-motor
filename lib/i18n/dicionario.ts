@@ -15816,7 +15816,7 @@ export const DICIONARIO: Traducoes = {
   "As vozes gravadas no Voice Studio (No servidor) aparecem aqui.": { es: "Las voces grabadas en el Voice Studio (En el servidor) aparecen aquí." },
   "A sua carta, todo dia": { es: "Tu carta, todos los días" },
   "Receba um aviso às {hora} quando a sua carta do dia abrir.": { es: "Recibe un aviso a las {hora} cuando se abra tu carta del día." },
-  "A carta do dia e um aviso quando eu te responder na conversa. Desligue quando quiser.": { es: "La carta del día y un aviso cuando te responda en la conversación. Desactívalo cuando quieras." },
+  "E outro quando eu te responder na conversa. Desligue quando quiser.": { es: "Y otro cuando te responda en la conversación. Desactívalo cuando quieras." },
   "Ativar aviso": { es: "Activar aviso" },
   "Instalar o app": { es: "Instalar la app" },
   "Agora não": { es: "Ahora no" },

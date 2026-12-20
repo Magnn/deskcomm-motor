@@ -16,7 +16,7 @@ import { traduzirNaArea } from "@/lib/i18n/area";
 import { idiomaDaArea } from "@/lib/i18n/area-servidor";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { whatsappVivoDaArea } from "@/lib/area-do-cliente/whatsapp-vivo";
-import { Gift, MessageCircle } from "lucide-react";
+import { Gift, MessageCircle } from "@/components/area/icones";
 
 import { PerguntaDoPresente } from "../../_ofertas";
 import type { TextosDaArea } from "../../_client";

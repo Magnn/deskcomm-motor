@@ -16,7 +16,7 @@
  */
 import * as React from "react";
 
-import { Bell, BellOff, Download, Share, X } from "lucide-react";
+import { Bell, BellOff, Download, Share, X } from "@/components/area/icones";
 
 import { EVENTO_DE_VALOR } from "@/lib/area-do-cliente/avisos";
 

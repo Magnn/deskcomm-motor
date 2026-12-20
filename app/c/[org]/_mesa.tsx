@@ -15,7 +15,7 @@
  */
 import * as React from "react";
 
-import { Check, Copy, CreditCard, Gift, Loader2, MessageCircle, Pause, Play, QrCode, Sparkles, WalletCards } from "lucide-react";
+import { Check, Copy, CreditCard, Gift, Loader2, MessageCircle, Pause, Play, QrCode, Sparkles, WalletCards } from "@/components/area/icones";
 
 import { copyToClipboard } from "@/lib/clipboard";
 

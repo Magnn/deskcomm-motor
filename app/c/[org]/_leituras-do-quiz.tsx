@@ -6,7 +6,7 @@
  */
 import * as React from "react";
 
-import { Loader2 } from "lucide-react";
+import { Loader2 } from "@/components/area/icones";
 
 import type { LeituraDoQuizNaArea } from "@/lib/area-do-cliente/leitura-do-quiz";
 

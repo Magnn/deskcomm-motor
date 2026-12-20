@@ -9,12 +9,34 @@
  */
 import * as React from "react";
 
-import { Loader2, TrendingDown, TrendingUp, Minus } from "lucide-react";
+import {
+  Heart,
+  IconeAnsiedade,
+  IconeApareceu,
+  IconeBloqueou,
+  IconeDesbloqueou,
+  IconeEsperanca,
+  IconeLigou,
+  IconeMensagem,
+  IconeOutraPessoa,
+  IconePaz,
+  IconePerguntou,
+  IconeRaiva,
+  IconeRapido,
+  IconeSemEntender,
+  IconeSumiu,
+  IconeTristeza,
+  IconeVisualizou,
+  Loader2,
+  Minus,
+  MoonStar,
+  TrendingDown,
+  TrendingUp,
+  type IconeDaArea,
+} from "@/components/area/icones";
 
 import {
-  SENTIMENTO,
   SENTIMENTOS,
-  SINAL,
   TIPOS_DE_SINAL,
   type FaixaDoTermometro,
   type Sentimento,
@@ -28,6 +50,39 @@ import { BotaoIrParaAba } from "./_abas";
 import { postarJson } from "./_circulo";
 import { type TextosDaArea } from "./_client";
 import { CARTAO, DETALHE, SERIF, SOBRETITULO } from "./_tema";
+
+/** O desenho de cada sinal e de cada sentimento, na família de ícones da área (o emoji de `SINAL` em `lib/area-do-cliente/sinais.ts` fica para texto). */
+const ICONE_DO_SINAL: Record<TipoDeSinal, IconeDaArea> = {
+  mandou_mensagem: IconeMensagem,
+  respondeu_rapido: IconeRapido,
+  ligou: IconeLigou,
+  reagiu_ou_curtiu: Heart,
+  apareceu: IconeApareceu,
+  perguntou_de_mim: IconePerguntou,
+  desbloqueou: IconeDesbloqueou,
+  sonhei: MoonStar,
+  visualizou_sem_responder: IconeVisualizou,
+  sumiu: IconeSumiu,
+  vi_com_outra: IconeOutraPessoa,
+  bloqueou: IconeBloqueou,
+};
+const ICONE_DO_SENTIMENTO: Record<Sentimento, IconeDaArea> = {
+  em_paz: IconePaz,
+  com_esperanca: IconeEsperanca,
+  com_ansiedade: IconeAnsiedade,
+  com_tristeza: IconeTristeza,
+  com_raiva: IconeRaiva,
+  sem_entender: IconeSemEntender,
+};
+
+function IconeDoSinal({ tipo, cor }: { tipo: TipoDeSinal; cor: string }) {
+  const I = ICONE_DO_SINAL[tipo];
+  return <I aria-hidden className="h-[18px] w-[18px] shrink-0" style={{ color: cor }} />;
+}
+function IconeDoSentimento({ s, cor }: { s: Sentimento; cor: string }) {
+  const I = ICONE_DO_SENTIMENTO[s];
+  return <I aria-hidden className="h-[18px] w-[18px] shrink-0" style={{ color: cor }} />;
+}
 
 export interface TextosDosSinais {
   sobretitulo: string;
@@ -142,7 +197,7 @@ export function SinaisDele({ slug, cor, tx, ts }: { slug: string; cor: string; t
             className="flex min-h-11 items-center gap-2 rounded-2xl bg-white/5 px-3 py-2 text-left text-[14px] leading-tight text-[#efe7f7] ring-1 ring-white/10 transition hover:bg-white/10 disabled:opacity-60"
             data-testid={`area-sinal-${tipo}`}
           >
-            {enviando === tipo ? <Loader2 aria-hidden className="h-4 w-4 shrink-0 animate-spin" style={{ color: cor }} /> : <span aria-hidden>{SINAL[tipo].emoji}</span>}
+            {enviando === tipo ? <Loader2 aria-hidden className="h-4 w-4 shrink-0 animate-spin" style={{ color: cor }} /> : <IconeDoSinal tipo={tipo} cor={cor} />}
             <span>{ts.rotulos[tipo]}</span>
           </button>
         ))}
@@ -162,7 +217,7 @@ export function SinaisDele({ slug, cor, tx, ts }: { slug: string; cor: string; t
                 className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-white/5 px-3.5 text-[14px] text-[#efe7f7] ring-1 ring-white/15 transition hover:bg-white/10 disabled:opacity-60"
                 data-testid={`area-sentimento-${s}`}
               >
-                {salvandoSentimento === s ? <Loader2 aria-hidden className="h-4 w-4 animate-spin" style={{ color: cor }} /> : <span aria-hidden>{SENTIMENTO[s].emoji}</span>}
+                {salvandoSentimento === s ? <Loader2 aria-hidden className="h-4 w-4 animate-spin" style={{ color: cor }} /> : <IconeDoSentimento s={s} cor={cor} />}
                 {ts.sentimentos[s].rotulo}
               </button>
             ))}
@@ -176,7 +231,7 @@ export function SinaisDele({ slug, cor, tx, ts }: { slug: string; cor: string; t
       {aberto?.sentimento ? (
         <div className="mt-4 rounded-2xl bg-white/[0.04] p-4 ring-1 ring-[#c9a54e]/30" data-testid="area-sinais-devolucao" aria-live="polite">
           <p className={`${SERIF} text-[17px] leading-snug text-[#efe7f7]`}>
-            <span aria-hidden>{SENTIMENTO[aberto.sentimento].emoji} </span>
+            <IconeDoSentimento s={aberto.sentimento} cor={cor} />{" "}
             {ts.sentimentos[aberto.sentimento].devolucao}
           </p>
           <BotaoIrParaAba
@@ -196,7 +251,7 @@ export function SinaisDele({ slug, cor, tx, ts }: { slug: string; cor: string; t
             {dados.sinais.slice(0, 5).map((s, i) => (
               <li key={`${s.em}-${i}`} className="flex justify-between text-[14px] text-[#d9cfe6]">
                 <span>
-                  <span aria-hidden>{SINAL[s.tipo].emoji} </span>
+                  <IconeDoSinal tipo={s.tipo} cor={cor} />{" "}
                   {ts.rotulos[s.tipo]}
                   {s.sentimento ? <span className="text-[#a99fbc]"> · {ts.sentimentos[s.sentimento].rotulo.toLowerCase()}</span> : null}
                 </span>

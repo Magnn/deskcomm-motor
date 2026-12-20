@@ -5,7 +5,7 @@
  * imagem é baixada. A imagem vem de `/c/[org]/lua-do-mes`, que só responde com a sessão dela.
  */
 import * as React from "react";
-import { Moon, Share2 } from "lucide-react";
+import { Moon, Share2 } from "@/components/area/icones";
 
 import { TituloDaSecao } from "./_client";
 import { BOTAO, CARTAO, TEXTO_SUAVE } from "./_tema";

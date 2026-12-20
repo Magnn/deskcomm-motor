@@ -5,7 +5,7 @@
  * indicação quando existe — quem chega por ele vira crédito para ela (o laço viral, às claras).
  */
 import * as React from "react";
-import { Share2 } from "lucide-react";
+import { Share2 } from "@/components/area/icones";
 
 import { EVENTO_CARTA_REVELADA } from "@/lib/area-do-cliente/ritual";
 

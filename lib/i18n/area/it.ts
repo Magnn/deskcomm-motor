@@ -629,7 +629,7 @@ export const AREA_IT: Record<string, string> = {
   "A sua leitura em áudio está sendo preparada com carinho. Fica pronta em alguns minutos — pode continuar por aqui.": "La tua lettura audio è in preparazione con cura. Sarà pronta tra pochi minuti — puoi continuare qui.",
   "A sua carta, todo dia": "La tua carta, ogni giorno",
   "Receba um aviso às {hora} quando a sua carta do dia abrir.": "Ricevi un avviso alle {hora} quando si apre la tua carta del giorno.",
-  "A carta do dia e um aviso quando eu te responder na conversa. Desligue quando quiser.": "La carta del giorno e un avviso quando ti rispondo nella conversazione. Disattivalo quando vuoi.",
+  "E outro quando eu te responder na conversa. Desligue quando quiser.": "E un altro quando ti rispondo nella conversazione. Disattivalo quando vuoi.",
   "Ativar aviso": "Attiva l'avviso",
   "Instalar o app": "Installa l'app",
   "Agora não": "Non ora",

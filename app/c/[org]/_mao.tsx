@@ -9,7 +9,7 @@
  */
 import * as React from "react";
 
-import { Camera, Check, Copy, CreditCard, Loader2, Lock, QrCode, RotateCcw, Sparkles, WalletCards } from "lucide-react";
+import { Camera, Check, Copy, CreditCard, Loader2, Lock, QrCode, RotateCcw, Sparkles, WalletCards } from "@/components/area/icones";
 
 import { copyToClipboard } from "@/lib/clipboard";
 import { EVENTO_DE_VALOR } from "@/lib/area-do-cliente/avisos";

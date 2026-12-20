@@ -6,7 +6,7 @@
  * tocar som dentro do toque. Sem voz no servidor, o botão some e a leitura escrita continua.
  */
 import * as React from "react";
-import { Loader2, Pause, Play } from "lucide-react";
+import { Loader2, Pause, Play } from "@/components/area/icones";
 
 export interface TextosDoOuvir {
   ouvirLeitura: string;

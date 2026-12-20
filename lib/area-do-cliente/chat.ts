@@ -20,6 +20,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { ORIGEM_DA_ENTRADA_PELA_AREA, aplicarEfeitosPosEntrada } from "@/lib/channels/pos-entrada";
 import { marcarConversaComMensagem } from "@/lib/channels/marcar-conversa";
+import { LINHA_SEM_BOTAO } from "@/lib/channels/botoes-de-resposta";
 import type { createAdminClient } from "@/lib/supabase/admin";
 
 import { MARCA_DO_AVISO, ORIGEM_DA_AREA } from "./marcas";
@@ -93,7 +94,8 @@ export function mensagensDoChat(linhas: readonly LinhaDaMensagem[], urls: Readon
     if (l.metadata?.[MARCA_DO_AVISO] === true) continue;
     const base = TIPO_NO_CHAT[l.type];
     if (!base) continue;
-    const corpo = (l.body ?? "").trim();
+    // A saída por texto é do WhatsApp sem botão ("responda: parar atendimento"); no app ela não tem efeito.
+    const corpo = (l.body ?? "").replace(LINHA_SEM_BOTAO, "").trim();
     const midia = l.media_storage_path ? (urls.get(l.id) ?? null) : null;
     if (base !== "texto" && !midia && corpo === "" && !(l.media_derived_text ?? "").trim()) continue;
     if (base === "texto" && corpo === "") continue;
