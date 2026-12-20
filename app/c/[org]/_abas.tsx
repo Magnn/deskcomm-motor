@@ -23,6 +23,12 @@ const ICONE = { hoje: Moon, trabalho: UserRound, conversa: MessagesSquare, explo
 /** Um link ou botão de dentro de uma aba que leva para outra (ex.: "Responder" na aba Hoje). */
 export const IrParaAba = React.createContext<(aba: AbaDaArea) => void>(() => {});
 
+/** A troca de aba vira um evento da janela (`area:aba`): quem mede (`_analise.tsx`) escuta, sem as abas saberem dele. */
+export const EVENTO_DE_ABA = "area:aba";
+function avisarTrocaDeAba(aba: AbaDaArea): void {
+  window.dispatchEvent(new CustomEvent<AbaDaArea>(EVENTO_DE_ABA, { detail: aba }));
+}
+
 export function BotaoIrParaAba({ aba, className, style, children }: { aba: AbaDaArea; className?: string; style?: React.CSSProperties; children: React.ReactNode }) {
   const ir = React.useContext(IrParaAba);
   return (
@@ -71,7 +77,9 @@ export function AbasDaArea({
   React.useEffect(() => {
     const aoVoltar = () => {
       fecharGavetas();
-      setAba(abaValida(new URLSearchParams(window.location.search).get("aba")));
+      const voltou = abaValida(new URLSearchParams(window.location.search).get("aba"));
+      setAba(voltou);
+      avisarTrocaDeAba(voltou);
     };
     window.addEventListener("popstate", aoVoltar);
     return () => window.removeEventListener("popstate", aoVoltar);
@@ -90,6 +98,7 @@ export function AbasDaArea({
       url.hash = "";
       window.history.pushState(null, "", url);
       setAba(nova);
+      avisarTrocaDeAba(nova);
     }
     window.scrollTo({ top: 0 });
   }, []);

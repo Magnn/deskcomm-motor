@@ -578,6 +578,7 @@ export const AREA_DE: Record<string, string> = {
   "Visualizou e não respondeu": "Gelesen und nicht geantwortet",
   "Sumiu": "Ist verschwunden",
   "Vi com outra pessoa": "Mit jemand anderem gesehen",
+  "Estados Unidos": "Vereinigte Staaten",
   "O que {guia} lembra de você": "Woran {guia} sich bei dir erinnert",
   "Tudo o que ela usa para te acompanhar está aqui, e você pode pedir para esquecer. O seu diário ela nunca lê.": "Alles, was sie nutzt, um dich zu begleiten, steht hier, und du kannst sie bitten, es zu vergessen. Dein Tagebuch liest sie nie.",
   "Ainda não há nada guardado sobre você.": "Über dich ist noch nichts gespeichert.",

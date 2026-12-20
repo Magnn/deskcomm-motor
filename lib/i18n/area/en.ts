@@ -578,6 +578,7 @@ export const AREA_EN: Record<string, string> = {
   "Visualizou e não respondeu": "Read and didn't reply",
   "Sumiu": "Disappeared",
   "Vi com outra pessoa": "Saw them with someone else",
+  "Estados Unidos": "United States",
   "O que {guia} lembra de você": "What {guia} remembers about you",
   "Tudo o que ela usa para te acompanhar está aqui, e você pode pedir para esquecer. O seu diário ela nunca lê.": "Everything she uses to walk with you is here, and you can ask her to forget it. She never reads your journal.",
   "Ainda não há nada guardado sobre você.": "Nothing is saved about you yet.",
