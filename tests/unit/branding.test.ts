@@ -858,6 +858,16 @@ const HOSTS_DECLARADOS: Record<string, EntradaDeHost> = {
     motivo:
       "serviço público da PTAX do Banco Central (`lib/resultado/cotacao-do-dolar.ts`): é de onde vem a cotação do dólar que converte o custo de IA para o lucro do painel de vendas. Sem chave e sem dado nenhum da organização (só o intervalo de datas); a resposta fica 6 h em memória. Falha vira `null` e o lucro não desconta a IA.",
   },
+  "eu.i.posthog.com": {
+    categoria: "FORNECEDOR",
+    motivo:
+      "endpoint do PostHog na Europa (`app/c/[org]/_analise.tsx`, `lib/area-do-cliente/config.ts`): é para onde vão os eventos de uso da área do cliente quando a organização cola a chave do PRÓPRIO projeto em Área do cliente › Medição de uso. Sem chave, o script nem carrega. Destino do request, escolhido na tela entre duas regiões — não marca nem telemetria do produto.",
+  },
+  "us.i.posthog.com": {
+    categoria: "FORNECEDOR",
+    motivo:
+      "o mesmo endpoint do PostHog, região dos Estados Unidos: a organização escolhe a região do projeto dela na mesma tela. Mesma natureza do host europeu.",
+  },
   "api.stripe.com": {
     categoria: "FORNECEDOR",
     motivo:
