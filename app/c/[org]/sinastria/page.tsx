@@ -30,12 +30,18 @@ export const dynamic = "force-dynamic";
 
 type Props = { params: Promise<{ org: string }>; searchParams: Promise<{ retomar?: string; k?: string }> };
 
-export async function generateMetadata(): Promise<Metadata> {
+/** Página de venda: aparece no Google e nas buscas das IAs, com o endereço limpo como oficial (ver `quiz/[tipo]`). */
+export async function generateMetadata({ params }: Pick<Props, "params">): Promise<Metadata> {
+  const { org: slug } = await params;
   const idioma = await idiomaDaArea();
+  const title = traduzirNaArea("Vocês combinam? O Código da Conexão", idioma);
+  const description = traduzirNaArea("Descubra o que os signos de vocês dois mostram sobre a relação.", idioma);
   return {
-    title: traduzirNaArea("Vocês combinam? O Código da Conexão", idioma),
-    description: traduzirNaArea("Descubra o que os signos de vocês dois mostram sobre a relação.", idioma),
-    robots: { index: false, follow: false },
+    title,
+    description,
+    alternates: { canonical: `/c/${slug}/sinastria` },
+    openGraph: { title, description },
+    robots: { index: true, follow: true },
   };
 }
 
