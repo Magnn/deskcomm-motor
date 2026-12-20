@@ -3,7 +3,7 @@
  * navegador não têm o provedor de idioma da equipe.
  */
 import { FOCOS, NOME_DO_FOCO } from "@/lib/area-do-cliente/perfil";
-import { SINAL, TIPOS_DE_SINAL, type TipoDeSinal } from "@/lib/area-do-cliente/sinais";
+import { SENTIMENTO, SENTIMENTOS, SINAL, TIPOS_DE_SINAL, type Sentimento, type TipoDeSinal } from "@/lib/area-do-cliente/sinais";
 import type { TextosDosSinais } from "./_sinais";
 
 import type { TextosDoAconteceu } from "./_aconteceu";
@@ -504,6 +504,12 @@ export function textosDosSinais(t: (s: string) => string): TextosDosSinais {
     haDias: t("há {n} dias"),
     aviso: t("O termômetro lê só o que você marcou aqui. É um espelho, não uma previsão."),
     rotulos: Object.fromEntries(TIPOS_DE_SINAL.map((tipo) => [tipo, t(SINAL[tipo].rotulo)])) as Record<TipoDeSinal, string>,
+    comoFicou: t("E você, como ficou com isso?"),
+    agoraNao: t("Agora não"),
+    conversarSobre: t("Conversar sobre isso"),
+    sentimentos: Object.fromEntries(
+      SENTIMENTOS.map((s) => [s, { rotulo: t(SENTIMENTO[s].rotulo), devolucao: t(SENTIMENTO[s].devolucao) }]),
+    ) as Record<Sentimento, { rotulo: string; devolucao: string }>,
   };
 }
 

@@ -19,10 +19,11 @@ export async function postarJson<T>(
   url: string,
   corpo: unknown,
   tx: TextosDaArea,
+  metodo: "POST" | "PATCH" = "POST",
 ): Promise<{ ok: true; data: T } | { ok: false; mensagem: string }> {
   try {
     const res = await fetch(url, {
-      method: "POST",
+      method: metodo,
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(corpo),
       credentials: "same-origin",
