@@ -32,6 +32,9 @@ import type { Lead } from "@/lib/types/leads";
 
 export const dynamic = "force-dynamic";
 
+/** Quantos negócios de cada etapa vão ao quadro; o total real vai em `stage_totals`. */
+const LEADS_POR_COLUNA = 150;
+
 interface RouteCtx {
   params: Promise<{ id: string }>;
 }
@@ -449,11 +452,7 @@ export async function GET(_req: NextRequest, ctx: RouteCtx): Promise<Response> {
   const authUser = await loadAuthUser();
   const t = (texto: string) => traduzir(texto, authUser?.idioma ?? "pt-BR");
 
-  const [
-    { data: pipeline, error: pipelineErr },
-    { data: stages, error: stagesErr },
-    { data: leads, error: leadsErr },
-  ] = await Promise.all([
+  const [{ data: pipeline, error: pipelineErr }, { data: stages, error: stagesErr }] = await Promise.all([
     supabase.from("crm_pipelines").select("*").eq("id", pipelineId).maybeSingle(),
     supabase
       .from("crm_stages")
@@ -461,18 +460,43 @@ export async function GET(_req: NextRequest, ctx: RouteCtx): Promise<Response> {
       .eq("pipeline_id", pipelineId)
       .eq("is_archived", false)
       .order("position"),
-    supabase
-      .from("crm_leads")
-      .select("*")
-      .eq("pipeline_id", pipelineId)
-      .neq("status", "archived")
-      .order("position_in_stage"),
   ]);
 
   if (pipelineErr) return fail("internal_error", pipelineErr.message, 500, { requestId });
   if (stagesErr) return fail("internal_error", stagesErr.message, 500, { requestId });
-  if (leadsErr) return fail("internal_error", leadsErr.message, 500, { requestId });
   if (!pipeline) return fail("resource_not_found", t("Pipeline não encontrado."), 404, { requestId });
+
+  // POR COLUNA, com o total de verdade. Lia `crm_leads` do funil inteiro numa consulta só, e a REST
+  // corta em 1.000 linhas sem avisar: medido em 20/12/2026, o funil "Clientes" tinha 9.529 negócios
+  // (4.358 só em "Negociando") e o quadro mostrava os 1.000 de menor posição, misturando colunas —
+  // umas cheias, outras cortadas, e o número no topo de cada coluna errado. Trazer tudo seriam
+  // ~20 MB por abertura; aqui vão os primeiros `LEADS_POR_COLUNA` de cada etapa e a contagem real.
+  const porEtapa = await Promise.all(
+    ((stages ?? []) as Stage[]).map(async (etapa) => {
+      const [linhas, total] = await Promise.all([
+        supabase
+          .from("crm_leads")
+          .select("*")
+          .eq("pipeline_id", pipelineId)
+          .eq("stage_id", etapa.id)
+          .neq("status", "archived")
+          .order("position_in_stage")
+          .order("id")
+          .limit(LEADS_POR_COLUNA),
+        supabase
+          .from("crm_leads")
+          .select("id", { count: "exact", head: true })
+          .eq("pipeline_id", pipelineId)
+          .eq("stage_id", etapa.id)
+          .neq("status", "archived"),
+      ]);
+      return { etapa: etapa.id, linhas, total };
+    }),
+  );
+  const leadsErr = porEtapa.map((e) => e.linhas.error ?? e.total.error).find(Boolean);
+  if (leadsErr) return fail("internal_error", leadsErr.message, 500, { requestId });
+  const leads = porEtapa.flatMap((e) => (e.linhas.data ?? []) as Lead[]);
+  const totaisPorEtapa = Object.fromEntries(porEtapa.map((e) => [e.etapa, e.total.count ?? 0]));
 
   const leadsWithOwner = await withOwnerAgents(
     supabase,
@@ -531,6 +555,7 @@ export async function GET(_req: NextRequest, ctx: RouteCtx): Promise<Response> {
     pipeline: pipeline as Pipeline,
     stages: (stages ?? []) as Stage[],
     leads: leadsComMarcadores.leads,
+    stage_totals: totaisPorEtapa,
   };
 
   return ok(board, { requestId });

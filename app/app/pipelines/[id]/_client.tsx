@@ -121,6 +121,8 @@ export function PipelinePageClient({
           pipelineId={pipelineId}
           stages={data.stages}
           leads={filteredLeads}
+          // O total é da etapa inteira: com filtro, ele não diria nada sobre o recorte na tela.
+          totaisPorEtapa={filtersToParams(filters) ? undefined : data.stage_totals}
           pulses={pulses}
           pipeline={data.pipeline}
           selectedIds={selectedIds}

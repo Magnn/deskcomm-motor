@@ -34,6 +34,12 @@ interface StageColumnProps {
   onSelectMany?: (leadIds: string[], marcar: boolean) => void;
   /** Abrir o dossiê — atravessa o board até o card, como `pulses`. */
   onOpen?: (leadId: string) => void;
+  /**
+   * Quantos negócios a etapa tem de verdade. O quadro traz só os primeiros de cada coluna; sem
+   * este número o crachá mostraria quantos CARREGARAM, não quantos existem. Ausente com filtro
+   * ativo: o total é da etapa inteira e não diria nada sobre o recorte.
+   */
+  total?: number;
 }
 
 export function StageColumn({
@@ -48,9 +54,11 @@ export function StageColumn({
   pulses,
   onSelectMany,
   onOpen,
+  total,
 }: StageColumnProps) {
   const t = useT();
   const totalCents = leads.reduce((sum, l) => sum + (l.value_cents ?? 0), 0);
+  const cortada = total !== undefined && total > leads.length;
   // O total saía SEMPRE em R$: a coluna tinha a sexta cópia do formatador de
   // dinheiro (`formatBRL`, locale e moeda em duro), e a moeda em duro é o que a
   // cópia escondia. Numa organização em peso ou dólar o número estava certo e o
@@ -132,11 +140,14 @@ export function StageColumn({
           {stage.name}
         </h2>
         <span className="rounded-full bg-surface px-2 py-0.5 text-[11px] font-medium tabular-nums text-text-muted">
-          {selecionadosAqui > 0 ? `${selecionadosAqui}/${leads.length}` : leads.length}
+          {selecionadosAqui > 0
+            ? `${selecionadosAqui}/${leads.length}`
+            : (total ?? leads.length).toLocaleString("pt-BR")}
         </span>
       </div>
 
-      {totalCents > 0 && (
+      {/* A soma só vale com a coluna inteira na tela: de uma parte, seria um número errado. */}
+      {totalCents > 0 && !cortada && (
         <div className="border-b border-border px-3 py-1.5 text-[11px] tabular-nums text-text-muted">
           {formatCents(totalCents, moedaDoTotal)}
         </div>
@@ -173,6 +184,13 @@ export function StageColumn({
               />
             ))}
             {provided.placeholder}
+            {cortada && (
+              <div className="px-1 py-2 text-center text-[11px] text-text-muted" data-testid="coluna-cortada">
+                {t("Mostrando os primeiros {n} de {total}. Os demais estão em Contatos.")
+                  .replace("{n}", leads.length.toLocaleString("pt-BR"))
+                  .replace("{total}", (total ?? 0).toLocaleString("pt-BR"))}
+              </div>
+            )}
             {leads.length === 0 && !snapshot.isDraggingOver && (
               <div className="flex h-20 items-center justify-center text-[11px] text-text-muted">
                 {t("vazio")}
