@@ -31,10 +31,11 @@ import { ceuDoNascimento } from "@/lib/area-do-cliente/ceu";
 import { bonusDoPacote, creditosDoPreco, pacoteEmDestaque } from "@/lib/area-do-cliente/creditos";
 import { carregarCarteira, codigoDeIndicacao, configDosCreditos } from "@/lib/area-do-cliente/creditos-servidor";
 import { caminhoDaIndicacao } from "@/lib/area-do-cliente/indicacao";
-import { destaqueDeHoje, fraseDoDia, lembrancaDaMesa, naProvaDoAvisoPrimeiro, naProvaDoInicioEnxuto } from "@/lib/area-do-cliente/hoje";
+import { destaqueDeHoje, fraseDoDia, lembrancaDaMesa, naProvaDaPrimeiraSemana, naProvaDoAvisoPrimeiro, naProvaDoInicioEnxuto } from "@/lib/area-do-cliente/hoje";
 import { numeroDoDia } from "@/lib/area-do-cliente/numero-do-dia";
 import { ehSigno, horoscopoDoDia } from "@/lib/area-do-cliente/horoscopo";
 import { gracasRecebidas, velaAberta } from "@/lib/area-do-cliente/intencao-servidor";
+import { primeiraSemana } from "@/lib/area-do-cliente/primeira-semana";
 import { naProvaDaManha, temAManha } from "@/lib/area-do-cliente/manha";
 import { resumoDaLuaDoMes, temLuaDoMes } from "@/lib/area-do-cliente/lua-do-mes";
 import { ehFoco, type Foco } from "@/lib/area-do-cliente/perfil";
@@ -74,7 +75,7 @@ import { haVozParaMeditar } from "@/lib/area-do-cliente/meditacao-voz";
 
 import { fontesDaArea } from "./_fonte";
 import { CARTAS_DA_VITRINE } from "./_ilustracoes";
-import { textosDoCompartilhar, textosDaSequencia, textosDaCarteira, textosDaEntrada, textosDaMesa, textosDoAviso, textosDasEtapas, textosDasOfertas, textosDasSimpatias, textosDoGrimorio, textosDaLuaDoMes, textosDoChat, textosDoCatalogo, textosDoNavegador, textosDoRitual, textosDaMao, textosDaManha, textosDosSinais, textosDaMeditacao, textosDaVela, textosDoAconteceu, textosDoSonho, textosDoPlano, textosDoMapa, textosDaLeituraDoMapa } from "./_textos";
+import { textosDoCompartilhar, textosDaSequencia, textosDaPrimeiraSemana, textosDaCarteira, textosDaEntrada, textosDaMesa, textosDoAviso, textosDasEtapas, textosDasOfertas, textosDasSimpatias, textosDoGrimorio, textosDaLuaDoMes, textosDoChat, textosDoCatalogo, textosDoNavegador, textosDoRitual, textosDaMao, textosDaManha, textosDosSinais, textosDaMeditacao, textosDaVela, textosDoAconteceu, textosDoSonho, textosDoPlano, textosDoMapa, textosDaLeituraDoMapa } from "./_textos";
 import { VistaDaArea, VistaDeEntrada } from "./_vista";
 
 export const dynamic = "force-dynamic";
@@ -130,6 +131,29 @@ async function jaMereceConvite(admin: ReturnType<typeof createAdminClient>, org:
     conversaPeloApp: (peloApp ?? []).length > 0,
     comprou: jaComprou(((contato as { tags?: string[] | null } | null)?.tags ?? []) as string[]),
   });
+}
+
+/**
+ * O que a jornada da primeira semana precisa saber (`primeira-semana.ts`): os dias distintos de visita, o momento da
+ * primeira e os passos já feitos, tudo de `area_eventos`. Em ordem de chegada: quem passou de 7 dias some da jornada,
+ * então os primeiros eventos bastam.
+ */
+async function eventosDaPrimeiraSemana(admin: ReturnType<typeof createAdminClient>, org: { id: string; fuso: string }, contactId: string) {
+  const { data } = await admin
+    .from("area_eventos")
+    .select("tipo, created_at")
+    .eq("organization_id", org.id)
+    .eq("contact_id", contactId)
+    .in("tipo", ["visitou", "carta_do_dia", "aviso_ligado", "diario_escrito", "sinal_registrado", "leitura_revelada"])
+    .order("created_at", { ascending: true })
+    .limit(1000);
+  const eventos = (data ?? []) as Array<{ tipo: string; created_at: string }>;
+  const visitas = eventos.filter((e) => e.tipo === "visitou");
+  return {
+    diasDeVisita: new Set(visitas.map((e) => diaNoFuso(e.created_at, org.fuso))).size,
+    primeiraVisita: visitas[0]?.created_at ?? null,
+    fez: (tipo: string) => eventos.some((e) => e.tipo === tipo),
+  };
 }
 
 /** O primeiro quiz ligado, na ordem da vitrine (o Par é a porta de entrada da página de vendas); nenhum = sem link. */
@@ -361,6 +385,32 @@ export default async function AreaDoCliente({ params, searchParams }: Props) {
   const lembranca = mesa ? lembrancaDaMesa(mesa.leituras, hoje, (iso) => diaNoFuso(iso, org.fuso)) : null;
   const aniversarioNestaSemana = dados.contato.nascimento ? semanaDoAniversario(dados.contato.nascimento, hoje) : false;
   const convidarJa = cfgDosAvisos.ativo ? await jaMereceConvite(admin, { id: org.id, fuso: org.fuso }, sessao.contactId) : false;
+  // A jornada da primeira semana: só na metade em teste (a outra metade não paga a leitura).
+  const semana = naProvaDaPrimeiraSemana(sessao.contactId) ? await eventosDaPrimeiraSemana(admin, { id: org.id, fuso: org.fuso }, sessao.contactId) : null;
+  const primeiraSemanaDela = semana
+    ? primeiraSemana({
+        diasDeVisita: semana.diasDeVisita,
+        disponiveis: {
+          carta: carta !== null,
+          aviso: cfgDosAvisos.ativo && vapidPronto(),
+          diario: true,
+          sinais: Boolean(org.config.carta_do_dia),
+          mesa: mesa !== null,
+          // Acender pede o plano: sem ele o passo seria uma venda disfarçada, então sai da jornada.
+          vela: temAManha({ noPlano, noCirculo }),
+          conversa: true,
+        },
+        feitos: {
+          carta: semana.fez("carta_do_dia"),
+          aviso: semana.fez("aviso_ligado"),
+          diario: semana.fez("diario_escrito") || dados.diario.length > 0,
+          sinais: semana.fez("sinal_registrado"),
+          mesa: semana.fez("leitura_revelada"),
+          vela: velaDela !== null,
+          conversa: semana.primeiraVisita !== null && chat.some((m) => m.de === "voce" && Date.parse(m.quando) >= Date.parse(semana.primeiraVisita!)),
+        },
+      })
+    : null;
   const carteira = cfgDosCreditos.ativo ? await carregarCarteira(admin, org.id, sessao.contactId) : null;
   // A indicação (`lib/area-do-cliente/indicacao.ts`): o link pessoal dela, dentro da carteira. Precisa dos créditos.
   const cfgDaIndicacao = carteira && org.config.indicacao?.ativo ? org.config.indicacao : null;
@@ -392,6 +442,8 @@ export default async function AreaDoCliente({ params, searchParams }: Props) {
       memoria={memoria}
       inicioEnxuto={naProvaDoInicioEnxuto(sessao.contactId)}
       avisoPrimeiro={naProvaDoAvisoPrimeiro(sessao.contactId)}
+      primeiraSemana={primeiraSemanaDela}
+      tps={textosDaPrimeiraSemana(t)}
       google={comGoogle}
       cartas={cartasDaVitrine}
       classeDaFonte={fontesDaArea.variable}

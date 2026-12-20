@@ -18,7 +18,7 @@ import * as React from "react";
 
 import { Bell, BellOff, Download, Share, X } from "@/components/area/icones";
 
-import { EVENTO_DE_VALOR } from "@/lib/area-do-cliente/avisos";
+import { EVENTO_DE_VALOR, EVENTO_PEDIR_AVISO } from "@/lib/area-do-cliente/avisos";
 
 import { SERIF } from "./_tema";
 
@@ -106,6 +106,11 @@ export function AvisoDiario({ slug, ta, hora, convidarJa, premio = 0, destaque =
       setAcabouDeVer(true);
     };
     window.addEventListener(EVENTO_DE_VALOR, viuValor);
+    const pediu = () => {
+      setOculto(false);
+      setConvidar(true);
+    };
+    window.addEventListener(EVENTO_PEDIR_AVISO, pediu);
     void (async () => {
       const suporta = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
       const ehIphone = /iphone|ipad|ipod/i.test(navigator.userAgent);
@@ -120,6 +125,7 @@ export function AvisoDiario({ slug, ta, hora, convidarJa, premio = 0, destaque =
     return () => {
       window.removeEventListener("beforeinstallprompt", guardar);
       window.removeEventListener(EVENTO_DE_VALOR, viuValor);
+      window.removeEventListener(EVENTO_PEDIR_AVISO, pediu);
     };
   }, [slug, escopo]);
 

@@ -8,6 +8,7 @@ import type { TextosDosSinais } from "./_sinais";
 
 import type { TextosDoAconteceu } from "./_aconteceu";
 import type { TextosDoAviso } from "./_aviso";
+import type { TextosDaPrimeiraSemana } from "./_primeira-semana";
 import type { TextosDoMapa } from "./_mapa";
 import type { TextosDaLeituraDoMapa } from "./_leitura-do-mapa";
 import type { TextosDaCarteira } from "./_carteira";
@@ -231,6 +232,27 @@ export function textosDoAviso(t: (s: string) => string): TextosDoAviso {
     falhou: t("Não foi possível ativar agora. Tente de novo em instantes."),
     amanha: t("Amanhã tem uma carta nova para você."),
     meAvise: t("Me avise amanhã"),
+  };
+}
+
+export function textosDaPrimeiraSemana(t: (s: string) => string): TextosDaPrimeiraSemana {
+  return {
+    sobretitulo: t("Sua primeira semana · Dia {n} de {total}"),
+    feito: t("Feito"),
+    amanha: t("Amanhã: {passo}"),
+    fazerAgora: t("Fazer agora"),
+    completaTitulo: t("Você completou a sua primeira semana ✦"),
+    completaTexto: t("{guia} já te conhece melhor. O que ela guardou de você fica na aba Você."),
+    verMemoria: t("Ver o que ela lembra"),
+    passos: {
+      carta: { titulo: t("Revele a sua carta do dia"), porque: t("É por ela que {guia} começa a te conhecer: uma carta por dia, a mesma o dia todo.") },
+      aviso: { titulo: t("Ligue o aviso da sua carta"), porque: t("Assim a carta te encontra, sem você precisar lembrar. Um aviso por dia, e você desliga quando quiser.") },
+      diario: { titulo: t("Escreva uma linha no diário"), porque: t("O que a carta de hoje mexeu em você? Uma linha basta, e só você lê.") },
+      sinais: { titulo: t("Anote um sinal"), porque: t("Alguém apareceu, sumiu ou mandou mensagem? Anotar ajuda a enxergar o padrão com calma.") },
+      mesa: { titulo: t("Faça uma pergunta às cartas"), porque: t("Na mesa, você pergunta o que quiser e as cartas respondem na hora.") },
+      vela: { titulo: t("Acenda uma vela por alguém"), porque: t("Uma intenção por 7 dias, por você ou por quem você ama.") },
+      conversa: { titulo: t("Conte para {guia} como foi a sua semana"), porque: t("Ela lê e responde. É assim que o acompanhamento fica do seu jeito.") },
+    },
   };
 }
 
