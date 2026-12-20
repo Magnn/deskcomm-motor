@@ -49,6 +49,7 @@ import { sonhosDoContato, sonhosHoje } from "@/lib/area-do-cliente/sonho-servido
 import { abaValida } from "@/lib/area-do-cliente/abas";
 import { env } from "@/lib/env";
 import { getRequestPool } from "@/lib/agent-engine/db/request-pool";
+import { memoriaDaGuia } from "@/lib/area-do-cliente/memoria";
 import { restanteDaCliente } from "@/lib/contacts/situacao-da-cliente";
 import { appDoGoogleDaArea } from "@/lib/area-do-cliente/google";
 import { caminhoPublicoDaArea, origemDaArea } from "@/lib/area-do-cliente/vocabulario";
@@ -275,13 +276,15 @@ export default async function AreaDoCliente({ params, searchParams }: Props) {
   const planoDela = cfgDoPlano.ativo ? await lerPlanoSemanal(admin, org.id, sessao.contactId) : null;
   const noPlano = planoDela !== null && planoAtivo(planoDela.validoAte, agora);
   // A vela de 7 dias (0957): a aberta dela e as graças marcadas. Acender pede o plano ou o Círculo.
-  const [velaDela, gracasDela, respondidas, buscasHoje, sequencia] = await Promise.all([
+  const [velaDela, gracasDela, respondidas, buscasHoje, sequencia, memoria] = await Promise.all([
     velaAberta(admin, org.id, sessao.contactId, hoje),
     gracasRecebidas(admin, org.id, sessao.contactId),
     comprasRespondidas(admin, org.id, sessao.contactId),
     buscasDeHoje(admin, org.id, inicioDoDiaNoFuso(hoje, org.fuso)),
     // Os dias seguidos com a carta (`recompensas.ts`). Falha de leitura não derruba a área: só some a linha.
     sequenciaDaCliente(admin, org.id, sessao.contactId, org.fuso, agora).catch(() => null),
+    // O que a guia lembra dela (aba Você). Falha de leitura só tira a seção.
+    memoriaDaGuia(getRequestPool(), org.id, sessao.contactId).catch(() => null),
   ]);
   const recompensas = recompensasDaOrg({ area: org.config });
   // "Aconteceu?" (0987): a compra de 7 a 60 dias atrás ainda sem resposta.
@@ -367,6 +370,7 @@ export default async function AreaDoCliente({ params, searchParams }: Props) {
   return (
     <VistaDaArea
       idioma={idioma}
+      memoria={memoria}
       inicioEnxuto={naProvaDoInicioEnxuto(sessao.contactId)}
       google={comGoogle}
       cartas={cartasDaVitrine}
