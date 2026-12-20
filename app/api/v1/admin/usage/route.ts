@@ -119,69 +119,47 @@ export async function GET(req: NextRequest) {
   startDate.setDate(startDate.getDate() - days);
   const startIso = startDate.toISOString();
 
-  // ---- messages count per org ----
-  const messagesCountMap = new Map<string, number>();
-  if (orgIds.length > 0) {
-    const { data: msgRows, error: msgErr } = await admin
-      .from("messages")
-      .select("organization_id")
-      .in("organization_id", orgIds)
-      .gte("created_at", startIso);
-    if (!msgErr && msgRows) {
-      for (const row of msgRows) {
-        const oid = row.organization_id as string;
-        messagesCountMap.set(oid, (messagesCountMap.get(oid) ?? 0) + 1);
-      }
-    }
-  }
-
-  // ---- conversations count per org ----
-  const convsCountMap = new Map<string, number>();
-  if (orgIds.length > 0) {
-    const { data: convRows, error: convErr } = await admin
-      .from("conversations")
-      .select("organization_id")
-      .in("organization_id", orgIds)
-      .gte("created_at", startIso);
-    if (!convErr && convRows) {
-      for (const row of convRows) {
-        const oid = row.organization_id as string;
-        convsCountMap.set(oid, (convsCountMap.get(oid) ?? 0) + 1);
-      }
-    }
-  }
-
-  // ---- consumo de IA por org: `llm_calls`, a tabela única (migration 0130) ----
+  // ---- uso por organização e dia, SOMADO NO BANCO (migration 0991) ----
   //
-  // Lia `ai_invocations`, e a 0130 deixou essa tabela SEM NENHUM ESCRITOR:
-  // `lib/ai/log-invocation.ts` passou a gravar em `llm_calls`. O painel de
-  // plataforma continuaria somando o histórico congelado e, passados os 30 dias
-  // da janela, mostraria ZERO consumo para todo tenant com o dinheiro saindo —
-  // exatamente o sintoma que a 0130 existe para matar, reintroduzido na tela do
-  // outro lado. `tests/unit/telemetria-tem-um-leitor-so.test.ts` guarda isto.
+  // Mensagens, conversas e consumo de IA eram lidos linha a linha pela REST e
+  // somados aqui. A REST entrega no máximo 1.000 linhas por pedido, sem erro:
+  // numa instalação com ~20 mil mensagens e ~25 mil chamadas de IA por dia, o
+  // painel mostrava uma fração arbitrária do consumo. A fonte de IA continua
+  // sendo `llm_calls` (migration 0130), agora lida pela função.
+  //
+  // Erro aqui é 500, não zero: zero consumo com o dinheiro saindo é o defeito
+  // que a 0130 existe para matar.
+  interface UsoDoDia {
+    organization_id: string;
+    dia: string;
+    mensagens: number;
+    conversas: number;
+    chamadas_de_ia: number;
+    tokens: number;
+    custo_cents: number | string;
+  }
+  let uso: UsoDoDia[] = [];
+  if (orgIds.length > 0) {
+    const { data: usoRows, error: usoErr } = await admin.rpc("fn_uso_diario_da_plataforma", {
+      p_orgs: orgIds,
+      p_desde: startIso,
+    });
+    if (usoErr) return fail("db_error", "Failed to fetch usage", 500, { requestId });
+    uso = (usoRows ?? []) as UsoDoDia[];
+  }
+
+  const messagesCountMap = new Map<string, number>();
+  const convsCountMap = new Map<string, number>();
   const aiInvCountMap = new Map<string, number>();
   const aiTokensMap = new Map<string, number>();
   const aiCostMap = new Map<string, number>();
-
-  if (orgIds.length > 0) {
-    const { data: aiRows, error: aiErr } = await admin
-      .from("llm_calls")
-      .select("organization_id, input_tokens, output_tokens, cost_cents")
-      .in("organization_id", orgIds)
-      .gte("created_at", startIso);
-    if (!aiErr && aiRows) {
-      for (const row of aiRows) {
-        const oid = row.organization_id as string;
-        aiInvCountMap.set(oid, (aiInvCountMap.get(oid) ?? 0) + 1);
-        aiTokensMap.set(
-          oid,
-          (aiTokensMap.get(oid) ?? 0) +
-            ((row.input_tokens as number) ?? 0) +
-            ((row.output_tokens as number) ?? 0),
-        );
-        aiCostMap.set(oid, (aiCostMap.get(oid) ?? 0) + ((row.cost_cents as number) ?? 0));
-      }
-    }
+  const somar = (m: Map<string, number>, k: string, v: number) => m.set(k, (m.get(k) ?? 0) + v);
+  for (const u of uso) {
+    somar(messagesCountMap, u.organization_id, Number(u.mensagens));
+    somar(convsCountMap, u.organization_id, Number(u.conversas));
+    somar(aiInvCountMap, u.organization_id, Number(u.chamadas_de_ia));
+    somar(aiTokensMap, u.organization_id, Number(u.tokens));
+    somar(aiCostMap, u.organization_id, Number(u.custo_cents));
   }
 
   // ---- agente publicado por organização ----
@@ -239,46 +217,15 @@ export async function GET(req: NextRequest) {
     dateLabels.push(d.toISOString().slice(0, 10));
   }
 
-  // messages per day
+  // Por dia, da mesma agregação: `orgIds` já vem recortado por `tenant_id`.
   const msgDayMap = new Map<string, number>();
-  if (orgIds.length > 0) {
-    const filterOrgIds = tenant_id ? [tenant_id] : orgIds;
-    const { data: msgDays, error: msgDayErr } = await admin
-      .from("messages")
-      .select("created_at")
-      .in("organization_id", filterOrgIds)
-      .gte("created_at", startIso);
-    if (!msgDayErr && msgDays) {
-      for (const row of msgDays) {
-        const day = (row.created_at as string).slice(0, 10);
-        msgDayMap.set(day, (msgDayMap.get(day) ?? 0) + 1);
-      }
-    }
-  }
-
-  // ai cost + tokens per day
   const aiCostDayMap = new Map<string, number>();
   const aiTokensDayMap = new Map<string, number>();
-  if (orgIds.length > 0) {
-    const filterOrgIds = tenant_id ? [tenant_id] : orgIds;
-    // `llm_calls`, pelo mesmo motivo do bloco acima (migration 0130).
-    const { data: aiDays, error: aiDayErr } = await admin
-      .from("llm_calls")
-      .select("created_at, input_tokens, output_tokens, cost_cents")
-      .in("organization_id", filterOrgIds)
-      .gte("created_at", startIso);
-    if (!aiDayErr && aiDays) {
-      for (const row of aiDays) {
-        const day = (row.created_at as string).slice(0, 10);
-        aiCostDayMap.set(day, (aiCostDayMap.get(day) ?? 0) + ((row.cost_cents as number) ?? 0));
-        aiTokensDayMap.set(
-          day,
-          (aiTokensDayMap.get(day) ?? 0) +
-            ((row.input_tokens as number) ?? 0) +
-            ((row.output_tokens as number) ?? 0),
-        );
-      }
-    }
+  for (const u of uso) {
+    const day = String(u.dia).slice(0, 10);
+    somar(msgDayMap, day, Number(u.mensagens));
+    somar(aiCostDayMap, day, Number(u.custo_cents));
+    somar(aiTokensDayMap, day, Number(u.tokens));
   }
 
   const series: UsageSeries = {

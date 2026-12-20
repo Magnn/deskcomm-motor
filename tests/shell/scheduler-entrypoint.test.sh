@@ -63,6 +63,9 @@ check "as $ROTAS_CODIGO rotas do código estão no crontab (achei $ROTAS_CRONTAB
 check "uma linha por cron, nenhuma vazia" \
   test "$(grep -c . "$TMP/crontab")" -eq "$(wc -l < "$TMP/crontab" | tr -d ' ')"
 
+check "a falha de cada cron vai para o log do contêiner, não para /dev/null" \
+  test "$(grep -c 'cron falhou: api/v1/cron/' "$TMP/crontab")" -eq "$(grep -c . "$TMP/crontab")"
+
 echo "scheduler: o segredo atravessa o sh do crond intacto"
 # Os três caracteres que quebram interpolação ingênua, de uma vez só.
 HOSTIL='seg`whoami`redo$HOME-com'\''aspa-e-"aspas"'
@@ -76,7 +79,7 @@ printf '#!/bin/sh\nwhile [ $# -gt 0 ]; do [ "$1" = "-H" ] && { printf "%%s" "$2"
 chmod +x "$TMP/bin/curl"
 LINHA="$(head -1 "$TMP/crontab")"
 COMANDO="${LINHA#* * * * * }"                 # tira o agendamento de 5 campos
-COMANDO="${COMANDO%% >/dev/null*}"            # tira a redireção
+COMANDO="${COMANDO%% 2>*}"                    # tira a redireção da falha
 RECEBIDO="$(PATH="$TMP/bin:$PATH" sh -c "$COMANDO")"
 ESPERADO="Authorization: Bearer ${HOSTIL}"
 if [ "$RECEBIDO" = "$ESPERADO" ]; then

@@ -33,6 +33,10 @@ export async function GET(_req: NextRequest): Promise<Response> {
     .from("api_tokens")
     .select(SELECT_COLS)
     .eq("organization_id", activeOrg.orgId)
+    // Fora as credenciais EFÊMERAS de cada execução do agente (`lib/ai/runtime/mcp_token.ts`):
+    // são milhares por dia (7.440 em 19/12/2026), e com o corte de 1.000 linhas da REST a
+    // lista mostrava só elas — o token que uma pessoa criou para uma integração sumia da tela.
+    .not("scopes", "cs", JSON.stringify(["actor:ai_agent"]))
     .order("created_at", { ascending: false });
   if (error) return fail("internal_error", error.message, 500, { requestId });
   return ok(data ?? [], { requestId });

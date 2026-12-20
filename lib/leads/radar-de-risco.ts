@@ -355,16 +355,20 @@ export async function carregaRadarDeRisco(
     const visibleLeads = new Set<string>();
     const visibleLeadless = new Set<string>();
     if (leadIds.length) {
-      const result = await admin.from("crm_leads").select("id").eq("organization_id", organizationId).in("id", leadIds);
+      // Em lotes: são até SCAN_CAP (500) ids, e num `.in()` só eles estouram o header (`em-lotes.ts`).
+      const result = await buscaEmLotes<{ id: string }>(leadIds, (lote) =>
+        admin.from("crm_leads").select("id").eq("organization_id", organizationId).in("id", lote));
       if (result.error) throw new Error("radar_scope_leads_failed");
       for (const lead of result.data ?? []) visibleLeads.add(lead.id);
     }
     if (leadlessIds.length) {
-      const links = await admin.from("demanda_conversas").select("demanda_id,conversation_id").eq("organization_id", organizationId).in("demanda_id", leadlessIds);
+      const links = await buscaEmLotes<{ demanda_id: string; conversation_id: string }>(leadlessIds, (lote) =>
+        admin.from("demanda_conversas").select("demanda_id,conversation_id").eq("organization_id", organizationId).in("demanda_id", lote));
       if (links.error) throw new Error("radar_scope_links_failed");
       const ids = [...new Set((links.data ?? []).map(link => link.conversation_id))];
       if (ids.length) {
-        const convs = await admin.from("conversations").select("id").eq("organization_id", organizationId).in("id", ids);
+        const convs = await buscaEmLotes<{ id: string }>(ids, (lote) =>
+          admin.from("conversations").select("id").eq("organization_id", organizationId).in("id", lote));
         if (convs.error) throw new Error("radar_scope_conversations_failed");
         const visible = new Set((convs.data ?? []).map(c => c.id));
         for (const link of links.data ?? []) if (visible.has(link.conversation_id)) visibleLeadless.add(link.demanda_id);

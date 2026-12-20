@@ -69,7 +69,14 @@ function dubleAdmin(tabelas: Record<string, Linha[]>) {
     };
     return api;
   }
-  return { from: (tabela: string) => consulta(tabela) };
+  return {
+    from: (tabela: string) => consulta(tabela),
+    // Uso somado no banco (migration 0991): o dublê devolve as linhas que o fixture der, só das orgs pedidas.
+    rpc: async (nome: string, args: { p_orgs: string[] }) => ({
+      data: (tabelas[nome] ?? []).filter((l) => args.p_orgs.includes(l.organization_id as string)),
+      error: null,
+    }),
+  };
 }
 
 function org(id: string, nome: string): Linha {
@@ -188,5 +195,27 @@ describe("GET /api/v1/admin/usage — agente na carteira", () => {
 
     expect(corpo.data.tenants).toHaveLength(1);
     expect(corpo.data.tenants[0].agent_name).toBeNull();
+  });
+
+  it("⭐ soma o uso que o BANCO agregou — não conta linhas na REST, que corta em 1.000", async () => {
+    const hoje = new Date().toISOString().slice(0, 10);
+    vi.mocked(createAdminClient).mockReturnValue(
+      dubleAdmin({
+        organizations: [org(ORG_A, "Cliente A"), org(ORG_B, "Cliente B")],
+        fn_uso_diario_da_plataforma: [
+          { organization_id: ORG_A, dia: hoje, mensagens: 20_000, conversas: 150, chamadas_de_ia: 25_000, tokens: 9_000_000, custo_cents: "1234.5" },
+          { organization_id: ORG_B, dia: hoje, mensagens: 7, conversas: 1, chamadas_de_ia: 0, tokens: 0, custo_cents: 0 },
+        ],
+      }) as never,
+    );
+
+    const corpo = await (await chamar()).json();
+    const a = corpo.data.tenants.find((t: { organization_id: string }) => t.organization_id === ORG_A);
+
+    expect(a.messages_count).toBe(20_000);
+    expect(a.ai_invocations_count).toBe(25_000);
+    expect(a.ai_cost_cents).toBe(1234.5);
+    expect(corpo.data.tenants[0].organization_id).toBe(ORG_A);
+    expect(corpo.data.series.messages.find((p: { date: string }) => p.date === hoje).count).toBe(20_007);
   });
 });

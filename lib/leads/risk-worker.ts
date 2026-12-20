@@ -3,12 +3,8 @@ import { logger } from "@/lib/logger";
 
 import { emitLeadActivity } from "@/lib/leads/activity-emitter";
 import { registraFalhaDeAtividade } from "@/lib/leads/activity-write-failure";
-import {
-  calculaBucketsAtuais,
-  lerTodasAsLinhas,
-  LINHAS_POR_PAGINA,
-  type EstadoCalculado,
-} from "@/lib/leads/risk-seed";
+import { calculaBucketsAtuais, type EstadoCalculado } from "@/lib/leads/risk-seed";
+import { lerTodasAsLinhas } from "@/lib/resultado/ler-todas-as-linhas";
 import { propoeReativacao } from "@/lib/leads/reactivation";
 import type { RiskBucket } from "@/lib/leads/risk-radar";
 import type { ActivityType } from "@/lib/leads/activity-vocabulary";
@@ -93,18 +89,13 @@ export async function observaTravessias(
 
   // Paginado: sem isso o corte de 1.000 linhas do PostgREST fazia negócio já
   // gravado parecer "nunca visto" e esfriar de novo a cada passada.
-  const gravados = await lerTodasAsLinhas<EstadoGravado>(
-    (depoisDe) => {
-      const q = admin
-        .from("crm_lead_risk_states")
-        .select("lead_id, bucket")
-        .eq("organization_id", organizationId)
-        .order("lead_id", { ascending: true })
-        .limit(LINHAS_POR_PAGINA);
-      return depoisDe === null ? q : q.gt("lead_id", depoisDe);
-    },
-    (g) => g.lead_id,
-    "observador de risco",
+  const gravados = await lerTodasAsLinhas<EstadoGravado>((de, ate) =>
+    admin
+      .from("crm_lead_risk_states")
+      .select("lead_id, bucket")
+      .eq("organization_id", organizationId)
+      .order("lead_id", { ascending: true })
+      .range(de, ate),
   );
   const anterior = new Map<string, RiskBucket>(gravados.map((g) => [g.lead_id, g.bucket]));
 

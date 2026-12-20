@@ -6,7 +6,9 @@
  */
 import { randomInt } from "node:crypto";
 
+import { lerTodasAsLinhas } from "@/lib/resultado/ler-todas-as-linhas";
 import type { createAdminClient } from "@/lib/supabase/admin";
+import { buscaEmLotes } from "@/lib/supabase/em-lotes";
 
 import type { Angulo, Briefing } from "./gerar";
 
@@ -71,28 +73,38 @@ export async function listarCriativos(admin: Admin, organizationId: string): Pro
   const resultado = new Map<string, { contatos: number; compradores: number; receitaCents: number }>();
   if (publicados.length > 0) {
     const desde = publicados.map((l) => l.publicado_em!).sort()[0]!;
-    const { data: contatos } = await admin
-      .from("contacts")
-      .select("id, source_metadata")
-      .eq("organization_id", organizationId)
-      .gte("created_at", desde)
-      .in("source_metadata->>ad_id", publicados.map((l) => l.meta_ad_id!))
-      .limit(5000);
-    const anuncioDoContato = new Map(((contatos ?? []) as { id: string; source_metadata: { ad_id?: string } }[]).map((c) => [c.id, c.source_metadata.ad_id ?? ""]));
+    // Paginado e com o erro lido: a REST corta em 1.000 linhas sem avisar (o `.limit(5000)` não
+    // passava disso), e um anúncio que deu certo traz milhares de contatos.
+    const contatos = await lerTodasAsLinhas<{ id: string; source_metadata: { ad_id?: string } }>((de, ate) =>
+      admin
+        .from("contacts")
+        .select("id, source_metadata")
+        .eq("organization_id", organizationId)
+        .gte("created_at", desde)
+        .in("source_metadata->>ad_id", publicados.map((l) => l.meta_ad_id!))
+        .order("id", { ascending: true })
+        .range(de, ate) as unknown as PromiseLike<{ data: { id: string; source_metadata: { ad_id?: string } }[] | null; error: { message: string } | null }>,
+    );
+    const anuncioDoContato = new Map(contatos.map((c) => [c.id, c.source_metadata.ad_id ?? ""]));
     for (const ad of anuncioDoContato.values()) {
       const r = resultado.get(ad) ?? { contatos: 0, compradores: 0, receitaCents: 0 };
       r.contatos += 1;
       resultado.set(ad, r);
     }
     if (anuncioDoContato.size > 0) {
-      const { data: vendas } = await admin
-        .from("revenue_ledger")
-        .select("contact_id, amount_cents")
-        .eq("organization_id", organizationId)
-        .gt("amount_cents", 0)
-        .gte("occurred_at", desde)
-        .in("contact_id", [...anuncioDoContato.keys()])
-        .limit(5000);
+      // Em lotes: milhares de contatos num `.in()` estouram o header (`em-lotes.ts`).
+      const { data: vendas, error: erroVendas } = await buscaEmLotes<{ contact_id: string; amount_cents: number }>(
+        [...anuncioDoContato.keys()],
+        (lote) =>
+          admin
+            .from("revenue_ledger")
+            .select("contact_id, amount_cents")
+            .eq("organization_id", organizationId)
+            .gt("amount_cents", 0)
+            .gte("occurred_at", desde)
+            .in("contact_id", lote),
+      );
+      if (erroVendas) throw new Error(erroVendas.message);
       const compradores = new Set<string>();
       for (const v of (vendas ?? []) as { contact_id: string; amount_cents: number }[]) {
         const ad = anuncioDoContato.get(v.contact_id);
