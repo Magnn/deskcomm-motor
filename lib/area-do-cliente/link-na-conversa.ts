@@ -51,6 +51,16 @@ const AREA = String.raw`(?:area|espace|bereich)`;
 const PEDE_A_AREA = new RegExp(String.raw`\b${VERBO_DE_ENTRAR}\b[^.!?\n]{0,30}\b${AREA}\b|\b${AREA}\b[^.!?\n]{0,30}\b${VERBO_DE_ENTRAR}\b`);
 
 /**
+ * "PERDI O APP" (20/12/2026). Medido: "perdi o app", "me envia o app", "qual nome do app", "não tenho mais o app" não
+ * eram pedido de link — e a agente mandou baixar numa loja de aplicativos (a área é um site, não se baixa). Só com
+ * artigo ou possessivo ("o app", "seu app", "pro app"): "meu aplicativo", "app do banco", "aplicativo de namoro" são
+ * de outra coisa, quase sempre do Pix.
+ */
+const APP_DELA = String.raw`\b(?:o|seu|teu|do|no|pro|pelo|esse|ao)\s+(?:app|aplicativo)\b(?!\s+(?:do|da|de)\s+(?:banco|caixa|namoro|encontro|relacionamento|nubank|bradesco|itau|santander|inter|mercado|picpay|linkedin|linkdin))`;
+const VERBO_DO_APP = String.raw`\b(?:perdi|sumiu|apaguei|desinstalei|nao tenho|nao acho|nao encontro|manda|mande|envia|envie|passa|qual|cade|preciso|link|entrar|entra|abrir|abre|acessar|baixar|instalar|voltar|quero|levar)\b`;
+const PEDE_O_APP = new RegExp(String.raw`${VERBO_DO_APP}[^.!?\n]{0,30}${APP_DELA}`);
+
+/**
  * ELA PEDIU O LINK DA ÁREA nas falas ainda sem resposta ("quero entrar na minha área", "manda o link da área"). 16/12/2026:
  * a tela de entrada passou a ter o WhatsApp como caminho principal (só 83 de 356 pagantes tinham e-mail), e quem pede
  * não pode esperar a janela de `HORAS_ENTRE_CONVITES`. Pura.
@@ -58,7 +68,7 @@ const PEDE_A_AREA = new RegExp(String.raw`\b${VERBO_DE_ENTRAR}\b[^.!?\n]{0,30}\b
 export function pediuOLinkDaArea(mensagens: ReadonlyArray<{ direction: string; body: string | null }>): boolean {
   for (let i = mensagens.length - 1; i >= 0 && mensagens[i]!.direction === "inbound"; i -= 1) {
     const t = (mensagens[i]!.body ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-    if (PEDE_A_AREA.test(t)) return true;
+    if (PEDE_A_AREA.test(t) || PEDE_O_APP.test(t)) return true;
   }
   return false;
 }
@@ -117,7 +127,9 @@ export function paragrafoDoLinkDaArea(semCompra = false, noPico = false): string
   }
   // 18/12/2026: quem entra no app recompra o dobro (13,8% → 25,8%; 30,8% de quem faz algo lá), mas só 26 de 268 faziam
   // algo. O convite passa a dar uma tarefa: a carta do dia, a ação mais usada lá dentro.
-  return `Daqui pra frente, me chama pelo seu app, que é por lá que eu te acompanho de pertinho e fica tudo guardado. A sua carta de hoje já está te esperando lá: toca, vira a carta e me conta o que saiu pra você. ${MARCA_DA_AREA}`;
+  // 20/12/2026 (dono: atendimento das clientes no chat do app): o convite diz o que ela GANHA lá e pede o aviso — sem
+  // ele, a resposta no app não chega a ela. Nunca diz que o WhatsApp vai acabar.
+  return `Daqui pra frente, o seu atendimento comigo fica no seu app: lá eu te respondo com calma, cada passo do seu trabalho fica guardado e a sua carta do dia te espera. Quando abrir, ativa o aviso que aparece lá, pra saber na hora que eu te respondi. É só tocar: ${MARCA_DA_AREA}`;
 }
 
 /**

@@ -25,6 +25,8 @@ import { passosDoRitual } from "@/lib/area-do-cliente/ritual";
 import { carregarDadosDaArea, diaNoFuso, fotoDaCarta, fotosDasCartas } from "@/lib/area-do-cliente/dados";
 import { CARTAS_NA_MESA, NOME_DA_MODALIDADE } from "@/lib/area-do-cliente/leituras";
 import { configDosAvisos, convidarParaOAviso } from "@/lib/area-do-cliente/avisos";
+import { ORIGEM_DA_AREA } from "@/lib/area-do-cliente/marcas";
+import { jaComprou } from "@/lib/area-do-cliente/link-na-conversa";
 import { ceuDoNascimento } from "@/lib/area-do-cliente/ceu";
 import { bonusDoPacote, creditosDoPreco, pacoteEmDestaque } from "@/lib/area-do-cliente/creditos";
 import { carregarCarteira, codigoDeIndicacao, configDosCreditos } from "@/lib/area-do-cliente/creditos-servidor";
@@ -109,7 +111,24 @@ async function jaMereceConvite(admin: ReturnType<typeof createAdminClient>, org:
     .limit(200);
   const eventos = (data ?? []) as Array<{ tipo: string; created_at: string }>;
   const dias = new Set(eventos.filter((e) => e.tipo === "visitou").map((e) => diaNoFuso(e.created_at, org.fuso)));
-  return convidarParaOAviso({ diasDeVisita: dias.size, jaViuValor: eventos.some((e) => e.tipo !== "visitou") });
+  // Quem já escreveu pelo chat do app precisa do aviso para saber da resposta: convite na hora.
+  const [{ data: peloApp }, { data: contato }] = await Promise.all([
+    admin
+      .from("messages")
+      .select("id")
+      .eq("organization_id", org.id)
+      .eq("contact_id", contactId)
+      .eq("direction", "inbound")
+      .eq("metadata->>origem", ORIGEM_DA_AREA)
+      .limit(1),
+    admin.from("contacts").select("tags").eq("organization_id", org.id).eq("id", contactId).maybeSingle(),
+  ]);
+  return convidarParaOAviso({
+    diasDeVisita: dias.size,
+    jaViuValor: eventos.some((e) => e.tipo !== "visitou"),
+    conversaPeloApp: (peloApp ?? []).length > 0,
+    comprou: jaComprou(((contato as { tags?: string[] | null } | null)?.tags ?? []) as string[]),
+  });
 }
 
 /** O primeiro quiz ligado, na ordem da vitrine (o Par é a porta de entrada da página de vendas); nenhum = sem link. */
