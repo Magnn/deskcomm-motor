@@ -119,7 +119,7 @@ export function PaginaFinal(props: {
       <header className="pt-2 text-center">
         <p className={SOBRETITULO}>{props.sobretitulo}</p>
         <h2 className={`${SERIF} mt-2 text-[28px] leading-tight text-[#f6e3a8]`}>{props.titulo}</h2>
-        <p className="mt-2 text-[15px] text-[#c3bad3]">{props.subtitulo}</p>
+        <p className="mt-2 text-[15px] text-[#cdbfaa]">{props.subtitulo}</p>
       </header>
 
       <VideoDaGuia url={props.video ?? null} capa={props.capaDoVideo ?? null} />
@@ -129,9 +129,9 @@ export function PaginaFinal(props: {
           {props.dados.map((d, i) => (
             <div
               key={d.rotulo}
-              className={`bg-[#1a1430] px-4 py-3 ${props.dados.length % 2 === 1 && i === props.dados.length - 1 ? "col-span-2" : ""}`}
+              className={`bg-[#1a1315] px-4 py-3 ${props.dados.length % 2 === 1 && i === props.dados.length - 1 ? "col-span-2" : ""}`}
             >
-              <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#9d94b2]">{d.rotulo}</p>
+              <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#a8998a]">{d.rotulo}</p>
               <p className={`${SERIF} mt-1 text-lg text-[#f6e3a8]`}>{d.valor}</p>
             </div>
           ))}
@@ -144,13 +144,13 @@ export function PaginaFinal(props: {
         <p className={SOBRETITULO}>{tx.oQueTraz}</p>
         <ol className="mt-4 space-y-3">
           {props.partes.map((p, i) => (
-            <li key={p.titulo} className="flex gap-3 rounded-2xl border border-[#c9a54e]/15 bg-[#120d22] px-4 py-3">
+            <li key={p.titulo} className="flex gap-3 rounded-2xl border border-[#c9a54e]/15 bg-[#120d0e] px-4 py-3">
               <span className={`${SERIF} mt-0.5 text-lg text-[#c9a54e]`}>{i + 1}</span>
               <span className="flex-1">
                 <span className="block text-[15px] font-semibold text-[#f6f0e4]">{p.titulo}</span>
-                {p.gancho ? <span className="mt-0.5 block text-[13px] text-[#9d94b2]">{p.gancho}</span> : null}
+                {p.gancho ? <span className="mt-0.5 block text-[13px] text-[#a8998a]">{p.gancho}</span> : null}
               </span>
-              <span className="mt-0.5 text-[13px] text-[#9d94b2]" aria-label={tx.naLeituraCompleta} title={tx.naLeituraCompleta}>
+              <span className="mt-0.5 text-[13px] text-[#a8998a]" aria-label={tx.naLeituraCompleta} title={tx.naLeituraCompleta}>
                 🔒
               </span>
             </li>
@@ -160,13 +160,13 @@ export function PaginaFinal(props: {
 
       <section
         ref={ofertaRef}
-        className={`${CARTAO} border-[#e2c47a]/40 bg-[radial-gradient(120%_80%_at_50%_0%,rgba(226,196,122,0.12),transparent_60%),#1a1430] shadow-[0_0_0_1px_rgba(226,196,122,0.15),0_24px_60px_-30px_rgba(226,196,122,0.45)]`}
+        className={`${CARTAO} border-[#e2c47a]/40 bg-[radial-gradient(120%_80%_at_50%_0%,rgba(226,196,122,0.12),transparent_60%),#1a1315] shadow-[0_0_0_1px_rgba(226,196,122,0.15),0_24px_60px_-30px_rgba(226,196,122,0.45)]`}
       >
         <p className={`${SOBRETITULO} text-center`}>{tx.ofertaSobretitulo}</p>
         <h3 className={`${SERIF} mt-2 text-center text-2xl leading-snug text-[#f6e3a8]`}>{tx.ofertaTitulo}</h3>
         <ul className="mt-5 space-y-3">
           {props.itens.map(([forte, resto]) => (
-            <li key={forte} className="flex gap-2.5 text-[15px] leading-snug text-[#c3bad3]">
+            <li key={forte} className="flex gap-2.5 text-[15px] leading-snug text-[#cdbfaa]">
               <span className="text-[#e2c47a]">✦</span>
               <span>
                 <strong className="font-semibold text-[#f6f0e4]">{forte}</strong> {resto}
@@ -176,17 +176,17 @@ export function PaginaFinal(props: {
         </ul>
         <div className="mt-6 text-center">
           <p className="text-[40px] font-bold leading-none text-[#f6e3a8]">{props.preco}</p>
-          <p className="mt-1 text-xs text-[#9d94b2]">{tx.pagamentoUnico}</p>
+          <p className="mt-1 text-xs text-[#a8998a]">{tx.pagamentoUnico}</p>
         </div>
         {props.erro && <p className="mt-3 text-center text-sm text-[#f3a3c0]">{props.erro}</p>}
         <div className="mt-5">{botoes}</div>
-        <p className="mt-3 text-center text-[12px] text-[#9d94b2]">{brasil ? tx.seguro : tx.seguroCartao}</p>
-        {brasil ? <p className="mt-1 text-center text-[11px] text-[#7d7495]">{tx.noBanco}</p> : null}
+        <p className="mt-3 text-center text-[12px] text-[#a8998a]">{brasil ? tx.seguro : tx.seguroCartao}</p>
+        {brasil ? <p className="mt-1 text-center text-[11px] text-[#857869]">{tx.noBanco}</p> : null}
         <div className="mt-5 flex gap-3 rounded-2xl border border-[#7fd1a0]/25 bg-[#7fd1a0]/[0.06] p-4">
           <span className="text-xl">🛡️</span>
           <div>
             <p className="text-sm font-semibold text-[#f6f0e4]">{tx.garantiaTitulo}</p>
-            <p className="mt-0.5 text-[13px] leading-snug text-[#c3bad3]">{tx.garantiaTexto}</p>
+            <p className="mt-0.5 text-[13px] leading-snug text-[#cdbfaa]">{tx.garantiaTexto}</p>
           </div>
         </div>
       </section>
@@ -196,11 +196,11 @@ export function PaginaFinal(props: {
           <p className={SOBRETITULO}>{tx.depoimentosTitulo}</p>
           <div className="mt-4 space-y-4">
             {props.depoimentos.map((d) => (
-              <figure key={`${d.nome}-${d.texto.slice(0, 20)}`} className="rounded-2xl border border-[#c9a54e]/15 bg-[#120d22] p-4">
+              <figure key={`${d.nome}-${d.texto.slice(0, 20)}`} className="rounded-2xl border border-[#c9a54e]/15 bg-[#120d0e] p-4">
                 {d.video ? <VideoDaGuia url={d.video} /> : null}
                 {d.audio ? <audio controls preload="none" src={d.audio} className="mb-3 w-full" /> : null}
                 <blockquote className="text-[15px] leading-relaxed text-[#f6f0e4]">“{d.texto}”</blockquote>
-                <figcaption className="mt-2 text-[13px] text-[#9d94b2]">
+                <figcaption className="mt-2 text-[13px] text-[#a8998a]">
                   — {d.nome}
                   {d.cidade ? `, ${d.cidade}` : ""}
                 </figcaption>
@@ -214,7 +214,7 @@ export function PaginaFinal(props: {
         <p className={SOBRETITULO}>{tx.comoFunciona}</p>
         <ol className="mt-4 space-y-3">
           {(brasil ? tx.passos : [tx.passoUmCartao, ...tx.passos.slice(1)]).map((p, i) => (
-            <li key={p} className="flex items-start gap-3 text-[15px] text-[#c3bad3]">
+            <li key={p} className="flex items-start gap-3 text-[15px] text-[#cdbfaa]">
               <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-sm font-bold text-white" style={{ background: cor }}>
                 {i + 1}
               </span>
@@ -233,7 +233,7 @@ export function PaginaFinal(props: {
                 <span>{f.p}</span>
                 <span className="text-[#e2c47a]">{aberta === i ? "−" : "+"}</span>
               </button>
-              {aberta === i && <p className="pb-3 text-[14px] leading-relaxed text-[#c3bad3]">{f.r}</p>}
+              {aberta === i && <p className="pb-3 text-[14px] leading-relaxed text-[#cdbfaa]">{f.r}</p>}
             </div>
           ))}
         </div>
@@ -241,16 +241,16 @@ export function PaginaFinal(props: {
 
       <section className={CARTAO}>
         <h3 className={`${SERIF} text-xl text-[#f6e3a8]`}>{tx.fecharTitulo}</h3>
-        <p className="mt-2 text-[15px] leading-relaxed text-[#c3bad3]">{tx.fecharTexto}</p>
+        <p className="mt-2 text-[15px] leading-relaxed text-[#cdbfaa]">{tx.fecharTexto}</p>
         <div className="mt-5">{botoes}</div>
       </section>
 
       {ofertaFora && passouDoTopo && (
-        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-[#c9a54e]/20 bg-[#110c20]/95 px-4 py-3 backdrop-blur">
+        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-[#c9a54e]/20 bg-[#0e0a0b]/95 px-4 py-3 backdrop-blur">
           <div className="mx-auto flex max-w-md items-center gap-3">
             <div className="shrink-0">
               <p className="text-lg font-bold leading-none text-[#f6e3a8]">{props.preco}</p>
-              <p className="text-[10px] text-[#9d94b2]">{tx.pagamentoUnico.split(".")[0]}</p>
+              <p className="text-[10px] text-[#a8998a]">{tx.pagamentoUnico.split(".")[0]}</p>
             </div>
             <button
               className="flex-1 rounded-full px-4 py-3 text-[15px] font-bold text-white disabled:opacity-50"

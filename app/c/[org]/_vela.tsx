@@ -108,20 +108,20 @@ export function VelaDoCliente({
             <Chama acesa={vela.dia !== null} />
             <div>
               <p className={DETALHE}>{tv.por}</p>
-              <p className="text-[17px] font-semibold text-[#efe7f7]">{vela.porQuem}</p>
+              <p className="text-[17px] font-semibold text-[#f2eadb]">{vela.porQuem}</p>
               <p className={DETALHE}>
                 {vela.dia !== null ? tv.dia.replace("{n}", String(vela.dia)).replace("{total}", String(DIAS_DA_VELA)) : tv.apagou}
               </p>
             </div>
           </div>
-          <p className={`${SERIF} mt-4 text-[18px] leading-snug text-[#efe7f7]`}>{vela.oracao}</p>
+          <p className={`${SERIF} mt-4 text-[18px] leading-snug text-[#f2eadb]`}>{vela.oracao}</p>
           <div className="mt-4 rounded-2xl px-4 py-3" style={{ background: `${cor}1f` }}>
             <p className={SOBRETITULO}>{tv.repita}</p>
-            <p className="mt-1 text-[16px] leading-snug text-[#efe7f7]">{vela.intencao}</p>
+            <p className="mt-1 text-[16px] leading-snug text-[#f2eadb]">{vela.intencao}</p>
           </div>
           {vela.dia === null ? (
             <div className="mt-4">
-              <p className="text-[16px] text-[#efe7f7]">{tv.pergunta}</p>
+              <p className="text-[16px] text-[#f2eadb]">{tv.pergunta}</p>
               <div className="mt-3 flex gap-3">
                 <button type="button" disabled={ocupado} onClick={() => void graca(true)} className={`${BOTAO} flex-1`} style={{ background: cor }}>
                   {tv.veio}
@@ -150,10 +150,10 @@ export function VelaDoCliente({
         </div>
       ) : (
         <div className="mt-2">
-          {fim ? <p className="mb-3 text-[16px] leading-snug text-[#efe7f7]">{fim.veio ? tv.obrigadaVeio : tv.obrigadaAinda}</p> : null}
+          {fim ? <p className="mb-3 text-[16px] leading-snug text-[#f2eadb]">{fim.veio ? tv.obrigadaVeio : tv.obrigadaAinda}</p> : null}
           {podeAcender ? (
             <form onSubmit={(e) => void acender(e)} className="space-y-3">
-              {!fim ? <p className={`${SERIF} text-[18px] leading-snug text-[#efe7f7]`}>{tv.convite}</p> : null}
+              {!fim ? <p className={`${SERIF} text-[18px] leading-snug text-[#f2eadb]`}>{tv.convite}</p> : null}
               <label className="block">
                 <span className={DETALHE}>{tv.porQuem}</span>
                 <input
@@ -162,7 +162,7 @@ export function VelaDoCliente({
                   maxLength={POR_QUEM_MAXIMO}
                   required
                   placeholder={tv.porQuemExemplo}
-                  className="mt-1 h-11 w-full rounded-xl border border-white/15 bg-white/5 px-3 text-[16px] text-[#efe7f7] placeholder:text-[#8f86a6]"
+                  className="mt-1 h-11 w-full rounded-xl border border-white/15 bg-white/5 px-3 text-[16px] text-[#f2eadb] placeholder:text-[#978977]"
                 />
               </label>
               <label className="block">
@@ -175,7 +175,7 @@ export function VelaDoCliente({
                   minLength={5}
                   rows={3}
                   placeholder={tv.pedidoExemplo}
-                  className="mt-1 w-full rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-[16px] text-[#efe7f7] placeholder:text-[#8f86a6]"
+                  className="mt-1 w-full rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-[16px] text-[#f2eadb] placeholder:text-[#978977]"
                 />
               </label>
               <button type="submit" disabled={ocupado} className={`${BOTAO} w-full`} style={{ background: cor }}>
@@ -214,7 +214,7 @@ function Chama({ acesa }: { acesa: boolean }) {
           style={{ background: "radial-gradient(circle at 50% 70%, #fff6cf 0%, #f6c75b 45%, #e0782f 100%)", boxShadow: "0 0 18px 6px #f6c75b55" }}
         />
       ) : (
-        <span className="mb-0.5 block h-3 w-px bg-[#8f86a6]" />
+        <span className="mb-0.5 block h-3 w-px bg-[#978977]" />
       )}
       <span className="block h-9 w-6 rounded-t-md" style={{ background: "linear-gradient(#f4ecdf, #d9cdb8)" }} />
     </div>

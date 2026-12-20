@@ -35,10 +35,10 @@ export function MemoriasDaArea({ entradas, tag, fuso, titulo, recentes, vazio }:
           {lista.map((m) => <li key={m.id} className="relative border-l border-[#b89cff]/30 pl-4">
             <span aria-hidden className="absolute -left-[3px] top-2 size-[5px] rounded-full bg-[#b89cff]" />
             <time dateTime={m.quando} className="text-xs text-[#baadca]">{new Intl.DateTimeFormat(tag, { timeZone: fuso, day: "numeric", month: "long" }).format(new Date(m.quando))}</time>
-            <p className={`${SERIF} mt-1 whitespace-pre-line text-[18px] leading-relaxed text-[#e9e1f3] [overflow-wrap:anywhere]`}>{m.texto}</p>
+            <p className={`${SERIF} mt-1 whitespace-pre-line text-[18px] leading-relaxed text-[#efe6d6] [overflow-wrap:anywhere]`}>{m.texto}</p>
           </li>)}
         </ol>
-      ) : <p className="mt-3 text-[15px] leading-relaxed text-[#c3bad3]">{vazio}</p>}
+      ) : <p className="mt-3 text-[15px] leading-relaxed text-[#cdbfaa]">{vazio}</p>}
     </section>
   );
 }

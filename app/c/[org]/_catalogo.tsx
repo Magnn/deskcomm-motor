@@ -21,7 +21,7 @@ export interface TextosDoCatalogo {
 
 function Inicial({ nome, classe }: { nome: string; classe: string }) {
   return (
-    <span aria-hidden className={`${SERIF} flex items-center justify-center bg-gradient-to-b from-[#3a2a63] to-[#1b1433] text-[#e2c47a] ${classe}`}>
+    <span aria-hidden className={`${SERIF} flex items-center justify-center bg-gradient-to-b from-[#3a2228] to-[#1a1214] text-[#e2c47a] ${classe}`}>
       {nome.replace(/^\+/, "").charAt(0).toLocaleUpperCase("pt-BR")}
     </span>
   );
@@ -51,12 +51,12 @@ export function CatalogoDeGuias({
           ) : (
             <Inicial nome={guia.nome} classe="absolute inset-0 text-[120px]" />
           )}
-          <span className="absolute inset-0 bg-gradient-to-t from-[#0d0919] via-[#0d0919]/55 to-transparent" />
+          <span className="absolute inset-0 bg-gradient-to-t from-[#0b0809] via-[#0b0809]/55 to-transparent" />
           <span className="absolute inset-x-0 bottom-0 block p-5">
             <span className={SOBRETITULO}>{tc.aquiNaArea}</span>
             <span className={`${SERIF} mt-1 block text-[36px] leading-none text-[#fff7e3]`}>{guia.nome}</span>
             <span
-              className="mt-4 inline-flex min-h-11 items-center rounded-full px-6 text-[15px] font-semibold text-[#1b1433]"
+              className="mt-4 inline-flex min-h-11 items-center rounded-full px-6 text-[15px] font-semibold text-[#1a1214]"
               style={{ background: cor }}
               data-testid="area-catalogo-conversar"
             >
@@ -85,20 +85,20 @@ export function CatalogoDeGuias({
               <span className="absolute left-2 top-2 rounded-full bg-[#25d366] px-2 py-0.5 text-[9.5px] font-bold uppercase tracking-[0.12em] text-[#0b2e17]">
                 WhatsApp
               </span>
-              <span className="relative block bg-gradient-to-t from-[#0d0919] via-[#0d0919]/85 to-transparent px-3 pb-3 pt-8">
+              <span className="relative block bg-gradient-to-t from-[#0b0809] via-[#0b0809]/85 to-transparent px-3 pb-3 pt-8">
                 {g.especialidade ? (
                   <span className="mb-1 block text-[10px] font-semibold uppercase tracking-[0.14em] text-[#e2c47a]" data-testid="area-guia-especialidade">
                     {g.especialidade}
                   </span>
                 ) : null}
                 <span className={`${SERIF} line-clamp-2 text-[16px] leading-tight text-[#f6f0e4]`}>{g.nome}</span>
-                {g.frase ? <span className="mt-1 line-clamp-3 block text-[11.5px] leading-snug text-[#d9d0e6]">{g.frase}</span> : null}
+                {g.frase ? <span className="mt-1 line-clamp-3 block text-[11.5px] leading-snug text-[#d8cbb5]">{g.frase}</span> : null}
               </span>
             </a>
           ))}
         </Prateleira>
       ) : !guia ? (
-        <p className="text-center text-sm text-[#9d94b2]">{tc.nenhuma}</p>
+        <p className="text-center text-sm text-[#a8998a]">{tc.nenhuma}</p>
       ) : null}
     </div>
   );

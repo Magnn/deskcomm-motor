@@ -168,7 +168,7 @@ export function SinaisDele({ slug, cor, tx, ts }: { slug: string; cor: string; t
   return (
     <section className={CARTAO} data-testid="area-sinais">
       <p className={SOBRETITULO}>{ts.sobretitulo}</p>
-      <p className={`${SERIF} mt-1 text-[18px] leading-snug text-[#efe7f7]`}>{ts.pergunta}</p>
+      <p className={`${SERIF} mt-1 text-[18px] leading-snug text-[#f2eadb]`}>{ts.pergunta}</p>
 
       {t && t.sinais > 0 ? (
         <div className="mt-4" data-testid="area-sinais-termometro">
@@ -194,7 +194,7 @@ export function SinaisDele({ slug, cor, tx, ts }: { slug: string; cor: string; t
             type="button"
             onClick={() => void registrar(tipo)}
             disabled={enviando !== null}
-            className="flex min-h-11 items-center gap-2 rounded-2xl bg-white/5 px-3 py-2 text-left text-[14px] leading-tight text-[#efe7f7] ring-1 ring-white/10 transition hover:bg-white/10 disabled:opacity-60"
+            className="flex min-h-11 items-center gap-2 rounded-2xl bg-white/5 px-3 py-2 text-left text-[14px] leading-tight text-[#f2eadb] ring-1 ring-white/10 transition hover:bg-white/10 disabled:opacity-60"
             data-testid={`area-sinal-${tipo}`}
           >
             {enviando === tipo ? <Loader2 aria-hidden className="h-4 w-4 shrink-0 animate-spin" style={{ color: cor }} /> : <IconeDoSinal tipo={tipo} cor={cor} />}
@@ -206,7 +206,7 @@ export function SinaisDele({ slug, cor, tx, ts }: { slug: string; cor: string; t
 
       {aberto && !aberto.sentimento ? (
         <div className="mt-4 rounded-2xl bg-white/[0.04] p-4 ring-1 ring-[#c9a54e]/30" data-testid="area-sinais-como-ficou">
-          <p className={`${SERIF} text-[17px] leading-snug text-[#efe7f7]`}>{ts.comoFicou}</p>
+          <p className={`${SERIF} text-[17px] leading-snug text-[#f2eadb]`}>{ts.comoFicou}</p>
           <div className="mt-3 flex flex-wrap gap-2">
             {SENTIMENTOS.map((s) => (
               <button
@@ -214,7 +214,7 @@ export function SinaisDele({ slug, cor, tx, ts }: { slug: string; cor: string; t
                 type="button"
                 onClick={() => void sentir(s)}
                 disabled={salvandoSentimento !== null}
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-white/5 px-3.5 text-[14px] text-[#efe7f7] ring-1 ring-white/15 transition hover:bg-white/10 disabled:opacity-60"
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-white/5 px-3.5 text-[14px] text-[#f2eadb] ring-1 ring-white/15 transition hover:bg-white/10 disabled:opacity-60"
                 data-testid={`area-sentimento-${s}`}
               >
                 {salvandoSentimento === s ? <Loader2 aria-hidden className="h-4 w-4 animate-spin" style={{ color: cor }} /> : <IconeDoSentimento s={s} cor={cor} />}
@@ -230,14 +230,14 @@ export function SinaisDele({ slug, cor, tx, ts }: { slug: string; cor: string; t
 
       {aberto?.sentimento ? (
         <div className="mt-4 rounded-2xl bg-white/[0.04] p-4 ring-1 ring-[#c9a54e]/30" data-testid="area-sinais-devolucao" aria-live="polite">
-          <p className={`${SERIF} text-[17px] leading-snug text-[#efe7f7]`}>
+          <p className={`${SERIF} text-[17px] leading-snug text-[#f2eadb]`}>
             <IconeDoSentimento s={aberto.sentimento} cor={cor} />{" "}
             {ts.sentimentos[aberto.sentimento].devolucao}
           </p>
           <BotaoIrParaAba
             aba="conversa"
             className="mt-3 inline-flex h-11 items-center rounded-full px-5 text-[15px] font-semibold"
-            style={{ background: cor, color: "#1b1433" }}
+            style={{ background: cor, color: "#1a1214" }}
           >
             {ts.conversarSobre}
           </BotaoIrParaAba>
@@ -253,15 +253,15 @@ export function SinaisDele({ slug, cor, tx, ts }: { slug: string; cor: string; t
                 <span>
                   <IconeDoSinal tipo={s.tipo} cor={cor} />{" "}
                   {ts.rotulos[s.tipo]}
-                  {s.sentimento ? <span className="text-[#a99fbc]"> · {ts.sentimentos[s.sentimento].rotulo.toLowerCase()}</span> : null}
+                  {s.sentimento ? <span className="text-[#b0a291]"> · {ts.sentimentos[s.sentimento].rotulo.toLowerCase()}</span> : null}
                 </span>
-                <span className="text-[#a99fbc]">{quando(s.dias)}</span>
+                <span className="text-[#b0a291]">{quando(s.dias)}</span>
               </li>
             ))}
           </ul>
         </div>
       ) : null}
-      <p className={`mt-3 text-[12px] leading-snug text-[#a99fbc]`}>{ts.aviso}</p>
+      <p className={`mt-3 text-[12px] leading-snug text-[#b0a291]`}>{ts.aviso}</p>
     </section>
   );
 }

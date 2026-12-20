@@ -59,7 +59,7 @@ export function LuaDoMes({ slug, cor, versao, tl }: { slug: string; cor: string;
         onClick={() => void compartilhar()}
         disabled={estado === "preparando"}
         className={`${BOTAO} mt-4 w-full`}
-        style={{ background: cor, color: "#1b1433" }}
+        style={{ background: cor, color: "#1a1214" }}
         data-testid="area-lua-compartilhar"
       >
         <Share2 className="size-4" aria-hidden />

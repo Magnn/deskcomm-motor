@@ -70,7 +70,7 @@ export default async function PaginaDaEntrada({ params }: Props) {
         creditos={creditos}
         tx={tx}
       />
-      <footer className="px-5 pb-10 text-center text-xs leading-relaxed text-[#9d94b2]">{tx.rodape}</footer>
+      <footer className="px-5 pb-10 text-center text-xs leading-relaxed text-[#a8998a]">{tx.rodape}</footer>
     </main>
   );
 }

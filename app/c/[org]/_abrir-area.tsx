@@ -47,7 +47,7 @@ export function AbrirMinhaArea({ url, segredo, cor, tx }: { url: string; segredo
     <section className={`${CARTAO} text-center`} data-testid="quiz-abrir-area">
       <p className={SOBRETITULO}>{tx.areaSobretitulo}</p>
       <h3 className={`${SERIF} mt-2 text-[24px] leading-tight text-[#f6e3a8]`}>{tx.areaTitulo}</h3>
-      <p className="mt-2 text-[15px] text-[#c3bad3]">{tx.areaTexto}</p>
+      <p className="mt-2 text-[15px] text-[#cdbfaa]">{tx.areaTexto}</p>
       <a
         href={area}
         className="mt-5 inline-flex w-full items-center justify-center rounded-full px-6 py-4 text-[17px] font-bold text-white ring-1 ring-white/15 transition hover:brightness-110"

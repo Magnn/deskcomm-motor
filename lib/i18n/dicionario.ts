@@ -2924,6 +2924,10 @@ export const DICIONARIO: Traducoes = {
   "Catálogo": { es: "Catálogo" },
   // Aba da área do cliente com as guias (antes "Catálogo"; a conversa era "Guia" e as duas se confundiam).
   "Guias": { es: "Guías" },
+  "Pergunte às cartas…": { es: "Pregunta a las cartas…" },
+  "Perguntar às cartas sobre isso": { es: "Preguntar a las cartas sobre esto" },
+  "O que {carta} quer me dizer sobre {tema}?": { es: "¿Qué quiere decirme {carta} sobre {tema}?" },
+  "O que {carta} quer me dizer hoje?": { es: "¿Qué quiere decirme {carta} hoy?" },
   Fonte: { es: "Fuente" },
   "Mostrar citações da resposta": { es: "Mostrar referencias de la respuesta" },
   "Perguntas frequentes do tenant.": { es: "Preguntas frecuentes del tenant." },

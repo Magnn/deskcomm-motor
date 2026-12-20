@@ -54,7 +54,7 @@ function TextoDaLeitura({ slug, leitura, tx }: { slug: string; leitura: LeituraD
 
   if (texto) return <div className="mt-4 space-y-4 whitespace-pre-line text-[16px] leading-relaxed text-[#f6f0e4]">{texto}</div>;
   return (
-    <div className="mt-4 flex items-center gap-3 text-[15px] text-[#c3bad3]" aria-live="polite">
+    <div className="mt-4 flex items-center gap-3 text-[15px] text-[#cdbfaa]" aria-live="polite">
       {falhou ? (
         <button type="button" onClick={() => void pedir()} className="rounded-full px-4 py-2 text-sm font-semibold ring-1 ring-white/20">
           {tx.tentar}

@@ -70,10 +70,10 @@ export default async function PaginaDoQuiz({ params, searchParams }: Props) {
         ) : null}
         <p className={SOBRETITULO_NOTURNO}>{org.config.titulo || org.nome}</p>
         <h1 className={`${SERIF} mx-auto mt-3 max-w-xl text-4xl leading-tight text-[#f6e3a8]`}>{tx.titulo}</h1>
-        <p className="mx-auto mt-3 max-w-md text-[15px] leading-relaxed text-[#c3bad3]">
+        <p className="mx-auto mt-3 max-w-md text-[15px] leading-relaxed text-[#cdbfaa]">
           {tx.chamada}
         </p>
-        <p className="mx-auto mt-2 max-w-md text-xs text-[#9d94b2]">{tx.tempoDoQuiz}</p>
+        <p className="mx-auto mt-2 max-w-md text-xs text-[#a8998a]">{tx.tempoDoQuiz}</p>
       </section>
       <QuizDaSinastria
         slug={org.slug}
@@ -92,7 +92,7 @@ export default async function PaginaDoQuiz({ params, searchParams }: Props) {
         depoimentos={depoimentosDoQuiz(org.config, "sinastria", base, (texto) => traduzirNaArea(texto, idioma))}
         outras={outrasLeituras(org.config, org.slug, "sinastria", (texto) => traduzirNaArea(texto, idioma))}
       />
-      <footer className="px-5 pb-10 text-center text-xs leading-relaxed text-[#9d94b2]">
+      <footer className="px-5 pb-10 text-center text-xs leading-relaxed text-[#a8998a]">
         {tx.rodape}
       </footer>
     </main>

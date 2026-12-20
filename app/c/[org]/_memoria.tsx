@@ -46,7 +46,7 @@ export function MemoriaDaGuiaNaArea(p: {
       {nadaGuardado(m) ? (
         <p className={`mt-4 ${DETALHE}`}>{t("Ainda não há nada guardado sobre você.")}</p>
       ) : (
-        <div className="mt-4 space-y-3 text-[15px] leading-relaxed text-[#efe7f7]">
+        <div className="mt-4 space-y-3 text-[15px] leading-relaxed text-[#f2eadb]">
           {p.ceu || p.foco || m.oQuePesa?.trim() ? (
             <div className={linha}>
               <p className={`${SERIF} text-[18px]`}>{t("O que você contou")}</p>

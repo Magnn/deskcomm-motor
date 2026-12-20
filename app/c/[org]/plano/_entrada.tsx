@@ -168,7 +168,7 @@ export function EntradaDoPlano(props: {
 
   const botao = "w-full rounded-full px-6 py-4 text-base font-semibold text-white shadow-lg disabled:opacity-50";
   const campo =
-    "w-full rounded-2xl border border-[#c9a54e]/25 bg-[#120d22] px-4 py-3 text-base text-[#f6f0e4] placeholder:text-[#7d7495] focus:outline-hidden focus:ring-2";
+    "w-full rounded-2xl border border-[#c9a54e]/25 bg-[#120d0e] px-4 py-3 text-base text-[#f6f0e4] placeholder:text-[#857869] focus:outline-hidden focus:ring-2";
 
   if (entrando) {
     return (
@@ -189,7 +189,7 @@ export function EntradaDoPlano(props: {
           {cobranca?.forma === "pix" ? (
             <>
               <h2 className={`${SERIF} mt-2 text-2xl text-[#f6e3a8]`}>{tx.pagueComPix}</h2>
-              <ol className="mt-3 list-decimal space-y-1 pl-5 text-[15px] text-[#c3bad3]">
+              <ol className="mt-3 list-decimal space-y-1 pl-5 text-[15px] text-[#cdbfaa]">
                 <li>{tx.pixPasso1}</li>
                 <li>{tx.pixPasso2}</li>
                 <li>
@@ -218,7 +218,7 @@ export function EntradaDoPlano(props: {
           ) : (
             <h2 className={`${SERIF} mt-2 text-2xl text-[#f6e3a8]`}>{tx.esperando}</h2>
           )}
-          <p className="mt-4 text-center text-sm text-[#c3bad3]">{tx.assimQueCairArea}</p>
+          <p className="mt-4 text-center text-sm text-[#cdbfaa]">{tx.assimQueCairArea}</p>
         </div>
       </section>
     );
@@ -226,7 +226,7 @@ export function EntradaDoPlano(props: {
 
   return (
     <section className="mx-auto max-w-xl space-y-5 px-5 pb-10" data-testid="entrada-oferta">
-      <p className="text-center text-[16px] leading-relaxed text-[#c3bad3]">
+      <p className="text-center text-[16px] leading-relaxed text-[#cdbfaa]">
         {com(creditos > 0 ? tx.chamada : tx.chamadaSemCreditos, { preco: valor, n: creditos })}
       </p>
 
@@ -244,24 +244,24 @@ export function EntradaDoPlano(props: {
               </li>
             ))}
         </ul>
-        <p className="mt-4 text-sm text-[#c3bad3]">{tx.semSurpresa}</p>
+        <p className="mt-4 text-sm text-[#cdbfaa]">{tx.semSurpresa}</p>
       </div>
 
       <div className={`${CARTAO} space-y-4`}>
         <label className="block">
-          <span className="mb-1 block text-sm text-[#c3bad3]">{tx.nome}</span>
+          <span className="mb-1 block text-sm text-[#cdbfaa]">{tx.nome}</span>
           <input className={campo} value={nome} onChange={(e) => setNome(e.target.value)} maxLength={80} autoComplete="given-name" />
         </label>
         <label className="block">
-          <span className="mb-1 block text-sm text-[#c3bad3]">{tx.email}</span>
+          <span className="mb-1 block text-sm text-[#cdbfaa]">{tx.email}</span>
           <input className={campo} type="email" value={email} onChange={(e) => setEmail(e.target.value)} maxLength={200} autoComplete="email" />
         </label>
         <label className="block">
-          <span className="mb-1 block text-sm text-[#c3bad3]">{tx.nascimento}</span>
+          <span className="mb-1 block text-sm text-[#cdbfaa]">{tx.nascimento}</span>
           <input className={campo} type="date" value={nascimento} onChange={(e) => setNascimento(e.target.value)} />
         </label>
         <fieldset>
-          <legend className="mb-2 block text-sm text-[#c3bad3]">{tx.foco}</legend>
+          <legend className="mb-2 block text-sm text-[#cdbfaa]">{tx.foco}</legend>
           <div className="grid grid-cols-2 gap-2">
             {FOCOS_DA_ENTRADA.map((f) => (
               <button
@@ -302,7 +302,7 @@ export function EntradaDoPlano(props: {
           >
             {tx.pagarCartao} · {valor}
           </button>
-          {moeda !== "BRL" ? <p className="text-center text-xs text-[#9d94b2]">{tx.soCartao}</p> : null}
+          {moeda !== "BRL" ? <p className="text-center text-xs text-[#a8998a]">{tx.soCartao}</p> : null}
         </div>
       </div>
     </section>

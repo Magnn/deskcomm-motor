@@ -80,7 +80,7 @@ export function GrimorioDaArea({ cartas, tg }: { cartas: CartaNoGrimorio[]; tg: 
           <p className={`${SERIF} text-[20px] leading-snug`}>{escolhida.nome}</p>
           <p className="text-xs uppercase tracking-[0.18em] text-[#e2c47a]">{escolhida.modalidade}</p>
           <p className={`mt-2 ${TEXTO_SUAVE}`}>{escolhida.sentido}</p>
-          <p className="mt-3 text-sm text-[#c3bad3]">
+          <p className="mt-3 text-sm text-[#cdbfaa]">
             <span className="font-semibold">{tg.ultimaPergunta}</span> “{escolhida.ultimaPergunta}” · {escolhida.ultimaVez}
           </p>
         </div>

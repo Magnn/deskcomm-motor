@@ -200,7 +200,7 @@ export function EtapaDeHoje({ proximo = null }: { proximo?: ProximoPasso | null 
           <BotaoIrParaAba
             aba="conversa"
             className="mt-3 inline-flex h-11 items-center rounded-full px-5 text-[15px] font-semibold text-white"
-            style={{ background: cor, color: "#1b1433" }}
+            style={{ background: cor, color: "#1a1214" }}
           >
             {te.contarComoFoi}
           </BotaoIrParaAba>
@@ -234,7 +234,7 @@ export function EtapaDeHoje({ proximo = null }: { proximo?: ProximoPasso | null 
         <BotaoIrParaAba
           aba="conversa"
           className="mt-5 inline-flex h-11 items-center rounded-full px-5 text-[15px] font-semibold text-white"
-          style={{ background: cor, color: "#1b1433" }}
+          style={{ background: cor, color: "#1a1214" }}
         >
           {te.falarNaConversa}
         </BotaoIrParaAba>
@@ -255,8 +255,8 @@ export function EtapaDeHoje({ proximo = null }: { proximo?: ProximoPasso | null 
         <button
           type="button"
           onClick={() => void marcar(t.servicoId, vez.indice, true)}
-          className="inline-flex h-12 items-center gap-2 rounded-full px-6 text-[15px] font-semibold text-white shadow-[0_8px_20px_-10px_rgba(36,31,49,0.6)] transition hover:brightness-110 active:scale-[0.98]"
-          style={{ background: cor, color: "#1b1433" }}
+          className="inline-flex h-12 items-center gap-2 rounded-full px-6 text-[15px] font-semibold text-white shadow-[0_8px_20px_-10px_rgba(36,27,29,0.6)] transition hover:brightness-110 active:scale-[0.98]"
+          style={{ background: cor, color: "#1a1214" }}
           data-testid="area-fiz-etapa-hoje"
         >
           <Check className="size-4" strokeWidth={2.5} aria-hidden />
@@ -271,7 +271,7 @@ export function EtapaDeHoje({ proximo = null }: { proximo?: ProximoPasso | null 
           type="button"
           onClick={() => void marcarTodas()}
           disabled={marcandoTodas}
-          className="mt-4 text-sm text-[#c3bad3] underline underline-offset-4 disabled:opacity-60"
+          className="mt-4 text-sm text-[#cdbfaa] underline underline-offset-4 disabled:opacity-60"
           data-testid="area-ja-fiz-todas"
         >
           {te.jaFizTodas}
@@ -318,8 +318,8 @@ export function LinhasDoTempo() {
                         e.estado === "feita"
                           ? "relative z-10 flex size-8 shrink-0 items-center justify-center rounded-full bg-[#c9a54e] text-white"
                           : e.estado === "agora"
-                            ? "relative z-10 flex size-8 shrink-0 items-center justify-center rounded-full border-2 bg-[#1d1638] text-sm font-bold"
-                            : "relative z-10 flex size-8 shrink-0 items-center justify-center rounded-full border border-white/15 bg-white/[0.05] text-sm text-[#9d94b2]"
+                            ? "relative z-10 flex size-8 shrink-0 items-center justify-center rounded-full border-2 bg-[#1d1618] text-sm font-bold"
+                            : "relative z-10 flex size-8 shrink-0 items-center justify-center rounded-full border border-white/15 bg-white/[0.05] text-sm text-[#a8998a]"
                       }
                       style={e.estado === "agora" ? { borderColor: cor, color: cor, boxShadow: `0 0 0 4px ${cor}1f` } : undefined}
                       aria-hidden
@@ -327,8 +327,8 @@ export function LinhasDoTempo() {
                       {e.estado === "feita" ? <Check className="size-4" strokeWidth={3} /> : e.indice + 1}
                     </span>
                     <div className="min-w-0 pt-1">
-                      <p className={e.estado === "depois" ? "text-[15px] text-[#9d94b2]" : "text-[15px] font-semibold"}>{e.titulo}</p>
-                      {e.orientacao && e.estado !== "depois" ? <p className="mt-1 text-sm leading-relaxed text-[#c3bad3]">{e.orientacao}</p> : null}
+                      <p className={e.estado === "depois" ? "text-[15px] text-[#a8998a]" : "text-[15px] font-semibold"}>{e.titulo}</p>
+                      {e.orientacao && e.estado !== "depois" ? <p className="mt-1 text-sm leading-relaxed text-[#cdbfaa]">{e.orientacao}</p> : null}
                       {e.estado === "feita" && e.feitaEm ? (
                         <p className={`mt-1 ${DETALHE}`}>
                           {te.feitaEm} {quando(e.feitaEm, tag, fuso)} ·{" "}
@@ -344,7 +344,7 @@ export function LinhasDoTempo() {
                           type="button"
                           onClick={() => void marcar(t.servicoId, e.indice, true)}
                           className="mt-3 inline-flex h-10 items-center gap-2 rounded-full px-4 text-sm font-semibold text-white"
-                          style={{ background: cor, color: "#1b1433" }}
+                          style={{ background: cor, color: "#1a1214" }}
                           data-testid="area-fiz-etapa"
                         >
                           <Check className="size-4" strokeWidth={2.5} aria-hidden />

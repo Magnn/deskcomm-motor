@@ -66,9 +66,9 @@ export function OutrasLeituras(props: { titulo: string; botao: string; itens: Ou
       <p className={SOBRETITULO}>{props.titulo}</p>
       <div className="mt-4 space-y-3">
         {props.itens.map((o) => (
-          <a key={o.href} href={o.href} className="block rounded-2xl border border-[#c9a54e]/20 bg-[#120d22] p-4 hover:border-[#e2c47a]">
+          <a key={o.href} href={o.href} className="block rounded-2xl border border-[#c9a54e]/20 bg-[#120d0e] p-4 hover:border-[#e2c47a]">
             <span className={`${SERIF} block text-lg text-[#f6e3a8]`}>{o.titulo}</span>
-            <span className="mt-1 block text-[14px] text-[#c3bad3]">{o.chamada}</span>
+            <span className="mt-1 block text-[14px] text-[#cdbfaa]">{o.chamada}</span>
             <span className="mt-3 inline-block rounded-full px-4 py-2 text-sm font-semibold text-white" style={{ background: props.cor }}>
               {props.botao} →
             </span>
@@ -114,13 +114,13 @@ export function PerguntaDoQuiz(props: {
       <div className="mt-6">
         <div className="grid grid-cols-5 gap-2">
           {p.opcoes.map((o) => (
-            <button key={o} className={`${OPCAO} border-[#c9a54e]/25 bg-[#120d22] py-4 text-center text-xl hover:border-[#e2c47a]`} onClick={() => props.aoResponder(`${o} de ${p.opcoes.length}`)}>
+            <button key={o} className={`${OPCAO} border-[#c9a54e]/25 bg-[#120d0e] py-4 text-center text-xl hover:border-[#e2c47a]`} onClick={() => props.aoResponder(`${o} de ${p.opcoes.length}`)}>
               {o}
             </button>
           ))}
         </div>
         {p.rotulos ? (
-          <div className="mt-2 flex justify-between text-xs text-[#9d94b2]">
+          <div className="mt-2 flex justify-between text-xs text-[#a8998a]">
             <span>{tr(p.rotulos[0])}</span>
             <span>{tr(p.rotulos[1])}</span>
           </div>
@@ -137,9 +137,9 @@ export function PerguntaDoQuiz(props: {
         {p.opcoes.map((o) => {
           const on = marcadas.includes(o);
           return (
-            <button key={o} className={`${OPCAO} flex items-center justify-between gap-3 ${on ? "border-[#e2c47a] bg-[#2a1f3d]" : "border-[#c9a54e]/25 bg-[#120d22]"}`} onClick={() => alternar(o)} aria-pressed={on}>
+            <button key={o} className={`${OPCAO} flex items-center justify-between gap-3 ${on ? "border-[#e2c47a] bg-[#2a1f3d]" : "border-[#c9a54e]/25 bg-[#120d0e]"}`} onClick={() => alternar(o)} aria-pressed={on}>
               <span>{tr(o)}</span>
-              <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border text-xs ${on ? "border-[#e2c47a] bg-[#e2c47a] text-[#1a1430]" : "border-[#9d94b2]"}`}>{on ? "✓" : ""}</span>
+              <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border text-xs ${on ? "border-[#e2c47a] bg-[#e2c47a] text-[#1a1315]" : "border-[#a8998a]"}`}>{on ? "✓" : ""}</span>
             </button>
           );
         })}
@@ -152,7 +152,7 @@ export function PerguntaDoQuiz(props: {
   return (
     <div className="mt-5 space-y-3">
       {p.opcoes.map((o) => (
-        <button key={o} className={`${OPCAO} border-[#c9a54e]/25 bg-[#120d22] hover:border-[#e2c47a]`} onClick={() => props.aoResponder(o)}>
+        <button key={o} className={`${OPCAO} border-[#c9a54e]/25 bg-[#120d0e] hover:border-[#e2c47a]`} onClick={() => props.aoResponder(o)}>
           {tr(o)}
         </button>
       ))}
@@ -178,7 +178,7 @@ export interface TextosDaData {
   meses: string[];
 }
 
-const BOTAO_GRADE = "rounded-xl border border-[#c9a54e]/25 bg-[#120d22] py-3 text-center text-[15px] text-[#f6f0e4] hover:border-[#e2c47a]";
+const BOTAO_GRADE = "rounded-xl border border-[#c9a54e]/25 bg-[#120d0e] py-3 text-center text-[15px] text-[#f6f0e4] hover:border-[#e2c47a]";
 
 /** Devolve "AAAA-MM-DD" quando a pessoa termina de tocar; cada etapa tem o seu "voltar". */
 export function SeletorDeData(props: { titulo: string; tx: TextosDaData; aoEscolher: (iso: string) => void }) {
@@ -195,7 +195,7 @@ export function SeletorDeData(props: { titulo: string; tx: TextosDaData; aoEscol
       <h2 className={`${SERIF} text-2xl text-[#f6e3a8]`}>{props.titulo}</h2>
       {mes === null ? (
         <>
-          <p className="mt-3 text-sm text-[#c3bad3]">{props.tx.mes}</p>
+          <p className="mt-3 text-sm text-[#cdbfaa]">{props.tx.mes}</p>
           <div className="mt-2 grid grid-cols-3 gap-2">
             {props.tx.meses.map((m, i) => (
               <button key={m} className={BOTAO_GRADE} onClick={() => setMes(i + 1)}>
@@ -206,7 +206,7 @@ export function SeletorDeData(props: { titulo: string; tx: TextosDaData; aoEscol
         </>
       ) : dia === null ? (
         <>
-          <p className="mt-3 text-sm text-[#c3bad3]">
+          <p className="mt-3 text-sm text-[#cdbfaa]">
             {props.tx.meses[mes - 1]} · {props.tx.dia}
           </p>
           <div className="mt-2 grid grid-cols-7 gap-1.5">
@@ -222,7 +222,7 @@ export function SeletorDeData(props: { titulo: string; tx: TextosDaData; aoEscol
         </>
       ) : (
         <>
-          <p className="mt-3 text-sm text-[#c3bad3]">
+          <p className="mt-3 text-sm text-[#cdbfaa]">
             {dia} {props.tx.meses[mes - 1]} · {props.tx.decada}
           </p>
           <div className="mt-2 grid grid-cols-4 gap-2">
@@ -234,7 +234,7 @@ export function SeletorDeData(props: { titulo: string; tx: TextosDaData; aoEscol
           </div>
           {decada !== null && (
             <>
-              <p className="mt-4 text-sm text-[#c3bad3]">{props.tx.ano}</p>
+              <p className="mt-4 text-sm text-[#cdbfaa]">{props.tx.ano}</p>
               <div className="mt-2 grid grid-cols-5 gap-2">
                 {Array.from({ length: 10 }, (_, i) => decada + i)
                   .filter((a) => a <= anoAtual - 14)
@@ -311,7 +311,7 @@ export function TelaDeCalculo(props: { titulo: string; linhas: string[]; aoTermi
             <span>{l}</span>
           </li>
         ))}
-        {vistas < linhas.length && <li className="animate-pulse text-[15px] text-[#9d94b2]">…</li>}
+        {vistas < linhas.length && <li className="animate-pulse text-[15px] text-[#a8998a]">…</li>}
       </ul>
     </div>
   );

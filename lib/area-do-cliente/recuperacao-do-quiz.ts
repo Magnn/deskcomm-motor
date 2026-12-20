@@ -130,8 +130,8 @@ export function emailDaRecuperacao(args: {
 <p style="margin:0;font-size:22px;color:${DOURADO};text-align:center">&#9790;</p>
 <p style="margin:6px 0 24px;font-size:12px;letter-spacing:4px;text-transform:uppercase;color:${DOURADO};text-align:center;font-family:system-ui,-apple-system,Segoe UI,sans-serif">${semHtml(args.marca)}</p>
 <p style="margin:0 0 6px;font-size:13px;color:#6b6475;text-align:center;font-family:system-ui,-apple-system,Segoe UI,sans-serif">${semHtml(titulo)}</p>
-<p style="margin:14px 0 14px;font-size:17px;color:#2a2233">${semHtml(ola)}</p>
-${linhas.map((l) => `<p style="margin:0 0 12px;font-size:15px;line-height:1.5;color:#2a2233;font-family:system-ui,-apple-system,Segoe UI,sans-serif">${semHtml(l)}</p>`).join("\n")}
+<p style="margin:14px 0 14px;font-size:17px;color:#2a2124">${semHtml(ola)}</p>
+${linhas.map((l) => `<p style="margin:0 0 12px;font-size:15px;line-height:1.5;color:#2a2124;font-family:system-ui,-apple-system,Segoe UI,sans-serif">${semHtml(l)}</p>`).join("\n")}
 <p style="margin:22px 0 0;text-align:center"><a href="${noAtributo(args.link)}" style="display:inline-block;background:${DOURADO};color:#ffffff;text-decoration:none;padding:12px 22px;border-radius:999px;font-size:15px;font-family:system-ui,-apple-system,Segoe UI,sans-serif">${semHtml(botao)}</a></p>
 </div>
 <p style="max-width:440px;margin:16px auto 0;font-size:12px;color:#8a8294;text-align:center;font-family:system-ui,-apple-system,Segoe UI,sans-serif">${semHtml(rodape)} <a href="${noAtributo(args.sair)}" style="color:#8a8294">${semHtml(sairTexto)}</a></p>

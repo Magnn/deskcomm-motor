@@ -67,7 +67,7 @@ export function ManhaDoCliente({ slug, cor, tx, tm }: { slug: string; cor: strin
           <Parte titulo={tm.energia} texto={estado.m.energia} />
           <div className="rounded-2xl px-4 py-3" style={{ background: `${cor}1f` }}>
             <p className={SOBRETITULO}>{tm.gesto}</p>
-            <p className="mt-1 text-[16px] leading-snug text-[#efe7f7]">{estado.m.gesto}</p>
+            <p className="mt-1 text-[16px] leading-snug text-[#f2eadb]">{estado.m.gesto}</p>
           </div>
         </div>
       )}
@@ -110,7 +110,7 @@ function Parte({ titulo, texto }: { titulo: string; texto: string }) {
   return (
     <div>
       <p className={`${DETALHE} font-semibold uppercase tracking-wide`}>{titulo}</p>
-      <p className={`${SERIF} mt-1 text-[18px] leading-snug text-[#efe7f7]`}>{texto}</p>
+      <p className={`${SERIF} mt-1 text-[18px] leading-snug text-[#f2eadb]`}>{texto}</p>
     </div>
   );
 }
@@ -123,7 +123,7 @@ export function ConviteDaManha({ cor, tm }: { cor: string; tm: TextosDaManha }) 
         <Sunrise aria-hidden className="mr-1 inline h-4 w-4 align-[-3px]" />
         {tm.sobretitulo}
       </p>
-      <p className={`${SERIF} mt-2 text-[18px] leading-snug text-[#efe7f7]`}>{tm.convite}</p>
+      <p className={`${SERIF} mt-2 text-[18px] leading-snug text-[#f2eadb]`}>{tm.convite}</p>
       <BotaoIrParaAba aba="explorar" className="mt-1 inline-flex min-h-11 items-center text-[15px] font-semibold underline underline-offset-4" style={{ color: cor }}>
         {tm.verPlano}
       </BotaoIrParaAba>

@@ -64,11 +64,11 @@ function Roda({ mapa }: { mapa: MapaNatal }) {
         COLOR_BACKGROUND: "transparent",
         POINTS_COLOR: "#f6e3a8",
         SIGNS_COLOR: "#e9dcff",
-        CIRCLE_COLOR: "#6f6290",
-        LINE_COLOR: "#6f6290",
-        CUSPS_FONT_COLOR: "#9d94b2",
+        CIRCLE_COLOR: "#7a6a5c",
+        LINE_COLOR: "#7a6a5c",
+        CUSPS_FONT_COLOR: "#a8998a",
         SYMBOL_AXIS_FONT_COLOR: "#f6e3a8",
-        COLORS_SIGNS: ["#3a2340", "#23352c", "#2e2a46", "#1f2f45", "#3a2340", "#23352c", "#2e2a46", "#1f2f45", "#3a2340", "#23352c", "#2e2a46", "#1f2f45"],
+        COLORS_SIGNS: ["#3a2340", "#23352c", "#2e2427", "#1f2f45", "#3a2340", "#23352c", "#2e2427", "#1f2f45", "#3a2340", "#23352c", "#2e2427", "#1f2f45"],
       });
       const planets = Object.fromEntries(mapa.planetas.map((p) => [p.corpo, [p.longitude, p.retrogrado ? -1 : 1]]));
       // Sem a hora não há casas: a roda mostra só os signos (divisões de 30° a partir de Áries).
@@ -174,7 +174,7 @@ export function MapaAstral({
   const cidades = !buscando ? [] : achadas.q === busca ? achadas.lista : null;
 
   const pronto = /^\d{4}-\d{2}-\d{2}$/.test(data) && (semHora || /^\d{2}:\d{2}$/.test(hora)) && cidade !== null;
-  const campo = "mt-1 h-12 w-full rounded-xl border border-white/10 bg-[#120d22] px-4 text-[16px] text-[#efe7f7] outline-hidden focus:border-[#c9a54e]/60";
+  const campo = "mt-1 h-12 w-full rounded-xl border border-white/10 bg-[#120d0e] px-4 text-[16px] text-[#f2eadb] outline-hidden focus:border-[#c9a54e]/60";
 
   if (mapa && estado !== "calculando") {
     const sol = mapa.planetas[0]!;
@@ -186,7 +186,7 @@ export function MapaAstral({
           ☉ {nome(sol.signo)} · ☾ {nome(lua.signo)}
           {mapa.ascendente ? ` · ↑ ${nome(mapa.ascendente.signo)}` : ""}
         </p>
-        {!mapa.ascendente ? <p className="text-center text-sm text-[#9d94b2]">{tm.semHora}</p> : null}
+        {!mapa.ascendente ? <p className="text-center text-sm text-[#a8998a]">{tm.semHora}</p> : null}
         <ul className={`${CARTAO_NOTURNO} divide-y divide-white/5 rounded-2xl px-4`} data-testid="area-mapa-lista">
           {mapa.ascendente ? (
             <li className="flex justify-between py-2.5 text-[15px]">
@@ -208,10 +208,10 @@ export function MapaAstral({
             <li key={p.corpo} className="flex justify-between gap-3 py-2.5 text-[15px]">
               <span>
                 {nome(p.nome)}
-                {p.retrogrado ? <span className="ml-1 text-xs text-[#9d94b2]" title={tm.retrogrado}>℞</span> : null}
+                {p.retrogrado ? <span className="ml-1 text-xs text-[#a8998a]" title={tm.retrogrado}>℞</span> : null}
               </span>
               <span className="text-right">
-                {nome(p.signo)} {Math.floor(p.grau)}°{p.casa ? <span className="text-[#9d94b2]"> · {tm.casa} {p.casa}</span> : null}
+                {nome(p.signo)} {Math.floor(p.grau)}°{p.casa ? <span className="text-[#a8998a]"> · {tm.casa} {p.casa}</span> : null}
               </span>
             </li>
           ))}
@@ -228,10 +228,10 @@ export function MapaAstral({
             inicial={leitura}
           />
         ) : null}
-        <button type="button" onClick={() => setMapa(null)} className="mx-auto block text-sm text-[#c3bad3] underline underline-offset-4">
+        <button type="button" onClick={() => setMapa(null)} className="mx-auto block text-sm text-[#cdbfaa] underline underline-offset-4">
           {tm.editar}
         </button>
-        <p className="text-center text-[11px] text-[#6f6290]">{tm.fonteDasCidades}</p>
+        <p className="text-center text-[11px] text-[#7a6a5c]">{tm.fonteDasCidades}</p>
       </div>
     );
   }
@@ -245,7 +245,7 @@ export function MapaAstral({
         if (pronto) void calcular({ data, hora: semHora ? null : hora, cidade: cidade! });
       }}
     >
-      <p className="text-[15px] leading-relaxed text-[#c3bad3]">{tm.convite}</p>
+      <p className="text-[15px] leading-relaxed text-[#cdbfaa]">{tm.convite}</p>
       <label className="block text-sm font-semibold">
         {tm.data}
         <input type="date" required value={data} onChange={(e) => setData(e.target.value)} className={campo} />
@@ -255,7 +255,7 @@ export function MapaAstral({
           {tm.hora}
           <input type="time" value={hora} disabled={semHora} onChange={(e) => setHora(e.target.value)} className={`${campo} disabled:opacity-40`} />
         </label>
-        <label className="mt-2 flex items-center gap-2 text-sm text-[#c3bad3]">
+        <label className="mt-2 flex items-center gap-2 text-sm text-[#cdbfaa]">
           <input type="checkbox" checked={semHora} onChange={(e) => setSemHora(e.target.checked)} className="h-5 w-5" />
           {tm.naoSeiAHora}
         </label>
@@ -276,7 +276,7 @@ export function MapaAstral({
           />
         </label>
         {!cidade && cidades && cidades.length > 0 ? (
-          <ul className="absolute z-10 mt-1 w-full overflow-hidden rounded-xl border border-white/10 bg-[#1a1430] shadow-xl" role="listbox">
+          <ul className="absolute z-10 mt-1 w-full overflow-hidden rounded-xl border border-white/10 bg-[#1a1315] shadow-xl" role="listbox">
             {cidades.map((c) => (
               <li key={c.id}>
                 <button
@@ -288,7 +288,7 @@ export function MapaAstral({
                   }}
                 >
                   {c.nome}
-                  <span className="text-[#9d94b2]">
+                  <span className="text-[#a8998a]">
                     {" "}
                     · {c.estado ? `${c.estado}, ` : ""}
                     {c.pais}
@@ -298,14 +298,14 @@ export function MapaAstral({
             ))}
           </ul>
         ) : null}
-        {!cidade && busca.trim().length >= 2 && cidades?.length === 0 ? <p className="mt-1 text-xs text-[#9d94b2]">{tm.nenhumaCidade}</p> : null}
+        {!cidade && busca.trim().length >= 2 && cidades?.length === 0 ? <p className="mt-1 text-xs text-[#a8998a]">{tm.nenhumaCidade}</p> : null}
       </div>
       {estado === "erro" ? <p className="text-sm text-[#f3a7b8]">{tm.erro}</p> : null}
       <button
         type="submit"
         disabled={!pronto || estado === "calculando"}
         className="h-12 w-full rounded-full text-[15px] font-semibold disabled:opacity-40"
-        style={{ background: cor, color: "#1b1433" }}
+        style={{ background: cor, color: "#1a1214" }}
         data-testid="area-mapa-ver"
       >
         {estado === "calculando" ? tm.calculando : tm.ver}
