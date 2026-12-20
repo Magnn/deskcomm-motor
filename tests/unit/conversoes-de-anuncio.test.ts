@@ -59,6 +59,7 @@ function fakeAdmin(tabelas: Tabelas) {
         neq: () => construtor,
         gte: () => construtor,
         like: () => construtor,
+        in: () => construtor,
         order: () => construtor,
         limit: () => construtor,
         maybeSingle: async () => ({
