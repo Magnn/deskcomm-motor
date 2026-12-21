@@ -10,7 +10,7 @@
  * `pendente`; a leitura (`lerRaioX`) a dá por interrompida depois de `PENDENTE_ESQUECIDO_MS`, e a pessoa pede de novo.
  */
 import { tokenDaPagina } from "@/lib/channels/messenger/paginas";
-import { fazerPrevisao, type LicaoDaConta } from "@/lib/criativos/nota-antes-de-postar";
+import { criativoDoNome, fazerPrevisao, type LicaoDaConta } from "@/lib/criativos/nota-antes-de-postar";
 import { BYTES_MAXIMOS_DO_VIDEO, type DepsDoRaioX, fazerRaioX, RaioXFalhou } from "@/lib/criativos/raio-x";
 import { logger } from "@/lib/logger";
 import { lerCredencialDeLeitura } from "@/lib/plataformas-de-anuncio/credenciais-de-leitura";
@@ -33,8 +33,8 @@ interface Pedido {
 const LICOES_NA_PERGUNTA = 8;
 
 /**
- * As lições da conta: o "por que perde" dos raio-x de anúncios prontos, um por VÍDEO — o mesmo vídeo roda em vários
- * anúncios (um por número), e a mesma lição repetida pesaria por um. Raio-x antigo sem `video_id` agrupa pelo nome.
+ * As lições da conta: o "por que perde" dos raio-x de anúncios prontos, um por CRIATIVO (`criativoDoNome`) — o mesmo
+ * vídeo roda em vários anúncios (um por número) e é resubido com `video_id` novo; a lição repetida pesaria por uma.
  */
 async function licoesDaConta(admin: ReturnType<typeof createAdminClient>, organizationId: string): Promise<LicaoDaConta[]> {
   const { data } = await admin
@@ -49,7 +49,7 @@ async function licoesDaConta(admin: ReturnType<typeof createAdminClient>, organi
   const licoes: LicaoDaConta[] = [];
   for (const l of (data ?? []) as { nome: string; segundo_da_queda: number | null; resultado: { por_que_perde?: string; video_id?: string } | null }[]) {
     const porQuePerde = l.resultado?.por_que_perde?.trim();
-    const chave = l.resultado?.video_id ?? l.nome;
+    const chave = criativoDoNome(l.nome);
     if (!porQuePerde || vistos.has(chave)) continue;
     vistos.add(chave);
     licoes.push({ nome: l.nome, segundo: l.segundo_da_queda, porQuePerde });
