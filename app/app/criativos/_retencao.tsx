@@ -12,6 +12,8 @@ import { useT } from "@/hooks/i18n/useT";
 import { apiClient } from "@/lib/api/client";
 import type { CurvaDoAnuncio, QuedaDoAnuncio } from "@/lib/criativos/retencao";
 
+import { RaioXDoVideo } from "./_raio-x";
+
 interface Resposta {
   de: string;
   ate: string;
@@ -84,6 +86,13 @@ export function CurvaDosVideos() {
         <div className="flex flex-col gap-1">
           <p className="text-sm font-medium">{selecionado.nome}</p>
           <Grafico curva={selecionado.curva} media={r?.media ?? null} queda={selecionado.queda} nome={selecionado.nome} />
+          <RaioXDoVideo
+            key={selecionado.adId}
+            adId={selecionado.adId}
+            nome={selecionado.nome}
+            curva={selecionado.curva}
+            segundoDaQueda={selecionado.queda?.segundo ?? null}
+          />
         </div>
       ) : null}
 

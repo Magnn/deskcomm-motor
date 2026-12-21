@@ -416,6 +416,7 @@ export const AUDIT_ACTIONS = [
   "criativos.gerados",
   "criativos.na_meta",
   "criativos.video_pedido",
+  "criativos.raio_x_pedido",
   /** O calendário de posts (`lib/publicacoes`, migration 0976). */
   "publicacao.criada",
   "publicacao.alterada",
