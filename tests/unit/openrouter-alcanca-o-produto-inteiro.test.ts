@@ -105,7 +105,8 @@ describe("o worker de mídia obedece ao painel", () => {
     // imagem seguia no modelo padrão. É a classe de defeito que o próprio
     // `gateway-binding.ts` declara ter vindo matar.
     const fonte = readFileSync("workers/media-derive-worker.ts", "utf8");
-    expect(fonte).toMatch(/lerBindingDoPonto\(\s*admin,\s*row\.organization_id,\s*"visao_de_imagem"\s*\)/);
+    // A montagem mora em `depsDaOrganizacao(admin, orgId, …)` desde o raio-x do vídeo (#864), que a reusa.
+    expect(fonte).toMatch(/lerBindingDoPonto\(\s*admin,\s*(?:row\.organization_id|orgId),\s*"visao_de_imagem"\s*\)/);
     expect(fonte).toContain("ai_purpose_bindings");
   });
 
