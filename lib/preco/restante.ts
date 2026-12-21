@@ -76,6 +76,37 @@ export function restanteSemRetorno(
   return pago > 0 && falta > 0 ? falta : null;
 }
 
+/**
+ * A conversa CHAMOU o pagamento de entrada: o Pix saiu como "(Entrada)" ou a agente falou do restante. Aí o valor pago
+ * não é venda fechada num degrau. Medido em 19/12/2026 (Pedro): "uma entrada de R$ 50 … ficam R$ 80 de restante", e os
+ * R$ 50 caíam no degrau de R$ 50 — sem restante, as três noites saíram pela entrada. Pura.
+ */
+const ENTRADA_DITA = /\(\s*entrada\s*\)|\bentrada\b[\s\S]{0,200}\brestante\b|\brestante\s+(?:de\s+)?\*?R\$\s*\d|R\$\s*\d+\*?\s+de\s+restante\b/i;
+
+export function entradaDitaNaConversa(falas: ReadonlyArray<{ direction: string; body?: string | null }>): boolean {
+  return falas.some((f) => f.direction === "outbound" && ENTRADA_DITA.test(f.body ?? ""));
+}
+
+/**
+ * A fala diz que o RESTANTE foi pago ("o seu pagamento do restante caiu aqui"). Medido em 20/12/2026 (Carmen): a entrada de
+ * R$ 65 registrada à mão foi lida como o restante de R$ 65, e a segunda noite e o fechamento saíram sem o restante. Pura.
+ */
+const RESTANTE_PAGO =
+  /\brestante\b[^.!?\n]{0,40}\b(?:caiu|chegou|entrou|compensou|foi pago|est[áa] pago|foi acertado|est[áa] acertado|quitad[oa]|confirmad[oa])\b|\b(?:caiu|chegou|entrou|recebi|confirmei)\b[^.!?\n]{0,30}\brestante\b/i;
+const RESTANTE_ESPERA = /\b(?:assim que|quando|se|ainda n[ãa]o|n[ãa]o|depois que|logo que)\b[^.!?\n]{0,40}\b(?:caiu|cair|chegou|chegar|entrou|entrar|pago|pagar|acertad[oa]|acertar|confirm)/i;
+
+export function anunciaRestantePago(corpo: string): boolean {
+  return corpo.split(/(?<=[.!?\n])/).some((frase) => !RESTANTE_ESPERA.test(frase) && RESTANTE_PAGO.test(frase));
+}
+
+export function recusaDoRestanteAnunciado(restanteCents: number): string {
+  return (
+    `Envio recusado: o restante de ${reais(restanteCents)} NÃO foi pago — o registro de pagamentos ainda mostra esse valor em aberto. ` +
+    `O pagamento que entrou foi a ENTRADA. NÃO diga que o restante caiu e NÃO passe a próxima noite nem o fechamento. ` +
+    `Se ela disse que pagou o restante, peça o comprovante para conferir.`
+  );
+}
+
 export function blocoDoRestante(restanteCents: number | null): string {
   if (restanteCents === null) return "";
   const r = reais(restanteCents);
