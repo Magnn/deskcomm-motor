@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { anunciaRestantePago, degrausSemEntradaDita, restanteSemRetorno } from "./restante";
+import { anunciaRestantePago, degrausSemEntradaDita, restanteDitoNaMensagem, restanteSemRetorno } from "./restante";
 
 const TRABALHOS = ["Abertura do Coração", "Limpeza e Proteção"];
 const DEGRAUS = [10000, 6000, 5000];
@@ -59,5 +59,17 @@ describe("entrada dita na conversa e restante anunciado (21/12/2026)", () => {
       "O restante ainda não caiu aqui, meu bem.",
       "Fica combinado: o restante de R$ 120 no dia 29.",
     ]) expect(anunciaRestantePago(f), f).toBe(false);
+  });
+});
+
+describe("o restante que a mensagem diz (Nicinha, 21/12/2026)", () => {
+  it("⭐ lê o valor dito, com ou sem asterisco e centavos", () => {
+    expect(restanteDitoNaMensagem("Aqui está a cobrança do restante de *R$ 40* do seu trabalho, meu bem.")).toBe(4000);
+    expect(restanteDitoNaMensagem("Fica o restante de R$ 1.200,50.")).toBe(120050);
+    expect(restanteDitoNaMensagem("o restante R$ 65 fica pro dia 29")).toBe(6500);
+  });
+  it("sem valor do restante na mensagem, nada", () => {
+    expect(restanteDitoNaMensagem("O restante a gente acerta depois, sem pressa.")).toBeNull();
+    expect(restanteDitoNaMensagem("Pra pagar no Pix (*R$ 130*):")).toBeNull();
   });
 });

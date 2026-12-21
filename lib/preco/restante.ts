@@ -135,3 +135,14 @@ export function blocoDoRestante(restanteCents: number | null): string {
     `Se ela disser que não pode pagar agora, acolha e combine outro dia, sem pressão.`,
   ].join("\n");
 }
+
+/**
+ * O valor do restante que a própria mensagem diz ("a cobrança do restante de *R$ 40*"). Medido em 21/12/2026 (Nicinha):
+ * a mensagem dizia restante de R$ 40 e levava o link do trabalho de R$ 130, que virou "Pra pagar no Pix (*R$ 130*)".
+ * Sem restante no registro, a trava do link do valor cheio não valia. Pura.
+ */
+export function restanteDitoNaMensagem(corpo: string): number | null {
+  const achado = /\brestante\s+(?:de\s+)?\*?R\$\s?(\d{1,3}(?:\.\d{3})*|\d+)(?:,(\d{2}))?/i.exec(corpo);
+  if (!achado) return null;
+  return Number(achado[1]!.replace(/\./g, "")) * 100 + Number(achado[2] ?? 0);
+}
