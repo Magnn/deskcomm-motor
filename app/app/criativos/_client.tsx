@@ -28,6 +28,8 @@ import { nomeDoGatilho } from "@/lib/criativos/gatilhos";
 import type { ConjuntoDaConta } from "@/lib/plataformas-de-anuncio/meta/anuncio-com-texto-novo";
 import { Copy } from "@/lib/ui/icons";
 
+import { CurvaDosVideos } from "./_retencao";
+
 type Objetivo = "venda" | "conversa" | "recompra";
 
 function Copiar({ texto }: { texto: string }) {
@@ -439,6 +441,7 @@ export function EstudioDeCriativos({ comVideo }: { comVideo: boolean }) {
           })}
         </>
       ) : null}
+      <CurvaDosVideos />
       <CriativosGuardados />
     </div>
   );

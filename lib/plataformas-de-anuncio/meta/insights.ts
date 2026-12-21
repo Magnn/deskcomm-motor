@@ -1100,3 +1100,34 @@ export async function lerCriativosDosAnuncios(
   }
   return criativos;
 }
+
+/**
+ * A curva de retenção de cada anúncio de vídeo: `video_play_curve_actions` devolve, por anúncio, a
+ * porcentagem de quem deu play que ainda assistia em cada ponto (o primeiro é 100). Conferido na conta
+ * da Cigana em 20/12/2026: 22 pontos por anúncio; anúncio de imagem volta sem o campo.
+ */
+export interface LinhaDeRetencaoCrua {
+  ad_id?: string;
+  ad_name?: string;
+  spend?: string;
+  video_play_actions?: AcaoDaPlataforma[];
+  video_play_curve_actions?: Array<{ action_type?: string; value?: number[] }>;
+}
+
+export async function lerCurvasDeRetencao(
+  token: string,
+  contaId: string,
+  de: string,
+  ate: string,
+): Promise<ResultadoDeLeitura<LinhaDeRetencaoCrua[]>> {
+  return buscarPaginado<LinhaDeRetencaoCrua>(
+    montarUrl(`${encodeURIComponent(contaId)}/insights`, {
+      level: "ad",
+      fields: "ad_id,ad_name,spend,video_play_actions,video_play_curve_actions",
+      time_range: JSON.stringify({ since: de, until: ate }),
+      limit: "500",
+    }),
+    token,
+    "curvas_de_retencao",
+  );
+}
