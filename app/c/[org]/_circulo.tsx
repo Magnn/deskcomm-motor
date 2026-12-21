@@ -273,7 +273,7 @@ export function CirculoDoCliente({
               maxLength={600}
               rows={3}
               required
-              className={`${CAMPO} border-white/15 bg-white/5 text-[#f6f0e4] placeholder:text-[#9a90b0] focus:bg-white/10`}
+              className={`${CAMPO} border-white/15 bg-white/5 text-[#f6f0e4] placeholder:text-[#9db5a6] focus:bg-white/10`}
               placeholder={tx.perguntaExemplo}
               aria-label={tx.perguntaDoMes}
             />

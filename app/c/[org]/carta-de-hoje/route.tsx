@@ -53,7 +53,7 @@ export async function GET(req: NextRequest, { params }: Ctx): Promise<Response> 
           alignItems: "center",
           justifyContent: "space-between",
           padding: "90px 90px 80px",
-          background: "linear-gradient(170deg, #2a1f4d 0%, #0f231e 62%, #120d24 100%)",
+          background: "linear-gradient(170deg, #0e3a30 0%, #0f231e 62%, #082a23 100%)",
           color: "#f6f0e4",
         }}
       >
@@ -86,7 +86,7 @@ export async function GET(req: NextRequest, { params }: Ctx): Promise<Response> 
 
         <div style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
           <div style={{ fontSize: 72, color: "#efe3c4" }}>{t(carta.nome)}</div>
-          <div style={{ marginTop: 18, fontSize: 36, lineHeight: 1.35, textAlign: "center", color: "#ece4f7", maxWidth: 880 }}>
+          <div style={{ marginTop: 18, fontSize: 36, lineHeight: 1.35, textAlign: "center", color: "#f1e7d0", maxWidth: 880 }}>
             {t(MENSAGEM_DO_DIA[carta.id] ?? "")}
           </div>
         </div>

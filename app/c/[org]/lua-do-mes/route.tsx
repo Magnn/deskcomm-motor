@@ -82,7 +82,7 @@ export async function GET(req: NextRequest, { params }: Ctx): Promise<Response> 
           alignItems: "center",
           justifyContent: "space-between",
           padding: "110px 90px 90px",
-          background: "linear-gradient(170deg, #2a1f4d 0%, #0f231e 62%, #120d24 100%)",
+          background: "linear-gradient(170deg, #0e3a30 0%, #0f231e 62%, #082a23 100%)",
           color: "#f6f0e4",
         }}
       >
@@ -104,7 +104,7 @@ export async function GET(req: NextRequest, { params }: Ctx): Promise<Response> 
             }}
           />
           <div style={{ position: "absolute", left: 90, top: 90, width: 180, height: 180, borderRadius: 999, background: "#efe3c4" }} />
-          <div style={{ position: "absolute", left: 140, top: 70, width: 170, height: 170, borderRadius: 999, background: "#1f173f" }} />
+          <div style={{ position: "absolute", left: 140, top: 70, width: 170, height: 170, borderRadius: 999, background: "#0d3229" }} />
         </div>
 
         <div style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>

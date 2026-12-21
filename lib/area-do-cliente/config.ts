@@ -387,4 +387,4 @@ export function lerConfigDaArea(settings: unknown): ConfigDaArea {
   return lido.success ? lido.data : CONFIG_PADRAO_DA_AREA;
 }
 
-export const COR_PADRAO_DA_AREA = "#7c3aed";
+export const COR_PADRAO_DA_AREA = "#8e2a23";

@@ -31,7 +31,7 @@ export function LuaDeHoje({ quando, tamanho = 56 }: { quando: Date; tamanho?: nu
           <stop offset="100%" stopColor="#e6cf93" />
         </radialGradient>
       </defs>
-      <circle cx={r} cy={r} r={r} fill="#2b2148" stroke="rgba(241,231,208,0.35)" strokeWidth="1.5" />
+      <circle cx={r} cy={r} r={r} fill="#113d33" stroke="rgba(241,231,208,0.35)" strokeWidth="1.5" />
       <path d={caminhoDaParteIluminada(fracao, r)} fill="url(#lua-luz)" />
     </svg>
   );

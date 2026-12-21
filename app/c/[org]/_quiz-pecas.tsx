@@ -137,7 +137,7 @@ export function PerguntaDoQuiz(props: {
         {p.opcoes.map((o) => {
           const on = marcadas.includes(o);
           return (
-            <button key={o} className={`${OPCAO} flex items-center justify-between gap-3 ${on ? "border-[#e7d9b8] bg-[#2a1f3d]" : "border-[#e7d9b8]/25 bg-[#0d3229]"}`} onClick={() => alternar(o)} aria-pressed={on}>
+            <button key={o} className={`${OPCAO} flex items-center justify-between gap-3 ${on ? "border-[#e7d9b8] bg-[#113d33]" : "border-[#e7d9b8]/25 bg-[#0d3229]"}`} onClick={() => alternar(o)} aria-pressed={on}>
               <span>{tr(o)}</span>
               <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border text-xs ${on ? "border-[#e7d9b8] bg-[#e7d9b8] text-[#113d33]" : "border-[#9db5a6]"}`}>{on ? "✓" : ""}</span>
             </button>
@@ -163,7 +163,7 @@ export function PerguntaDoQuiz(props: {
 export function Progresso(props: { atual: number; total: number; cor: string }) {
   const pct = Math.max(4, Math.min(100, Math.round((props.atual / Math.max(1, props.total)) * 100)));
   return (
-    <div className="mb-4 h-1.5 w-full overflow-hidden rounded-full bg-[#2a2245]" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
+    <div className="mb-4 h-1.5 w-full overflow-hidden rounded-full bg-[#113d33]" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
       {/* Dourado, como o resto do quiz: a cor de destaque (roxa) brigava com a noite e o ouro. */}
       <div className="h-full rounded-full bg-gradient-to-r from-[#e7d9b8] to-[#f0d896] transition-[width] duration-500" style={{ width: `${pct}%` }} />
     </div>

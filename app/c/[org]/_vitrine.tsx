@@ -44,7 +44,7 @@ function CartaReal({ foto, classe }: { foto: string; classe: string }) {
       src={foto}
       alt=""
       loading="lazy"
-      className={`pointer-events-none aspect-[500/860] rounded-md bg-[#2a2045] object-cover shadow-[0_0_0_1px_rgba(231,217,184,0.5),0_14px_30px_-10px_rgba(0,0,0,0.9),0_0_26px_rgba(231,217,184,0.22)] ${classe}`}
+      className={`pointer-events-none aspect-[500/860] rounded-md bg-[#113d33] object-cover shadow-[0_0_0_1px_rgba(231,217,184,0.5),0_14px_30px_-10px_rgba(0,0,0,0.9),0_0_26px_rgba(231,217,184,0.22)] ${classe}`}
       data-testid="area-carta-do-cartao"
     />
   );

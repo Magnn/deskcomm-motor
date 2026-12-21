@@ -77,9 +77,9 @@ type Traduzir = (texto: string) => string;
 
 const ICONE_DO_MATERIAL = { documento: FileText, audio: Headphones, video: Film } as const;
 
-/** O brilho da cor da empresa no alto do céu. */
-export function brilho(cor: string): CSSProperties {
-  return { background: `radial-gradient(120% 70% at 50% -10%, ${cor}8c, transparent 70%)` };
+/** O brilho verde da marca no alto do céu. */
+export function brilho(): CSSProperties {
+  return { background: `radial-gradient(120% 70% at 50% -10%, #2f7a628c, transparent 70%)` };
 }
 
 export interface VistaDeEntradaProps {
@@ -100,11 +100,11 @@ export interface VistaDeEntradaProps {
 }
 
 /** Quem chega sem sessão: o céu, o nome da empresa e o pedido do e-mail. */
-export function VistaDeEntrada({ classeDaFonte, slug, cor, titulo, t, tx, link, whatsapp, comecar, google, googleFalhou }: VistaDeEntradaProps) {
+export function VistaDeEntrada({ classeDaFonte, slug, titulo, t, tx, link, whatsapp, comecar, google, googleFalhou }: VistaDeEntradaProps) {
   return (
     <main className={`${classeDaFonte} ${PAGINA}`}>
       <header className={`${CEU} px-5 pb-24 pt-16 text-center`}>
-        <div className="pointer-events-none absolute inset-0" style={brilho(cor)} />
+        <div className="pointer-events-none absolute inset-0" style={brilho()} />
         <div className="relative mx-auto max-w-md">
           <div className="flex justify-center">
             <LuaDeHoje quando={new Date()} tamanho={64} />
@@ -317,7 +317,6 @@ export function VistaDaArea(p: VistaDaAreaProps) {
   const { slug, fuso, tag, titulo, t, tx, to, dados } = p;
   // A cor de AÇÃO da área é o dourado (`_tema.ts`); a da empresa vive no brilho do céu.
   const cor = OURO;
-  const corDaEmpresa = p.cor;
   const dataCurta = (iso: string, z = fuso) =>
     new Intl.DateTimeFormat(tag, { timeZone: z, day: "2-digit", month: "2-digit", year: "numeric" }).format(new Date(iso));
 
@@ -345,7 +344,7 @@ export function VistaDaArea(p: VistaDaAreaProps) {
   /** O topo das abas que não são a Hoje: o mesmo céu, mais baixo, com o nome da aba. */
   const topo = (nome: string) => (
     <header className={`${CEU} px-5 pb-20 pt-9`}>
-      <div className="pointer-events-none absolute inset-0" style={brilho(corDaEmpresa)} />
+      <div className="pointer-events-none absolute inset-0" style={brilho()} />
       <div className="relative mx-auto max-w-xl">
         <h1 className={`${SERIF} text-[34px] leading-tight`}>{nome}</h1>
       </div>
@@ -357,7 +356,7 @@ export function VistaDaArea(p: VistaDaAreaProps) {
     <>
       {/* O topo do Hoje é CURTO: o nome dela, a frase do dia e o céu numa linha. O herói é a carta, logo abaixo. */}
       <header className={`${CEU} px-5 pb-24 pt-7 sm:pt-10`}>
-        <div className="pointer-events-none absolute inset-0" style={brilho(corDaEmpresa)} />
+        <div className="pointer-events-none absolute inset-0" style={brilho()} />
         {/* A CAPA: a foto da guia à direita, sumindo no céu — quem conversa com ela no WhatsApp reconhece de quem é a área. */}
         {p.guia.foto ? (
           <div className="pointer-events-none absolute inset-y-0 right-0 w-[52%] max-w-[320px] sm:right-[max(0px,calc(50%-18rem))]" data-testid="area-capa-guia">

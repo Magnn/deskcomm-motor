@@ -33,7 +33,7 @@ export function SeletorDeIdiomaDaArea({ atual }: { atual: IdiomaDaArea }) {
         data-testid="area-idioma"
       >
         {IDIOMAS_DA_AREA.map((i) => (
-          <option key={i} value={i} className="bg-[#1b1530]">
+          <option key={i} value={i} className="bg-[#0d3229]">
             {NOMES[i]}
           </option>
         ))}
