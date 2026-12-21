@@ -34,3 +34,16 @@ describe("Ana, 20/11/2026: o Pix travado dito de outro jeito", () => {
     for (const f of ["consegui sim", "tô indo no banco", "não tô com o celular agora"]) expect(relatouProblemaNoPix(f)).toBe(false);
   });
 });
+
+describe("Glaci, 21/12/2026: a chave CNPJ que ela não soube colar", () => {
+  const CNPJ = "62917956000100";
+  const comChave = (fala: string) => [
+    { direction: "outbound", body: CNPJ, sent_at: new Date(AGORA.getTime() - 30 * 60_000).toISOString() },
+    { direction: "inbound", body: fala, sent_at: new Date(AGORA.getTime() - 60_000).toISOString() },
+  ];
+  it.each(["Olá. Vc tem outra chave Pix?", "Essa não dá certo", "Tá como chave não localizada"])("⭐ o bloco manda repetir a MESMA chave: %s", (f) => {
+    const bloco = blocoDoPixQueNaoColou(comChave(f), AGORA, { chaveDaEmpresa: CNPJ });
+    expect(bloco).toMatch(/\[\[CHAVE PIX: valor\]\]/);
+    expect(bloco).toMatch(/esta mesma chave de novo/);
+  });
+});
