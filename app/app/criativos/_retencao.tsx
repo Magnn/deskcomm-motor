@@ -12,6 +12,7 @@ import { useT } from "@/hooks/i18n/useT";
 import { apiClient } from "@/lib/api/client";
 import type { CurvaDoAnuncio, QuedaDoAnuncio } from "@/lib/criativos/retencao";
 
+import { NotaAntesDePostar } from "./_nota-antes-de-postar";
 import { RaioXDoVideo } from "./_raio-x";
 
 interface Resposta {
@@ -128,6 +129,7 @@ export function CurvaDosVideos() {
           </table>
         </div>
       ) : null}
+      <NotaAntesDePostar media={r?.media ?? []} />
     </Card>
   );
 }

@@ -96,25 +96,28 @@ export function perguntaDoRaioX(e: {
   ].join("\n");
 }
 
-/** O JSON da visão, tolerante a cercas de código e texto em volta. Pura. */
-export function lerRespostaDaVisao(texto: string): RespostaDaVisao | null {
+/** O JSON da visão validado por `schema`, tolerante a cercas de código e texto em volta. Pura. */
+export function lerJson<T>(texto: string, schema: z.ZodType<T>): T | null {
   const inicio = texto.indexOf("{");
   const fim = texto.lastIndexOf("}");
   if (inicio < 0 || fim <= inicio) return null;
   try {
-    const lido = respostaDaVisaoSchema.safeParse(JSON.parse(texto.slice(inicio, fim + 1)));
+    const lido = schema.safeParse(JSON.parse(texto.slice(inicio, fim + 1)));
     return lido.success ? lido.data : null;
   } catch {
     return null;
   }
 }
 
-/** Faz o raio-x de um vídeo. Limpa os arquivos temporários sempre, inclusive em erro. */
-export async function fazerRaioX(
-  video: Buffer,
-  e: { nome: string; curva: readonly number[]; segundoDaQueda: number | null },
-  deps: DepsDoRaioX,
-): Promise<ResultadoDoRaioX> {
+export function lerRespostaDaVisao(texto: string): RespostaDaVisao | null {
+  return lerJson(texto, respostaDaVisaoSchema);
+}
+
+/**
+ * O começo do vídeo pronto para a visão: 1 quadro por segundo dos 15 s iniciais numa folha só, e a fala em trechos de
+ * 3 s (o transcritor não devolve tempo, então o trecho é o relógio). Limpa os temporários sempre, inclusive em erro.
+ */
+export async function prepararVideo(video: Buffer, deps: DepsDoRaioX): Promise<{ folha: Buffer; falas: FalaDoTrecho[] }> {
   if (video.byteLength > BYTES_MAXIMOS_DO_VIDEO) throw new RaioXFalhou("O vídeo é grande demais para o raio-x.");
   const rodar = deps.runFfmpeg ?? defaultRunFfmpeg;
   const dir = await mkdtemp(join(tmpdir(), "raio-x-"));
@@ -140,20 +143,35 @@ export async function fazerRaioX(
         continue;
       }
     }
-
-    const pergunta = perguntaDoRaioX({ ...e, falas });
-    // Medido em 21/12/2026: a reserva da visão (com o Gemini sobrecarregado) respondeu uma vez fora do formato e
-    // acertou na seguinte com a mesma folha. Uma segunda pergunta custa menos que a pessoa pedir de novo.
-    let resposta = "";
-    for (let tentativa = 0; tentativa < 2; tentativa += 1) {
-      resposta = await deps.olhar(folha, "image/jpeg", pergunta);
-      const lida = lerRespostaDaVisao(resposta);
-      if (lida) return { ...lida, falas };
-    }
-    throw new RaioXFalhou("A visão da organização não devolveu a análise no formato esperado. Tente de novo.", {
-      cause: resposta.slice(0, 300),
-    });
+    return { folha, falas };
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
+}
+
+/**
+ * Pergunta à visão e lê a resposta. Medido em 21/12/2026: a reserva da visão (com o Gemini sobrecarregado) respondeu
+ * uma vez fora do formato e acertou na seguinte com a mesma folha — uma segunda pergunta custa menos que pedir de novo.
+ */
+export async function perguntarAVisao<T>(deps: DepsDoRaioX, folha: Buffer, pergunta: string, ler: (texto: string) => T | null): Promise<T> {
+  let resposta = "";
+  for (let tentativa = 0; tentativa < 2; tentativa += 1) {
+    resposta = await deps.olhar(folha, "image/jpeg", pergunta);
+    const lida = ler(resposta);
+    if (lida) return lida;
+  }
+  throw new RaioXFalhou("A visão da organização não devolveu a análise no formato esperado. Tente de novo.", {
+    cause: resposta.slice(0, 300),
+  });
+}
+
+/** Faz o raio-x de um vídeo que já rodou, com a curva real. */
+export async function fazerRaioX(
+  video: Buffer,
+  e: { nome: string; curva: readonly number[]; segundoDaQueda: number | null },
+  deps: DepsDoRaioX,
+): Promise<ResultadoDoRaioX> {
+  const { folha, falas } = await prepararVideo(video, deps);
+  const lida = await perguntarAVisao(deps, folha, perguntaDoRaioX({ ...e, falas }), lerRespostaDaVisao);
+  return { ...lida, falas };
 }

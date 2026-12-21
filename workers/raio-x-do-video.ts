@@ -10,7 +10,8 @@
  * `pendente`; a leitura (`lerRaioX`) a dá por interrompida depois de `PENDENTE_ESQUECIDO_MS`, e a pessoa pede de novo.
  */
 import { tokenDaPagina } from "@/lib/channels/messenger/paginas";
-import { BYTES_MAXIMOS_DO_VIDEO, fazerRaioX, RaioXFalhou } from "@/lib/criativos/raio-x";
+import { fazerPrevisao, type LicaoDaConta } from "@/lib/criativos/nota-antes-de-postar";
+import { BYTES_MAXIMOS_DO_VIDEO, type DepsDoRaioX, fazerRaioX, RaioXFalhou } from "@/lib/criativos/raio-x";
 import { logger } from "@/lib/logger";
 import { lerCredencialDeLeitura } from "@/lib/plataformas-de-anuncio/credenciais-de-leitura";
 import { arquivoDoVideoDoAnuncio, motivoEmPortugues } from "@/lib/plataformas-de-anuncio/meta/video-do-anuncio";
@@ -20,18 +21,52 @@ import { MARCADOR_NAO_LIDA, depsDaOrganizacao } from "@/workers/media-derive-wor
 interface Pedido {
   id: string;
   organization_id: string;
-  meta_ad_id: string;
+  meta_ad_id: string | null;
+  origem: "anuncio" | "envio";
   nome: string;
   curva: unknown;
   segundo_da_queda: number | null;
   status: string;
 }
 
-export async function processarRaioX(organizationId: string, raioXId: string): Promise<void> {
+/** Quantas lições da conta entram na pergunta da nota antes de postar. */
+const LICOES_NA_PERGUNTA = 8;
+
+/**
+ * As lições da conta: o "por que perde" dos raio-x de anúncios prontos, um por VÍDEO — o mesmo vídeo roda em vários
+ * anúncios (um por número), e a mesma lição repetida pesaria por um. Raio-x antigo sem `video_id` agrupa pelo nome.
+ */
+async function licoesDaConta(admin: ReturnType<typeof createAdminClient>, organizationId: string): Promise<LicaoDaConta[]> {
+  const { data } = await admin
+    .from("criativos_raio_x")
+    .select("nome, segundo_da_queda, resultado")
+    .eq("organization_id", organizationId)
+    .eq("origem", "anuncio")
+    .eq("status", "pronto")
+    .order("created_at", { ascending: false })
+    .limit(40);
+  const vistos = new Set<string>();
+  const licoes: LicaoDaConta[] = [];
+  for (const l of (data ?? []) as { nome: string; segundo_da_queda: number | null; resultado: { por_que_perde?: string; video_id?: string } | null }[]) {
+    const porQuePerde = l.resultado?.por_que_perde?.trim();
+    const chave = l.resultado?.video_id ?? l.nome;
+    if (!porQuePerde || vistos.has(chave)) continue;
+    vistos.add(chave);
+    licoes.push({ nome: l.nome, segundo: l.segundo_da_queda, porQuePerde });
+    if (licoes.length >= LICOES_NA_PERGUNTA) break;
+  }
+  return licoes;
+}
+
+/**
+ * `videoEnviado`: na nota antes de postar, o arquivo que a rota recebeu (nunca guardado). Sem ele, um pedido de envio
+ * não tem o que ler — o processo que recebeu o arquivo caiu — e a linha falha pedindo para enviar de novo.
+ */
+export async function processarRaioX(organizationId: string, raioXId: string, videoEnviado?: Buffer): Promise<void> {
   const admin = createAdminClient();
   const { data } = await admin
     .from("criativos_raio_x")
-    .select("id, organization_id, meta_ad_id, nome, curva, segundo_da_queda, status")
+    .select("id, organization_id, meta_ad_id, origem, nome, curva, segundo_da_queda, status")
     .eq("id", raioXId)
     .eq("organization_id", organizationId)
     .maybeSingle();
@@ -48,8 +83,39 @@ export async function processarRaioX(organizationId: string, raioXId: string): P
   };
 
   try {
+    const deps = await depsDaOrganizacao(admin, pedido.organization_id, false);
+    const ferramentas: DepsDoRaioX = {
+      transcriber: {
+        // O transcritor devolve o marcador quando não há como ouvir: no raio-x, isso é "sem fala", não fala.
+        transcribe: async (audio, mime) => {
+          const texto = await deps.transcriber.transcribe(audio, mime);
+          return texto === MARCADOR_NAO_LIDA ? "" : texto;
+        },
+      },
+      olhar: async (buffer, mime, pergunta) => {
+        const texto = await deps.describeImage(buffer, mime, pergunta);
+        if (texto === MARCADOR_NAO_LIDA) {
+          throw new RaioXFalhou("A organização não tem uma IA que enxergue imagens. Escolha uma em Agente de IA › Provedores (Ver imagens).");
+        }
+        return texto;
+      },
+    };
+    const curva = Array.isArray(pedido.curva) ? pedido.curva.filter((v): v is number => typeof v === "number") : [];
+
+    if (pedido.origem === "envio") {
+      if (!videoEnviado) {
+        await terminar({ status: "falhou", erro: "O vídeo enviado não chegou até a análise. Envie de novo." });
+        return;
+      }
+      const licoes = await licoesDaConta(admin, pedido.organization_id);
+      const resultado = await fazerPrevisao(videoEnviado, { nome: pedido.nome, media: curva, licoes }, ferramentas);
+      await terminar({ status: "pronto", resultado });
+      logger.info("[raio-x] nota antes de postar pronta", { organization_id: pedido.organization_id, raio_x_id: pedido.id, nota: resultado.nota, licoes: licoes.length });
+      return;
+    }
+
     const credencial = await lerCredencialDeLeitura(admin, pedido.organization_id, "meta_ads");
-    if (!credencial.ok) {
+    if (!credencial.ok || !pedido.meta_ad_id) {
       await terminar({ status: "falhou", erro: "A conexão com a Meta não está disponível. Reconecte em Anúncios." });
       return;
     }
@@ -63,30 +129,9 @@ export async function processarRaioX(organizationId: string, raioXId: string): P
       await terminar({ status: "falhou", erro: motivoEmPortugues(arquivo.motivo) });
       return;
     }
-
-    const deps = await depsDaOrganizacao(admin, pedido.organization_id, false);
-    const curva = Array.isArray(pedido.curva) ? pedido.curva.filter((v): v is number => typeof v === "number") : [];
-    const resultado = await fazerRaioX(
-      arquivo.buffer,
-      { nome: pedido.nome, curva, segundoDaQueda: pedido.segundo_da_queda },
-      {
-        transcriber: {
-          // O transcritor devolve o marcador quando não há como ouvir: no raio-x, isso é "sem fala", não fala.
-          transcribe: async (audio, mime) => {
-            const texto = await deps.transcriber.transcribe(audio, mime);
-            return texto === MARCADOR_NAO_LIDA ? "" : texto;
-          },
-        },
-        olhar: async (buffer, mime, pergunta) => {
-          const texto = await deps.describeImage(buffer, mime, pergunta);
-          if (texto === MARCADOR_NAO_LIDA) {
-            throw new RaioXFalhou("A organização não tem uma IA que enxergue imagens. Escolha uma em Agente de IA › Provedores (Ver imagens).");
-          }
-          return texto;
-        },
-      },
-    );
-    await terminar({ status: "pronto", resultado });
+    const resultado = await fazerRaioX(arquivo.buffer, { nome: pedido.nome, curva, segundoDaQueda: pedido.segundo_da_queda }, ferramentas);
+    // `video_id` agrupa as lições da conta: o mesmo vídeo roda em vários anúncios.
+    await terminar({ status: "pronto", resultado: { ...resultado, video_id: arquivo.videoId } });
     logger.info("[raio-x] pronto", { organization_id: pedido.organization_id, raio_x_id: pedido.id, falas: resultado.falas.length });
   } catch (err) {
     const detail = err instanceof Error ? err.message : String(err);

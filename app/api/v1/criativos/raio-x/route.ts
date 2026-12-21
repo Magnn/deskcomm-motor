@@ -2,7 +2,7 @@
  * O RAIO-X DO VÍDEO (manager+): por que um vídeo de anúncio perde gente onde perde.
  * POST — pede o raio-x de um anúncio da curva (`GET /api/v1/criativos/retencao`): grava `pendente` em
  *        `criativos_raio_x`, responde na hora e faz o trabalho depois da resposta (`workers/raio-x-do-video.ts`).
- * GET ?ad_id= — o raio-x mais recente daquele anúncio, para a tela acompanhar até ficar pronto.
+ * GET ?ad_id= — o raio-x mais recente daquele anúncio; ?id= — um pedido (a nota antes de postar, `envio/route.ts`).
  */
 import { randomUUID } from "node:crypto";
 
@@ -12,7 +12,7 @@ import { z } from "zod";
 import { fail, ok } from "@/lib/api/wrappers";
 import { audit } from "@/lib/audit";
 import { requireRole } from "@/lib/auth/require-role";
-import { lerRaioX } from "@/lib/criativos/raio-x-guardado";
+import { lerRaioX, lerRaioXPorId } from "@/lib/criativos/raio-x-guardado";
 import { requireSupportWrite } from "@/lib/impersonate/support";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { processarRaioX } from "@/workers/raio-x-do-video";
@@ -32,6 +32,9 @@ export async function GET(req: NextRequest): Promise<Response> {
   const requestId = randomUUID();
   const authz = await requireRole("manager", { requestId, resource: "criativos" });
   if (!authz.ok) return authz.response;
+  // ?id= — a nota antes de postar (sem anúncio); ?ad_id= — o raio-x mais recente do anúncio.
+  const id = z.string().uuid().safeParse(req.nextUrl.searchParams.get("id"));
+  if (id.success) return ok(await lerRaioXPorId(createAdminClient(), authz.org.orgId, id.data), { requestId });
   const adId = ID_DO_ANUNCIO.safeParse(req.nextUrl.searchParams.get("ad_id"));
   if (!adId.success) return fail("validation_failed", "Anúncio inválido.", 422, { requestId });
   return ok(await lerRaioX(createAdminClient(), authz.org.orgId, adId.data), { requestId });
