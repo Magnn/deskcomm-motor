@@ -81,6 +81,7 @@ export function PreviaCompletaDoAgente({ systemPrompt, config, toolIds, contextW
       consciencia,
       objecoes,
       // Só existem dentro de um atendimento real — ver o cabeçalho do arquivo.
+      catalogo: "",
       anuncio: "",
       estilo: "",
       fluxo: "",

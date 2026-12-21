@@ -139,11 +139,32 @@ function comoEAChave(chave: ChavePixDaEmpresa): string[] {
   ];
 }
 
-/** O bloco do turno. '' quando não há chave configurada ou nenhum valor liberado. */
+/** O bloco do turno inteiro: a parte fixa + os valores desta pessoa. '' quando não há chave ou nenhum valor liberado. */
 export function blocoDaChavePix(chave: ChavePixDaEmpresa | null | undefined, valoresPermitidosCents: readonly number[]): string {
-  const valores = [...new Set(valoresPermitidosCents)].sort((a, b) => b - a);
+  const fixo = blocoFixoDaChavePix(chave, valoresPermitidosCents);
+  return fixo === "" ? "" : fixo + valoresDaChavePixNoTurno(chave, valoresPermitidosCents);
+}
+
+const ordenados = (cents: readonly number[]): number[] => [...new Set(cents)].sort((a, b) => b - a);
+
+/**
+ * Os valores que a marca [[CHAVE PIX: …]] aceita para ESTA pessoa agora. Fica fora da parte fixa porque muda de
+ * pessoa para pessoa: o turno a põe no bloco de preço, depois do que muda a cada turno (21/12/2026, cache).
+ */
+export function valoresDaChavePixNoTurno(chave: ChavePixDaEmpresa | null | undefined, valoresPermitidosCents: readonly number[]): string {
+  const valores = ordenados(valoresPermitidosCents);
   if (!chave || valores.length === 0) return "";
-  const confirmacao = `- O pagamento pela chave NÃO confirma sozinho: quem confere é o sistema, lendo o comprovante, e o resultado aparece neste bloco (PAGAMENTO CONFIRMADO, COMPROVANTE LIDO ou COMPROVANTE NÃO CONFERE). Se ela disser que pagou sem mandar a imagem, peça o comprovante. Se mandou e nada disso apareceu, diga em um balão que a equipe está conferindo e que você avisa assim que confirmar, e chame o atendimento humano com o motivo "Pix pela chave: conferir o comprovante e registrar o pagamento". NÃO entregue nada e NÃO diga que o pagamento caiu antes de o sistema confirmar.`;
+  return `\n- Valores liberados AGORA para a marca [[CHAVE PIX: …]] desta pessoa: ${valores.map(reais).join(", ")}. Exemplo: [[CHAVE PIX: ${Math.round(valores[0]! / 100)}]].`;
+}
+
+/**
+ * A parte do bloco que só depende da chave configurada: o mesmo texto para toda pessoa com algum valor a pagar. O
+ * turno a põe no começo dos blocos (`catalogo` em `blocos-do-turno.ts`), onde o provedor a lê do cache: eram ~5 mil
+ * caracteres por turno a preço cheio (medido em 21/12/2026). '' quando não há chave ou nenhum valor liberado.
+ */
+export function blocoFixoDaChavePix(chave: ChavePixDaEmpresa | null | undefined, valoresPermitidosCents: readonly number[]): string {
+  if (!chave || valoresPermitidosCents.length === 0) return "";
+  const confirmacao = `- O pagamento pela chave NÃO confirma sozinho: quem confere é o sistema, lendo o comprovante, e o resultado aparece mais abaixo no prompt (PAGAMENTO CONFIRMADO, COMPROVANTE LIDO ou COMPROVANTE NÃO CONFERE). Se ela disser que pagou sem mandar a imagem, peça o comprovante. Se mandou e nada disso apareceu, diga em um balão que a equipe está conferindo e que você avisa assim que confirmar, e chame o atendimento humano com o motivo "Pix pela chave: conferir o comprovante e registrar o pagamento". NÃO entregue nada e NÃO diga que o pagamento caiu antes de o sistema confirmar.`;
   if (chave.primary === true) {
     return [
       "",
@@ -157,7 +178,7 @@ export function blocoDaChavePix(chave: ChavePixDaEmpresa | null | undefined, val
       // Medido em 21/11/2026 (prévia de 3 versões do roteiro): "valor fixo do produto" virava "o link só cobra o valor
       // inteiro, não dá metade no cartão", e a cliente que só tinha cartão ficava sem pagar a entrada.
       `- O link do cartão JÁ SAI NO VALOR DA COBRANÇA e NÃO tem campo de valor: nunca mande digitar ou trocar o valor no link. Para entrada, restante ou cobrança avulsa, use a marca [[PIX: …]]: o sistema manda a chave; se ela pedir cartão, o link de cartão já nesse valor. É PROIBIDO dizer que o cartão só serve para o valor inteiro ou que metade ou entrada é só no Pix.`,
-      `- SÓ se ela disser que a chave não funcionou ou que não conseguiu pagar com ela, escreva sozinha num balão a marca com o valor em reais, assim: [[CHAVE PIX: ${Math.round(valores[0]! / 100)}]]. O sistema troca a marca pelo Pix copia e cola. Valores liberados para esta pessoa agora: ${valores.map(reais).join(", ")}. Nunca use essa marca antes de ela ter problema com a chave.`,
+      `- SÓ se ela disser que a chave não funcionou ou que não conseguiu pagar com ela, escreva sozinha num balão a marca com o valor em reais, assim: [[CHAVE PIX: valor]], com um dos valores liberados para esta pessoa (estão no bloco de preço, mais abaixo). O sistema troca a marca pelo Pix copia e cola. Nunca use essa marca antes de ela ter problema com a chave.`,
       confirmacao,
     ].join("\n");
   }
@@ -167,7 +188,7 @@ export function blocoDaChavePix(chave: ChavePixDaEmpresa | null | undefined, val
     "PIX PELA CHAVE DA EMPRESA (opção; o jeito padrão de cobrar continua sendo o descrito acima)",
     `- É o ÚLTIMO RECURSO. Use SÓ depois de ter mandado o pagamento normal (o Pix copia e cola, o link ou o boleto) e a pessoa ter tentado e NÃO ter conseguido, mesmo com a sua ajuda passo a passo. Nunca ofereça a chave por iniciativa sua e nunca como primeira forma de pagar.`,
     `- Quando ela disser que o código ou o link não funcionou e pedir a chave ou o número do Pix, mande a chave NESTE turno, sem novo passo a passo. Esta regra vence qualquer frase do roteiro: é PROIBIDO dizer que não trabalha com chave.`,
-    `- Para mandar, escreva sozinha num balão a marca com o valor em reais, assim: [[CHAVE PIX: ${Math.round(valores[0]! / 100)}]]. Valores liberados para esta pessoa agora: ${valores.map(reais).join(", ")}. O sistema troca a marca pelo código, pela chave e pelo nome ${chave.holder}. NUNCA digite a chave você mesma.`,
+    `- Para mandar, escreva sozinha num balão a marca com o valor em reais, assim: [[CHAVE PIX: valor]], com um dos valores liberados para esta pessoa (estão no bloco de preço, mais abaixo). O sistema troca a marca pelo código, pela chave e pelo nome ${chave.holder}. NUNCA digite a chave você mesma.`,
     confirmacao,
   ].join("\n");
 }
