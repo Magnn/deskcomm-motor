@@ -102,7 +102,7 @@ function CartaoDaSimpatia({
             <ChevronDown className={`size-4 transition-transform ${aberta ? "rotate-180" : ""}`} aria-hidden />
           </button>
           {aberta ? (
-            <div className="mt-3 space-y-3 rounded-xl bg-[#1d1618] p-4" data-testid="area-simpatia-passos">
+            <div className="mt-3 space-y-3 rounded-xl bg-[#134238] p-4" data-testid="area-simpatia-passos">
               {s.materiais ? (
                 <div>
                   <p className="text-sm font-semibold">{ts.materiais}</p>
@@ -123,7 +123,7 @@ function CartaoDaSimpatia({
           ) : null}
         </div>
       ) : (
-        <p className="mt-3 text-sm text-[#cdbfaa]" data-testid="area-simpatia-so-circulo">
+        <p className="mt-3 text-sm text-[#c4d3c5]" data-testid="area-simpatia-so-circulo">
           {ts.soNoCirculo}
         </p>
       )}
@@ -196,13 +196,13 @@ export function SimpatiasDoCliente({
       <p className={`mt-2 ${TEXTO_SUAVE}`}>{ts.convite}</p>
 
       {pedidos.length > 0 ? (
-        <div className="mt-5 rounded-2xl bg-[#c9a54e]/[0.08] p-4" data-testid="area-simpatias-pedidos">
-          <h3 className="text-sm font-semibold uppercase tracking-[0.18em] text-[#e2c47a]">{ts.seusPedidos}</h3>
+        <div className="mt-5 rounded-2xl bg-[#e7d9b8]/[0.08] p-4" data-testid="area-simpatias-pedidos">
+          <h3 className="text-sm font-semibold uppercase tracking-[0.18em] text-[#e7d9b8]">{ts.seusPedidos}</h3>
           <ul className="mt-3 space-y-3">
             {pedidos.map((p) => (
               <li key={p.id} className="text-sm">
                 <span className="font-semibold">{p.titulo}</span>
-                <span className={p.feitaEm ? "ml-2 text-xs font-semibold text-[#8fd6a8]" : "ml-2 text-xs text-[#a8998a]"}>
+                <span className={p.feitaEm ? "ml-2 text-xs font-semibold text-[#8fd6a8]" : "ml-2 text-xs text-[#9db5a6]"}>
                   {p.feitaEm ? `${ts.feitaEm} ${p.feitaEm} ✓` : ts.vaiFazer}
                 </span>
                 {p.nota ? <p className={`mt-1 ${TEXTO_SUAVE}`}>{p.nota}</p> : null}
@@ -217,7 +217,7 @@ export function SimpatiasDoCliente({
           <CartaoDaSimpatia key={s.id} s={s} slug={slug} cor={cor} tx={tx} ts={ts} preco={preco} />
         ))}
       </div>
-      <p className="mt-4 text-xs leading-relaxed text-[#a8998a]">{ts.semPromessa}</p>
+      <p className="mt-4 text-xs leading-relaxed text-[#9db5a6]">{ts.semPromessa}</p>
     </section>
   );
 }
@@ -255,7 +255,7 @@ export function ContribuicaoDoCliente({
           data-testid="area-contribuicao-valor"
         />
       </label>
-      <p className="mt-1 text-xs text-[#a8998a]">
+      <p className="mt-1 text-xs text-[#9db5a6]">
         {ts.contribuicaoMinimo} {minimo}
       </p>
       {valido ? <PagarNaArea endpoint={`/api/v1/area/publica/${slug}/contribuicao`} corpo={{ valor_cents: cents }} cor={cor} tx={tx} /> : null}

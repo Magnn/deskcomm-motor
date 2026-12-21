@@ -162,7 +162,7 @@ export function VelaDoCliente({
                   maxLength={POR_QUEM_MAXIMO}
                   required
                   placeholder={tv.porQuemExemplo}
-                  className="mt-1 h-11 w-full rounded-xl border border-white/15 bg-white/5 px-3 text-[16px] text-[#f2eadb] placeholder:text-[#978977]"
+                  className="mt-1 h-11 w-full rounded-xl border border-white/15 bg-white/5 px-3 text-[16px] text-[#f2eadb] placeholder:text-[#8fa898]"
                 />
               </label>
               <label className="block">
@@ -175,7 +175,7 @@ export function VelaDoCliente({
                   minLength={5}
                   rows={3}
                   placeholder={tv.pedidoExemplo}
-                  className="mt-1 w-full rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-[16px] text-[#f2eadb] placeholder:text-[#978977]"
+                  className="mt-1 w-full rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-[16px] text-[#f2eadb] placeholder:text-[#8fa898]"
                 />
               </label>
               <button type="submit" disabled={ocupado} className={`${BOTAO} w-full`} style={{ background: cor }}>
@@ -214,7 +214,7 @@ function Chama({ acesa }: { acesa: boolean }) {
           style={{ background: "radial-gradient(circle at 50% 70%, #fff6cf 0%, #f6c75b 45%, #e0782f 100%)", boxShadow: "0 0 18px 6px #f6c75b55" }}
         />
       ) : (
-        <span className="mb-0.5 block h-3 w-px bg-[#978977]" />
+        <span className="mb-0.5 block h-3 w-px bg-[#8fa898]" />
       )}
       <span className="block h-9 w-6 rounded-t-md" style={{ background: "linear-gradient(#f4ecdf, #d9cdb8)" }} />
     </div>

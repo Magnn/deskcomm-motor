@@ -74,16 +74,16 @@ export function PresenteDoCliente({
 
       {presentes.length > 0 ? (
         <div className="mt-6 border-t border-white/10 pt-5">
-          <h3 className="text-sm font-semibold uppercase tracking-[0.18em] text-[#e2c47a]">{to.seusPresentes}</h3>
+          <h3 className="text-sm font-semibold uppercase tracking-[0.18em] text-[#e7d9b8]">{to.seusPresentes}</h3>
           <ul className="mt-3 space-y-3">
             {presentes.map((p) => (
               <li key={p.id} className="rounded-2xl border border-white/10 bg-white/[0.05] p-4 text-sm">
                 <div className="flex items-center justify-between gap-2">
                   <span className="flex items-center gap-2 font-semibold">
-                    <Gift className="size-4 text-[#e2c47a]" aria-hidden />
+                    <Gift className="size-4 text-[#e7d9b8]" aria-hidden />
                     {p.para ?? to.presenteTitulo}
                   </span>
-                  <span className={p.usado ? "text-xs font-semibold text-[#8fd6a8]" : "text-xs text-[#a8998a]"}>
+                  <span className={p.usado ? "text-xs font-semibold text-[#8fd6a8]" : "text-xs text-[#9db5a6]"}>
                     {p.usado ? to.presenteUsado : to.presenteNaoUsado}
                   </span>
                 </div>
@@ -94,7 +94,7 @@ export function PresenteDoCliente({
                       onClick={async () => {
                         if (await copyToClipboard(p.link)) setCopiado(p.id);
                       }}
-                      className="inline-flex h-10 w-full sm:flex-1 items-center justify-center gap-2 rounded-full border-2 bg-[#1d1618] px-4 text-xs font-semibold"
+                      className="inline-flex h-10 w-full sm:flex-1 items-center justify-center gap-2 rounded-full border-2 bg-[#134238] px-4 text-xs font-semibold"
                       style={{ borderColor: cor, color: cor }}
                     >
                       {copiado === p.id ? <Check className="size-4" aria-hidden /> : <Copy className="size-4" aria-hidden />}
@@ -156,7 +156,7 @@ export function AnoPessoalDoCliente({
   return (
     <section className={CARTAO_NOTURNO} data-testid="area-ano-pessoal">
       <span
-        className={`${SERIF} pointer-events-none absolute -right-2 -top-6 text-[120px] leading-none text-[#c9a54e]/15`}
+        className={`${SERIF} pointer-events-none absolute -right-2 -top-6 text-[120px] leading-none text-[#e7d9b8]/15`}
         aria-hidden
       >
         {numero}
@@ -165,7 +165,7 @@ export function AnoPessoalDoCliente({
         {ano} · {numero}
       </p>
       <h3 className={`${SERIF} mt-1 flex items-center gap-2 text-[26px] leading-tight`}>
-        <Sun className="size-5 text-[#e2c47a]" aria-hidden />
+        <Sun className="size-5 text-[#e7d9b8]" aria-hidden />
         {to.anoPessoalTitulo}
       </h3>
       {pago ? (
@@ -174,12 +174,12 @@ export function AnoPessoalDoCliente({
             {leitura}
           </p>
         ) : (
-          <p className="mt-3 text-[15px] text-[#bfb09c]">{to.anoPessoalPreparando}</p>
+          <p className="mt-3 text-[15px] text-[#b9cbb9]">{to.anoPessoalPreparando}</p>
         )
       ) : (
         <>
-          <p className="relative mt-3 text-[15px] leading-relaxed text-[#d8cbb5]">{to.anoPessoalConvite}</p>
-          <p className={`${SERIF} mt-4 text-3xl text-[#f0dca8]`}>{preco}</p>
+          <p className="relative mt-3 text-[15px] leading-relaxed text-[#d9e2d6]">{to.anoPessoalConvite}</p>
+          <p className={`${SERIF} mt-4 text-3xl text-[#efe3c4]`}>{preco}</p>
           <PagarNaArea endpoint={`/api/v1/area/publica/${slug}/ano-pessoal`} cor={cor} tx={tx} escuro />
         </>
       )}
@@ -267,7 +267,7 @@ export function PerguntaDoPresente({
         type="submit"
         disabled={consultando || texto.trim().length < 3}
         className={`${BOTAO} w-full`}
-        style={{ background: cor, color: "#1a1214" }}
+        style={{ background: cor, color: "#0f231e" }}
       >
         {consultando ? tx.consultando : tx.perguntar}
       </button>

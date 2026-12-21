@@ -83,9 +83,9 @@ export default async function PaginaDoQuizDePessoa({ params, searchParams }: Pro
           </div>
         ) : null}
         <p className={SOBRETITULO_NOTURNO}>{org.config.titulo || org.nome}</p>
-        <h1 className={`${SERIF} mx-auto mt-3 max-w-xl text-4xl leading-tight text-[#f6e3a8]`}>{tx.titulo}</h1>
-        <p className="mx-auto mt-3 max-w-md text-[15px] leading-relaxed text-[#cdbfaa]">{tx.chamada}</p>
-        <p className="mx-auto mt-2 max-w-md text-xs text-[#a8998a]">{tx.tempoDoQuiz}</p>
+        <h1 className={`${SERIF} mx-auto mt-3 max-w-xl text-4xl leading-tight text-[#f1e7d0]`}>{tx.titulo}</h1>
+        <p className="mx-auto mt-3 max-w-md text-[15px] leading-relaxed text-[#c4d3c5]">{tx.chamada}</p>
+        <p className="mx-auto mt-2 max-w-md text-xs text-[#9db5a6]">{tx.tempoDoQuiz}</p>
       </section>
       <QuizDePessoa slug={org.slug} tipo={tipo} cor={cor} precoCents={oferta.preco_cents} retomada={retomada}
         precosInternacionais={oferta.precos_internacionais ?? []}
@@ -96,7 +96,7 @@ export default async function PaginaDoQuizDePessoa({ params, searchParams }: Pro
         videoPrevia={urlDaMidiaDaArea(oferta.video_previa, base)}
         depoimentos={depoimentosDoQuiz(org.config, tipo, base, (texto) => traduzirNaArea(texto, idioma))}
         outras={outrasLeituras(org.config, org.slug, tipo, (texto) => traduzirNaArea(texto, idioma))} />
-      <footer className="px-5 pb-10 text-center text-xs leading-relaxed text-[#a8998a]">{tx.rodape}</footer>
+      <footer className="px-5 pb-10 text-center text-xs leading-relaxed text-[#9db5a6]">{tx.rodape}</footer>
     </main>
   );
 }

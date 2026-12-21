@@ -54,14 +54,14 @@ function TextoDaLeitura({ slug, leitura, tx }: { slug: string; leitura: LeituraD
 
   if (texto) return <div className="mt-4 space-y-4 whitespace-pre-line text-[16px] leading-relaxed text-[#f6f0e4]">{texto}</div>;
   return (
-    <div className="mt-4 flex items-center gap-3 text-[15px] text-[#cdbfaa]" aria-live="polite">
+    <div className="mt-4 flex items-center gap-3 text-[15px] text-[#c4d3c5]" aria-live="polite">
       {falhou ? (
         <button type="button" onClick={() => void pedir()} className="rounded-full px-4 py-2 text-sm font-semibold ring-1 ring-white/20">
           {tx.tentar}
         </button>
       ) : (
         <>
-          <Loader2 className="size-5 shrink-0 animate-spin text-[#e2c47a]" aria-hidden />
+          <Loader2 className="size-5 shrink-0 animate-spin text-[#e7d9b8]" aria-hidden />
           {tx.escrevendo}
         </>
       )}
@@ -96,10 +96,10 @@ export function LeiturasDoQuiz({
           <details key={l.id} open={l.id === abrir} className="group py-3.5" data-testid="area-leitura-do-quiz">
             <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 [&::-webkit-details-marker]:hidden">
               <span className="min-w-0">
-                <span className={`${SERIF} block text-[20px] leading-tight text-[#f6e3a8]`}>{l.titulo}</span>
+                <span className={`${SERIF} block text-[20px] leading-tight text-[#f1e7d0]`}>{l.titulo}</span>
                 <span className={DETALHE}>{l.quandoCurto}</span>
               </span>
-              <span className="shrink-0 text-[#e2c47a] transition group-open:rotate-45" aria-hidden>
+              <span className="shrink-0 text-[#e7d9b8] transition group-open:rotate-45" aria-hidden>
                 ＋
               </span>
             </summary>

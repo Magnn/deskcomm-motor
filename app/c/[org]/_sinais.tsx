@@ -205,7 +205,7 @@ export function SinaisDele({ slug, cor, tx, ts }: { slug: string; cor: string; t
       {erro ? <p className={`mt-2 ${DETALHE}`}>{erro}</p> : null}
 
       {aberto && !aberto.sentimento ? (
-        <div className="mt-4 rounded-2xl bg-white/[0.04] p-4 ring-1 ring-[#c9a54e]/30" data-testid="area-sinais-como-ficou">
+        <div className="mt-4 rounded-2xl bg-white/[0.04] p-4 ring-1 ring-[#e7d9b8]/30" data-testid="area-sinais-como-ficou">
           <p className={`${SERIF} text-[17px] leading-snug text-[#f2eadb]`}>{ts.comoFicou}</p>
           <div className="mt-3 flex flex-wrap gap-2">
             {SENTIMENTOS.map((s) => (
@@ -229,7 +229,7 @@ export function SinaisDele({ slug, cor, tx, ts }: { slug: string; cor: string; t
       ) : null}
 
       {aberto?.sentimento ? (
-        <div className="mt-4 rounded-2xl bg-white/[0.04] p-4 ring-1 ring-[#c9a54e]/30" data-testid="area-sinais-devolucao" aria-live="polite">
+        <div className="mt-4 rounded-2xl bg-white/[0.04] p-4 ring-1 ring-[#e7d9b8]/30" data-testid="area-sinais-devolucao" aria-live="polite">
           <p className={`${SERIF} text-[17px] leading-snug text-[#f2eadb]`}>
             <IconeDoSentimento s={aberto.sentimento} cor={cor} />{" "}
             {ts.sentimentos[aberto.sentimento].devolucao}
@@ -237,7 +237,7 @@ export function SinaisDele({ slug, cor, tx, ts }: { slug: string; cor: string; t
           <BotaoIrParaAba
             aba="conversa"
             className="mt-3 inline-flex h-11 items-center rounded-full px-5 text-[15px] font-semibold"
-            style={{ background: cor, color: "#1a1214" }}
+            style={{ background: cor, color: "#0f231e" }}
           >
             {ts.conversarSobre}
           </BotaoIrParaAba>
@@ -253,15 +253,15 @@ export function SinaisDele({ slug, cor, tx, ts }: { slug: string; cor: string; t
                 <span>
                   <IconeDoSinal tipo={s.tipo} cor={cor} />{" "}
                   {ts.rotulos[s.tipo]}
-                  {s.sentimento ? <span className="text-[#b0a291]"> · {ts.sentimentos[s.sentimento].rotulo.toLowerCase()}</span> : null}
+                  {s.sentimento ? <span className="text-[#a9bfb0]"> · {ts.sentimentos[s.sentimento].rotulo.toLowerCase()}</span> : null}
                 </span>
-                <span className="text-[#b0a291]">{quando(s.dias)}</span>
+                <span className="text-[#a9bfb0]">{quando(s.dias)}</span>
               </li>
             ))}
           </ul>
         </div>
       ) : null}
-      <p className={`mt-3 text-[12px] leading-snug text-[#b0a291]`}>{ts.aviso}</p>
+      <p className={`mt-3 text-[12px] leading-snug text-[#a9bfb0]`}>{ts.aviso}</p>
     </section>
   );
 }

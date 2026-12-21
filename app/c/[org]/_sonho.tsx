@@ -80,7 +80,7 @@ const ANIMACOES = `
 @media (prefers-reduced-motion: reduce) { .sonho-flutua, .sonho-brilha, .sonho-entra { animation: none } }
 `;
 
-const CORES = ["#b89cff", "#8fb4ff", "#f3a6bd", "#7fd1a0"];
+const CORES = ["#e7d9b8", "#8fb4ff", "#f3a6bd", "#7fd1a0"];
 
 /** A lua crescente entre nuvens e estrelas; `lendo` faz as estrelas piscarem. */
 function LuaDoSonho({ lendo = false }: { lendo?: boolean }) {
@@ -88,8 +88,8 @@ function LuaDoSonho({ lendo = false }: { lendo?: boolean }) {
     <svg viewBox="0 0 200 140" className="sonho-flutua mx-auto h-36 w-auto" aria-hidden>
       <defs>
         <radialGradient id="sonho-aura" cx="50%" cy="45%" r="55%">
-          <stop offset="0%" stopColor="#b89cff" stopOpacity=".35" />
-          <stop offset="100%" stopColor="#b89cff" stopOpacity="0" />
+          <stop offset="0%" stopColor="#e7d9b8" stopOpacity=".35" />
+          <stop offset="100%" stopColor="#e7d9b8" stopOpacity="0" />
         </radialGradient>
       </defs>
       <ellipse cx="100" cy="66" rx="92" ry="62" fill="url(#sonho-aura)" />
@@ -98,7 +98,7 @@ function LuaDoSonho({ lendo = false }: { lendo?: boolean }) {
         <rect width="200" height="140" fill="#fff" />
         <circle cx="122" cy="54" r="36" fill="#000" />
       </mask>
-      <circle cx="102" cy="64" r="40" fill="#f0dca8" opacity=".95" mask="url(#sonho-crescente)" />
+      <circle cx="102" cy="64" r="40" fill="#efe3c4" opacity=".95" mask="url(#sonho-crescente)" />
       <path d="M38 112c6-10 22-12 30-4c6-8 22-8 26 4c8-2 16 4 14 12H34c-4-6-2-12 4-12z" fill="#2a2150" opacity=".9" />
       <path d="M126 104c4-8 16-9 22-3c5-5 15-4 17 4c6-1 11 4 9 9h-50c-3-4-2-9 2-10z" fill="#2a2150" opacity=".8" />
       <g fill="#e8c987" className={lendo ? "sonho-brilha" : undefined}>
@@ -187,7 +187,7 @@ export function SonhosNaArea({ slug, cor, tx, ts, inicial }: { slug: string; cor
       <div className="sonho-entra space-y-4">
         <LuaDoSonho />
         <p className={`${SERIF} text-center text-[22px] leading-snug`}>{ts.chamada}</p>
-        <p className="mx-auto max-w-sm text-center text-sm text-[#d6c9b4]">{ts.gratis}</p>
+        <p className="mx-auto max-w-sm text-center text-sm text-[#d3ddd0]">{ts.gratis}</p>
         {restam > 0 ? (
           <>
             <textarea
@@ -195,10 +195,10 @@ export function SonhosNaArea({ slug, cor, tx, ts, inicial }: { slug: string; cor
               onChange={(e) => setRelato(e.target.value.slice(0, RELATO_MAXIMO))}
               rows={6}
               placeholder={ts.placeholder}
-              className="w-full resize-none rounded-2xl border border-white/10 bg-white/[0.05] p-4 text-[15px] leading-relaxed text-[#f6f0e4] placeholder:text-[#978977] focus:border-[#b89cff]/60 focus:outline-hidden"
+              className="w-full resize-none rounded-2xl border border-white/10 bg-white/[0.05] p-4 text-[15px] leading-relaxed text-[#f6f0e4] placeholder:text-[#8fa898] focus:border-[#e7d9b8]/60 focus:outline-hidden"
               data-testid="area-sonho-relato"
             />
-            <p className="-mt-2 text-right text-[11px] text-[#978977]">
+            <p className="-mt-2 text-right text-[11px] text-[#8fa898]">
               {tamanho}/{RELATO_MAXIMO} {ts.caracteres}
             </p>
             <button
@@ -206,7 +206,7 @@ export function SonhosNaArea({ slug, cor, tx, ts, inicial }: { slug: string; cor
               disabled={tamanho < RELATO_MINIMO}
               onClick={() => void contar()}
               className={`${BOTAO} w-full disabled:opacity-45`}
-              style={{ background: cor, color: "#1a1214" }}
+              style={{ background: cor, color: "#0f231e" }}
               data-testid="area-sonho-interpretar"
             >
               <MoonStar className="size-4" aria-hidden />
@@ -214,9 +214,9 @@ export function SonhosNaArea({ slug, cor, tx, ts, inicial }: { slug: string; cor
             </button>
           </>
         ) : (
-          <p className="text-center text-sm text-[#f0dca8]">{ts.limiteDoDia}</p>
+          <p className="text-center text-sm text-[#efe3c4]">{ts.limiteDoDia}</p>
         )}
-        <p className="text-center text-[11px] text-[#978977]">{ts.privacidade}</p>
+        <p className="text-center text-[11px] text-[#8fa898]">{ts.privacidade}</p>
       </div>
     );
   } else if (etapa.tipo === "lendo") {
@@ -224,7 +224,7 @@ export function SonhosNaArea({ slug, cor, tx, ts, inicial }: { slug: string; cor
       <div className="space-y-3 text-center" aria-live="polite" data-testid="area-sonho-lendo">
         <LuaDoSonho lendo />
         <p className={`${SERIF} text-[20px]`}>{ts.lendo}</p>
-        <p className="text-sm text-[#bfb09c]">{ts.lendoDica}</p>
+        <p className="text-sm text-[#b9cbb9]">{ts.lendoDica}</p>
       </div>
     );
   } else {
@@ -232,10 +232,10 @@ export function SonhosNaArea({ slug, cor, tx, ts, inicial }: { slug: string; cor
     conteudo = (
       <div className="space-y-4" data-testid="area-sonho-leitura">
         <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
-          <p className="text-[11px] uppercase tracking-wider text-[#978977]">{ts.seuSonho}</p>
-          <p className="mt-1 line-clamp-4 text-[14px] italic leading-relaxed text-[#d8cbb5]">“{sonho.relato}”</p>
+          <p className="text-[11px] uppercase tracking-wider text-[#8fa898]">{ts.seuSonho}</p>
+          <p className="mt-1 line-clamp-4 text-[14px] italic leading-relaxed text-[#d9e2d6]">“{sonho.relato}”</p>
         </div>
-        <p className="text-center text-xs text-[#bfb09c]">{ts.automatica}</p>
+        <p className="text-center text-xs text-[#b9cbb9]">{ts.automatica}</p>
         <ol className="space-y-3">
           {sonho.simbolos.map((s, i) => (
             <li
@@ -246,7 +246,7 @@ export function SonhosNaArea({ slug, cor, tx, ts, inicial }: { slug: string; cor
             >
               <div className="flex items-center justify-between gap-2">
                 <p className={`${SERIF} text-[18px] first-letter:uppercase text-[#f6f0e4]`}>{s.simbolo}</p>
-                {s.leitura === null ? <Lock className="size-4 text-[#c9a54e]" aria-hidden /> : null}
+                {s.leitura === null ? <Lock className="size-4 text-[#e7d9b8]" aria-hidden /> : null}
               </div>
               {s.leitura !== null ? (
                 <p className="mt-2 text-[15px] leading-relaxed text-[#f0e8da]">{s.leitura}</p>
@@ -262,32 +262,32 @@ export function SonhosNaArea({ slug, cor, tx, ts, inicial }: { slug: string; cor
         </ol>
 
         {sonho.paga ? (
-          <div className="space-y-3 rounded-2xl bg-[#2a1b1e] p-4 text-[#f6f0e4]" data-testid="area-sonho-mensagem">
+          <div className="space-y-3 rounded-2xl bg-[#174538] p-4 text-[#f6f0e4]" data-testid="area-sonho-mensagem">
             <p className={SOBRETITULO_NOTURNO}>{ts.mensagem}</p>
             <p className="text-[15px] leading-relaxed">{sonho.mensagem}</p>
             <p className={SOBRETITULO_NOTURNO}>{ts.passo}</p>
             <p className="text-[15px] leading-relaxed">{sonho.passo}</p>
           </div>
         ) : etapa.tipo === "pix" ? (
-          <div className="space-y-3 rounded-2xl bg-[#1d1618] p-4 text-[#f6f0e4]" data-testid="area-sonho-pix">
+          <div className="space-y-3 rounded-2xl bg-[#134238] p-4 text-[#f6f0e4]" data-testid="area-sonho-pix">
             {etapa.qrPng ? (
               // eslint-disable-next-line @next/next/no-img-element -- QR hospedado pela Stripe
               <img src={etapa.qrPng} alt="QR Pix" className="mx-auto size-44" />
             ) : null}
             <p className="break-all rounded-xl bg-white/[0.06] p-3 font-mono text-xs leading-relaxed">{etapa.copiaECola}</p>
-            <button type="button" onClick={async () => setCopiado(await copyToClipboard(etapa.copiaECola))} className={`${BOTAO} w-full`} style={{ background: cor, color: "#1a1214" }}>
+            <button type="button" onClick={async () => setCopiado(await copyToClipboard(etapa.copiaECola))} className={`${BOTAO} w-full`} style={{ background: cor, color: "#0f231e" }}>
               {copiado ? <Check className="size-4" aria-hidden /> : <Copy className="size-4" aria-hidden />}
               {copiado ? ts.codigoCopiado : ts.copiarCodigo}
             </button>
-            <p className="flex items-center justify-center gap-2 text-sm text-[#cdbfaa]">
+            <p className="flex items-center justify-center gap-2 text-sm text-[#c4d3c5]">
               <Loader2 className="size-4 animate-spin" aria-hidden />
               {ts.esperandoPagamento}
             </p>
           </div>
         ) : (
-          <div className="space-y-3 rounded-2xl border border-[#c9a54e]/40 bg-[#1d1618] p-4 text-center" data-testid="area-sonho-liberar">
+          <div className="space-y-3 rounded-2xl border border-[#e7d9b8]/40 bg-[#134238] p-4 text-center" data-testid="area-sonho-liberar">
             <p className={`${SERIF} text-[20px] text-[#f6f0e4]`}>{ts.abrirTudo}</p>
-            <p className="text-sm text-[#d6c9b4]">
+            <p className="text-sm text-[#d3ddd0]">
               {ts.abrirTudoTexto} · {inicial.preco}
             </p>
             {comCreditos ? (
@@ -297,13 +297,13 @@ export function SonhosNaArea({ slug, cor, tx, ts, inicial }: { slug: string; cor
                   disabled={enviando}
                   onClick={() => void liberar(sonho, "creditos")}
                   className={`${BOTAO} w-full`}
-                  style={{ background: cor, color: "#1a1214" }}
+                  style={{ background: cor, color: "#0f231e" }}
                   data-testid="area-sonho-creditos"
                 >
                   {enviando ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <WalletCards className="size-4" aria-hidden />}
                   {ts.usarCreditos} · {inicial.creditos} {ts.creditos}
                 </button>
-                <p className="text-xs text-[#bfb09c]">
+                <p className="text-xs text-[#b9cbb9]">
                   {ts.seusCreditos}: {saldo}
                 </p>
               </>
@@ -315,10 +315,10 @@ export function SonhosNaArea({ slug, cor, tx, ts, inicial }: { slug: string; cor
                 onClick={() => void liberar(sonho, "pix")}
                 className={
                   comCreditos
-                    ? "inline-flex h-11 w-full items-center justify-center gap-2 rounded-full border border-[#c9a54e]/60 px-5 text-sm font-semibold text-[#f0dca8] transition hover:bg-white/5 disabled:opacity-45 sm:flex-1"
+                    ? "inline-flex h-11 w-full items-center justify-center gap-2 rounded-full border border-[#e7d9b8]/60 px-5 text-sm font-semibold text-[#efe3c4] transition hover:bg-white/5 disabled:opacity-45 sm:flex-1"
                     : `${BOTAO} w-full sm:flex-1`
                 }
-                style={comCreditos ? undefined : { background: cor, color: "#1a1214" }}
+                style={comCreditos ? undefined : { background: cor, color: "#0f231e" }}
                 data-testid="area-sonho-pix-botao"
               >
                 <QrCode className="size-4" aria-hidden />
@@ -328,7 +328,7 @@ export function SonhosNaArea({ slug, cor, tx, ts, inicial }: { slug: string; cor
                 type="button"
                 disabled={enviando}
                 onClick={() => void liberar(sonho, "cartao")}
-                className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-full border border-[#c9a54e]/60 px-5 text-sm font-semibold text-[#f0dca8] transition hover:bg-white/5 disabled:opacity-45 sm:flex-1"
+                className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-full border border-[#e7d9b8]/60 px-5 text-sm font-semibold text-[#efe3c4] transition hover:bg-white/5 disabled:opacity-45 sm:flex-1"
               >
                 <CreditCard className="size-4" aria-hidden />
                 {ts.pagarComCartao}
@@ -340,7 +340,7 @@ export function SonhosNaArea({ slug, cor, tx, ts, inicial }: { slug: string; cor
           <button
             type="button"
             onClick={() => setEtapa({ tipo: "escrever" })}
-            className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-full border border-[#c9a54e]/50 px-5 text-sm font-semibold text-[#f0dca8] transition hover:bg-white/5"
+            className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-full border border-[#e7d9b8]/50 px-5 text-sm font-semibold text-[#efe3c4] transition hover:bg-white/5"
             data-testid="area-sonho-outro"
           >
             <PenLine className="size-4" aria-hidden />
@@ -352,7 +352,7 @@ export function SonhosNaArea({ slug, cor, tx, ts, inicial }: { slug: string; cor
   }
 
   return (
-    <section className="space-y-4 rounded-3xl bg-gradient-to-b from-[#1a1214] to-[#120d0e] p-5 text-[#f6f0e4] shadow-xl" data-testid="area-sonho">
+    <section className="space-y-4 rounded-3xl bg-gradient-to-b from-[#0f231e] to-[#0d3229] p-5 text-[#f6f0e4] shadow-xl" data-testid="area-sonho">
       <style>{ANIMACOES}</style>
       <p className={SOBRETITULO_NOTURNO}>{ts.titulo}</p>
       {conteudo}

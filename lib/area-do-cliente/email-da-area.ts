@@ -45,8 +45,8 @@ export function emailDoCodigoDaArea(args: {
 <div style="max-width:440px;margin:0 auto;background:#ffffff;border-radius:16px;padding:32px 28px;border:1px solid #ece4d3;text-align:center">
 <p style="margin:0;font-size:22px;color:${DOURADO}">&#9790;</p>
 <p style="margin:6px 0 24px;font-size:12px;letter-spacing:4px;text-transform:uppercase;color:${DOURADO};font-family:system-ui,-apple-system,Segoe UI,sans-serif">${semHtml(marca)}</p>
-<p style="margin:0 0 14px;font-size:17px;color:#2a2124">Seu código para entrar:</p>
-<p style="margin:0 0 18px;font-size:36px;letter-spacing:8px;font-weight:700;color:#2a2124;font-family:system-ui,-apple-system,Segoe UI,sans-serif">${semHtml(args.codigo)}</p>
+<p style="margin:0 0 14px;font-size:17px;color:#1d4a3f">Seu código para entrar:</p>
+<p style="margin:0 0 18px;font-size:36px;letter-spacing:8px;font-weight:700;color:#1d4a3f;font-family:system-ui,-apple-system,Segoe UI,sans-serif">${semHtml(args.codigo)}</p>
 <p style="margin:0 0 24px;font-size:13px;color:#6b6475;font-family:system-ui,-apple-system,Segoe UI,sans-serif">Ele vale ${args.validadeMin} minutos. Se não foi você que pediu, pode ignorar: ninguém entra sem o código.</p>
 <p style="margin:0;font-size:13px;font-style:italic;color:${DOURADO}">${semHtml(assinatura)}</p>
 </div>
@@ -94,8 +94,8 @@ export function emailDoAvisoDeRenovacao(args: {
 <div style="max-width:440px;margin:0 auto;background:#ffffff;border-radius:16px;padding:32px 28px;border:1px solid #ece4d3">
 <p style="margin:0;font-size:22px;color:${DOURADO};text-align:center">&#9790;</p>
 <p style="margin:6px 0 24px;font-size:12px;letter-spacing:4px;text-transform:uppercase;color:${DOURADO};text-align:center;font-family:system-ui,-apple-system,Segoe UI,sans-serif">${semHtml(marca)}</p>
-<p style="margin:0 0 14px;font-size:17px;color:#2a2124">${semHtml(ola)}</p>
-${linhas.map((l) => `<p style="margin:0 0 12px;font-size:15px;line-height:1.5;color:#2a2124;font-family:system-ui,-apple-system,Segoe UI,sans-serif">${semHtml(l)}</p>`).join("\n")}
+<p style="margin:0 0 14px;font-size:17px;color:#1d4a3f">${semHtml(ola)}</p>
+${linhas.map((l) => `<p style="margin:0 0 12px;font-size:15px;line-height:1.5;color:#1d4a3f;font-family:system-ui,-apple-system,Segoe UI,sans-serif">${semHtml(l)}</p>`).join("\n")}
 <p style="margin:22px 0 0;text-align:center"><a href="${semHtml(args.link)}" style="display:inline-block;background:${DOURADO};color:#ffffff;text-decoration:none;padding:12px 22px;border-radius:999px;font-size:15px;font-family:system-ui,-apple-system,Segoe UI,sans-serif">${botao}</a></p>
 </div>
 </div>`;

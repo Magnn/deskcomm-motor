@@ -20,7 +20,7 @@ const NOMES: Record<IdiomaDaArea, string> = {
 
 export function SeletorDeIdiomaDaArea({ atual }: { atual: IdiomaDaArea }) {
   return (
-    <label className="mt-3 inline-flex items-center gap-1.5 text-xs text-[#a8998a]">
+    <label className="mt-3 inline-flex items-center gap-1.5 text-xs text-[#9db5a6]">
       <Languages className="size-3.5" aria-hidden />
       <span className="sr-only">Idioma / Language</span>
       <select
@@ -29,7 +29,7 @@ export function SeletorDeIdiomaDaArea({ atual }: { atual: IdiomaDaArea }) {
           document.cookie = `area_idioma=${e.target.value}; path=/; max-age=31536000; samesite=lax`;
           window.location.reload();
         }}
-        className="min-h-11 rounded-md bg-transparent py-2 text-xs text-[#cdbfaa] outline-hidden"
+        className="min-h-11 rounded-md bg-transparent py-2 text-xs text-[#c4d3c5] outline-hidden"
         data-testid="area-idioma"
       >
         {IDIOMAS_DA_AREA.map((i) => (

@@ -91,7 +91,7 @@ const TRACOS: Record<LinhaDaMao, { d: string; cor: string }> = {
   coracao: { d: "M52 118 C70 104 98 100 124 108 C134 111 142 108 148 100", cor: "#f2a7b8" },
   cabeca: { d: "M50 136 C74 128 102 130 132 142", cor: "#a9c7f2" },
   vida: { d: "M66 126 C56 150 58 182 80 214", cor: "#9fdcb4" },
-  destino: { d: "M100 222 C100 190 102 160 104 124", cor: "#e2c47a" },
+  destino: { d: "M100 222 C100 190 102 160 104 124", cor: "#e7d9b8" },
   sol: { d: "M128 214 C126 190 128 166 132 146", cor: "#f5d27a" },
 };
 
@@ -101,21 +101,21 @@ function PalmaDesenhada({ acesas, varrendo = false }: { acesas: ReadonlyArray<Li
     <svg viewBox="0 0 200 250" className="mx-auto h-56 w-auto" aria-hidden>
       <defs>
         <radialGradient id="mao-aura" cx="50%" cy="58%" r="55%">
-          <stop offset="0%" stopColor="#e2c47a" stopOpacity=".28" />
-          <stop offset="100%" stopColor="#e2c47a" stopOpacity="0" />
+          <stop offset="0%" stopColor="#e7d9b8" stopOpacity=".28" />
+          <stop offset="100%" stopColor="#e7d9b8" stopOpacity="0" />
         </radialGradient>
         <linearGradient id="mao-feixe" x1="0" x2="0" y1="0" y2="1">
-          <stop offset="0%" stopColor="#f0dca8" stopOpacity="0" />
-          <stop offset="50%" stopColor="#f0dca8" stopOpacity=".55" />
-          <stop offset="100%" stopColor="#f0dca8" stopOpacity="0" />
+          <stop offset="0%" stopColor="#efe3c4" stopOpacity="0" />
+          <stop offset="50%" stopColor="#efe3c4" stopOpacity=".55" />
+          <stop offset="100%" stopColor="#efe3c4" stopOpacity="0" />
         </linearGradient>
       </defs>
       <ellipse cx="100" cy="150" rx="96" ry="100" fill="url(#mao-aura)" className="mao-brilha" />
       {/* O contorno: punho, palma e cinco dedos. */}
       <path
         d="M70 246 L70 214 C52 196 40 172 40 146 L40 112 C40 104 50 100 56 108 L60 120 L60 56 C60 46 74 46 74 56 L76 112 L80 34 C80 22 96 22 96 34 L96 110 L102 30 C102 18 118 18 118 30 L116 112 L124 46 C124 36 138 36 138 46 L134 120 L150 92 C156 82 170 88 164 100 L146 150 C140 176 134 196 132 214 L132 246"
-        fill="#1a1214"
-        stroke="#c9a54e"
+        fill="#0f231e"
+        stroke="#e7d9b8"
         strokeWidth="2"
         strokeLinejoin="round"
         strokeLinecap="round"
@@ -125,7 +125,7 @@ function PalmaDesenhada({ acesas, varrendo = false }: { acesas: ReadonlyArray<Li
           key={l}
           d={TRACOS[l].d}
           fill="none"
-          stroke={acesas.includes(l) ? TRACOS[l].cor : "#c9a54e"}
+          stroke={acesas.includes(l) ? TRACOS[l].cor : "#e7d9b8"}
           strokeOpacity={acesas.includes(l) ? 1 : 0.35}
           strokeWidth={acesas.includes(l) ? 3 : 1.6}
           strokeLinecap="round"
@@ -133,7 +133,7 @@ function PalmaDesenhada({ acesas, varrendo = false }: { acesas: ReadonlyArray<Li
         />
       ))}
       {varrendo ? <rect x="30" y="20" width="150" height="34" fill="url(#mao-feixe)" className="mao-varre" /> : null}
-      <g fill="#e2c47a">
+      <g fill="#e7d9b8">
         <circle cx="22" cy="40" r="1.4" opacity=".7" />
         <circle cx="180" cy="62" r="1.8" opacity=".5" />
         <circle cx="176" cy="200" r="1.2" opacity=".8" />
@@ -255,10 +255,10 @@ export function LeituraDaMaoNaArea({ slug, cor, tx, tm, inicial }: { slug: strin
       onClick={() => entrada.current?.click()}
       className={
         contorno
-          ? "inline-flex h-11 w-full items-center justify-center gap-2 rounded-full border border-[#c9a54e]/50 px-5 text-sm font-semibold text-[#f0dca8] transition hover:bg-white/5 disabled:opacity-45"
+          ? "inline-flex h-11 w-full items-center justify-center gap-2 rounded-full border border-[#e7d9b8]/50 px-5 text-sm font-semibold text-[#efe3c4] transition hover:bg-white/5 disabled:opacity-45"
           : `${BOTAO} w-full disabled:opacity-45`
       }
-      style={contorno ? undefined : { background: cor, color: "#1a1214" }}
+      style={contorno ? undefined : { background: cor, color: "#0f231e" }}
       data-testid="area-mao-fotografar"
     >
       {contorno ? <RotateCcw className="size-4" aria-hidden /> : <Camera className="size-4" aria-hidden />}
@@ -272,17 +272,17 @@ export function LeituraDaMaoNaArea({ slug, cor, tx, tm, inicial }: { slug: strin
       <div className="mao-entra space-y-4 text-center">
         <PalmaDesenhada acesas={["coracao"]} />
         <p className={`${SERIF} text-[22px] leading-snug`}>{tm.chamada}</p>
-        <p className="mx-auto max-w-sm text-sm text-[#d6c9b4]">{tm.gratis}</p>
-        <ul className="mx-auto max-w-xs space-y-1 text-left text-[13px] text-[#bfb09c]">
+        <p className="mx-auto max-w-sm text-sm text-[#d3ddd0]">{tm.gratis}</p>
+        <ul className="mx-auto max-w-xs space-y-1 text-left text-[13px] text-[#b9cbb9]">
           {tm.dicas.map((d) => (
             <li key={d} className="flex gap-2">
-              <Sparkles className="mt-0.5 size-3.5 shrink-0 text-[#c9a54e]" aria-hidden />
+              <Sparkles className="mt-0.5 size-3.5 shrink-0 text-[#e7d9b8]" aria-hidden />
               {d}
             </li>
           ))}
         </ul>
-        {restam > 0 ? botaoFoto(tm.fotografar) : <p className="text-sm text-[#f0dca8]">{tm.limiteDoDia}</p>}
-        <p className="text-[11px] text-[#978977]">{tm.privacidade}</p>
+        {restam > 0 ? botaoFoto(tm.fotografar) : <p className="text-sm text-[#efe3c4]">{tm.limiteDoDia}</p>}
+        <p className="text-[11px] text-[#8fa898]">{tm.privacidade}</p>
       </div>
     );
   } else if (etapa.tipo === "lendo") {
@@ -290,7 +290,7 @@ export function LeituraDaMaoNaArea({ slug, cor, tx, tm, inicial }: { slug: strin
       <div className="space-y-3 text-center" aria-live="polite" data-testid="area-mao-lendo">
         <PalmaDesenhada acesas={[]} varrendo />
         <p className={`${SERIF} text-[20px]`}>{tm.lendo}</p>
-        <p className="text-sm text-[#bfb09c]">{tm.lendoDica}</p>
+        <p className="text-sm text-[#b9cbb9]">{tm.lendoDica}</p>
       </div>
     );
   } else {
@@ -299,7 +299,7 @@ export function LeituraDaMaoNaArea({ slug, cor, tx, tm, inicial }: { slug: strin
     conteudo = (
       <div className="space-y-4" data-testid="area-mao-leitura">
         <PalmaDesenhada acesas={abertas} />
-        <p className="text-center text-xs text-[#bfb09c]">{tm.automatica}</p>
+        <p className="text-center text-xs text-[#b9cbb9]">{tm.automatica}</p>
         <ol className="space-y-3">
           {mao.linhas.map((l, i) => (
             <li
@@ -310,11 +310,11 @@ export function LeituraDaMaoNaArea({ slug, cor, tx, tm, inicial }: { slug: strin
             >
               <div className="flex items-center justify-between gap-2">
                 <p className="font-semibold text-[#f6f0e4]">{tm.nomes[l.linha]}</p>
-                {l.leitura === null ? <Lock className="size-4 text-[#c9a54e]" aria-hidden /> : null}
+                {l.leitura === null ? <Lock className="size-4 text-[#e7d9b8]" aria-hidden /> : null}
               </div>
-              <p className="text-[12px] uppercase tracking-wider text-[#978977]">{tm.temas[l.linha]}</p>
+              <p className="text-[12px] uppercase tracking-wider text-[#8fa898]">{tm.temas[l.linha]}</p>
               {l.visto ? (
-                <p className="mt-2 text-[13px] italic text-[#d8cbb5]">
+                <p className="mt-2 text-[13px] italic text-[#d9e2d6]">
                   {tm.vistoNaFoto} {l.visto}
                 </p>
               ) : null}
@@ -332,7 +332,7 @@ export function LeituraDaMaoNaArea({ slug, cor, tx, tm, inicial }: { slug: strin
         </ol>
 
         {mao.paga ? (
-          <div className="space-y-3 rounded-2xl bg-[#2a1b1e] p-4 text-[#f6f0e4]" data-testid="area-mao-sintese">
+          <div className="space-y-3 rounded-2xl bg-[#174538] p-4 text-[#f6f0e4]" data-testid="area-mao-sintese">
             <OuvirLeituraLonga url={`${base}/${mao.id}/voz`} tx={tm} />
             <p className={SOBRETITULO_NOTURNO}>{tm.sintese}</p>
             <p className="text-[15px] leading-relaxed">{mao.sintese}</p>
@@ -340,25 +340,25 @@ export function LeituraDaMaoNaArea({ slug, cor, tx, tm, inicial }: { slug: strin
             <p className="text-[15px] leading-relaxed">{mao.passo}</p>
           </div>
         ) : etapa.tipo === "pix" ? (
-          <div className="space-y-3 rounded-2xl bg-[#1d1618] p-4 text-[#f6f0e4]" data-testid="area-mao-pix">
+          <div className="space-y-3 rounded-2xl bg-[#134238] p-4 text-[#f6f0e4]" data-testid="area-mao-pix">
             {etapa.qrPng ? (
               // eslint-disable-next-line @next/next/no-img-element -- QR hospedado pela Stripe
               <img src={etapa.qrPng} alt="QR Pix" className="mx-auto size-44" />
             ) : null}
             <p className="break-all rounded-xl bg-white/[0.06] p-3 font-mono text-xs leading-relaxed">{etapa.copiaECola}</p>
-            <button type="button" onClick={async () => setCopiado(await copyToClipboard(etapa.copiaECola))} className={`${BOTAO} w-full`} style={{ background: cor, color: "#1a1214" }}>
+            <button type="button" onClick={async () => setCopiado(await copyToClipboard(etapa.copiaECola))} className={`${BOTAO} w-full`} style={{ background: cor, color: "#0f231e" }}>
               {copiado ? <Check className="size-4" aria-hidden /> : <Copy className="size-4" aria-hidden />}
               {copiado ? tm.codigoCopiado : tm.copiarCodigo}
             </button>
-            <p className="flex items-center justify-center gap-2 text-sm text-[#cdbfaa]">
+            <p className="flex items-center justify-center gap-2 text-sm text-[#c4d3c5]">
               <Loader2 className="size-4 animate-spin" aria-hidden />
               {tm.esperandoPagamento}
             </p>
           </div>
         ) : (
-          <div className="space-y-3 rounded-2xl border border-[#c9a54e]/40 bg-[#1d1618] p-4 text-center" data-testid="area-mao-liberar">
+          <div className="space-y-3 rounded-2xl border border-[#e7d9b8]/40 bg-[#134238] p-4 text-center" data-testid="area-mao-liberar">
             <p className={`${SERIF} text-[20px] text-[#f6f0e4]`}>{tm.abrirTudo}</p>
-            <p className="text-sm text-[#d6c9b4]">
+            <p className="text-sm text-[#d3ddd0]">
               {tm.abrirTudoTexto} · {inicial.preco}
             </p>
             {comCreditos ? (
@@ -368,13 +368,13 @@ export function LeituraDaMaoNaArea({ slug, cor, tx, tm, inicial }: { slug: strin
                   disabled={enviando}
                   onClick={() => void liberar(mao, "creditos")}
                   className={`${BOTAO} w-full`}
-                  style={{ background: cor, color: "#1a1214" }}
+                  style={{ background: cor, color: "#0f231e" }}
                   data-testid="area-mao-creditos"
                 >
                   {enviando ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <WalletCards className="size-4" aria-hidden />}
                   {tm.usarCreditos} · {inicial.creditos} {tm.creditos}
                 </button>
-                <p className="text-xs text-[#bfb09c]">
+                <p className="text-xs text-[#b9cbb9]">
                   {tm.seusCreditos}: {saldo}
                 </p>
               </>
@@ -386,10 +386,10 @@ export function LeituraDaMaoNaArea({ slug, cor, tx, tm, inicial }: { slug: strin
                 onClick={() => void liberar(mao, "pix")}
                 className={
                   comCreditos
-                    ? "inline-flex h-11 w-full items-center justify-center gap-2 rounded-full border border-[#c9a54e]/60 px-5 text-sm font-semibold text-[#f0dca8] transition hover:bg-white/5 disabled:opacity-45 sm:flex-1"
+                    ? "inline-flex h-11 w-full items-center justify-center gap-2 rounded-full border border-[#e7d9b8]/60 px-5 text-sm font-semibold text-[#efe3c4] transition hover:bg-white/5 disabled:opacity-45 sm:flex-1"
                     : `${BOTAO} w-full sm:flex-1`
                 }
-                style={comCreditos ? undefined : { background: cor, color: "#1a1214" }}
+                style={comCreditos ? undefined : { background: cor, color: "#0f231e" }}
                 data-testid="area-mao-pix-botao"
               >
                 <QrCode className="size-4" aria-hidden />
@@ -399,7 +399,7 @@ export function LeituraDaMaoNaArea({ slug, cor, tx, tm, inicial }: { slug: strin
                 type="button"
                 disabled={enviando}
                 onClick={() => void liberar(mao, "cartao")}
-                className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-full border border-[#c9a54e]/60 px-5 text-sm font-semibold text-[#f0dca8] transition hover:bg-white/5 disabled:opacity-45 sm:flex-1"
+                className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-full border border-[#e7d9b8]/60 px-5 text-sm font-semibold text-[#efe3c4] transition hover:bg-white/5 disabled:opacity-45 sm:flex-1"
               >
                 <CreditCard className="size-4" aria-hidden />
                 {tm.pagarComCartao}
@@ -413,7 +413,7 @@ export function LeituraDaMaoNaArea({ slug, cor, tx, tm, inicial }: { slug: strin
   }
 
   return (
-    <section className="space-y-4 rounded-3xl bg-gradient-to-b from-[#1a1214] to-[#120d0e] p-5 text-[#f6f0e4] shadow-xl" data-testid="area-mao">
+    <section className="space-y-4 rounded-3xl bg-gradient-to-b from-[#0f231e] to-[#0d3229] p-5 text-[#f6f0e4] shadow-xl" data-testid="area-mao">
       <style>{ANIMACOES}</style>
       <p className={SOBRETITULO_NOTURNO}>{tm.titulo}</p>
       {escolherFoto}

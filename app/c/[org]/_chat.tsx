@@ -81,7 +81,7 @@ function CartaoDoPix({ codigo, tc }: { codigo: string; tc: TextosDoChat }) {
   const [copiado, setCopiado] = React.useState(false);
   return (
     <div className="mt-1.5 rounded-xl border border-white/10 bg-black/20 p-2.5">
-      <p className="text-[11px] font-semibold uppercase tracking-wide text-[#e2c47a]">{tc.codigoPix}</p>
+      <p className="text-[11px] font-semibold uppercase tracking-wide text-[#e7d9b8]">{tc.codigoPix}</p>
       <p className="mt-1 line-clamp-2 break-all font-mono text-[11px] opacity-70">{codigo}</p>
       <button
         type="button"
@@ -92,7 +92,7 @@ function CartaoDoPix({ codigo, tc }: { codigo: string; tc: TextosDoChat }) {
             window.setTimeout(() => setCopiado(false), 2_500);
           });
         }}
-        className="mt-2 inline-flex h-10 w-full items-center justify-center gap-2 rounded-full bg-[#e2c47a] text-sm font-semibold text-[#1a1214] active:scale-95"
+        className="mt-2 inline-flex h-10 w-full items-center justify-center gap-2 rounded-full bg-[#e7d9b8] text-sm font-semibold text-[#0f231e] active:scale-95"
         data-testid="area-chat-copiar-pix"
       >
         {copiado ? <Check className="size-4" aria-hidden /> : <Copy className="size-4" aria-hidden />}
@@ -108,7 +108,7 @@ function Balao({ m, hora, tc }: { m: MensagemDoChat; hora: string; tc: TextosDoC
     <div className={`flex ${minha ? "justify-end" : "justify-start"}`}>
       <div
         className={`max-w-[85%] rounded-2xl px-2.5 py-1.5 text-[15px] leading-snug shadow-sm ${
-          minha ? "rounded-tr-sm bg-[#1e3a2c] text-[#e9f7ee]" : "rounded-tl-sm border border-white/10 bg-[#1d1618] text-[#f6f0e4]"
+          minha ? "rounded-tr-sm bg-[#1e3a2c] text-[#e9f7ee]" : "rounded-tl-sm border border-white/10 bg-[#134238] text-[#f6f0e4]"
         }`}
         data-testid={`area-chat-balao-${m.de}`}
       >
@@ -349,7 +349,7 @@ export function ChatDaArea({
       data-testid="area-chat"
     >
       {/* O topo: quem atende, como no WhatsApp. */}
-      <header className="flex items-center gap-3 border-b border-white/10 bg-[#171113] px-4 py-3">
+      <header className="flex items-center gap-3 border-b border-white/10 bg-[#103a30] px-4 py-3">
         {guia.foto ? (
           // eslint-disable-next-line @next/next/no-img-element -- foto pública da guia
           <img src={guia.foto} alt="" className="size-10 rounded-full object-cover" />
@@ -358,7 +358,7 @@ export function ChatDaArea({
         )}
         <div className="min-w-0">
           <p className="truncate font-semibold text-[#f6f0e4]">{nome}</p>
-          <p className={`text-[12px] ${digitando ? "text-[#8fd6a8]" : "text-[#b0a291]"}`} aria-live="polite" data-testid="area-chat-presenca">
+          <p className={`text-[12px] ${digitando ? "text-[#8fd6a8]" : "text-[#a9bfb0]"}`} aria-live="polite" data-testid="area-chat-presenca">
             {digitando ? tc.digitando : tc.online}
           </p>
         </div>
@@ -373,7 +373,7 @@ export function ChatDaArea({
         className="flex-1 space-y-1.5 overflow-y-auto px-3 py-3"
         aria-live="polite"
       >
-        {mensagens.length === 0 ? <p className="mx-auto mt-10 max-w-xs text-center text-sm text-[#b0a291]">{tc.comeceAqui}</p> : null}
+        {mensagens.length === 0 ? <p className="mx-auto mt-10 max-w-xs text-center text-sm text-[#a9bfb0]">{tc.comeceAqui}</p> : null}
         {mensagens.map((m, i) => {
           const anterior = mensagens[i - 1];
           const novoDia = !anterior || dia(anterior.quando) !== dia(m.quando);
@@ -381,7 +381,7 @@ export function ChatDaArea({
             <React.Fragment key={m.id}>
               {novoDia ? (
                 <div className="flex justify-center py-2">
-                  <span className="rounded-full bg-[#1d1618] px-3 py-1 text-[11px] font-medium text-[#cdbfaa]">{nomeDoDia(m.quando)}</span>
+                  <span className="rounded-full bg-[#134238] px-3 py-1 text-[11px] font-medium text-[#c4d3c5]">{nomeDoDia(m.quando)}</span>
                 </div>
               ) : null}
               <Balao m={m} hora={hora(m.quando)} tc={tc} />
@@ -390,9 +390,9 @@ export function ChatDaArea({
         })}
         {digitando ? (
           <div className="flex justify-start">
-            <span className="flex gap-1 rounded-2xl rounded-tl-sm border border-white/10 bg-[#1d1618] px-3 py-3" aria-label={tc.digitando}>
+            <span className="flex gap-1 rounded-2xl rounded-tl-sm border border-white/10 bg-[#134238] px-3 py-3" aria-label={tc.digitando}>
               {[0, 1, 2].map((n) => (
-                <span key={n} className="size-1.5 animate-bounce rounded-full bg-[#cdbfaa] motion-reduce:animate-none" style={{ animationDelay: `${n * 150}ms` }} />
+                <span key={n} className="size-1.5 animate-bounce rounded-full bg-[#c4d3c5] motion-reduce:animate-none" style={{ animationDelay: `${n * 150}ms` }} />
               ))}
             </span>
           </div>
@@ -414,7 +414,7 @@ export function ChatDaArea({
               type="button"
               disabled={enviando}
               onClick={() => void mandarTexto(s)}
-              className="shrink-0 rounded-full border border-[#c9a54e]/35 bg-[#1d1618] px-3.5 py-2 text-[13.5px] text-[#f0dca8] active:scale-95 disabled:opacity-40"
+              className="shrink-0 rounded-full border border-[#e7d9b8]/35 bg-[#134238] px-3.5 py-2 text-[13.5px] text-[#efe3c4] active:scale-95 disabled:opacity-40"
             >
               {s}
             </button>
@@ -424,9 +424,9 @@ export function ChatDaArea({
 
       {/* O campo: texto, foto e áudio. */}
       {!podeEscrever ? (
-        <p className="border-t border-white/10 px-4 py-3 text-center text-sm text-[#b0a291]">{tc.semConversa}</p>
+        <p className="border-t border-white/10 px-4 py-3 text-center text-sm text-[#a9bfb0]">{tc.semConversa}</p>
       ) : gravando ? (
-        <div className="flex items-center gap-2 border-t border-white/10 bg-[#171113] p-2">
+        <div className="flex items-center gap-2 border-t border-white/10 bg-[#103a30] p-2">
           <button
             type="button"
             onClick={() => pararGravacao(true)}
@@ -445,7 +445,7 @@ export function ChatDaArea({
             onClick={() => pararGravacao(false)}
             aria-label={tc.pararEEnviar}
             title={tc.pararEEnviar}
-            className="flex size-11 items-center justify-center rounded-full bg-[#e2c47a] text-[#1a1214] active:scale-95"
+            className="flex size-11 items-center justify-center rounded-full bg-[#e7d9b8] text-[#0f231e] active:scale-95"
             data-testid="area-chat-parar-audio"
           >
             <Square className="size-4" weight="fill" aria-hidden />
@@ -457,7 +457,7 @@ export function ChatDaArea({
             e.preventDefault();
             void mandarTexto();
           }}
-          className="flex items-end gap-1.5 border-t border-white/10 bg-[#171113] p-2"
+          className="flex items-end gap-1.5 border-t border-white/10 bg-[#103a30] p-2"
         >
           <input
             ref={foto}
@@ -476,7 +476,7 @@ export function ChatDaArea({
             disabled={enviando}
             aria-label={tc.mandarFoto}
             title={tc.mandarFoto}
-            className="flex size-11 shrink-0 items-center justify-center rounded-full text-[#cdbfaa] hover:bg-white/5 disabled:opacity-40"
+            className="flex size-11 shrink-0 items-center justify-center rounded-full text-[#c4d3c5] hover:bg-white/5 disabled:opacity-40"
           >
             <Camera className="size-5" aria-hidden />
           </button>
@@ -491,7 +491,7 @@ export function ChatDaArea({
             }}
             maxLength={4000}
             rows={1}
-            className="max-h-36 min-h-[2.75rem] flex-1 resize-none rounded-3xl bg-white/[0.07] px-4 py-2.5 text-base text-[#f6f0e4] outline-hidden placeholder:text-[#857869] [field-sizing:content]"
+            className="max-h-36 min-h-[2.75rem] flex-1 resize-none rounded-3xl bg-white/[0.07] px-4 py-2.5 text-base text-[#f6f0e4] outline-hidden placeholder:text-[#7f9a8b] [field-sizing:content]"
             placeholder={tc.escrevaAqui}
             aria-label={tc.escrevaAqui}
             data-testid="area-chat-texto"
@@ -502,7 +502,7 @@ export function ChatDaArea({
               disabled={enviando}
               aria-label={tc.enviar}
               title={tc.enviar}
-              className="flex size-11 shrink-0 items-center justify-center rounded-full bg-[#e2c47a] text-[#1a1214] active:scale-95 disabled:opacity-40"
+              className="flex size-11 shrink-0 items-center justify-center rounded-full bg-[#e7d9b8] text-[#0f231e] active:scale-95 disabled:opacity-40"
               data-testid="area-chat-enviar"
             >
               <ArrowUp className="size-5" strokeWidth={2.5} aria-hidden />
@@ -514,7 +514,7 @@ export function ChatDaArea({
               disabled={enviando}
               aria-label={tc.gravarAudio}
               title={tc.gravarAudio}
-              className="flex size-11 shrink-0 items-center justify-center rounded-full bg-[#e2c47a] text-[#1a1214] active:scale-95 disabled:opacity-40"
+              className="flex size-11 shrink-0 items-center justify-center rounded-full bg-[#e7d9b8] text-[#0f231e] active:scale-95 disabled:opacity-40"
               data-testid="area-chat-gravar"
             >
               <Mic className="size-5" aria-hidden />
