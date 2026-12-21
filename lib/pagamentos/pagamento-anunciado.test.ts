@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { anunciaPagamentoRecebido, pagamentoNaoConfere, ultimaCobrancaOuOferta } from "./pagamento-anunciado";
+import { abreAMesaAgora, anunciaPagamentoRecebido, pagamentoNaoConfere, ultimaCobrancaOuOferta } from "./pagamento-anunciado";
 
 describe("pagamento anunciado sem pagamento (07/12/2026)", () => {
   it("reconhece a afirmação de que caiu", () => {
@@ -37,5 +37,33 @@ describe("pagamento anunciado sem pagamento (07/12/2026)", () => {
     expect(pagamentoNaoConfere({ ultimoPagamento: new Date("2026-12-07T21:16:00Z"), ultimaCobranca, comprovanteConfirmado: false })).toBe(false);
     expect(pagamentoNaoConfere({ ultimoPagamento: null, ultimaCobranca, comprovanteConfirmado: true })).toBe(false);
     expect(pagamentoNaoConfere({ ultimoPagamento: null, ultimaCobranca: null, comprovanteConfirmado: false })).toBe(true);
+  });
+});
+
+describe("abrir a mesa sem o pagamento cair (21/12/2026)", () => {
+  it("reconhece a mesa aberta agora", () => {
+    for (const f of [
+      "Já abri a mesa do Joel com essa pergunta, e as cartas mostram o que você já repete em casa.",
+      "Então eu abro essa mesa agora, Elaine, e olho com calma o que as cartas mostram sobre ele.",
+      "Vou sim, Fran, e já vou. Abri a mesa da sua pergunta: o que o Valdionor sente por você.",
+      "Que bênção, Marley. Então eu abro a mesa agora só pra essa pergunta que te tira o sono.",
+      "Tô abrindo a sua mesa aqui, meu bem.",
+    ]) expect(abreAMesaAgora(f), f).toBe(true);
+  });
+
+  it("promessa, oferta e a leitura grátis não são entrega", () => {
+    for (const f of [
+      "Assim que o Pix cair aqui, eu abro a mesa do Joel com a sua pergunta.",
+      "Se quiser, eu abro a mesa agora pra você.",
+      "Quando você quiser abrir a mesa só pra ela, é só me chamar aqui.",
+      "Pra abrir as cartas só pra essa pergunta são *R$ 27*, uma vez só. Quer que eu abra agora?",
+      "Eu abro a mesa só pra uma pergunta sua, por R$ 27.",
+      "Respira fundo que a sua mesa está aberta. CARTA 1: *A Imperatriz* (carta número 3 da mesa).",
+      "Deixa eu abrir a sua primeira carta.",
+      "Me manda os 3 separados por espaço, cada um de 1 a 22, que eu abro a sua mesa agora.",
+      "Fechou os três números, então eu abro a sua mesa agora. CARTA 1: *O Diabo* (carta número 8 da mesa).",
+      "Eu já firmo a vela e abro a sua mesa agora, com os números 6, 13 e 14, pra sua pergunta sobre o Vinicius.",
+      "A mesa da mágoa segue aqui comigo, e na segunda de manhã eu te chamo.",
+    ]) expect(abreAMesaAgora(f), f).toBe(false);
   });
 });

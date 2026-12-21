@@ -216,7 +216,14 @@ import { blocoDoCombinado } from '@/lib/followup/bloco-do-combinado';
 import { PAUSA_ANTES_DA_PRIMEIRA, RITMO_PADRAO, pausaEntreBolhas, sinalizaDigitandoEntreBolhas, type Ritmo } from '@/lib/ritmo/tipos';
 import { buscaRestanteCombinado, buscaValorCombinado, criaRetornoDbPg, falasDesdeORetorno } from '@/lib/followup/retorno-pg';
 import { anunciaCobrancaSemCobranca, RECUSA_DA_COBRANCA_ANUNCIADA, RECUSA_DA_COBRANCA_NO_TOQUE, trazCobranca } from '@/lib/pagamentos/cobranca-anunciada';
-import { anunciaPagamentoRecebido, pagamentoNaoConfere, RECUSA_DO_PAGAMENTO_ANUNCIADO, ultimaCobrancaOuOferta } from '@/lib/pagamentos/pagamento-anunciado';
+import {
+  abreAMesaAgora,
+  anunciaPagamentoRecebido,
+  pagamentoNaoConfere,
+  RECUSA_DA_MESA_SEM_PAGAMENTO,
+  RECUSA_DO_PAGAMENTO_ANUNCIADO,
+  ultimaCobrancaOuOferta,
+} from '@/lib/pagamentos/pagamento-anunciado';
 import { blocoDoPagamentoDaEquipe, recusaSemAvisoDoPagamento, pagamentoDaEquipeSemAviso } from '@/lib/pagamentos/pagamento-da-equipe';
 import { lerRaizesDitas, registrarRaizDita, semAMarcaDaRaiz, temMarcaDaRaiz } from '@/lib/leitura/raiz-registrada';
 import { MARCA_DO_RESTANTE, blocoDoRestante, temMarcaDoRestante } from '@/lib/preco/restante';
@@ -5310,6 +5317,17 @@ async function executarTurnoDoAgente(
           if (pagamentoNaoConfereNoTurno && !comprovanteConfirmado && anunciaPagamentoRecebido(corpoDaAgente)) {
             runLog.warn('a mensagem diz que o pagamento caiu, sem pagamento novo — envio recusado', {});
             return { ok: false, error: { code: 'pagamento_anunciado_sem_pagamento', message: RECUSA_DO_PAGAMENTO_ANUNCIADO } };
+          }
+          // ABRIR A MESA SEM O PAGAMENTO CAIR (21/12/2026, Elaine): a agente não diz que caiu, só lê a mesa cobrada.
+          // Pago há pouco (entrega pendente ou cobrança paga recente) não trava: ali abrir a mesa é a entrega certa. Nem a
+          // rodada de leitura em andamento (a grátis ou a da pergunta paga): ali as cartas saem pelo passo da leitura.
+          const leituraEmAndamento = passoDaLeituraNoTurno !== null && passoDaLeituraNoTurno.passo !== 'encerrada';
+          if (
+            pagamentoNaoConfereNoTurno && !comprovanteConfirmado && entregaPendenteDoTurno === null && pagoRecenteDoTurno === null &&
+            !leituraEmAndamento && abreAMesaAgora(corpoDaAgente)
+          ) {
+            runLog.warn('a mensagem abre a mesa sem pagamento novo — envio recusado', {});
+            return { ok: false, error: { code: 'mesa_aberta_sem_pagamento', message: RECUSA_DA_MESA_SEM_PAGAMENTO } };
           }
           const perguntaAntesDoPix = preview ? null : perguntaAntesDoPixDaEntrada(body, entradaImediataDoTurno, corposEnviados);
           if (perguntaAntesDoPix) {
