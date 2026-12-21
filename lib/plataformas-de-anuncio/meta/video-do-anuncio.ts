@@ -8,7 +8,7 @@
 import { montarUrl } from "@/lib/plataformas-de-anuncio/meta/insights";
 
 export type ArquivoDoVideo =
-  | { ok: true; buffer: Buffer; duracao: number | null }
+  | { ok: true; buffer: Buffer; duracao: number | null; videoId: string }
   | { ok: false; motivo: "sem_video" | "pagina_nao_conectada" | "sem_arquivo" | "grande_demais" | "falha_ao_baixar" };
 
 async function lerGraph<T>(caminho: string, campos: string, token: string): Promise<(T & { error?: { message?: string } }) | null> {
@@ -47,7 +47,7 @@ export async function arquivoDoVideoDoAnuncio(
     if (Number(r.headers.get("content-length") ?? 0) > bytesMaximos) return { ok: false, motivo: "grande_demais" };
     const buffer = Buffer.from(await r.arrayBuffer());
     if (buffer.byteLength > bytesMaximos) return { ok: false, motivo: "grande_demais" };
-    return { ok: true, buffer, duracao: typeof video.length === "number" ? video.length : null };
+    return { ok: true, buffer, duracao: typeof video.length === "number" ? video.length : null, videoId };
   } catch {
     return { ok: false, motivo: "falha_ao_baixar" };
   }

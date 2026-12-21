@@ -40,7 +40,7 @@ export function RaioXDoVideo({ adId, nome, curva, segundoDaQueda }: Props) {
   });
 
   const rx = q.data?.data ?? null;
-  const r = rx?.resultado ?? null;
+  const r = rx?.origem === "anuncio" ? rx.resultado : null;
   const rodando = rx?.status === "pendente" || pedir.isPending;
 
   return (
@@ -84,37 +84,63 @@ export function RaioXDoVideo({ adId, nome, curva, segundoDaQueda }: Props) {
             </div>
           </dl>
 
-          <div className="overflow-x-auto">
-            <table className="w-full text-xs">
-              <thead className="text-muted-foreground text-left">
-                <tr>
-                  <th className="py-1 pr-2">{t("Segundo")}</th>
-                  <th className="py-1 pr-2">{t("Ainda assistem")}</th>
-                  <th className="py-1 pr-2">{t("Na tela")}</th>
-                  <th className="py-1">{t("Fala")}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {r.quadros.map((q) => {
-                  const fala = r.falas.find((f) => q.segundo >= f.de && q.segundo < f.ate);
-                  const comeco = fala?.de === q.segundo;
-                  return (
-                    <tr key={q.segundo} className={`border-t ${q.segundo === rx?.segundoDaQueda ? "bg-destructive/10" : ""}`}>
-                      <td className="py-1 pr-2 tabular-nums">{q.segundo}s</td>
-                      <td className="py-1 pr-2 tabular-nums">{curva[q.segundo] !== undefined ? `${curva[q.segundo]}%` : "—"}</td>
-                      <td className="py-1 pr-2">
-                        {q.na_tela}
-                        {q.texto_na_tela ? <span className="text-muted-foreground"> · “{q.texto_na_tela}”</span> : null}
-                      </td>
-                      <td className="text-muted-foreground py-1">{comeco ? fala?.texto : ""}</td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+          <TabelaDosSegundos
+            quadros={r.quadros}
+            falas={r.falas}
+            curva={curva}
+            segundoMarcado={rx?.segundoDaQueda ?? null}
+            rotuloDaCurva={t("Ainda assistem")}
+          />
         </div>
       ) : null}
+    </div>
+  );
+}
+
+/** Segundo a segundo: quanto a curva ainda tem, o que está na tela e o que se fala. Usada também pela nota antes de postar. */
+export function TabelaDosSegundos({
+  quadros,
+  falas,
+  curva,
+  segundoMarcado,
+  rotuloDaCurva,
+}: {
+  quadros: { segundo: number; na_tela: string; texto_na_tela: string }[];
+  falas: { de: number; ate: number; texto: string }[];
+  curva: number[];
+  segundoMarcado: number | null;
+  rotuloDaCurva: string;
+}) {
+  const t = useT();
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full text-xs">
+        <thead className="text-muted-foreground text-left">
+          <tr>
+            <th className="py-1 pr-2">{t("Segundo")}</th>
+            <th className="py-1 pr-2">{rotuloDaCurva}</th>
+            <th className="py-1 pr-2">{t("Na tela")}</th>
+            <th className="py-1">{t("Fala")}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {quadros.map((q) => {
+            const fala = falas.find((f) => q.segundo >= f.de && q.segundo < f.ate);
+            const comeco = fala?.de === q.segundo;
+            return (
+              <tr key={q.segundo} className={`border-t ${q.segundo === segundoMarcado ? "bg-destructive/10" : ""}`}>
+                <td className="py-1 pr-2 tabular-nums">{q.segundo}s</td>
+                <td className="py-1 pr-2 tabular-nums">{curva[q.segundo] !== undefined ? `${curva[q.segundo]}%` : "—"}</td>
+                <td className="py-1 pr-2">
+                  {q.na_tela}
+                  {q.texto_na_tela ? <span className="text-muted-foreground"> · “{q.texto_na_tela}”</span> : null}
+                </td>
+                <td className="text-muted-foreground py-1">{comeco ? fala?.texto : ""}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
     </div>
   );
 }

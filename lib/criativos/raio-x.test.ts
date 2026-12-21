@@ -75,7 +75,7 @@ describe("raio-x do vídeo", () => {
 describe("raio-x guardado", () => {
   it("pendente esquecido aparece como falhou, e só o pronto leva resultado", async () => {
     const { comoATelaVe, PENDENTE_ESQUECIDO_MS } = await import("./raio-x-guardado");
-    const base = { id: "r", meta_ad_id: "123456", segundo_da_queda: 2, resultado: null, erro: null, created_at: "2026-12-21T10:00:00Z" };
+    const base = { id: "r", meta_ad_id: "123456", origem: "anuncio" as const, nome: "A4", segundo_da_queda: 2, resultado: null, erro: null, created_at: "2026-12-21T10:00:00Z" };
     const t0 = Date.parse(base.created_at);
     expect(comoATelaVe({ ...base, status: "pendente" }, t0 + 60_000).status).toBe("pendente");
     const velho = comoATelaVe({ ...base, status: "pendente" }, t0 + PENDENTE_ESQUECIDO_MS + 1);
