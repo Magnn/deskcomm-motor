@@ -10,6 +10,8 @@
  */
 import type pg from 'pg';
 
+import { ORIGEM_DA_AREA } from '@/lib/area-do-cliente/marcas';
+
 import type { Queryable } from '../../queue/queue';
 
 /** Status do WAHA em que a sessão consegue enviar (uppercase — contrato do CRM). */
@@ -47,13 +49,35 @@ const SESSAO_DO_JOB = `coalesce(j.payload->>'channel_session_id',
       and c.id = case when j.payload->>'conversation_id' ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
                       then (j.payload->>'conversation_id')::uuid end))`;
 
-/** Sessão fora do ar retém tudo; hold de saúde retém tudo, menos a resposta sob `go_live` ($1 = WORKING, $3 = kind proativo). */
+/**
+ * A conversa do job está no APP: a última mensagem da pessoa veio da área do cliente (`metadata.origem`), e então a
+ * resposta fica na área sem passar pelo número (`canal-da-resposta.ts`, a mesma regra no envio). Sem esta saída, o
+ * número de WhatsApp caído (banido, deslogado) calava também o chat do app — o canal que existe justamente para a
+ * conversa sobreviver ao número. Pela `sent_at` para usar `idx_messages_conversation_sent`; a constante é nossa, não
+ * dado de fora.
+ */
+const CONVERSA_NO_APP = `coalesce((
+             select m.metadata->>'origem' from messages m
+              where m.organization_id = j.organization_id
+                and m.conversation_id = case when j.payload->>'conversation_id' ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+                                             then (j.payload->>'conversation_id')::uuid end
+                and m.direction = 'inbound'
+              order by m.sent_at desc nulls last
+              limit 1), '') = '${ORIGEM_DA_AREA}'`;
+
+/**
+ * Sessão fora do ar retém tudo; hold de saúde retém tudo, menos a resposta sob `go_live` ($1 = WORKING, $3 = kind
+ * proativo). Conversa no app nunca é retida: nada dela sai pelo número.
+ */
 const DEVE_RETER = `(
-             s.status <> $1
-             or (
-               coalesce(h.health_hold_active, false)
-               and (h.health_hold_reason is distinct from 'go_live' or j.kind = $3)
+             (
+               s.status <> $1
+               or (
+                 coalesce(h.health_hold_active, false)
+                 and (h.health_hold_reason is distinct from 'go_live' or j.kind = $3)
+               )
              )
+             and not ${CONVERSA_NO_APP}
            )`;
 
 /**
@@ -108,6 +132,8 @@ export async function reterAoPegarSeNumeroFora(db: Queryable, jobId: string, wor
  *   * hold `block_rate` / `response_rate` — o número já está sendo bloqueado
  *     pelos destinatários. Retém TUDO, como antes: aqui a suspeita recai sobre
  *     o próprio número, e não só sobre a iniciativa do disparo.
+ *   * conversa no app (`CONVERSA_NO_APP`) — nunca retida, e a que já estava
+ *     retida volta: a resposta fica na área e nenhum dos casos acima a alcança.
  */
 export async function enforceHolds(harness: pg.Pool): Promise<{ held: number; released: number }> {
   const hold = await harness.query(
@@ -132,10 +158,16 @@ export async function enforceHolds(harness: pg.Pool): Promise<{ held: number; re
      from channel_sessions s
      left join channel_session_health h
        on h.organization_id = s.organization_id and h.channel_session_id = s.id
-     where s.status = $1
-       and (
-         not coalesce(h.health_hold_active, false)
-         or (h.health_hold_reason = 'go_live' and j.kind is distinct from $2)
+     where (
+         (
+           s.status = $1
+           and (
+             not coalesce(h.health_hold_active, false)
+             or (h.health_hold_reason = 'go_live' and j.kind is distinct from $2)
+           )
+         )
+         -- Retido antes de ela passar a falar pelo app: a resposta agora fica na área, então volta já.
+         or ${CONVERSA_NO_APP}
        )
        and j.organization_id = s.organization_id
        and j.status = 'pending'

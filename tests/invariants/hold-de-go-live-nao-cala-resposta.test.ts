@@ -257,3 +257,93 @@ describe("trava no instante em que o worker pega o job (16/11/2026)", () => {
     expect(rows[0]).toEqual({ status: "running" });
   });
 });
+
+/**
+ * A conversa que está no APP não depende do número (21/12/2026). A resposta a quem escreveu pela área do cliente fica
+ * na área (`canal-da-resposta.ts`) e não passa pelo WhatsApp — então o número caído não pode calar o chat do app.
+ */
+describe("conversa no app sobrevive ao número caído", () => {
+  async function ultimaEntrada(origem: "area" | null, minutosAtras = 0): Promise<void> {
+    await pool.query(
+      `insert into messages (organization_id, conversation_id, channel_session_id, contact_id, type, direction, status, body, sent_at, metadata)
+       values ($1, $2, $3, $4, 'text', 'inbound', 'delivered', 'oi', now() - make_interval(mins => $5), $6::jsonb)`,
+      [ORG, CONVERSA, SESSAO, CONTATO, minutosAtras, JSON.stringify(origem ? { origem } : {})],
+    );
+  }
+
+  async function naConversa(kind: "inbound_turn" | "followup_turn", jaRetido = false): Promise<void> {
+    await pool.query(
+      `insert into job_queue (organization_id, contact_id, kind, payload, status, run_after)
+       values ($1, $2, $3, jsonb_build_object('conversation_id', $4::text, 'channel_session_id', $5::text)
+               ${jaRetido ? "|| jsonb_build_object('held_run_after', to_jsonb(now()))" : ""},
+               'pending', ${jaRetido ? "'infinity'" : "now()"})`,
+      [ORG, CONTATO, kind, CONVERSA, SESSAO],
+    );
+  }
+
+  afterEach(async () => {
+    await pool.query("delete from messages where organization_id = $1", [ORG]);
+  });
+
+  it("⭐ número FAILED e a última mensagem dela veio do app: resposta e retorno seguem", async () => {
+    await saude({ ativo: false, razao: null, statusDaSessao: "FAILED" });
+    await ultimaEntrada(null, 60);
+    await ultimaEntrada("area");
+    await naConversa("inbound_turn");
+    await naConversa("followup_turn");
+
+    const { held } = await enforceHolds(pool);
+
+    expect(held).toBe(0);
+    expect(await estado()).toEqual({
+      inbound_turn: { retido: false },
+      followup_turn: { retido: false },
+    });
+  });
+
+  it("número FAILED e a última mensagem dela veio do WhatsApp: segue retido como sempre", async () => {
+    await saude({ ativo: false, razao: null, statusDaSessao: "FAILED" });
+    await ultimaEntrada("area", 60);
+    await ultimaEntrada(null);
+    await naConversa("inbound_turn");
+
+    const { held } = await enforceHolds(pool);
+
+    expect(held).toBe(1);
+    expect(await estado()).toEqual({ inbound_turn: { retido: true } });
+  });
+
+  it("hold de número degradado (block_rate) também não cala o app", async () => {
+    await saude({ ativo: true, razao: "block_rate" });
+    await ultimaEntrada("area");
+    await naConversa("inbound_turn");
+
+    const { held } = await enforceHolds(pool);
+
+    expect(held).toBe(0);
+  });
+
+  it("⭐ turno retido antes de ela ir para o app volta com o número ainda FAILED", async () => {
+    await saude({ ativo: false, razao: null, statusDaSessao: "FAILED" });
+    await naConversa("inbound_turn", true);
+    await ultimaEntrada("area");
+
+    const { released } = await enforceHolds(pool);
+
+    expect(released).toBe(1);
+    expect(await estado()).toEqual({ inbound_turn: { retido: false } });
+  });
+
+  it("o worker não devolve à fila o turno de quem está no app", async () => {
+    await saude({ ativo: false, razao: null, statusDaSessao: "FAILED" });
+    await ultimaEntrada("area");
+    const { rows } = await pool.query<{ id: string }>(
+      `insert into job_queue (organization_id, contact_id, kind, payload, status, run_after, locked_by, locked_at, attempts)
+       values ($1, $2, 'inbound_turn', jsonb_build_object('conversation_id', $3::text), 'running', now(), 'w1', now(), 1)
+       returning id`,
+      [ORG, CONTATO, CONVERSA],
+    );
+
+    expect(await reterAoPegarSeNumeroFora(pool, rows[0]!.id, "w1")).toBe(false);
+  });
+});
