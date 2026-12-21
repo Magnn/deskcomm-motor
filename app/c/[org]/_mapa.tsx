@@ -63,12 +63,12 @@ function Roda({ mapa }: { mapa: MapaNatal }) {
       const roda = new Chart(id, lado, lado, {
         COLOR_BACKGROUND: "transparent",
         POINTS_COLOR: "#f1e7d0",
-        SIGNS_COLOR: "#e9dcff",
+        SIGNS_COLOR: "#f1e7d0",
         CIRCLE_COLOR: "#6f8c7d",
         LINE_COLOR: "#6f8c7d",
         CUSPS_FONT_COLOR: "#9db5a6",
         SYMBOL_AXIS_FONT_COLOR: "#f1e7d0",
-        COLORS_SIGNS: ["#3a2340", "#23352c", "#1d4a3f", "#1f2f45", "#3a2340", "#23352c", "#1d4a3f", "#1f2f45", "#3a2340", "#23352c", "#1d4a3f", "#1f2f45"],
+        COLORS_SIGNS: ["#113d33", "#23352c", "#1d4a3f", "#1f2f45", "#113d33", "#23352c", "#1d4a3f", "#1f2f45", "#113d33", "#23352c", "#1d4a3f", "#1f2f45"],
       });
       const planets = Object.fromEntries(mapa.planetas.map((p) => [p.corpo, [p.longitude, p.retrogrado ? -1 : 1]]));
       // Sem a hora não há casas: a roda mostra só os signos (divisões de 30° a partir de Áries).

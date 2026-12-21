@@ -73,7 +73,7 @@ export function RitualDeHoje({
 
   return (
     <section className="space-y-4" data-testid="area-ritual">
-      <div className="relative overflow-hidden rounded-[28px] border border-[#d9cba8]/25 bg-gradient-to-br from-[#2c2242] via-[#113d33] to-[#19172a] p-4 shadow-[0_16px_44px_-26px_#000]">
+      <div className="relative overflow-hidden rounded-[28px] border border-[#d9cba8]/25 bg-gradient-to-br from-[#0e3a30] via-[#113d33] to-[#0b2e26] p-4 shadow-[0_16px_44px_-26px_#000]">
         <div className="flex items-center justify-between gap-4">
           <div>
             <p className={`${SERIF} text-[22px] text-[#f6f0e4]`}>{tr.titulo}</p>
@@ -113,7 +113,7 @@ export function RitualDeHoje({
                     {p.feito ? <Check className="size-4" strokeWidth={3} aria-hidden /> : p.passo === "conversa" ? <MessageCircle className="size-4" aria-hidden /> : p.passo === "diario" ? <BookOpen className="size-4" aria-hidden /> : <Sparkles className="size-4" aria-hidden />}
                   </span>
                   <span className={`text-[12.5px] ${ativo ? "font-semibold text-[#f6f0e4]" : "text-[#a9bfb0]"}`}>{tr.rotulos[p.passo]}</span>
-                  {p.passo === "conversa" ? <span className="-mt-1 text-[10px] text-[#b9adc9]">{tr.opcional}</span> : null}
+                  {p.passo === "conversa" ? <span className="-mt-1 text-[10px] text-[#9db5a6]">{tr.opcional}</span> : null}
                 </button>
               </li>
             );

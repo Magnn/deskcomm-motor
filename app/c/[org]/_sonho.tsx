@@ -99,8 +99,8 @@ function LuaDoSonho({ lendo = false }: { lendo?: boolean }) {
         <circle cx="122" cy="54" r="36" fill="#000" />
       </mask>
       <circle cx="102" cy="64" r="40" fill="#efe3c4" opacity=".95" mask="url(#sonho-crescente)" />
-      <path d="M38 112c6-10 22-12 30-4c6-8 22-8 26 4c8-2 16 4 14 12H34c-4-6-2-12 4-12z" fill="#2a2150" opacity=".9" />
-      <path d="M126 104c4-8 16-9 22-3c5-5 15-4 17 4c6-1 11 4 9 9h-50c-3-4-2-9 2-10z" fill="#2a2150" opacity=".8" />
+      <path d="M38 112c6-10 22-12 30-4c6-8 22-8 26 4c8-2 16 4 14 12H34c-4-6-2-12 4-12z" fill="#113d33" opacity=".9" />
+      <path d="M126 104c4-8 16-9 22-3c5-5 15-4 17 4c6-1 11 4 9 9h-50c-3-4-2-9 2-10z" fill="#113d33" opacity=".8" />
       <g fill="#e8c987" className={lendo ? "sonho-brilha" : undefined}>
         <circle cx="30" cy="30" r="2" />
         <circle cx="168" cy="26" r="1.6" />

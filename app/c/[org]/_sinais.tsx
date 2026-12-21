@@ -249,7 +249,7 @@ export function SinaisDele({ slug, cor, tx, ts }: { slug: string; cor: string; t
           <p className={`${DETALHE} font-semibold uppercase tracking-wide`}>{ts.ultimos}</p>
           <ul className="mt-1 space-y-1">
             {dados.sinais.slice(0, 5).map((s, i) => (
-              <li key={`${s.em}-${i}`} className="flex justify-between text-[14px] text-[#d9cfe6]">
+              <li key={`${s.em}-${i}`} className="flex justify-between text-[14px] text-[#d9cba8]">
                 <span>
                   <IconeDoSinal tipo={s.tipo} cor={cor} />{" "}
                   {ts.rotulos[s.tipo]}

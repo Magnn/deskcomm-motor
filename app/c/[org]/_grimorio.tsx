@@ -60,7 +60,7 @@ export function GrimorioDaArea({ cartas, tg }: { cartas: CartaNoGrimorio[]; tg: 
                 // eslint-disable-next-line @next/next/no-img-element -- foto da carta no storage da empresa (URL assinada)
                 <img src={c.foto} alt="" className="aspect-[2/3] w-full rounded-lg object-cover" />
               ) : (
-                <span className="flex aspect-[2/3] w-full items-center justify-center rounded-lg bg-[#241f31] text-2xl text-[#efe3c4]" aria-hidden>
+                <span className="flex aspect-[2/3] w-full items-center justify-center rounded-lg bg-[#0f231e] text-2xl text-[#efe3c4]" aria-hidden>
                   ✦
                 </span>
               )}

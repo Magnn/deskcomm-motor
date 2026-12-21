@@ -737,7 +737,7 @@ function EscalaDos200({ ele, ela, rotuloEle, rotuloEla }: { ele: number; ela: nu
   const pos = (n: number) => `${Math.min(100, (n / 400) * 100)}%`;
   return (
     <div className="mt-5" role="img" aria-label={`${rotuloEle} ${ele}, ${rotuloEla} ${ela}, linha ${LINHA_DOS_200}`}>
-      <div className="relative h-3 rounded-full bg-gradient-to-r from-[#3a2340] via-[#6b4a7a] to-[#e7d9b8]">
+      <div className="relative h-3 rounded-full bg-gradient-to-r from-[#113d33] via-[#8e2a23] to-[#e7d9b8]">
         <div className="absolute -top-1 h-5 w-0.5 bg-[#f1e7d0]" style={{ left: pos(LINHA_DOS_200) }} />
         <div className="absolute -top-1.5 h-6 w-6 -translate-x-1/2 rounded-full border-2 border-[#0d3229] bg-[#f3a3c0]" style={{ left: pos(ela) }} />
         <div className="absolute -top-1.5 h-6 w-6 -translate-x-1/2 rounded-full border-2 border-[#0d3229] bg-[#8fb3ff]" style={{ left: pos(ele) }} />

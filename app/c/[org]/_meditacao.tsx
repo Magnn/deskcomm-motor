@@ -73,7 +73,7 @@ export function MeditacaoDaSemana({ m, tx }: { m: MeditacaoNaArea; tx: TextosDaM
 
   return (
     <section className={`${CARTAO} relative overflow-hidden`} data-testid="area-meditacao">
-      <div aria-hidden className="pointer-events-none absolute -right-10 -top-10 size-40 rounded-full bg-[#7b5bd6]/25 blur-3xl" />
+      <div aria-hidden className="pointer-events-none absolute -right-10 -top-10 size-40 rounded-full bg-[#2f7a62]/25 blur-3xl" />
       <p className={SOBRETITULO}>
         <Headphones className="mr-1.5 inline size-3.5 align-[-2px]" aria-hidden />
         {tx.sobretitulo} · {tx.minutos.replace("{n}", String(m.minutos))}

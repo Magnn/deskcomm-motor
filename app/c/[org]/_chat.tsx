@@ -345,7 +345,7 @@ export function ChatDaArea({
   return (
     <section
       ref={raiz}
-      className="flex h-[calc(100dvh-6.25rem-env(safe-area-inset-bottom))] min-h-[420px] flex-col overflow-hidden rounded-3xl border border-white/10 bg-[#0e0a1a] shadow-xl"
+      className="flex h-[calc(100dvh-6.25rem-env(safe-area-inset-bottom))] min-h-[420px] flex-col overflow-hidden rounded-3xl border border-white/10 bg-[#082a23] shadow-xl"
       data-testid="area-chat"
     >
       {/* O topo: quem atende, como no WhatsApp. */}
@@ -354,7 +354,7 @@ export function ChatDaArea({
           // eslint-disable-next-line @next/next/no-img-element -- foto pública da guia
           <img src={guia.foto} alt="" className="size-10 rounded-full object-cover" />
         ) : (
-          <span className="flex size-10 items-center justify-center rounded-full bg-[#2a2148] text-lg">🌙</span>
+          <span className="flex size-10 items-center justify-center rounded-full bg-[#113d33] text-lg">🌙</span>
         )}
         <div className="min-w-0">
           <p className="truncate font-semibold text-[#f6f0e4]">{nome}</p>

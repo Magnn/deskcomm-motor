@@ -73,7 +73,7 @@ export default async function Recibo({ params }: Props) {
 
   return (
     <main className={`${fontesDaArea.variable} ${PAGINA} px-4 py-10 print:bg-white print:py-0`}>
-      <div className={`${CARTAO} mx-auto max-w-md print:border-0 print:bg-white print:text-[#241f31] print:shadow-none`} data-testid="area-recibo">
+      <div className={`${CARTAO} mx-auto max-w-md print:border-0 print:bg-white print:text-[#0f231e] print:shadow-none`} data-testid="area-recibo">
         <div className="flex items-start justify-between gap-4">
           <div>
             <p className={SOBRETITULO}>{org.config.titulo || org.nome}</p>
