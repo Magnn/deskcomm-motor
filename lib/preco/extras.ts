@@ -366,6 +366,19 @@ export function blocoDosExtras(
   mensagens: ReadonlyArray<{ direction: string; body?: string | null; sent_at?: string | null }> = [],
   agora: Date = new Date(),
 ): string {
+  const catalogo = catalogoDosExtras(extras);
+  if (catalogo === "") return "";
+  const pagamentos = pagamentosDosExtras(extras, pagos, mensagens, agora);
+  return pagamentos === "" ? catalogo : `${catalogo}\n${pagamentos}`;
+}
+
+/**
+ * O CATÁLOGO das cobranças à parte: nome, valor, quando cobrar e como. Depende só da configuração, então é o mesmo
+ * texto para toda pessoa que vê as avulsas — e por isso o turno o põe no começo dos blocos (`catalogo` em
+ * `blocos-do-turno.ts`), onde o provedor o lê do cache. Medido em 21/12/2026: ~12 mil caracteres por turno pagos a
+ * preço cheio porque vinham depois de blocos que mudam a cada turno.
+ */
+export function catalogoDosExtras(extras: readonly Extra[]): string {
   if (extras.length === 0) return "";
   const linhas = [
     "",
@@ -394,10 +407,29 @@ export function blocoDosExtras(
     `- VÁRIAS DE UMA VEZ: se ela tem mais de uma pergunta (ou quer mais de uma unidade da mesma cobrança), ANOTE todas, confirme a lista com ela em um balão e cobre TUDO num Pix só, escrevendo a quantidade na marca: ${marcaDoExtraEmLote("nome", 3)} (até ${MAXIMO_DE_UNIDADES}). O valor é o total da tabela acima. Nunca cobre uma, responda, e cobre a próxima.`,
     "- COMO COBRAR, numa resposta só: 1º um balão curto dizendo o que é e o valor; 2º a marca sozinha no balão seguinte (o sistema troca a marca pela chave do Pix); 3º um balão final: \"Conseguiu fazer o Pix?\"",
     "- Se ela disser que não tem Pix, que só tem cartão ou pedir o link do cartão: mande a marca de novo, sozinha no balão: como ela pediu cartão, o sistema manda só o link do cartão. NUNCA peça nem aceite foto ou número de cartão na conversa: os dados do cartão são digitados só na página do pagamento.",
-    "- NÃO chame atendimento humano para cobrar isto, NÃO peça comprovante e NÃO entregue antes de o pagamento aparecer neste bloco como PAGAMENTO CONFIRMADO.",
+    "- NÃO chame atendimento humano para cobrar isto, NÃO peça comprovante e NÃO entregue antes de o pagamento aparecer, mais abaixo, como PAGAMENTO CONFIRMADO.",
     "- Foto ou comprovante enviado pela pessoa NÃO é pagamento confirmado: NUNCA diga que o pagamento caiu nem cite um valor de comprovante. Diga que está conferindo e que abre assim que o sistema confirmar.",
     "- Dúvida sobre o trabalho principal, sobre o pagamento ou sobre o que você já leu para ela NÃO é cobrança à parte: responda normalmente.",
   );
+  return linhas.join("\n");
+}
+
+/**
+ * Os pagamentos desta pessoa, com o cabeçalho que os liga ao catálogo. No turno, o catálogo fica no começo dos blocos
+ * e isto fica no bloco de preço, mais abaixo: sem o cabeçalho, "PAGAMENTO CONFIRMADO" ficaria solto. '' quando vazio.
+ */
+export function blocoDosPagamentosDosExtras(pagamentos: string): string {
+  return pagamentos === "" ? "" : `\n\nCOBRANÇAS À PARTE — O QUE ESTA PESSOA PAGOU (o catálogo e as regras estão no bloco COBRANÇAS À PARTE, mais acima)\n${pagamentos}`;
+}
+
+/** O que ESTA pessoa pagou das cobranças à parte e como entregar. '' quando nada vale agora. */
+export function pagamentosDosExtras(
+  extras: readonly Extra[],
+  pagos: readonly ExtraPago[],
+  mensagens: ReadonlyArray<{ direction: string; body?: string | null; sent_at?: string | null }> = [],
+  agora: Date = new Date(),
+): string {
+  const linhas: string[] = [];
   for (const p of pagos) {
     const extra = extras.find((e) => slugDoExtra(e.name) === p.slug);
     if (!extra) continue;

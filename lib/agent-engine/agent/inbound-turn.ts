@@ -108,7 +108,7 @@ import { JANELA_DIAS as JANELA_DOS_SINAIS, blocoDosSinais, ehSentimento, ehTipoD
 import { blocoDoPedidoDaChave, complementoDaChave, pediuAChave, trazPix } from '@/lib/preco/pediu-a-chave';
 import { blocoDosDadosDoCliente, dadosQueFaltam, dadosValidos, DIAS_PARA_PEDIR, jaPediuOsDados, paragrafoDoPedidoDosDados, type DadoQueFalta } from '@/lib/conversoes/dados-do-cliente';
 import { partesDoNome } from '@/lib/conversoes/identidade-do-cliente';
-import { blocoDaChavePix, chaveParaCopiar, chavePrincipal, pixPelaChaveNoLugarDaMarca, temMarcaDeChavePix } from '@/lib/preco/chave-pix';
+import { blocoFixoDaChavePix, chaveParaCopiar, chavePrincipal, pixPelaChaveNoLugarDaMarca, temMarcaDeChavePix, valoresDaChavePixNoTurno } from '@/lib/preco/chave-pix';
 import { chaveRecusadaNaConversa } from '@/lib/pagamentos/chave-barrada';
 import { recusaDoValorRepetido, valorRepetidoNaPausa } from '@/lib/preco/valor-repetido-na-pausa';
 import { RECUSA_DA_PERGUNTA_DO_PIX, jaPerguntouDoPix, perguntaSePagouIndevida, repetePerguntaDoPix } from '@/lib/preco/pergunta-do-pix';
@@ -118,7 +118,9 @@ import { separarReacaoDaMarca } from '@/lib/messaging/reacao';
 import { blocoDoBoletoPronto, temMarcaDeBoleto, valoresDoBoleto } from '@/lib/preco/boleto-pronto';
 import {
   blocoDaEntregaPendente,
-  blocoDosExtras,
+  blocoDosPagamentosDosExtras,
+  catalogoDosExtras,
+  pagamentosDosExtras,
   blocoDoQueJaComprou,
   cobrancaDoTema,
   type ExtraJaComprado,
@@ -3310,7 +3312,7 @@ async function executarTurnoDoAgente(
   const blocoDosExtrasDoTurno =
     blocoDoRelatorioAguardando(relatoriosAguardandoNoTurno) +
     blocoDosSinaisDoTurno +
-    blocoDosExtras(extrasDoTurno, extrasPagosNoTurno, openingContext.context.messages, new Date()) +
+    blocoDosPagamentosDosExtras(pagamentosDosExtras(extrasDoTurno, extrasPagosNoTurno, openingContext.context.messages, new Date())) +
     blocoDoQueJaComprou(extrasDoTurno, extrasJaCompradosNoTurno) +
     blocoDoComprovante +
     blocoDoAcompanhamentoIncluso({ comprou: tagsDoContato.includes('pago'), diasDesdeACompra, extras: extrasDoTurno, pagos: extrasPagosNoTurno });
@@ -3424,7 +3426,9 @@ async function executarTurnoDoAgente(
   })();
   // BOLETO PRONTO (`lib/preco/boleto-pronto.ts`): os mesmos valores, para quem paga na lotérica.
   const blocoDaChavePixDoTurno =
-    blocoDoBoletoPronto(valoresCobraveisNoTurno) + blocoDaChavePix(agentConfig?.pricing?.pix_key, valoresDaChavePix);
+    blocoDoBoletoPronto(valoresCobraveisNoTurno) + valoresDaChavePixNoTurno(agentConfig?.pricing?.pix_key, valoresDaChavePix);
+  // O que é igual para toda pessoa vai no começo dos blocos, onde o provedor lê do cache (`catalogo`, blocos-do-turno.ts).
+  const blocoDoCatalogoDoTurno = catalogoDosExtras(extrasDoTurno) + blocoFixoDaChavePix(agentConfig?.pricing?.pix_key, valoresDaChavePix);
   // Com entrada proposta, o piso do turno desce até ela: sem isso a trava vetaria o valor e o link da entrada.
   const promiseMinPriceCents =
     (entradaDoTurno ?? propostaDeEntradaDoTurno) !== null && promiseMinPriceCentsDaEscada !== undefined
@@ -3868,6 +3872,7 @@ async function executarTurnoDoAgente(
     oferta: blocoDeOfertaDoTurno.length,
     consciencia: blocoDeConscienciaDoTurno.length,
     objecoes: blocoDeObjecoesDoTurno.length,
+    catalogo: blocoDoCatalogoDoTurno.length,
     anuncio: blocoDoAnuncioDoTurno.length,
     estilo: blocoDeVariacaoDoTurno.length,
     fluxo: blocoDoFluxoDoTurno.length,
@@ -3886,6 +3891,7 @@ async function executarTurnoDoAgente(
     oferta: blocoDeOfertaDoTurno,
     consciencia: blocoDeConscienciaDoTurno,
     objecoes: blocoDeObjecoesDoTurno,
+    catalogo: blocoDoCatalogoDoTurno,
     anuncio: blocoDoAnuncioDoTurno,
     estilo: blocoDeVariacaoDoTurno,
     fluxo: blocoDoFluxoDoTurno,
