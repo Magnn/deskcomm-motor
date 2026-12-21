@@ -6,7 +6,7 @@
  * própria conversa, e a trava do "caiu sem pagamento novo" ainda recusava a confirmação, porque a fala "os R$ 30 ficam
  * pra segunda" (posterior ao Pix) contava como cobrança mais nova que o pagamento.
  *
- * A régua: o último pagamento foi REGISTRADO há menos de 24 h e nenhuma fala da agente depois do registro anunciou
+ * A régua: o último pagamento foi REGISTRADO há menos de 2 h e nenhuma fala da agente depois do registro anunciou
  * que caiu. Enquanto isso valer, o turno diz à agente que o pagamento entrou. Pura.
  */
 import { anunciaPagamentoRecebido } from "./pagamento-anunciado";
@@ -17,7 +17,11 @@ export interface PagamentoRegistrado {
   registradoEm: Date;
 }
 
-const JANELA_MS = 24 * 3_600_000;
+// 2 h, não 24: o aviso é para o turno logo depois do registro. Com 24 h ele virava, horas depois, a exigência de dizer
+// "caiu" de novo — e a agente anunciava o pagamento VELHO como novo. Medido: Carmen (20/12, a entrada de R$ 65 da véspera
+// virou "o seu pagamento do restante caiu" e a segunda noite saiu) e Nicinha (21/12, o restante das 11:01 virou "o seu
+// Pix caiu" às 14:28, quando ela ainda pedia a chave da pergunta).
+const JANELA_MS = 2 * 3_600_000;
 
 export function pagamentoDaEquipeSemAviso(
   pagamento: PagamentoRegistrado | null,

@@ -15,8 +15,14 @@ describe("pagamento lançado pela equipe chega à agente (Elaine, 14/12/2026)", 
     const falas = [{ direction: "outbound", body: "Chegou, meu bem! O seu Pix caiu aqui.", sent_at: "2026-12-14T19:50:00Z" }];
     expect(pagamentoDaEquipeSemAviso(elaine, falas, agora)).toBeNull();
   });
-  it("registro antigo (mais de 24 h) não reabre a conversa", () => {
+  it("registro antigo (mais de 2 h) não reabre a conversa", () => {
     expect(pagamentoDaEquipeSemAviso({ ...elaine, registradoEm: new Date("2026-12-13T10:00:00Z") }, [], agora)).toBeNull();
+  });
+  it("⭐ Nicinha (21/12): o restante das 11:04 não vira 'o seu Pix caiu' às 14:28", () => {
+    const nicinha = { valorCents: 4000, produto: "Acompanhamento do mês (ver o que liberar)", registradoEm: new Date("2026-12-21T14:04:00Z") };
+    const falas = [{ direction: "outbound", body: "Recebi o comprovante do restante, Nicinha, obrigada. Já estou conferindo aqui do meu lado.", sent_at: "2026-12-21T14:04:30Z" }];
+    expect(pagamentoDaEquipeSemAviso(nicinha, falas, new Date("2026-12-21T15:30:00Z"))).toEqual(nicinha);
+    expect(pagamentoDaEquipeSemAviso(nicinha, falas, new Date("2026-12-21T17:28:00Z"))).toBeNull();
   });
   it("sem pagamento, sem bloco", () => {
     expect(pagamentoDaEquipeSemAviso(null, [], agora)).toBeNull();
