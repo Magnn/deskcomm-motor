@@ -13,7 +13,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { chavePrincipal } from "@/lib/preco/chave-pix";
 import { EXTRA_DO_RESTANTE } from "@/lib/preco/restante";
-import { descricaoDaCobranca, extrasDaConfig, slugDoExtra } from "@/lib/preco/extras";
+import { descricaoDaCobranca, extrasDaConfig, slugDoExtra, totaisDoExtra } from "@/lib/preco/extras";
 import type { PricingConfig } from "@/lib/preco/tipos";
 
 import {
@@ -309,6 +309,14 @@ export async function comprovanteDoTurno(
       return blocoDaConferencia(conferencia, chave);
     }
     if (conferencia.tipo === "confere_produto") {
+      // Avulsa do mesmo valor citada por último na conversa vence o produto do catálogo (20–21/12/2026: três Pix de R$ 27
+      // da Mesa Só da Pergunta registrados como "Lua Nova do mês", o único produto de R$ 27 do catálogo).
+      const avulsasNoValor = extrasDaConfig(e.pricing).filter((x) => totaisDoExtra(x).includes(conferencia.valorCents)).map((x) => x.name);
+      const citadoNoValor = avulsasNoValor.length > 0 ? produtoCitado(e.mensagens, [conferencia.produto, ...avulsasNoValor]) : null;
+      if (citadoNoValor !== null && citadoNoValor !== conferencia.produto) {
+        await deps.registrar(e.contactId, { ...base, produto: `${citadoNoValor} (ver o que liberar)`, iniciar_entrega: false } as PagamentoRecebido);
+        return blocoDaConferencia({ tipo: "confere_valor", valorCents: conferencia.valorCents, idDoPix: conferencia.idDoPix, pagoEm: conferencia.pagoEm }, chave);
+      }
       // Produto do catálogo pago pela chave começa a entrega pelo fluxo dele, como a compra pelo link. 04/12/2026: o Aroldo
       // pagou a Oração dos Sonhos (R$ 35), ouviu "ela é sua" e a imagem da oração nunca saiu.
       const r = await deps.registrar(e.contactId, { ...base, produto: conferencia.produto, iniciar_entrega: true } as PagamentoRecebido);

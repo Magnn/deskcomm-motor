@@ -519,3 +519,36 @@ export function perguntaPagaRecente(
   }
   return null;
 }
+
+/**
+ * O LINK DO TRABALHO DEPOIS DA OFERTA DE UMA AVULSA. Medido em 20/12/2026 (João): "eu abro a mesa só pra uma pergunta
+ * sua, por *R$ 27*" e, no balão seguinte, o link do trabalho de R$ 130 virou "Pra pagar no Pix (*R$ 130*)". Vale o valor
+ * dito na própria mensagem; sem valor nela, o último "por R$ N" das três falas anteriores da agente nos últimos 30 min.
+ * Devolve as avulsas daquele valor quando ele é de avulsa e não é o do link; senão, nada. Pura.
+ */
+export function avulsaOferecidaNoLugarDoLink(e: {
+  corpo: string;
+  falas: readonly { direction: string; body?: string | null; sent_at?: string | null }[];
+  extras: readonly Extra[];
+  linkCents: number;
+  agora: Date;
+}): { valorCents: number; nomes: string[] } | null {
+  const valores = (texto: string) => [...texto.matchAll(/R\$\s?(\d{1,4})(?:,(\d{2}))?(?![\d.,]\d)/g)].map((m) => Number(m[1]) * 100 + Number(m[2] ?? 0));
+  const daMensagem = valores(e.corpo.replace(/Pra pagar no Pix \(\*[^)]*\)?\*?\)/gi, ""));
+  let oferecido: number | null = null;
+  if (daMensagem.length > 0) {
+    if (daMensagem.includes(e.linkCents)) return null;
+    oferecido = daMensagem[daMensagem.length - 1]!;
+  } else {
+    const recentes = e.falas
+      .filter((f) => f.direction === "outbound" && (!f.sent_at || e.agora.getTime() - new Date(f.sent_at).getTime() <= 30 * 60_000))
+      .slice(-3);
+    for (const f of recentes.reverse()) {
+      const m = [...(f.body ?? "").matchAll(/\bpor\s+\*?R\$\s?(\d{1,4})(?:,(\d{2}))?/gi)].pop();
+      if (m) { oferecido = Number(m[1]) * 100 + Number(m[2] ?? 0); break; }
+    }
+  }
+  if (oferecido === null || oferecido === e.linkCents) return null;
+  const nomes = e.extras.filter((x) => totaisDoExtra(x).includes(oferecido!)).map((x) => x.name);
+  return nomes.length > 0 ? { valorCents: oferecido, nomes } : null;
+}

@@ -222,6 +222,18 @@ describe("comprovante no turno", () => {
     expect(bloco).toContain("a entrega já começa");
   });
 
+  it("⭐ avulsa do mesmo valor citada por último vence o produto do catálogo (21/12: Mesa da Pergunta virava Lua Nova)", async () => {
+    const config = { catalog: { enabled: true, produtos: [{ nome: "Lua Nova do mês", preco_cents: 2700, link: "https://x.co/l", entrega: "material", pede: [], espera_horas: 0, ativo: true }] } };
+    const comMesa = { ...(pricing as object), extras: [PERGUNTA, { name: "Mesa Só da Pergunta", price_cents: 2700, when: "" }, { name: "Recado do Coração", price_cents: 2700, when: "" }] } as never;
+    const fala = (body: string): FalaDaConversa => ({ direction: "outbound", body, sent_at: "2026-11-01T15:00:00.000Z" });
+    const deps = dublês();
+    await comprovanteDoTurno(deps, { contactId: "c1", conversationId: "v", pricing: comMesa, config, mensagens: [fala("A Mesa Só da Pergunta sai por R$ 27."), cobranca("R$ 27"), imagem("R$ 27,00")], agora: AGORA, log });
+    expect(deps.registrar).toHaveBeenCalledWith("c1", expect.objectContaining({ produto: "Mesa Só da Pergunta (ver o que liberar)", valor_cents: 2700, iniciar_entrega: false }));
+    const deps2 = dublês();
+    deps2.registrar.mockResolvedValue({ resultado: "registrado", negocio: "fechado", entrega: "iniciada" });
+    await comprovanteDoTurno(deps2, { contactId: "c1", conversationId: "v", pricing: comMesa, config, mensagens: [fala("A Lua Nova do mês sai por R$ 27."), cobranca("R$ 27"), imagem("R$ 27,00")], agora: AGORA, log });
+    expect(deps2.registrar).toHaveBeenCalledWith("c1", expect.objectContaining({ produto: "Lua Nova do mês", iniciar_entrega: true }));
+  });
   it("⭐ cobrança fora da janela do contexto vem do banco (30/11: Cris pagou 2 dias depois da chave)", async () => {
     const falasDesde = vi.fn(async () => [cobranca("R$ 7")]);
     const deps = { ...dublês(), falasDesde };
