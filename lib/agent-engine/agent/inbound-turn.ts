@@ -233,6 +233,7 @@ import {
   blocoDoRestante,
   degrausSemEntradaDita,
   recusaDoRestanteAnunciado,
+  restanteDitoNaMensagem,
   temMarcaDoRestante,
 } from '@/lib/preco/restante';
 import { blocoDaEntregaNaConversa, blocoDaOfertaDoCatalogo } from '@/lib/catalogo/bloco-do-prompt';
@@ -5047,6 +5048,22 @@ async function executarTurnoDoAgente(
           }
           runLog.info('pix pela chave da empresa enviado', { conversation_id: input.conversationId });
           body = comChave.corpo;
+        }
+        // O RESTANTE DITO SEM RESTANTE NO REGISTRO (21/12/2026, Nicinha): "restante de R$ 40" com o link de R$ 130 saía
+        // como Pix de R$ 130. Cobrança de valor diferente do que a mensagem diz não sai; a equipe confere o valor.
+        if (!preview && restanteDoTurno === null) {
+          const dito = restanteDitoNaMensagem(body);
+          const linkDoCorpo = dito === null ? null : linkDePagamentoNoCorpo(body, linksDePagamentoDaConfig(agentConfig?.pricing));
+          if (dito !== null && linkDoCorpo !== null && linkDoCorpo.valorCentavos !== dito) {
+            runLog.warn('restante dito com link de outro valor — envio recusado', { dito_cents: dito, link_cents: linkDoCorpo.valorCentavos });
+            return {
+              ok: false,
+              error: {
+                code: 'restante_com_link_de_outro_valor',
+                message: `A mensagem fala do restante de ${(dito / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}, mas o link anexado cobra ${(linkDoCorpo.valorCentavos / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}. Tire o link: NÃO mande cobrança de outro valor. Diga em uma frase que você confere o restante e já manda a chave, e chame o atendimento humano com o motivo "cobrar o restante de ${(dito / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}".`,
+              },
+            };
+          }
         }
         // O RESTANTE: o valor sai da marca, e link de outro valor é recusado para o modelo reescrever.
         if (!preview && restanteDoTurno !== null) {
