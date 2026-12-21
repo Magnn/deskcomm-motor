@@ -15681,6 +15681,7 @@ export const DICIONARIO: Traducoes = {
   "Identidade (palavra-chave de quem é)": { es: "Identidad (palabra clave de quién es)" },
   "Dor nomeada com as palavras dela": { es: "Dolor nombrado con sus palabras" },
   "Desejo (futuro concreto)": { es: "Deseo (futuro concreto)" },
+  "Gancho de desejo (resultado + personagem)": { es: "Gancho de deseo (resultado + personaje)" },
   "Reciprocidade": { es: "Reciprocidad" },
   "Prova social": { es: "Prueba social" },
   "Autoridade": { es: "Autoridad" },
