@@ -90,7 +90,9 @@ export async function processarRaioX(organizationId: string, raioXId: string): P
     logger.info("[raio-x] pronto", { organization_id: pedido.organization_id, raio_x_id: pedido.id, falas: resultado.falas.length });
   } catch (err) {
     const detail = err instanceof Error ? err.message : String(err);
-    logger.warn("[raio-x] falhou", { organization_id: pedido.organization_id, raio_x_id: pedido.id, detail });
+    // O começo da resposta da visão (conteúdo do anúncio, sem dado de cliente) diz por que o formato não bateu.
+    const amostra = err instanceof RaioXFalhou && typeof err.cause === "string" ? err.cause : undefined;
+    logger.warn("[raio-x] falhou", { organization_id: pedido.organization_id, raio_x_id: pedido.id, detail, ...(amostra ? { amostra } : {}) });
     await terminar({
       status: "falhou",
       erro: err instanceof RaioXFalhou ? err.message : "O raio-x não terminou. Tente de novo em alguns minutos.",
