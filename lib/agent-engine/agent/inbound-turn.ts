@@ -216,10 +216,25 @@ import { blocoDoCombinado } from '@/lib/followup/bloco-do-combinado';
 import { PAUSA_ANTES_DA_PRIMEIRA, RITMO_PADRAO, pausaEntreBolhas, sinalizaDigitandoEntreBolhas, type Ritmo } from '@/lib/ritmo/tipos';
 import { buscaRestanteCombinado, buscaValorCombinado, criaRetornoDbPg, falasDesdeORetorno } from '@/lib/followup/retorno-pg';
 import { anunciaCobrancaSemCobranca, RECUSA_DA_COBRANCA_ANUNCIADA, RECUSA_DA_COBRANCA_NO_TOQUE, trazCobranca } from '@/lib/pagamentos/cobranca-anunciada';
-import { anunciaPagamentoRecebido, pagamentoNaoConfere, RECUSA_DO_PAGAMENTO_ANUNCIADO, ultimaCobrancaOuOferta } from '@/lib/pagamentos/pagamento-anunciado';
+import {
+  abreAMesaAgora,
+  anunciaPagamentoRecebido,
+  pagamentoNaoConfere,
+  RECUSA_DA_MESA_SEM_PAGAMENTO,
+  RECUSA_DO_PAGAMENTO_ANUNCIADO,
+  ultimaCobrancaOuOferta,
+  ultimaCobrancaReal,
+} from '@/lib/pagamentos/pagamento-anunciado';
 import { blocoDoPagamentoDaEquipe, recusaSemAvisoDoPagamento, pagamentoDaEquipeSemAviso } from '@/lib/pagamentos/pagamento-da-equipe';
 import { lerRaizesDitas, registrarRaizDita, semAMarcaDaRaiz, temMarcaDaRaiz } from '@/lib/leitura/raiz-registrada';
-import { MARCA_DO_RESTANTE, blocoDoRestante, temMarcaDoRestante } from '@/lib/preco/restante';
+import {
+  MARCA_DO_RESTANTE,
+  anunciaRestantePago,
+  blocoDoRestante,
+  entradaDitaNaConversa,
+  recusaDoRestanteAnunciado,
+  temMarcaDoRestante,
+} from '@/lib/preco/restante';
 import { blocoDaEntregaNaConversa, blocoDaOfertaDoCatalogo } from '@/lib/catalogo/bloco-do-prompt';
 import { produtoCriado } from '@/lib/preco/produto-criado';
 import { idDaOfertaDoCatalogo } from '@/lib/oferta-proativa/decisao';
@@ -3043,6 +3058,11 @@ async function executarTurnoDoAgente(
     posVendaDoTurno === null && !faltaParaOEssencialNoTurno
       ? entradaImediata(agentConfig.pricing, openingContext.context.messages, referenciaDaEntrada)
       : null;
+  // Os degraus da escada fecham a venda naquele valor — menos quando a conversa chamou o pagamento de ENTRADA e falou do
+  // restante (`entradaDitaNaConversa`, Pedro, 19/12/2026: "entrada de R$ 50, ficam R$ 80", e os R$ 50 eram um degrau).
+  const entradaDitaNoTurno = entradaDitaNaConversa(openingContext.context.messages);
+  const degrausDoRestante = (steps: readonly { price_cents: number }[]): number[] =>
+    entradaDitaNoTurno ? [] : steps.map((d) => d.price_cents);
   // O comprovante do Pix pela chave (`lib/pagamentos/comprovante-no-turno.ts`): vem antes da entrada e da leitura dos
   // pagamentos. Quem já pagou a entrada que disse não recebe outra cobrança dela (04/11/2026: R$ 67 pagos, cobrados de novo).
   let comprovanteConfirmado = false;
@@ -3058,7 +3078,7 @@ async function executarTurnoDoAgente(
         entradaDoTurnoCents: entradaImediataLida?.entradaCents ?? null,
         restante: async () =>
           agentConfig?.pricing?.enabled
-            ? buscaRestanteCombinado(pool, tenantId, leadId, agentConfig.pricing.list_price_cents, agentConfig.pricing.steps.map((d) => d.price_cents))
+            ? buscaRestanteCombinado(pool, tenantId, leadId, agentConfig.pricing.list_price_cents, degrausDoRestante(agentConfig.pricing.steps))
             : null,
         aoConfirmar: () => {
           comprovanteConfirmado = true;
@@ -3122,17 +3142,25 @@ async function executarTurnoDoAgente(
   // "CAIU" SÓ COM PAGAMENTO NOVO (`lib/pagamentos/pagamento-anunciado.ts`): sem pagamento depois da última cobrança ou
   // oferta, e sem comprovante conferido agora, a fala que diz que caiu é recusada. Falha ao ler o registro não liga a trava.
   let pagamentoNaoConfereNoTurno = false;
+  // A trava da mesa (`abreAMesaAgora`) mede contra a COBRANÇA de verdade: o valor repetido depois do pagamento não conta.
+  let mesaSemPagamentoNoTurno = false;
+  let cobrancaRealPendenteNoTurno = false;
   if (!semBlocosDePreco && !comprovanteConfirmado && !pagamentoDaEquipeNoTurno && agentConfig?.pricing?.enabled) {
     try {
       const { rows } = await pool.query<{ em: Date | null }>(
         `select max(greatest(occurred_at, created_at)) as em from revenue_ledger where organization_id = $1 and contact_id = $2 and event_type = 'charge'`,
         [tenantId, leadId],
       );
+      const ultimoPagamento = rows[0]?.em ? new Date(rows[0].em) : null;
       pagamentoNaoConfereNoTurno = pagamentoNaoConfere({
-        ultimoPagamento: rows[0]?.em ? new Date(rows[0].em) : null,
+        ultimoPagamento,
         ultimaCobranca: ultimaCobrancaOuOferta(openingContext.context.messages),
         comprovanteConfirmado,
       });
+      const cobrancaReal = ultimaCobrancaReal(openingContext.context.messages);
+      mesaSemPagamentoNoTurno = pagamentoNaoConfere({ ultimoPagamento, ultimaCobranca: cobrancaReal, comprovanteConfirmado });
+      // Um Pix de verdade saiu depois do último pagamento e não caiu. Sem ele, a trava só vale depois da leitura grátis.
+      cobrancaRealPendenteNoTurno = cobrancaReal !== null && (ultimoPagamento === null || ultimoPagamento.getTime() < cobrancaReal.getTime());
     } catch (err) {
       runLog.warn('registro de pagamento não lido — a trava do "caiu" sem pagamento novo fica de fora', {
         error: (err instanceof Error ? err.message : String(err)).slice(0, 160),
@@ -3171,7 +3199,7 @@ async function executarTurnoDoAgente(
   // O RESTANTE DE QUEM JÁ PAGOU A ENTRADA (`lib/preco/restante.ts`): com ele, o link do produto cobraria o valor cheio.
   const restanteDoTurno =
     !semBlocosDePreco && agentConfig?.pricing?.enabled && internacionalDoTurno === null && entradaDoTurno === null && entradaImediataDoTurno === null
-      ? await buscaRestanteCombinado(pool, tenantId, leadId, agentConfig.pricing.list_price_cents, agentConfig.pricing.steps.map((d) => d.price_cents)).catch((err: unknown) => {
+      ? await buscaRestanteCombinado(pool, tenantId, leadId, agentConfig.pricing.list_price_cents, degrausDoRestante(agentConfig.pricing.steps)).catch((err: unknown) => {
           runLog.warn('restante não lido — o turno segue sem ele', { error: err instanceof Error ? err.message : String(err) });
           return null;
         })
@@ -3467,8 +3495,10 @@ async function executarTurnoDoAgente(
       runLog.info('entrega do trabalho pelo app', { trabalho: trabalhoPago.slug, etapas: etapasNoApp });
     }
   }
-  // Pagou só a entrada: a primeira noite agora, o resto com o restante (`blocoDaEntregaDaEntrada`).
-  if (trabalhoPago !== null) blocoDaEntrega += blocoDaEntregaDaEntrada(restanteDoTurno);
+  // Pagou só a entrada: a primeira noite agora, o resto com o restante (`blocoDaEntregaDaEntrada`). Vale também sem
+  // trabalho com nome ("Trabalho espiritual", Pix pela chave): em 18/12/2026 a Barbara pagou R$ 10 de entrada e recebeu
+  // as três noites, porque o bloco só entrava para os trabalhos com guia.
+  if (trabalhoPago !== null || restanteDoTurno !== null) blocoDaEntrega += blocoDaEntregaDaEntrada(restanteDoTurno);
   // Quem quer pagar e o Pix não funcionou: código novo + o link que tem o Pix com botão de copiar
   // (`lib/pagamentos/pix-que-nao-colou.ts`).
   if (!semBlocosDePreco) blocoDaEntrega += blocoDoPixQueNaoColou(openingContext.context.messages, new Date(), { chaveDaEmpresa: agentConfig?.pricing?.pix_key?.primary ? chaveParaCopiar(agentConfig.pricing.pix_key) : null });
@@ -5310,6 +5340,25 @@ async function executarTurnoDoAgente(
           if (pagamentoNaoConfereNoTurno && !comprovanteConfirmado && anunciaPagamentoRecebido(corpoDaAgente)) {
             runLog.warn('a mensagem diz que o pagamento caiu, sem pagamento novo — envio recusado', {});
             return { ok: false, error: { code: 'pagamento_anunciado_sem_pagamento', message: RECUSA_DO_PAGAMENTO_ANUNCIADO } };
+          }
+          // O RESTANTE ANUNCIADO SEM PAGAMENTO (20/12/2026, Carmen): a entrada de R$ 65 registrada à mão foi lida como o
+          // restante de R$ 65. Com restante em aberto no registro, dizer que ele caiu é recusado (comprovante do turno não).
+          if (!preview && restanteDoTurno !== null && !comprovanteConfirmado && anunciaRestantePago(corpoDaAgente)) {
+            runLog.warn('a mensagem diz que o restante caiu, com o restante em aberto — envio recusado', { restante_cents: restanteDoTurno });
+            return { ok: false, error: { code: 'restante_anunciado_sem_pagamento', message: recusaDoRestanteAnunciado(restanteDoTurno) } };
+          }
+          // ABRIR A MESA SEM O PAGAMENTO CAIR (21/12/2026, Elaine): a agente não diz que caiu, só lê a mesa cobrada.
+          // Pago há pouco (entrega pendente ou cobrança paga recente) não trava: ali abrir a mesa é a entrega certa. Nem a
+          // rodada de leitura em andamento (a grátis ou a da pergunta paga): ali as cartas saem pelo passo da leitura.
+          // Antes da leitura grátis encerrada, "eu abro a sua mesa agora" é a leitura grátis — só um Pix em aberto trava ali.
+          const leituraEmAndamento = passoDaLeituraNoTurno !== null && passoDaLeituraNoTurno.passo !== 'encerrada';
+          const leituraGratisFeita = passoDaLeituraNoTurno?.passo === 'encerrada';
+          if (
+            mesaSemPagamentoNoTurno && !comprovanteConfirmado && entregaPendenteDoTurno === null && pagoRecenteDoTurno === null &&
+            !leituraEmAndamento && (leituraGratisFeita || cobrancaRealPendenteNoTurno) && abreAMesaAgora(corpoDaAgente)
+          ) {
+            runLog.warn('a mensagem abre a mesa sem pagamento novo — envio recusado', {});
+            return { ok: false, error: { code: 'mesa_aberta_sem_pagamento', message: RECUSA_DA_MESA_SEM_PAGAMENTO } };
           }
           const perguntaAntesDoPix = preview ? null : perguntaAntesDoPixDaEntrada(body, entradaImediataDoTurno, corposEnviados);
           if (perguntaAntesDoPix) {
