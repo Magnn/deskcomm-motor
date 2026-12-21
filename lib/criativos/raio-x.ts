@@ -25,18 +25,25 @@ export interface FalaDoTrecho {
   texto: string;
 }
 
+/** Texto da visão: corta o que passar do teto em vez de recusar a análise inteira por uma frase longa. */
+const texto = (max: number) =>
+  z
+    .string()
+    .nullish()
+    .transform((v) => (v ?? "").trim().slice(0, max));
+
 const quadroSchema = z.object({
-  segundo: z.number().int().min(0).max(SEGUNDOS_DO_RAIO_X),
-  na_tela: z.string().max(300),
-  texto_na_tela: z.string().max(300).default(""),
+  segundo: z.coerce.number().int().min(0).max(SEGUNDOS_DO_RAIO_X),
+  na_tela: texto(300),
+  texto_na_tela: texto(300),
 });
 
 export const respostaDaVisaoSchema = z.object({
-  quadros: z.array(quadroSchema).max(SEGUNDOS_DO_RAIO_X + 1),
-  gancho: z.string().max(600),
-  no_segundo_da_queda: z.string().max(600),
-  por_que_perde: z.string().max(900),
-  proximo_roteiro: z.string().max(900),
+  quadros: z.array(quadroSchema).transform((q) => q.slice(0, SEGUNDOS_DO_RAIO_X + 1)),
+  gancho: texto(600),
+  no_segundo_da_queda: texto(600),
+  por_que_perde: texto(900),
+  proximo_roteiro: texto(900),
 });
 
 export type RespostaDaVisao = z.infer<typeof respostaDaVisaoSchema>;
@@ -134,10 +141,18 @@ export async function fazerRaioX(
       }
     }
 
-    const resposta = await deps.olhar(folha, "image/jpeg", perguntaDoRaioX({ ...e, falas }));
-    const lida = lerRespostaDaVisao(resposta);
-    if (!lida) throw new RaioXFalhou("A visão da organização não devolveu a análise no formato esperado. Tente de novo.");
-    return { ...lida, falas };
+    const pergunta = perguntaDoRaioX({ ...e, falas });
+    // Medido em 21/12/2026: a reserva da visão (com o Gemini sobrecarregado) respondeu uma vez fora do formato e
+    // acertou na seguinte com a mesma folha. Uma segunda pergunta custa menos que a pessoa pedir de novo.
+    let resposta = "";
+    for (let tentativa = 0; tentativa < 2; tentativa += 1) {
+      resposta = await deps.olhar(folha, "image/jpeg", pergunta);
+      const lida = lerRespostaDaVisao(resposta);
+      if (lida) return { ...lida, falas };
+    }
+    throw new RaioXFalhou("A visão da organização não devolveu a análise no formato esperado. Tente de novo.", {
+      cause: resposta.slice(0, 300),
+    });
   } finally {
     await rm(dir, { recursive: true, force: true });
   }

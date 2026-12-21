@@ -17,6 +17,22 @@ describe("raio-x do vídeo", () => {
     expect(lida?.quadros[0]?.texto_na_tela).toBe("Ele sumiu?");
   });
 
+  it("corta texto longo e aceita texto_na_tela nulo em vez de recusar a análise", () => {
+    const lida = lerRespostaDaVisao(JSON.stringify({ ...RESPOSTA, por_que_perde: "x".repeat(2000), quadros: [{ segundo: "3", na_tela: "a", texto_na_tela: null }] }));
+    expect(lida?.por_que_perde).toHaveLength(900);
+    expect(lida?.quadros[0]).toEqual({ segundo: 3, na_tela: "a", texto_na_tela: "" });
+  });
+
+  it("pergunta de novo uma vez quando a visão responde fora do formato", async () => {
+    const { writeFile } = await import("node:fs/promises");
+    const { join } = await import("node:path");
+    const runFfmpeg = async (args: string[], cwd: string) => writeFile(join(cwd, args[args.length - 1]!), Buffer.alloc(500, 1));
+    const olhar = vi.fn().mockResolvedValueOnce("desculpe, não sei").mockResolvedValueOnce(JSON.stringify(RESPOSTA));
+    const r = await fazerRaioX(Buffer.from("mp4"), { nome: "A4", curva: [], segundoDaQueda: null }, { transcriber: { transcribe: async () => "" }, olhar, runFfmpeg });
+    expect(olhar).toHaveBeenCalledTimes(2);
+    expect(r.gancho).toBe(RESPOSTA.gancho);
+  });
+
   it("recusa resposta fora do formato", () => {
     expect(lerRespostaDaVisao("não consegui ver")).toBeNull();
     expect(lerRespostaDaVisao('{"gancho": 3}')).toBeNull();
