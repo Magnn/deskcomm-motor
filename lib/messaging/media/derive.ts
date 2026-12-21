@@ -10,7 +10,8 @@ const MAX_DERIVED_CHARS = 8000;
 
 export interface DeriveDeps {
   transcriber: TranscriptionProvider;
-  describeImage(buffer: Buffer, mime: string): Promise<string>;
+  /** `pergunta` troca a descrição padrão (o raio-x do vídeo pergunta outra coisa à mesma visão). */
+  describeImage(buffer: Buffer, mime: string, pergunta?: string): Promise<string>;
   extractPdf(buffer: Buffer): Promise<string>;
   /** Onda 3.1: derivação de vídeo (ffmpeg → áudio+frames). Ausente = vídeo não derivado. */
   deriveVideo?: (buffer: Buffer, mime: string) => Promise<string>;
