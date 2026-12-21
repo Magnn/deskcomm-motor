@@ -78,7 +78,7 @@ export function MeditacaoDaSemana({ m, tx }: { m: MeditacaoNaArea; tx: TextosDaM
         <Headphones className="mr-1.5 inline size-3.5 align-[-2px]" aria-hidden />
         {tx.sobretitulo} · {tx.minutos.replace("{n}", String(m.minutos))}
       </p>
-      <h3 className={`${SERIF} mt-2 text-[24px] leading-tight text-[#f6e3a8]`}>{m.titulo}</h3>
+      <h3 className={`${SERIF} mt-2 text-[24px] leading-tight text-[#f1e7d0]`}>{m.titulo}</h3>
       <p className={`mt-1 ${DETALHE}`}>{m.feitaCom}</p>
 
       {falhou ? (
@@ -90,7 +90,7 @@ export function MeditacaoDaSemana({ m, tx }: { m: MeditacaoNaArea; tx: TextosDaM
             onClick={alternar}
             disabled={!link}
             aria-label={!link ? tx.preparando : tocando ? tx.pausar : tx.ouvir}
-            className="grid size-14 shrink-0 place-items-center rounded-full bg-gradient-to-b from-[#f4e2b4] to-[#d8b66a] text-[#1a1214] shadow-[0_10px_30px_-10px_#e2c47a] transition active:scale-95 disabled:opacity-70 motion-reduce:transition-none"
+            className="grid size-14 shrink-0 place-items-center rounded-full bg-gradient-to-b from-[#f4e2b4] to-[#d8b66a] text-[#0f231e] shadow-[0_10px_30px_-10px_#e7d9b8] transition active:scale-95 disabled:opacity-70 motion-reduce:transition-none"
             data-testid="area-meditacao-tocar"
           >
             {!link ? <Loader2 className="size-5 animate-spin" aria-hidden /> : tocando ? <Pause className="size-5" aria-hidden /> : <Play className="ml-0.5 size-5" aria-hidden />}
@@ -98,15 +98,15 @@ export function MeditacaoDaSemana({ m, tx }: { m: MeditacaoNaArea; tx: TextosDaM
           <div className="min-w-0 flex-1">
             <p className="text-sm font-semibold text-[#f2eadb]">{!link ? tx.preparando : tocando ? tx.pausar : tx.ouvir}</p>
             <div className="mt-2 h-1 overflow-hidden rounded-full bg-white/10">
-              <div className="h-full rounded-full bg-[#e2c47a] transition-[width] duration-500" style={{ width: `${Math.round(progresso * 100)}%` }} />
+              <div className="h-full rounded-full bg-[#e7d9b8] transition-[width] duration-500" style={{ width: `${Math.round(progresso * 100)}%` }} />
             </div>
           </div>
         </div>
       )}
 
       <details className="mt-4">
-        <summary className="cursor-pointer text-sm font-semibold text-[#e2c47a]">{tx.lerTexto}</summary>
-        <div className="mt-3 space-y-2 text-[15px] leading-relaxed text-[#cdbfaa]">
+        <summary className="cursor-pointer text-sm font-semibold text-[#e7d9b8]">{tx.lerTexto}</summary>
+        <div className="mt-3 space-y-2 text-[15px] leading-relaxed text-[#c4d3c5]">
           {m.trechos.map((t, i) => (
             <p key={i}>{t}</p>
           ))}

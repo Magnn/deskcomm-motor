@@ -7,7 +7,7 @@
  *
  * Vem de `dist/ssr` porque a área é quase toda componente de servidor; o desenho é o mesmo no navegador.
  */
-import type { ComponentType, CSSProperties } from "react";
+import type { ComponentType, CSSProperties, ReactNode, SVGProps } from "react";
 import type { Icon, IconProps, IconWeight } from "@phosphor-icons/react";
 import {
   ArrowCounterClockwise,
@@ -190,3 +190,68 @@ export const IconeAnsiedade = daCasa(Spiral, "IconeAnsiedade");
 export const IconeTristeza = daCasa(CloudRain, "IconeTristeza");
 export const IconeRaiva = daCasa(Fire, "IconeRaiva");
 export const IconeSemEntender = daCasa(Compass, "IconeSemEntender");
+
+/**
+ * OS ÍCONES DESENHADOS PARA A CASA (marca de 20/12/2026): as cinco abas não usam pacote pronto. Cada um vem da
+ * mesa da cigana (a lua nascendo no horizonte, sem estrela ao lado: lua com estrela é símbolo do Islã, as cartas abertas, o olho com a fechadura, a conversa com a estrela, a
+ * pessoa com a lua), numa grade de 24, traço de 1,5 e pontas redondas. `strokeWidth` engrossa a aba aberta.
+ */
+function desenhado(nome: string, tracos: ReactNode): IconeDaArea {
+  const C = ({ strokeWidth, weight: _peso, size, color, mirrored: _m, alt: _a, children: _c, ...props }: PropsDoIcone) => (
+    <svg
+      viewBox="0 0 24 24"
+      width={size ?? "1em"}
+      height={size ?? "1em"}
+      fill="none"
+      stroke={color ?? "currentColor"}
+      strokeWidth={strokeWidth ? Math.min(Number(strokeWidth), 2) : 1.5}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      {...(props as SVGProps<SVGSVGElement>)}
+    >
+      {tracos}
+    </svg>
+  );
+  C.displayName = nome;
+  return C;
+}
+
+export const IconeHoje = desenhado(
+  "IconeHoje",
+  <>
+    <path d="M3 18.5h18" />
+    <path d="M16.2 14.5a6.2 6.2 0 1 1-6.9-8.8 5 5 0 0 0 6.9 8.8z" />
+  </>,
+);
+export const IconeLeituras = desenhado(
+  "IconeLeituras",
+  <>
+    <rect x="8.6" y="3.5" width="6.8" height="11" rx="1.2" />
+    <path d="M7.2 6.1 4.4 7a1.2 1.2 0 0 0-.8 1.5l2.6 8.1a1.2 1.2 0 0 0 1.5.8l3-.9" />
+    <path d="M16.8 6.1l2.8.9a1.2 1.2 0 0 1 .8 1.5l-2.6 8.1a1.2 1.2 0 0 1-1.5.8l-3-.9" />
+    <path d="M5 20.5h14" />
+  </>,
+);
+export const IconeGuias = desenhado(
+  "IconeGuias",
+  <>
+    <path d="M2.5 12S6 6 12 6s9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6z" />
+    <circle cx="12" cy="11.2" r="1.7" />
+    <path d="M11.4 12.6h1.2l.5 2.2h-2.2z" />
+  </>,
+);
+export const IconeConversa = desenhado(
+  "IconeConversa",
+  <>
+    <path d="M20.5 11.5c0 4-3.8 7-8.5 7-1.2 0-2.3-.2-3.3-.5L4 19.5l1.3-3.6A6.6 6.6 0 0 1 3.5 11.5c0-4 3.8-7 8.5-7s8.5 3 8.5 7z" />
+    <path d="M12 8.6l.7 1.6 1.6.7-1.6.7-.7 1.6-.7-1.6-1.6-.7 1.6-.7z" />
+  </>,
+);
+export const IconeVoce = desenhado(
+  "IconeVoce",
+  <>
+    <circle cx="12" cy="9" r="3.6" />
+    <path d="M5 20.5c1.1-3.6 3.8-5.4 7-5.4s5.9 1.8 7 5.4" />
+    <path d="M17.8 3.6a2.6 2.6 0 1 0 2.6 3.4 2 2 0 0 1-2.6-3.4z" />
+  </>,
+);

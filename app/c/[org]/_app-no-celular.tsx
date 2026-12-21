@@ -106,11 +106,11 @@ export function ComoInstalar({ aparelho, ti }: { aparelho: Aparelho; ti: TextosD
       <ol className="mt-3 space-y-2 text-left" data-testid="app-como-instalar">
         {passos.map(({ icone: Icone, texto }, i) => (
           <li key={texto} className="flex items-center gap-3 rounded-xl bg-white/5 p-3 text-[15px] text-[#efe5d3]">
-            <span className="grid size-8 shrink-0 place-items-center rounded-full bg-[#c9a54e]/15 text-[13px] font-semibold text-[#e2c47a]" aria-hidden>
+            <span className="grid size-8 shrink-0 place-items-center rounded-full bg-[#e7d9b8]/15 text-[13px] font-semibold text-[#e7d9b8]" aria-hidden>
               {i + 1}
             </span>
             <span className="min-w-0 flex-1">{texto}</span>
-            <Icone className="size-5 shrink-0 text-[#e2c47a]" aria-hidden />
+            <Icone className="size-5 shrink-0 text-[#e7d9b8]" aria-hidden />
           </li>
         ))}
       </ol>
@@ -123,7 +123,7 @@ export function ComoInstalar({ aparelho, ti }: { aparelho: Aparelho; ti: TextosD
         <button
           type="button"
           onClick={() => void copyToClipboard(window.location.href).then((ok) => setCopiado(ok))}
-          className="mt-3 inline-flex h-11 items-center gap-2 rounded-full border border-[#c9a54e]/60 px-5 text-sm font-semibold text-[#f0dca8]"
+          className="mt-3 inline-flex h-11 items-center gap-2 rounded-full border border-[#e7d9b8]/60 px-5 text-sm font-semibold text-[#efe3c4]"
         >
           {copiado ? <Check className="size-4" aria-hidden /> : <Copy className="size-4" aria-hidden />}
           {copiado ? ti.copiado : ti.copiar}
@@ -198,7 +198,7 @@ export function InstalarApp({ slug, ti }: { slug: string; ti: TextosDoInstalar }
         <button
           type="button"
           onClick={() => void instalarAgora()}
-          className="mt-4 inline-flex h-12 items-center gap-2 rounded-full bg-[#c9a54e] px-6 text-[16px] font-semibold text-[#1a1214]"
+          className="mt-4 inline-flex h-12 items-center gap-2 rounded-full bg-[#e7d9b8] px-6 text-[16px] font-semibold text-[#0f231e]"
           data-testid="app-instalar-botao"
         >
           <Download className="size-5" aria-hidden />
@@ -213,7 +213,7 @@ export function InstalarApp({ slug, ti }: { slug: string; ti: TextosDoInstalar }
             contar("app_instalar_tocado");
             setAbriu(true);
           }}
-          className="mt-4 inline-flex h-12 items-center gap-2 rounded-full bg-[#c9a54e] px-6 text-[16px] font-semibold text-[#1a1214]"
+          className="mt-4 inline-flex h-12 items-center gap-2 rounded-full bg-[#e7d9b8] px-6 text-[16px] font-semibold text-[#0f231e]"
           data-testid="app-instalar-como"
         >
           <Download className="size-5" aria-hidden />

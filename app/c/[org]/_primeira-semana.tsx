@@ -40,7 +40,7 @@ function irAoBloco(testId: string) {
   el.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center" });
 }
 
-const BOTAO_DO_PASSO = "mt-4 inline-flex h-12 items-center justify-center rounded-full bg-[#c9a54e] px-6 text-[16px] font-semibold text-[#1a1214] transition active:scale-[0.98]";
+const BOTAO_DO_PASSO = "mt-4 inline-flex h-12 items-center justify-center rounded-full bg-[#e7d9b8] px-6 text-[16px] font-semibold text-[#0f231e] transition active:scale-[0.98]";
 
 export function PrimeiraSemanaNaArea({ s, guia, tx }: { s: PrimeiraSemana; guia: string; tx: TextosDaPrimeiraSemana }) {
   const g = (x: string) => x.replaceAll("{guia}", guia);
@@ -59,7 +59,7 @@ export function PrimeiraSemanaNaArea({ s, guia, tx }: { s: PrimeiraSemana; guia:
       <p className={SOBRETITULO}>{tx.sobretitulo.replace("{n}", String(s.dia)).replace("{total}", String(s.total))}</p>
       <ol className="mt-3 flex gap-1.5" aria-hidden>
         {s.passos.map((x, i) => (
-          <li key={x.passo} className={`h-1.5 flex-1 rounded-full ${x.feito ? "bg-[#c9a54e]" : i === s.dia - 1 ? "bg-[#c9a54e]/40" : "bg-white/10"}`} />
+          <li key={x.passo} className={`h-1.5 flex-1 rounded-full ${x.feito ? "bg-[#e7d9b8]" : i === s.dia - 1 ? "bg-[#e7d9b8]/40" : "bg-white/10"}`} />
         ))}
       </ol>
       {s.completa ? (
@@ -75,7 +75,7 @@ export function PrimeiraSemanaNaArea({ s, guia, tx }: { s: PrimeiraSemana; guia:
           <h2 className={`${SERIF} mt-4 text-[22px] leading-snug`}>{g(hoje.titulo)}</h2>
           <p className={`mt-2 ${TEXTO_SUAVE}`}>{g(hoje.porque)}</p>
           {s.deHoje.feito ? (
-            <p className="mt-4 text-[15px] text-[#cdbfaa]" data-testid="area-primeira-semana-feito">
+            <p className="mt-4 text-[15px] text-[#c4d3c5]" data-testid="area-primeira-semana-feito">
               <span className="inline-flex items-center gap-1.5 font-semibold text-[#8fd6a8]">
                 <Check className="size-4" aria-hidden />
                 {tx.feito}
