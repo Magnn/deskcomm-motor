@@ -53,13 +53,13 @@ export async function GET(req: NextRequest, { params }: Ctx): Promise<Response> 
           alignItems: "center",
           justifyContent: "space-between",
           padding: "90px 90px 80px",
-          background: "linear-gradient(170deg, #2a1f4d 0%, #1a1214 62%, #120d24 100%)",
+          background: "linear-gradient(170deg, #2a1f4d 0%, #0f231e 62%, #120d24 100%)",
           color: "#f6f0e4",
         }}
       >
         <div style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
-          <div style={{ fontSize: 30, letterSpacing: 8, color: "#c9a54e", textTransform: "uppercase" }}>{titulo}</div>
-          <div style={{ marginTop: 26, fontSize: 50, color: "#d8cbb5", textAlign: "center" }}>{cabecalho}</div>
+          <div style={{ fontSize: 30, letterSpacing: 8, color: "#e7d9b8", textTransform: "uppercase" }}>{titulo}</div>
+          <div style={{ marginTop: 26, fontSize: 50, color: "#d9e2d6", textAlign: "center" }}>{cabecalho}</div>
         </div>
 
         {foto ? (
@@ -71,13 +71,13 @@ export async function GET(req: NextRequest, { params }: Ctx): Promise<Response> 
               width: 380,
               height: 600,
               borderRadius: 28,
-              border: "3px solid #c9a54e",
+              border: "3px solid #e7d9b8",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
-              background: `radial-gradient(circle, ${cor}55 0%, rgba(26,18,20,0) 70%)`,
+              background: `radial-gradient(circle, ${cor}55 0%, rgba(15,35,30,0) 70%)`,
               fontSize: 150,
-              color: "#e2c47a",
+              color: "#e7d9b8",
             }}
           >
             ✦
@@ -85,15 +85,15 @@ export async function GET(req: NextRequest, { params }: Ctx): Promise<Response> 
         )}
 
         <div style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
-          <div style={{ fontSize: 72, color: "#f0dca8" }}>{t(carta.nome)}</div>
+          <div style={{ fontSize: 72, color: "#efe3c4" }}>{t(carta.nome)}</div>
           <div style={{ marginTop: 18, fontSize: 36, lineHeight: 1.35, textAlign: "center", color: "#ece4f7", maxWidth: 880 }}>
             {t(MENSAGEM_DO_DIA[carta.id] ?? "")}
           </div>
         </div>
 
-        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", fontSize: 28, color: "#bfb09c" }}>
+        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", fontSize: 28, color: "#b9cbb9" }}>
           <span>{t("Tire a sua em")}</span>
-          <span style={{ marginTop: 6, fontSize: 32, color: "#f0dca8" }}>{endereco}</span>
+          <span style={{ marginTop: 6, fontSize: 32, color: "#efe3c4" }}>{endereco}</span>
         </div>
       </div>
     ),

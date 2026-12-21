@@ -11,14 +11,14 @@
  * "voltar" do celular não tira a pessoa da área.
  */
 import * as React from "react";
-import { Cartas, MessagesSquare, Moon, UserRound, UsersRound } from "@/components/area/icones";
+import { IconeConversa, IconeGuias, IconeHoje, IconeLeituras, IconeVoce } from "@/components/area/icones";
 
 import { ABAS_DA_AREA, abaValida, type AbaDaArea } from "@/lib/area-do-cliente/abas";
 
 export type { AbaDaArea };
 
 
-const ICONE = { hoje: Moon, trabalho: UserRound, conversa: MessagesSquare, explorar: Cartas, catalogo: UsersRound } as const;
+const ICONE = { hoje: IconeHoje, trabalho: IconeVoce, conversa: IconeConversa, explorar: IconeLeituras, catalogo: IconeGuias } as const;
 
 /** Um link ou botão de dentro de uma aba que leva para outra (ex.: "Responder" na aba Hoje). */
 export const IrParaAba = React.createContext<(aba: AbaDaArea) => void>(() => {});
@@ -170,7 +170,7 @@ export function AbasDaArea({
         <div
           role="tablist"
           aria-label={rotuloDaBarra}
-          className={`pointer-events-auto flex items-center gap-0.5 rounded-full border border-[#d5bc83]/20 bg-[#1a1214]/85 shadow-[0_18px_40px_-14px_rgba(0,0,0,0.95)] backdrop-blur-xl transition-[padding] duration-300 motion-reduce:transition-none ${compacta ? "p-1" : "p-1.5"}`}
+          className={`pointer-events-auto flex items-center gap-0.5 rounded-full border border-[#d9cba8]/20 bg-[#0f231e]/85 shadow-[0_18px_40px_-14px_rgba(0,0,0,0.95)] backdrop-blur-xl transition-[padding] duration-300 motion-reduce:transition-none ${compacta ? "p-1" : "p-1.5"}`}
         >
           {ABAS_DA_AREA.map((a) => {
             const Icone = ICONE[a];
@@ -196,12 +196,12 @@ export function AbasDaArea({
                 className={`flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full text-[13px] font-semibold transition-all duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 active:scale-95 motion-reduce:transition-none ${
                   compacta ? "px-3 py-2" : ativa ? "px-4 py-3" : "px-3 py-3"
                 }`}
-                style={ativa ? { background: cor, color: "#1a1214", outlineColor: cor } : { color: "#a8998a", outlineColor: cor }}
+                style={ativa ? { background: cor, color: "#0f231e", outlineColor: cor } : { color: "#9db5a6", outlineColor: cor }}
                 data-testid={`area-botao-aba-${a}`}
               >
                 <Icone
                   className={`size-[22px] shrink-0 transition-transform duration-500 [transition-timing-function:cubic-bezier(.3,1.6,.5,1)] motion-reduce:transition-none ${ativa ? "-rotate-6 scale-110" : ""}`}
-                  strokeWidth={ativa ? 2.25 : 1.75}
+                  strokeWidth={ativa ? 1.9 : 1.5}
                   aria-hidden
                 />
                 {/* O nome só aparece na aba aberta; nas outras fica para o leitor de tela (o botão nunca fica sem nome). */}

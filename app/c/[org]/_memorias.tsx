@@ -27,18 +27,18 @@ export function MemoriasDaArea({ entradas, tag, fuso, titulo, recentes, vazio }:
     <section className={CARTAO} data-testid="area-memorias">
       <div className="flex items-center justify-between gap-3">
         <p className={SOBRETITULO}>{recentes}</p>
-        <LockKeyhole className="size-4 text-[#b89cff]" aria-hidden />
+        <LockKeyhole className="size-4 text-[#e7d9b8]" aria-hidden />
       </div>
-      <h2 className={`${SERIF} mt-2 flex items-center gap-3 text-[27px]`}><BookOpen className="size-5 text-[#b89cff]" aria-hidden />{titulo}</h2>
+      <h2 className={`${SERIF} mt-2 flex items-center gap-3 text-[27px]`}><BookOpen className="size-5 text-[#e7d9b8]" aria-hidden />{titulo}</h2>
       {lista.length ? (
         <ol className="mt-5 space-y-4">
-          {lista.map((m) => <li key={m.id} className="relative border-l border-[#b89cff]/30 pl-4">
-            <span aria-hidden className="absolute -left-[3px] top-2 size-[5px] rounded-full bg-[#b89cff]" />
+          {lista.map((m) => <li key={m.id} className="relative border-l border-[#e7d9b8]/30 pl-4">
+            <span aria-hidden className="absolute -left-[3px] top-2 size-[5px] rounded-full bg-[#e7d9b8]" />
             <time dateTime={m.quando} className="text-xs text-[#baadca]">{new Intl.DateTimeFormat(tag, { timeZone: fuso, day: "numeric", month: "long" }).format(new Date(m.quando))}</time>
             <p className={`${SERIF} mt-1 whitespace-pre-line text-[18px] leading-relaxed text-[#efe6d6] [overflow-wrap:anywhere]`}>{m.texto}</p>
           </li>)}
         </ol>
-      ) : <p className="mt-3 text-[15px] leading-relaxed text-[#cdbfaa]">{vazio}</p>}
+      ) : <p className="mt-3 text-[15px] leading-relaxed text-[#c4d3c5]">{vazio}</p>}
     </section>
   );
 }

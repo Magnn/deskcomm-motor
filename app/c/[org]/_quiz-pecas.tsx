@@ -25,9 +25,9 @@ export function FotoDaGuia(props: { url: string | null; nome?: string | null; ta
   const t = props.tamanho ?? 64;
   return (
     <span className="relative inline-block shrink-0" style={{ width: t, height: t }}>
-      {props.pulsando ? <span className="absolute inset-0 animate-ping rounded-full bg-[#e2c47a]/30" /> : null}
+      {props.pulsando ? <span className="absolute inset-0 animate-ping rounded-full bg-[#e7d9b8]/30" /> : null}
       {/* eslint-disable-next-line @next/next/no-img-element -- imagem do Storage da instalação, tamanho fixo */}
-      <img src={props.url} alt={props.nome ?? ""} width={t} height={t} className="relative h-full w-full rounded-full object-cover ring-2 ring-[#e2c47a]/70" />
+      <img src={props.url} alt={props.nome ?? ""} width={t} height={t} className="relative h-full w-full rounded-full object-cover ring-2 ring-[#e7d9b8]/70" />
     </span>
   );
 }
@@ -36,7 +36,7 @@ export function FotoDaGuia(props: { url: string | null; nome?: string | null; ta
 export function VideoDaGuia(props: { url: string | null; capa?: string | null }) {
   if (!props.url) return null;
   return (
-    <div className="mx-auto mb-4 w-full max-w-[280px] overflow-hidden rounded-2xl border border-[#c9a54e]/25 bg-black shadow-[0_18px_40px_-24px_rgba(0,0,0,0.8)]">
+    <div className="mx-auto mb-4 w-full max-w-[280px] overflow-hidden rounded-2xl border border-[#e7d9b8]/25 bg-black shadow-[0_18px_40px_-24px_rgba(0,0,0,0.8)]">
       <video src={props.url} poster={props.capa ?? undefined} controls playsInline preload="metadata" className="aspect-[9/16] w-full object-cover" />
     </div>
   );
@@ -66,9 +66,9 @@ export function OutrasLeituras(props: { titulo: string; botao: string; itens: Ou
       <p className={SOBRETITULO}>{props.titulo}</p>
       <div className="mt-4 space-y-3">
         {props.itens.map((o) => (
-          <a key={o.href} href={o.href} className="block rounded-2xl border border-[#c9a54e]/20 bg-[#120d0e] p-4 hover:border-[#e2c47a]">
-            <span className={`${SERIF} block text-lg text-[#f6e3a8]`}>{o.titulo}</span>
-            <span className="mt-1 block text-[14px] text-[#cdbfaa]">{o.chamada}</span>
+          <a key={o.href} href={o.href} className="block rounded-2xl border border-[#e7d9b8]/20 bg-[#0d3229] p-4 hover:border-[#e7d9b8]">
+            <span className={`${SERIF} block text-lg text-[#f1e7d0]`}>{o.titulo}</span>
+            <span className="mt-1 block text-[14px] text-[#c4d3c5]">{o.chamada}</span>
             <span className="mt-3 inline-block rounded-full px-4 py-2 text-sm font-semibold text-white" style={{ background: props.cor }}>
               {props.botao} →
             </span>
@@ -114,13 +114,13 @@ export function PerguntaDoQuiz(props: {
       <div className="mt-6">
         <div className="grid grid-cols-5 gap-2">
           {p.opcoes.map((o) => (
-            <button key={o} className={`${OPCAO} border-[#c9a54e]/25 bg-[#120d0e] py-4 text-center text-xl hover:border-[#e2c47a]`} onClick={() => props.aoResponder(`${o} de ${p.opcoes.length}`)}>
+            <button key={o} className={`${OPCAO} border-[#e7d9b8]/25 bg-[#0d3229] py-4 text-center text-xl hover:border-[#e7d9b8]`} onClick={() => props.aoResponder(`${o} de ${p.opcoes.length}`)}>
               {o}
             </button>
           ))}
         </div>
         {p.rotulos ? (
-          <div className="mt-2 flex justify-between text-xs text-[#a8998a]">
+          <div className="mt-2 flex justify-between text-xs text-[#9db5a6]">
             <span>{tr(p.rotulos[0])}</span>
             <span>{tr(p.rotulos[1])}</span>
           </div>
@@ -137,9 +137,9 @@ export function PerguntaDoQuiz(props: {
         {p.opcoes.map((o) => {
           const on = marcadas.includes(o);
           return (
-            <button key={o} className={`${OPCAO} flex items-center justify-between gap-3 ${on ? "border-[#e2c47a] bg-[#2a1f3d]" : "border-[#c9a54e]/25 bg-[#120d0e]"}`} onClick={() => alternar(o)} aria-pressed={on}>
+            <button key={o} className={`${OPCAO} flex items-center justify-between gap-3 ${on ? "border-[#e7d9b8] bg-[#2a1f3d]" : "border-[#e7d9b8]/25 bg-[#0d3229]"}`} onClick={() => alternar(o)} aria-pressed={on}>
               <span>{tr(o)}</span>
-              <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border text-xs ${on ? "border-[#e2c47a] bg-[#e2c47a] text-[#1a1315]" : "border-[#a8998a]"}`}>{on ? "✓" : ""}</span>
+              <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border text-xs ${on ? "border-[#e7d9b8] bg-[#e7d9b8] text-[#113d33]" : "border-[#9db5a6]"}`}>{on ? "✓" : ""}</span>
             </button>
           );
         })}
@@ -152,7 +152,7 @@ export function PerguntaDoQuiz(props: {
   return (
     <div className="mt-5 space-y-3">
       {p.opcoes.map((o) => (
-        <button key={o} className={`${OPCAO} border-[#c9a54e]/25 bg-[#120d0e] hover:border-[#e2c47a]`} onClick={() => props.aoResponder(o)}>
+        <button key={o} className={`${OPCAO} border-[#e7d9b8]/25 bg-[#0d3229] hover:border-[#e7d9b8]`} onClick={() => props.aoResponder(o)}>
           {tr(o)}
         </button>
       ))}
@@ -165,7 +165,7 @@ export function Progresso(props: { atual: number; total: number; cor: string }) 
   return (
     <div className="mb-4 h-1.5 w-full overflow-hidden rounded-full bg-[#2a2245]" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
       {/* Dourado, como o resto do quiz: a cor de destaque (roxa) brigava com a noite e o ouro. */}
-      <div className="h-full rounded-full bg-gradient-to-r from-[#c9a54e] to-[#f0d896] transition-[width] duration-500" style={{ width: `${pct}%` }} />
+      <div className="h-full rounded-full bg-gradient-to-r from-[#e7d9b8] to-[#f0d896] transition-[width] duration-500" style={{ width: `${pct}%` }} />
     </div>
   );
 }
@@ -178,7 +178,7 @@ export interface TextosDaData {
   meses: string[];
 }
 
-const BOTAO_GRADE = "rounded-xl border border-[#c9a54e]/25 bg-[#120d0e] py-3 text-center text-[15px] text-[#f6f0e4] hover:border-[#e2c47a]";
+const BOTAO_GRADE = "rounded-xl border border-[#e7d9b8]/25 bg-[#0d3229] py-3 text-center text-[15px] text-[#f6f0e4] hover:border-[#e7d9b8]";
 
 /** Devolve "AAAA-MM-DD" quando a pessoa termina de tocar; cada etapa tem o seu "voltar". */
 export function SeletorDeData(props: { titulo: string; tx: TextosDaData; aoEscolher: (iso: string) => void }) {
@@ -192,10 +192,10 @@ export function SeletorDeData(props: { titulo: string; tx: TextosDaData; aoEscol
 
   return (
     <div>
-      <h2 className={`${SERIF} text-2xl text-[#f6e3a8]`}>{props.titulo}</h2>
+      <h2 className={`${SERIF} text-2xl text-[#f1e7d0]`}>{props.titulo}</h2>
       {mes === null ? (
         <>
-          <p className="mt-3 text-sm text-[#cdbfaa]">{props.tx.mes}</p>
+          <p className="mt-3 text-sm text-[#c4d3c5]">{props.tx.mes}</p>
           <div className="mt-2 grid grid-cols-3 gap-2">
             {props.tx.meses.map((m, i) => (
               <button key={m} className={BOTAO_GRADE} onClick={() => setMes(i + 1)}>
@@ -206,7 +206,7 @@ export function SeletorDeData(props: { titulo: string; tx: TextosDaData; aoEscol
         </>
       ) : dia === null ? (
         <>
-          <p className="mt-3 text-sm text-[#cdbfaa]">
+          <p className="mt-3 text-sm text-[#c4d3c5]">
             {props.tx.meses[mes - 1]} · {props.tx.dia}
           </p>
           <div className="mt-2 grid grid-cols-7 gap-1.5">
@@ -216,25 +216,25 @@ export function SeletorDeData(props: { titulo: string; tx: TextosDaData; aoEscol
               </button>
             ))}
           </div>
-          <button className="mt-3 text-sm text-[#e2c47a] underline" onClick={() => setMes(null)}>
+          <button className="mt-3 text-sm text-[#e7d9b8] underline" onClick={() => setMes(null)}>
             ← {props.tx.mes}
           </button>
         </>
       ) : (
         <>
-          <p className="mt-3 text-sm text-[#cdbfaa]">
+          <p className="mt-3 text-sm text-[#c4d3c5]">
             {dia} {props.tx.meses[mes - 1]} · {props.tx.decada}
           </p>
           <div className="mt-2 grid grid-cols-4 gap-2">
             {decadas.map((d) => (
-              <button key={d} className={`${BOTAO_GRADE} ${decada === d ? "border-[#e2c47a]" : ""}`} onClick={() => setDecada(d)}>
+              <button key={d} className={`${BOTAO_GRADE} ${decada === d ? "border-[#e7d9b8]" : ""}`} onClick={() => setDecada(d)}>
                 {d}
               </button>
             ))}
           </div>
           {decada !== null && (
             <>
-              <p className="mt-4 text-sm text-[#cdbfaa]">{props.tx.ano}</p>
+              <p className="mt-4 text-sm text-[#c4d3c5]">{props.tx.ano}</p>
               <div className="mt-2 grid grid-cols-5 gap-2">
                 {Array.from({ length: 10 }, (_, i) => decada + i)
                   .filter((a) => a <= anoAtual - 14)
@@ -255,7 +255,7 @@ export function SeletorDeData(props: { titulo: string; tx: TextosDaData; aoEscol
               </div>
             </>
           )}
-          <button className="mt-3 text-sm text-[#e2c47a] underline" onClick={() => setDia(null)}>
+          <button className="mt-3 text-sm text-[#e7d9b8] underline" onClick={() => setDia(null)}>
             ← {props.tx.dia}
           </button>
         </>
@@ -272,8 +272,8 @@ export function Interludio(props: { frase: string; assinatura: string; botao: st
           <FotoDaGuia url={props.foto} nome={props.assinatura} tamanho={72} />
         </div>
       ) : null}
-      <p className={`${SERIF} text-xl leading-relaxed text-[#f6e3a8]`}>“{props.frase}”</p>
-      <p className="mt-3 text-sm text-[#c9a54e]">— {props.assinatura}</p>
+      <p className={`${SERIF} text-xl leading-relaxed text-[#f1e7d0]`}>“{props.frase}”</p>
+      <p className="mt-3 text-sm text-[#e7d9b8]">— {props.assinatura}</p>
       <button className="mt-6 w-full rounded-full px-6 py-4 text-base font-semibold text-white shadow-lg" style={{ background: props.cor }} onClick={props.aoContinuar}>
         {props.botao}
       </button>
@@ -306,12 +306,12 @@ export function TelaDeCalculo(props: { titulo: string; linhas: string[]; aoTermi
       <p className={SOBRETITULO}>{props.titulo}</p>
       <ul className="mt-4 space-y-3">
         {linhas.slice(0, vistas).map((l) => (
-          <li key={l} className="flex gap-2 border-b border-[#c9a54e]/10 pb-2 text-[15px] text-[#f6f0e4]">
+          <li key={l} className="flex gap-2 border-b border-[#e7d9b8]/10 pb-2 text-[15px] text-[#f6f0e4]">
             <span className="text-[#7fd1a0]">✓</span>
             <span>{l}</span>
           </li>
         ))}
-        {vistas < linhas.length && <li className="animate-pulse text-[15px] text-[#a8998a]">…</li>}
+        {vistas < linhas.length && <li className="animate-pulse text-[15px] text-[#9db5a6]">…</li>}
       </ul>
     </div>
   );
