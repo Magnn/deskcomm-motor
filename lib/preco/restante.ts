@@ -77,14 +77,29 @@ export function restanteSemRetorno(
 }
 
 /**
- * A conversa CHAMOU o pagamento de entrada: o Pix saiu como "(Entrada)" ou a agente falou do restante. Aí o valor pago
- * não é venda fechada num degrau. Medido em 19/12/2026 (Pedro): "uma entrada de R$ 50 … ficam R$ 80 de restante", e os
- * R$ 50 caíam no degrau de R$ 50 — sem restante, as três noites saíram pela entrada. Pura.
+ * Os degraus que a conversa chamou de ENTRADA, amarrados ao valor: "entrada de R$ 50", "R$ 50 (Entrada)", "entra com
+ * R$ 50" ou "restante de R$ 80" (lista − degrau). Esses deixam de fechar a venda. Medido em 19/12/2026 (Pedro): "uma
+ * entrada de R$ 50 … ficam R$ 80 de restante", e os R$ 50 caíam no degrau de R$ 50 — sem restante, as três noites saíram
+ * pela entrada. A menção solta ("dá pra começar com uma entrada e o restante depois") não tira degrau nenhum: em 30 dias,
+ * 6 de 25 conversas com degrau pago só tinham essa oferta genérica. Pura.
  */
-const ENTRADA_DITA = /\(\s*entrada\s*\)|\bentrada\b[\s\S]{0,200}\brestante\b|\brestante\s+(?:de\s+)?\*?R\$\s*\d|R\$\s*\d+\*?\s+de\s+restante\b/i;
-
-export function entradaDitaNaConversa(falas: ReadonlyArray<{ direction: string; body?: string | null }>): boolean {
-  return falas.some((f) => f.direction === "outbound" && ENTRADA_DITA.test(f.body ?? ""));
+export function degrausSemEntradaDita(
+  falas: ReadonlyArray<{ direction: string; body?: string | null }>,
+  listPriceCents: number,
+  degrausCents: readonly number[],
+): number[] {
+  const dela = falas.filter((f) => f.direction === "outbound").map((f) => f.body ?? "");
+  const valor = (cents: number) => `\\*?R\\$\\s?${cents / 100}(?:,00)?\\*?(?![\\d,])`;
+  return degrausCents.filter((d) => {
+    if (d % 100 !== 0 || (listPriceCents - d) % 100 !== 0 || d >= listPriceCents) return true;
+    const pago = valor(d);
+    const falta = valor(listPriceCents - d);
+    const dita = new RegExp(
+      `\\bentrada\\s+de\\s+${pago}|${pago}\\s*\\(\\s*entrada\\s*\\)|\\bentra\\s+com\\s+${pago}|\\brestante\\s+(?:de\\s+)?${falta}|${falta}\\s+de\\s+restante\\b|${falta}\\s*\\(\\s*restante\\s*\\)`,
+      "i",
+    );
+    return !dela.some((b) => dita.test(b));
+  });
 }
 
 /**
