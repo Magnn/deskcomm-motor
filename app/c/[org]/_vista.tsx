@@ -115,7 +115,7 @@ export function VistaDeEntrada({ classeDaFonte, slug, cor, titulo, t, tx, link, 
       </header>
       <div className="relative mx-auto -mt-16 max-w-md px-4 pb-16">
         {link === "vencido" || link === "invalido" ? (
-          <p className="mb-4 rounded-3xl border border-[#c9a54e]/40 bg-[#c9a54e]/10 px-5 py-4 text-[15px] text-[#f0d79a]" data-testid="area-link-recusado">
+          <p className="mb-4 rounded-3xl border border-[#e7d9b8]/40 bg-[#e7d9b8]/10 px-5 py-4 text-[15px] text-[#f0d79a]" data-testid="area-link-recusado">
             {link === "vencido"
               ? t("Este link de acesso venceu. Entre com o seu e-mail abaixo, ou peça um link novo para a gente.")
               : t("Este link de acesso não vale mais. Entre com o seu e-mail abaixo, ou peça um link novo para a gente.")}
@@ -124,20 +124,20 @@ export function VistaDeEntrada({ classeDaFonte, slug, cor, titulo, t, tx, link, 
         {/* 16/12/2026: o WhatsApp é o caminho principal — só 83 de 356 pagantes tinham e-mail. O texto pronto faz a agente
             mandar o link na hora (`pediuOLinkDaArea`, lib/area-do-cliente/link-na-conversa.ts). */}
         {whatsapp ? (
-          <div className="mb-6 rounded-3xl border border-[#c9a54e]/25 bg-[#1a1214]/90 p-5 text-center shadow-[0_18px_40px_-24px_rgba(0,0,0,0.9)]">
+          <div className="mb-6 rounded-3xl border border-[#e7d9b8]/25 bg-[#0f231e]/90 p-5 text-center shadow-[0_18px_40px_-24px_rgba(0,0,0,0.9)]">
             <a
               href={`https://wa.me/${whatsapp}?text=${encodeURIComponent(t("Quero entrar na minha área do {nome}").replace("{nome}", titulo))}`}
-              className="flex min-h-14 items-center justify-center gap-2 rounded-full px-6 text-[17px] font-semibold text-[#1a1214] transition active:scale-[0.98]"
+              className="flex min-h-14 items-center justify-center gap-2 rounded-full px-6 text-[17px] font-semibold text-[#0f231e] transition active:scale-[0.98]"
               style={{ backgroundColor: OURO }}
               data-testid="area-entrar-whatsapp"
             >
               <MessageCircle className="size-5" aria-hidden />
               {t("Entrar pelo WhatsApp")}
             </a>
-            <p className="mt-3 text-[15px] leading-snug text-[#cdbfaa]">{t("Você recebe o seu link de entrada na conversa, sem senha.")}</p>
+            <p className="mt-3 text-[15px] leading-snug text-[#c4d3c5]">{t("Você recebe o seu link de entrada na conversa, sem senha.")}</p>
           </div>
         ) : null}
-        {whatsapp ? <p className="mb-3 text-center text-[15px] text-[#cdbfaa]">{t("Ou entre com o seu e-mail")}</p> : null}
+        {whatsapp ? <p className="mb-3 text-center text-[15px] text-[#c4d3c5]">{t("Ou entre com o seu e-mail")}</p> : null}
         <div className="[&>div]:mt-0">
           <EntrarNaArea slug={slug} cor={OURO} tx={tx} google={google} googleFalhou={googleFalhou} />
         </div>
@@ -147,7 +147,7 @@ export function VistaDeEntrada({ classeDaFonte, slug, cor, titulo, t, tx, link, 
             className="mt-6 block rounded-3xl border border-white/10 bg-white/[0.04] px-5 py-4 text-center transition hover:bg-white/[0.07]"
             data-testid="area-entrada-comecar"
           >
-            <span className="block text-[15px] text-[#cdbfaa]">{t("Ainda não tem a sua área?")}</span>
+            <span className="block text-[15px] text-[#c4d3c5]">{t("Ainda não tem a sua área?")}</span>
             <span className="mt-1 block text-[16px] font-semibold" style={{ color: OURO }}>
               {t("Comece pela sua descoberta")} →
             </span>
@@ -375,7 +375,7 @@ export function VistaDaArea(p: VistaDaAreaProps) {
             {/* O saldo à vista no alto, sempre — como nos aplicativos do ramo. */}
             {p.carteira ? <CreditosNoTopo inicial={p.carteira.saldo} rotulo={p.tr.creditos} /> : null}
           </div>
-          <p className="mt-5 text-[11px] font-medium uppercase tracking-[0.18em] text-[#cdbfaa]">
+          <p className="mt-5 text-[11px] font-medium uppercase tracking-[0.18em] text-[#c4d3c5]">
             <time dateTime={p.agora.toISOString()}>{new Intl.DateTimeFormat(tag, { timeZone: fuso, weekday: "long", day: "numeric", month: "long" }).format(p.agora)}</time>
           </p>
           <h1 className={`${SERIF} mt-2 text-[40px] leading-[1.1] tracking-tight sm:text-[46px]`} data-testid="area-ola">
@@ -388,30 +388,30 @@ export function VistaDaArea(p: VistaDaAreaProps) {
           {p.inicioEnxuto ? (
             // O INÍCIO ENXUTO: número, lua e signo numa linha só, que abre para os três textos. Eram três caixas
             // disputando o topo com a carta, que é o herói.
-            <details className="mt-5 min-w-0 rounded-2xl border border-white/10 bg-[#171113]/70 p-3" data-testid="area-resumo-do-dia">
-              <summary className="flex min-h-11 cursor-pointer list-none items-center gap-3 rounded-lg focus-visible:outline-2 focus-visible:outline-[#e2c47a] [&::-webkit-details-marker]:hidden">
+            <details className="mt-5 min-w-0 rounded-2xl border border-white/10 bg-[#103a30]/70 p-3" data-testid="area-resumo-do-dia">
+              <summary className="flex min-h-11 cursor-pointer list-none items-center gap-3 rounded-lg focus-visible:outline-2 focus-visible:outline-[#e7d9b8] [&::-webkit-details-marker]:hidden">
                 <span
-                  className={`${SERIF} grid size-8 shrink-0 place-items-center rounded-full text-[20px] font-semibold text-[#120d0e]`}
+                  className={`${SERIF} grid size-8 shrink-0 place-items-center rounded-full text-[20px] font-semibold text-[#0d3229]`}
                   style={{ background: p.hojeTela.doDia.hex, boxShadow: `0 0 22px ${p.hojeTela.doDia.hex}66` }}
                   aria-hidden
                 >
                   {p.hojeTela.doDia.numero}
                 </span>
                 <LuaDeHoje quando={p.agora} tamanho={28} />
-                <span className="min-w-0 text-[12px] font-semibold leading-snug text-[#f0dca8]">
+                <span className="min-w-0 text-[12px] font-semibold leading-snug text-[#efe3c4]">
                   {p.hojeTela.doDia.rotulo}: {p.hojeTela.doDia.numero} · {nomeDaFase}
                   {p.horoscopo ? ` · ${p.horoscopo.signo}` : ""}
-                  <ChevronDown className="ml-1 inline size-3.5 align-[-2px] text-[#e2c47a]" aria-hidden />
+                  <ChevronDown className="ml-1 inline size-3.5 align-[-2px] text-[#e7d9b8]" aria-hidden />
                 </span>
               </summary>
-              <div className="mt-3 space-y-3 border-t border-white/10 pt-3 text-[13px] leading-relaxed text-[#cdbfaa]">
+              <div className="mt-3 space-y-3 border-t border-white/10 pt-3 text-[13px] leading-relaxed text-[#c4d3c5]">
                 <p data-testid="area-numero-do-dia">
-                  <span className="font-semibold text-[#f0dca8]">{p.hojeTela.doDia.cor}.</span> {p.hojeTela.doDia.sentido}
+                  <span className="font-semibold text-[#efe3c4]">{p.hojeTela.doDia.cor}.</span> {p.hojeTela.doDia.sentido}
                 </p>
                 <p data-testid="area-lua">
                   {maiuscula(fraseDaLua.replace(/^[^:]+:\s*/, ""))}
                   {p.ceu ? (
-                    <span className="block text-[#a8998a]" data-testid="area-ceu">
+                    <span className="block text-[#9db5a6]" data-testid="area-ceu">
                       ☉ {p.tp.solEm} {p.ceu.sol} · ☾ {p.tp.luaEm} {p.ceu.lua}
                       {p.ceu.luaOutra ? ` ${p.tp.ou} ${p.ceu.luaOutra}` : ""}
                     </span>
@@ -419,8 +419,8 @@ export function VistaDaArea(p: VistaDaAreaProps) {
                 </p>
                 {p.horoscopo ? (
                   <p data-testid="area-horoscopo">
-                    <span className="font-semibold text-[#f0dca8]">{t("Hoje para")} {p.horoscopo.signo}.</span> {p.horoscopo.texto}{" "}
-                    <span className="text-[#a8998a]">{t("O mesmo para todo mundo do seu signo hoje.")}</span>
+                    <span className="font-semibold text-[#efe3c4]">{t("Hoje para")} {p.horoscopo.signo}.</span> {p.horoscopo.texto}{" "}
+                    <span className="text-[#9db5a6]">{t("O mesmo para todo mundo do seu signo hoje.")}</span>
                   </p>
                 ) : null}
               </div>
@@ -428,31 +428,31 @@ export function VistaDaArea(p: VistaDaAreaProps) {
           ) : (
           /* O número e a cor do dia: conta da numerologia, sem IA, a mesma o dia todo. */
           <div className="mt-5 grid grid-cols-2 items-start gap-3">
-          <details className="min-w-0 rounded-2xl border border-white/10 bg-[#171113]/70 p-3" data-testid="area-numero-do-dia">
-            <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-lg focus-visible:outline-2 focus-visible:outline-[#e2c47a] [&::-webkit-details-marker]:hidden">
+          <details className="min-w-0 rounded-2xl border border-white/10 bg-[#103a30]/70 p-3" data-testid="area-numero-do-dia">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-lg focus-visible:outline-2 focus-visible:outline-[#e7d9b8] [&::-webkit-details-marker]:hidden">
             <span
-              className={`${SERIF} grid size-8 shrink-0 place-items-center rounded-full text-[20px] font-semibold text-[#120d0e]`}
+              className={`${SERIF} grid size-8 shrink-0 place-items-center rounded-full text-[20px] font-semibold text-[#0d3229]`}
               style={{ background: p.hojeTela.doDia.hex, boxShadow: `0 0 22px ${p.hojeTela.doDia.hex}66` }}
               aria-hidden
             >
               {p.hojeTela.doDia.numero}
             </span>
-            <span className="min-w-0 text-[11px] leading-snug text-[#cdbfaa]">
-              <span className="block font-semibold text-[#f0dca8]">{p.hojeTela.doDia.rotulo}</span>
-              {p.hojeTela.doDia.cor}<ChevronDown className="ml-1 inline size-3.5 align-[-2px] text-[#e2c47a]" aria-hidden />
+            <span className="min-w-0 text-[11px] leading-snug text-[#c4d3c5]">
+              <span className="block font-semibold text-[#efe3c4]">{p.hojeTela.doDia.rotulo}</span>
+              {p.hojeTela.doDia.cor}<ChevronDown className="ml-1 inline size-3.5 align-[-2px] text-[#e7d9b8]" aria-hidden />
             </span>
             </summary>
-            <p className="mt-3 border-t border-white/10 pt-3 text-[13px] leading-relaxed text-[#cdbfaa]">{p.hojeTela.doDia.sentido}</p>
+            <p className="mt-3 border-t border-white/10 pt-3 text-[13px] leading-relaxed text-[#c4d3c5]">{p.hojeTela.doDia.sentido}</p>
           </details>
-          <details className="min-w-0 rounded-2xl border border-white/10 bg-[#171113]/70 p-3" data-testid="area-lua">
-            <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-lg focus-visible:outline-2 focus-visible:outline-[#e2c47a] [&::-webkit-details-marker]:hidden">
+          <details className="min-w-0 rounded-2xl border border-white/10 bg-[#103a30]/70 p-3" data-testid="area-lua">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-lg focus-visible:outline-2 focus-visible:outline-[#e7d9b8] [&::-webkit-details-marker]:hidden">
               <LuaDeHoje quando={p.agora} tamanho={28} />
-              <span className="text-[11px] font-semibold leading-snug text-[#f0dca8]">{nomeDaFase}<ChevronDown className="ml-1 inline size-3.5 align-[-2px] text-[#e2c47a]" aria-hidden /></span>
+              <span className="text-[11px] font-semibold leading-snug text-[#efe3c4]">{nomeDaFase}<ChevronDown className="ml-1 inline size-3.5 align-[-2px] text-[#e7d9b8]" aria-hidden /></span>
             </summary>
-            <p className="mt-3 border-t border-white/10 pt-3 text-[13px] leading-relaxed text-[#cdbfaa]">
+            <p className="mt-3 border-t border-white/10 pt-3 text-[13px] leading-relaxed text-[#c4d3c5]">
               {maiuscula(fraseDaLua.replace(/^[^:]+:\s*/, ""))}
               {p.ceu ? (
-                <span className="block text-[#a8998a]" data-testid="area-ceu">
+                <span className="block text-[#9db5a6]" data-testid="area-ceu">
                   ☉ {p.tp.solEm} {p.ceu.sol} · ☾ {p.tp.luaEm} {p.ceu.lua}
                   {p.ceu.luaOutra ? ` ${p.tp.ou} ${p.ceu.luaOutra}` : ""}
                 </span>
@@ -461,15 +461,15 @@ export function VistaDaArea(p: VistaDaAreaProps) {
           </details>
           {/* O horóscopo do signo, no topo e fechado como o número e a lua: um cartão inteiro só para ele pesava o Hoje. */}
           {p.horoscopo ? (
-            <details className="col-span-2 min-w-0 rounded-2xl border border-white/10 bg-[#171113]/70 p-3" data-testid="area-horoscopo">
-              <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-lg focus-visible:outline-2 focus-visible:outline-[#e2c47a] [&::-webkit-details-marker]:hidden">
-                <span aria-hidden className="grid size-8 shrink-0 place-items-center rounded-full bg-[#e2c47a]/15 text-[16px] text-[#e2c47a]">☉</span>
-                <span className="text-[11px] font-semibold leading-snug text-[#f0dca8]">
-                  {t("Hoje para")} {p.horoscopo.signo}<ChevronDown className="ml-1 inline size-3.5 align-[-2px] text-[#e2c47a]" aria-hidden />
+            <details className="col-span-2 min-w-0 rounded-2xl border border-white/10 bg-[#103a30]/70 p-3" data-testid="area-horoscopo">
+              <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-lg focus-visible:outline-2 focus-visible:outline-[#e7d9b8] [&::-webkit-details-marker]:hidden">
+                <span aria-hidden className="grid size-8 shrink-0 place-items-center rounded-full bg-[#e7d9b8]/15 text-[16px] text-[#e7d9b8]">☉</span>
+                <span className="text-[11px] font-semibold leading-snug text-[#efe3c4]">
+                  {t("Hoje para")} {p.horoscopo.signo}<ChevronDown className="ml-1 inline size-3.5 align-[-2px] text-[#e7d9b8]" aria-hidden />
                 </span>
               </summary>
-              <p className="mt-3 border-t border-white/10 pt-3 text-[13px] leading-relaxed text-[#cdbfaa]">
-                {p.horoscopo.texto} <span className="text-[#a8998a]">{t("O mesmo para todo mundo do seu signo hoje.")}</span>
+              <p className="mt-3 border-t border-white/10 pt-3 text-[13px] leading-relaxed text-[#c4d3c5]">
+                {p.horoscopo.texto} <span className="text-[#9db5a6]">{t("O mesmo para todo mundo do seu signo hoje.")}</span>
               </p>
             </details>
           ) : null}
@@ -553,7 +553,7 @@ export function VistaDaArea(p: VistaDaAreaProps) {
 
         {p.buscasHoje ? (
           // Número real (conversas com mensagem dela hoje), nunca inventado: ela não está sozinha nisso.
-          <p className="text-center text-[13px] text-[#cdbfaa]" data-testid="area-buscas-hoje">
+          <p className="text-center text-[13px] text-[#c4d3c5]" data-testid="area-buscas-hoje">
             {t("Hoje, {n} pessoas buscaram orientação aqui.").replace("{n}", new Intl.NumberFormat(tag).format(p.buscasHoje))}
           </p>
         ) : null}
@@ -571,11 +571,11 @@ export function VistaDaArea(p: VistaDaAreaProps) {
                 <p className={`${SERIF} mt-3 line-clamp-5 whitespace-pre-line text-[18px] leading-relaxed text-[#f2eadb]`}>
                   {recado.texto}
                 </p>
-                <p className="mt-2 text-sm font-semibold text-[#e2c47a]">— {titulo}</p>
+                <p className="mt-2 text-sm font-semibold text-[#e7d9b8]">— {titulo}</p>
                 <BotaoIrParaAba
                   aba="conversa"
                   className="mt-4 inline-flex h-11 items-center gap-2 rounded-full px-5 text-[15px] font-semibold text-white"
-                  style={{ background: cor, color: "#1a1214" }}
+                  style={{ background: cor, color: "#0f231e" }}
                 >
                   <MessageCircle className="size-4" aria-hidden />
                   {t("Responder")}
@@ -593,13 +593,13 @@ export function VistaDaArea(p: VistaDaAreaProps) {
                   ✦ {p.hojeTela.lembranca.quando} {t("você perguntou às cartas")}
                 </p>
                 <p className={`${SERIF} mt-2 text-[22px] leading-snug`}>“{p.hojeTela.lembranca.pergunta}”</p>
-                <p className="mt-2 text-[15px] leading-relaxed text-[#d8cbb5]">
+                <p className="mt-2 text-[15px] leading-relaxed text-[#d9e2d6]">
                   {t("Como foi desde então? Anote no seu diário, no ritual de hoje, ou leve uma nova pergunta à mesa.")}
                 </p>
                 <BotaoIrParaAba
                   aba="explorar"
                   className="mt-4 inline-flex h-11 items-center rounded-full px-5 text-[15px] font-semibold"
-                  style={{ background: "#c9a54e", color: "#1a1214" }}
+                  style={{ background: "#e7d9b8", color: "#0f231e" }}
                 >
                   {t("Voltar à mesa")}
                 </BotaoIrParaAba>
@@ -631,7 +631,7 @@ export function VistaDaArea(p: VistaDaAreaProps) {
                         <BotaoIrParaAba
                           aba="explorar"
                           className="mt-4 inline-flex h-11 items-center rounded-full px-5 text-[15px] font-semibold"
-                          style={{ background: "#c9a54e", color: "#1a1214" }}
+                          style={{ background: "#e7d9b8", color: "#0f231e" }}
                         >
                           {t("Ir para a mesa")}
                         </BotaoIrParaAba>
@@ -699,7 +699,7 @@ export function VistaDaArea(p: VistaDaAreaProps) {
               {principal ? blocos[principal] : null}
               {mais.length > 0 ? (
                 <details className="group" data-testid="area-mais-para-hoje">
-                  <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 rounded-2xl border border-white/10 bg-white/[0.04] px-5 py-3 text-[15px] font-semibold text-[#f0dca8] focus-visible:outline-2 focus-visible:outline-[#e2c47a] [&::-webkit-details-marker]:hidden">
+                  <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 rounded-2xl border border-white/10 bg-white/[0.04] px-5 py-3 text-[15px] font-semibold text-[#efe3c4] focus-visible:outline-2 focus-visible:outline-[#e7d9b8] [&::-webkit-details-marker]:hidden">
                     {t("Mais para hoje")}
                     <ChevronDown className="size-5 shrink-0 transition-transform group-open:rotate-180" aria-hidden />
                   </summary>
@@ -773,7 +773,7 @@ export function VistaDaArea(p: VistaDaAreaProps) {
                         key={i.id}
                         src={i.url}
                         alt={t("Carta da sua leitura")}
-                        className="aspect-[3/5] w-full rounded-2xl object-cover shadow-[0_10px_24px_-12px_rgba(14,10,11,0.6)] ring-1 ring-[#c9a54e]/30"
+                        className="aspect-[3/5] w-full rounded-2xl object-cover shadow-[0_10px_24px_-12px_rgba(11,46,38,0.6)] ring-1 ring-[#e7d9b8]/30"
                         loading="lazy"
                       />
                     ))}
@@ -793,7 +793,7 @@ export function VistaDaArea(p: VistaDaAreaProps) {
                 return (
                   <li key={m.id} className="flex items-center justify-between gap-3 py-3.5">
                     <span className="flex min-w-0 items-center gap-3">
-                      <span className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-white/[0.06] text-[#e2c47a]">
+                      <span className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-white/[0.06] text-[#e7d9b8]">
                         <Icone className="size-5" aria-hidden />
                       </span>
                       <span className="min-w-0">
@@ -803,7 +803,7 @@ export function VistaDaArea(p: VistaDaAreaProps) {
                         <span className={DETALHE}>{dataCurta(m.quando)}</span>
                       </span>
                     </span>
-                    <a href={`/c/${slug}/material/${m.id}`} className="shrink-0 rounded-full px-4 py-2 text-sm font-semibold text-white" style={{ background: cor, color: "#1a1214" }}>
+                    <a href={`/c/${slug}/material/${m.id}`} className="shrink-0 rounded-full px-4 py-2 text-sm font-semibold text-white" style={{ background: cor, color: "#0f231e" }}>
                       {t("Abrir")}
                     </a>
                   </li>
@@ -869,7 +869,7 @@ export function VistaDaArea(p: VistaDaAreaProps) {
           // A loja mora em Leituras; aqui, uma porta para ela — o Catálogo não fica só com a guia.
           <BotaoIrParaAba
             aba="explorar"
-            className="mt-7 flex w-full items-center justify-between gap-4 rounded-[20px] border border-white/[0.08] bg-[#1a1315] p-5 text-left"
+            className="mt-7 flex w-full items-center justify-between gap-4 rounded-[20px] border border-white/[0.08] bg-[#113d33] p-5 text-left"
           >
             <span>
               <span className={SOBRETITULO}>{t("Trabalhos e leituras")}</span>
@@ -879,7 +879,7 @@ export function VistaDaArea(p: VistaDaAreaProps) {
                 ))}
               </span>
             </span>
-            <span aria-hidden className="text-2xl text-[#e2c47a]">→</span>
+            <span aria-hidden className="text-2xl text-[#e7d9b8]">→</span>
           </BotaoIrParaAba>
         ) : null}
       </div>
@@ -916,11 +916,11 @@ export function VistaDaArea(p: VistaDaAreaProps) {
   const destaqueDaLoja = vitrine.find((sv) => sv.destaque) ?? vitrine[0] ?? null;
   const outrosTrabalhos = vitrine.filter((sv) => sv.id !== destaqueDaLoja?.id);
   const gavetaDoServico = (sv: (typeof vitrine)[number]) => (
-      <article data-servico-id={sv.id} className="rounded-3xl border border-[#c9a54e]/20 bg-[#1a1315] p-6">
+      <article data-servico-id={sv.id} className="rounded-3xl border border-[#e7d9b8]/20 bg-[#113d33] p-6">
         <h3 className={`${SERIF} text-2xl leading-snug`}>{sv.nome}</h3>
         {sv.descricao ? <p className={`mt-2 ${TEXTO_SUAVE}`}>{sv.descricao}</p> : null}
         {sv.recebe ? (
-          <p className="mt-3 text-sm text-[#cdbfaa]">
+          <p className="mt-3 text-sm text-[#c4d3c5]">
             <span className="font-semibold text-[#f2eadb]">{t("Você recebe:")}</span> {sv.recebe}
           </p>
         ) : null}
@@ -929,7 +929,7 @@ export function VistaDaArea(p: VistaDaAreaProps) {
           <a
             href={`/c/${slug}/comprar/${sv.id}`}
             className="inline-flex h-12 items-center rounded-full px-6 text-[15px] font-semibold"
-            style={{ background: cor, color: "#1a1214" }}
+            style={{ background: cor, color: "#0f231e" }}
             data-testid="area-comprar"
           >
             {t("Quero este")}
@@ -971,7 +971,7 @@ export function VistaDaArea(p: VistaDaAreaProps) {
                   <p className={SOBRETITULO}>{t("Quem já passou por aqui")}</p>
                   <div className="mt-3 space-y-3">
                     {p.depoimentos.map((d, i) => (
-                      <figure key={i} className="rounded-3xl border border-[#c9a54e]/20 bg-[#1a1315] p-5">
+                      <figure key={i} className="rounded-3xl border border-[#e7d9b8]/20 bg-[#113d33] p-5">
                         <blockquote className={`${SERIF} text-[18px] leading-snug text-[#f2eadb]`}>“{d.texto}”</blockquote>
                         {d.audio ? <audio controls preload="none" src={d.audio} className="mt-3 w-full" /> : null}
                         <figcaption className={`mt-2 ${DETALHE}`}>— {d.nome}</figcaption>
@@ -1155,7 +1155,7 @@ export function VistaDaArea(p: VistaDaAreaProps) {
         </p>
       ) : null}
       <form action={`/c/${slug}/sair`} method="post" className="mt-3">
-        <button type="submit" className="inline-flex min-h-11 items-center px-3 text-xs text-[#a8998a] underline underline-offset-4">
+        <button type="submit" className="inline-flex min-h-11 items-center px-3 text-xs text-[#9db5a6] underline underline-offset-4">
           {t("Sair deste aparelho")}
         </button>
       </form>
@@ -1179,9 +1179,9 @@ export function VistaDaArea(p: VistaDaAreaProps) {
             p.mesa ? (
               <LevarAMesa
                 testId="area-pergunte-as-cartas"
-                className="flex h-[52px] w-full items-center gap-3 rounded-full border border-[#d5bc83]/30 bg-[#1a1214]/85 px-5 text-left text-[15px] text-[#cdbfaa] shadow-[0_14px_34px_-14px_rgba(0,0,0,0.95)] backdrop-blur-xl transition active:scale-[0.98] motion-reduce:transition-none"
+                className="flex h-[52px] w-full items-center gap-3 rounded-full border border-[#d9cba8]/30 bg-[#0f231e]/85 px-5 text-left text-[15px] text-[#c4d3c5] shadow-[0_14px_34px_-14px_rgba(0,0,0,0.95)] backdrop-blur-xl transition active:scale-[0.98] motion-reduce:transition-none"
               >
-                <Sparkles className="size-[18px] shrink-0 text-[#e2c47a]" aria-hidden />
+                <Sparkles className="size-[18px] shrink-0 text-[#e7d9b8]" aria-hidden />
                 {t("Pergunte às cartas…")}
               </LevarAMesa>
             ) : null

@@ -59,7 +59,7 @@ export default async function PaginaDaEntrada({ params }: Props) {
           </div>
         ) : null}
         <p className={SOBRETITULO_NOTURNO}>{tx.sobretitulo}</p>
-        <h1 className={`${SERIF} mx-auto mt-3 max-w-xl text-4xl leading-tight text-[#f6e3a8]`}>{tx.titulo}</h1>
+        <h1 className={`${SERIF} mx-auto mt-3 max-w-xl text-4xl leading-tight text-[#f1e7d0]`}>{tx.titulo}</h1>
       </section>
       <EntradaDoPlano
         slug={org.slug}
@@ -70,7 +70,7 @@ export default async function PaginaDaEntrada({ params }: Props) {
         creditos={creditos}
         tx={tx}
       />
-      <footer className="px-5 pb-10 text-center text-xs leading-relaxed text-[#a8998a]">{tx.rodape}</footer>
+      <footer className="px-5 pb-10 text-center text-xs leading-relaxed text-[#9db5a6]">{tx.rodape}</footer>
     </main>
   );
 }

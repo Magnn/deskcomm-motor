@@ -48,16 +48,16 @@ export function SequenciaDaCarta({ inicial, presente, ts }: { inicial: Sequencia
         {Array.from({ length: 7 }, (_, i) => (
           <span
             key={i}
-            className={`size-2.5 rounded-full ${i < naSemana ? "bg-[#e2c47a] shadow-[0_0_8px_rgba(226,196,122,0.7)]" : "bg-white/15"}`}
+            className={`size-2.5 rounded-full ${i < naSemana ? "bg-[#e7d9b8] shadow-[0_0_8px_rgba(231,217,184,0.7)]" : "bg-white/15"}`}
           />
         ))}
       </div>
-      <p className="text-[13px] text-[#d8cbb5]">
+      <p className="text-[13px] text-[#d9e2d6]">
         {frase}
         {presente > 0 && s.hojeFeito && faltam > 0 && faltam < 7 ? ` · ${ts.faltam.replace("{n}", String(faltam)).replace("{c}", String(presente))}` : ""}
       </p>
       {ganhou > 0 ? (
-        <p className="text-[13px] font-semibold text-[#f0dca8]" data-testid="area-sequencia-presente">
+        <p className="text-[13px] font-semibold text-[#efe3c4]" data-testid="area-sequencia-presente">
           {ts.ganhou.replace("{c}", String(ganhou))}
         </p>
       ) : null}

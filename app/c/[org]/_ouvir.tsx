@@ -55,7 +55,7 @@ export function OuvirLeituraLonga({ url, segredo, tx }: { url: string; segredo?:
       type="button"
       onClick={alternar}
       disabled={!link}
-      className="mt-3 inline-flex items-center gap-2 rounded-full border border-[#c9a54e]/60 bg-[#1a1214] px-4 py-2 text-sm font-semibold text-[#f0dca8] shadow-sm transition active:scale-[0.97] disabled:opacity-70 motion-reduce:transition-none"
+      className="mt-3 inline-flex items-center gap-2 rounded-full border border-[#e7d9b8]/60 bg-[#0f231e] px-4 py-2 text-sm font-semibold text-[#efe3c4] shadow-sm transition active:scale-[0.97] disabled:opacity-70 motion-reduce:transition-none"
       data-testid="ouvir-leitura"
     >
       {!link ? <Loader2 className="size-4 animate-spin" aria-hidden /> : tocando ? <Pause className="size-4" aria-hidden /> : <Play className="size-4" aria-hidden />}

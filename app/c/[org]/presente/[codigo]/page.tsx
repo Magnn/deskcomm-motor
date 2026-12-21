@@ -66,11 +66,11 @@ export default async function PaginaDoPresente({ params }: Props) {
         <div className="pointer-events-none absolute inset-0" style={{ background: `radial-gradient(120% 70% at 50% -10%, ${cor}8c, transparent 70%)` }} />
         <div className="relative mx-auto max-w-xl">
           <p className={SOBRETITULO_NOTURNO}>{org.config.titulo || org.nome}</p>
-          <Gift className="mt-5 size-10 text-[#e2c47a]" strokeWidth={1.25} aria-hidden />
+          <Gift className="mt-5 size-10 text-[#e7d9b8]" strokeWidth={1.25} aria-hidden />
           <h1 className={`${SERIF} mt-3 text-[34px] leading-tight`}>
             {p.para_nome ? `${p.para_nome}, ${t("você ganhou um presente")}` : t("Você ganhou um presente")}
           </h1>
-          <p className="mt-3 text-[16px] leading-relaxed text-[#d8cbb5]">{t("Uma pergunta para as cartas. Escreva com calma o que você quer entender agora.")}</p>
+          <p className="mt-3 text-[16px] leading-relaxed text-[#d9e2d6]">{t("Uma pergunta para as cartas. Escreva com calma o que você quer entender agora.")}</p>
         </div>
       </header>
       <div className="relative mx-auto -mt-14 max-w-xl space-y-4 px-4">

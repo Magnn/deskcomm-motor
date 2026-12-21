@@ -168,14 +168,14 @@ export function EntradaDoPlano(props: {
 
   const botao = "w-full rounded-full px-6 py-4 text-base font-semibold text-white shadow-lg disabled:opacity-50";
   const campo =
-    "w-full rounded-2xl border border-[#c9a54e]/25 bg-[#120d0e] px-4 py-3 text-base text-[#f6f0e4] placeholder:text-[#857869] focus:outline-hidden focus:ring-2";
+    "w-full rounded-2xl border border-[#e7d9b8]/25 bg-[#0d3229] px-4 py-3 text-base text-[#f6f0e4] placeholder:text-[#7f9a8b] focus:outline-hidden focus:ring-2";
 
   if (entrando) {
     return (
       <section className="mx-auto max-w-xl px-5 pb-10">
         <div className={`${CARTAO} text-center`}>
           <p className={SOBRETITULO}>{tx.confirmado}</p>
-          <h2 className={`${SERIF} mt-2 text-2xl text-[#f6e3a8]`}>{tx.entrando}</h2>
+          <h2 className={`${SERIF} mt-2 text-2xl text-[#f1e7d0]`}>{tx.entrando}</h2>
         </div>
       </section>
     );
@@ -188,8 +188,8 @@ export function EntradaDoPlano(props: {
           <p className={SOBRETITULO}>{tx.quaseLa}</p>
           {cobranca?.forma === "pix" ? (
             <>
-              <h2 className={`${SERIF} mt-2 text-2xl text-[#f6e3a8]`}>{tx.pagueComPix}</h2>
-              <ol className="mt-3 list-decimal space-y-1 pl-5 text-[15px] text-[#cdbfaa]">
+              <h2 className={`${SERIF} mt-2 text-2xl text-[#f1e7d0]`}>{tx.pagueComPix}</h2>
+              <ol className="mt-3 list-decimal space-y-1 pl-5 text-[15px] text-[#c4d3c5]">
                 <li>{tx.pixPasso1}</li>
                 <li>{tx.pixPasso2}</li>
                 <li>
@@ -210,15 +210,15 @@ export function EntradaDoPlano(props: {
             </>
           ) : cobranca?.forma === "cartao" ? (
             <>
-              <h2 className={`${SERIF} mt-2 text-2xl text-[#f6e3a8]`}>{tx.pagueNoCartao}</h2>
+              <h2 className={`${SERIF} mt-2 text-2xl text-[#f1e7d0]`}>{tx.pagueNoCartao}</h2>
               <a className={`${botao} mt-4 block text-center`} style={{ background: cor }} href={cobranca.url} target="_blank" rel="noopener noreferrer">
                 {tx.abrirPagamento}
               </a>
             </>
           ) : (
-            <h2 className={`${SERIF} mt-2 text-2xl text-[#f6e3a8]`}>{tx.esperando}</h2>
+            <h2 className={`${SERIF} mt-2 text-2xl text-[#f1e7d0]`}>{tx.esperando}</h2>
           )}
-          <p className="mt-4 text-center text-sm text-[#cdbfaa]">{tx.assimQueCairArea}</p>
+          <p className="mt-4 text-center text-sm text-[#c4d3c5]">{tx.assimQueCairArea}</p>
         </div>
       </section>
     );
@@ -226,7 +226,7 @@ export function EntradaDoPlano(props: {
 
   return (
     <section className="mx-auto max-w-xl space-y-5 px-5 pb-10" data-testid="entrada-oferta">
-      <p className="text-center text-[16px] leading-relaxed text-[#cdbfaa]">
+      <p className="text-center text-[16px] leading-relaxed text-[#c4d3c5]">
         {com(creditos > 0 ? tx.chamada : tx.chamadaSemCreditos, { preco: valor, n: creditos })}
       </p>
 
@@ -237,31 +237,31 @@ export function EntradaDoPlano(props: {
             .filter((_, i) => i > 0 || creditos > 0)
             .map((item) => (
               <li key={item} className="flex gap-2">
-                <span aria-hidden="true" className="text-[#e2c47a]">
+                <span aria-hidden="true" className="text-[#e7d9b8]">
                   ✦
                 </span>
                 <span>{com(item, { n: creditos })}</span>
               </li>
             ))}
         </ul>
-        <p className="mt-4 text-sm text-[#cdbfaa]">{tx.semSurpresa}</p>
+        <p className="mt-4 text-sm text-[#c4d3c5]">{tx.semSurpresa}</p>
       </div>
 
       <div className={`${CARTAO} space-y-4`}>
         <label className="block">
-          <span className="mb-1 block text-sm text-[#cdbfaa]">{tx.nome}</span>
+          <span className="mb-1 block text-sm text-[#c4d3c5]">{tx.nome}</span>
           <input className={campo} value={nome} onChange={(e) => setNome(e.target.value)} maxLength={80} autoComplete="given-name" />
         </label>
         <label className="block">
-          <span className="mb-1 block text-sm text-[#cdbfaa]">{tx.email}</span>
+          <span className="mb-1 block text-sm text-[#c4d3c5]">{tx.email}</span>
           <input className={campo} type="email" value={email} onChange={(e) => setEmail(e.target.value)} maxLength={200} autoComplete="email" />
         </label>
         <label className="block">
-          <span className="mb-1 block text-sm text-[#cdbfaa]">{tx.nascimento}</span>
+          <span className="mb-1 block text-sm text-[#c4d3c5]">{tx.nascimento}</span>
           <input className={campo} type="date" value={nascimento} onChange={(e) => setNascimento(e.target.value)} />
         </label>
         <fieldset>
-          <legend className="mb-2 block text-sm text-[#cdbfaa]">{tx.foco}</legend>
+          <legend className="mb-2 block text-sm text-[#c4d3c5]">{tx.foco}</legend>
           <div className="grid grid-cols-2 gap-2">
             {FOCOS_DA_ENTRADA.map((f) => (
               <button
@@ -269,7 +269,7 @@ export function EntradaDoPlano(props: {
                 type="button"
                 onClick={() => setFoco(f)}
                 aria-pressed={foco === f}
-                className={`rounded-2xl border px-3 py-3 text-[15px] ${foco === f ? "border-transparent text-white" : "border-[#c9a54e]/25 text-[#f6f0e4]"}`}
+                className={`rounded-2xl border px-3 py-3 text-[15px] ${foco === f ? "border-transparent text-white" : "border-[#e7d9b8]/25 text-[#f6f0e4]"}`}
                 style={foco === f ? { background: cor } : undefined}
               >
                 {tx.focos[f]}
@@ -302,7 +302,7 @@ export function EntradaDoPlano(props: {
           >
             {tx.pagarCartao} · {valor}
           </button>
-          {moeda !== "BRL" ? <p className="text-center text-xs text-[#a8998a]">{tx.soCartao}</p> : null}
+          {moeda !== "BRL" ? <p className="text-center text-xs text-[#9db5a6]">{tx.soCartao}</p> : null}
         </div>
       </div>
     </section>

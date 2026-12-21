@@ -147,46 +147,46 @@ export function CarteiraDeCreditos({
   return (
     <section id="carteira" className={`${CARTAO_NOTURNO} relative overflow-hidden p-5`} data-testid="area-carteira">
       <style>{ANIMACOES}</style>
-      <div className="pointer-events-none absolute -right-10 -top-10 size-40 rounded-full bg-[#c9a54e]/15 blur-2xl" aria-hidden />
+      <div className="pointer-events-none absolute -right-10 -top-10 size-40 rounded-full bg-[#e7d9b8]/15 blur-2xl" aria-hidden />
       <p className={SOBRETITULO_NOTURNO}>{tc.titulo}</p>
       <div className="mt-3 flex items-end justify-between gap-3">
         {/* Saldo zero não vira manchete: um "0" enorme é a primeira coisa que ela veria; os pacotes falam por si. */}
         {saldo > 0 || chegou ? (
           <div>
-            <p className="text-xs text-[#bfb09c]">{tc.seusCreditos}</p>
-            <p className={`${SERIF} text-[44px] leading-none text-[#f0dca8]`} data-testid="area-saldo">
+            <p className="text-xs text-[#b9cbb9]">{tc.seusCreditos}</p>
+            <p className={`${SERIF} text-[44px] leading-none text-[#efe3c4]`} data-testid="area-saldo">
               {saldo}
-              <span className="ml-2 text-base text-[#bfb09c]">{tc.creditos}</span>
+              <span className="ml-2 text-base text-[#b9cbb9]">{tc.creditos}</span>
             </p>
           </div>
         ) : null}
         {chegou ? (
-          <p className="carteira-sobe rounded-full bg-[#c9a54e] px-3 py-1 text-sm font-bold text-[#1a1214]" role="status">
+          <p className="carteira-sobe rounded-full bg-[#e7d9b8] px-3 py-1 text-sm font-bold text-[#0f231e]" role="status">
             +{chegou} {tc.chegaram}
           </p>
         ) : null}
       </div>
-      <p className="mt-1 text-xs text-[#bfb09c]">{tc.umCreditoUmReal}</p>
+      <p className="mt-1 text-xs text-[#b9cbb9]">{tc.umCreditoUmReal}</p>
 
       {pix ? (
-        <div className="mt-4 space-y-3 rounded-2xl bg-[#1d1618] p-4 text-[#f6f0e4]" data-testid="carteira-pix">
+        <div className="mt-4 space-y-3 rounded-2xl bg-[#134238] p-4 text-[#f6f0e4]" data-testid="carteira-pix">
           {pix.qrPng ? (
             // eslint-disable-next-line @next/next/no-img-element -- QR hospedado pela Stripe
             <img src={pix.qrPng} alt="QR Pix" className="mx-auto size-44" />
           ) : null}
           <p className="break-all rounded-xl bg-white/[0.06] p-3 font-mono text-xs leading-relaxed">{pix.copiaECola}</p>
-          <button type="button" onClick={async () => setCopiado(await copyToClipboard(pix.copiaECola))} className={`${BOTAO} w-full`} style={{ background: cor, color: "#1a1214" }}>
+          <button type="button" onClick={async () => setCopiado(await copyToClipboard(pix.copiaECola))} className={`${BOTAO} w-full`} style={{ background: cor, color: "#0f231e" }}>
             {copiado ? <Check className="size-4" aria-hidden /> : <Copy className="size-4" aria-hidden />}
             {copiado ? tc.codigoCopiado : tc.copiarCodigo}
           </button>
-          <p className="text-center text-sm text-[#cdbfaa]">{tc.esperandoPagamento}</p>
-          <button type="button" onClick={() => setPix(null)} className="block w-full text-center text-sm text-[#cdbfaa] underline underline-offset-4">
+          <p className="text-center text-sm text-[#c4d3c5]">{tc.esperandoPagamento}</p>
+          <button type="button" onClick={() => setPix(null)} className="block w-full text-center text-sm text-[#c4d3c5] underline underline-offset-4">
             {tc.voltar}
           </button>
         </div>
       ) : (
         <>
-          <p className="mt-5 text-sm font-semibold text-[#f0dca8]">{tc.escolhaPacote}</p>
+          <p className="mt-5 text-sm font-semibold text-[#efe3c4]">{tc.escolhaPacote}</p>
           <div className="mt-2 grid grid-cols-3 gap-2" role="radiogroup">
             {inicial.pacotes.map((p) => {
               const ativo = escolhido === p.indice;
@@ -198,19 +198,19 @@ export function CarteiraDeCreditos({
                   aria-checked={ativo}
                   onClick={() => setEscolhido(p.indice)}
                   className={`relative flex flex-col items-center rounded-2xl border px-2 pb-3 pt-4 text-center transition active:scale-[0.97] motion-reduce:transition-none ${
-                    ativo ? "border-[#e2c47a] bg-white/10 ring-2 ring-[#e2c47a]" : "border-[#c9a54e]/35 bg-white/[0.04] hover:bg-white/[0.08]"
+                    ativo ? "border-[#e7d9b8] bg-white/10 ring-2 ring-[#e7d9b8]" : "border-[#e7d9b8]/35 bg-white/[0.04] hover:bg-white/[0.08]"
                   }`}
                   data-testid={`carteira-pacote-${p.indice}`}
                 >
                   {p.destaque ? (
-                    <span className="absolute -top-2.5 rounded-full bg-[#c9a54e] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[#1a1214]">
+                    <span className="absolute -top-2.5 rounded-full bg-[#e7d9b8] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[#0f231e]">
                       {tc.maisEscolhido}
                     </span>
                   ) : null}
-                  <Sparkles className="size-4 text-[#e2c47a]" aria-hidden />
+                  <Sparkles className="size-4 text-[#e7d9b8]" aria-hidden />
                   <span className={`${SERIF} mt-1 text-[28px] leading-none text-[#fdf6e3]`}>{p.creditos}</span>
-                  <span className="text-[11px] text-[#bfb09c]">{tc.creditos}</span>
-                  <span className="mt-2 text-sm font-semibold text-[#f0dca8]">{p.preco}</span>
+                  <span className="text-[11px] text-[#b9cbb9]">{tc.creditos}</span>
+                  <span className="mt-2 text-sm font-semibold text-[#efe3c4]">{p.preco}</span>
                   {p.bonus > 0 ? <span className="mt-1 text-[11px] font-semibold text-[#9fd8b0]">+{p.bonus} {tc.bonus}</span> : null}
                 </button>
               );
@@ -223,7 +223,7 @@ export function CarteiraDeCreditos({
                 disabled={enviando !== null}
                 onClick={() => void pagar("pix")}
                 className={`${BOTAO} w-full sm:flex-1`}
-                style={{ background: "#c9a54e", color: "#1a1214" }}
+                style={{ background: "#e7d9b8", color: "#0f231e" }}
                 data-testid="carteira-pagar-pix"
               >
                 <QrCode className="size-4" aria-hidden />
@@ -233,7 +233,7 @@ export function CarteiraDeCreditos({
                 type="button"
                 disabled={enviando !== null}
                 onClick={() => void pagar("cartao")}
-                className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-full border border-[#c9a54e]/60 px-6 text-[15px] font-semibold text-[#f0dca8] transition hover:bg-white/5 disabled:opacity-45 sm:flex-1"
+                className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-full border border-[#e7d9b8]/60 px-6 text-[15px] font-semibold text-[#efe3c4] transition hover:bg-white/5 disabled:opacity-45 sm:flex-1"
               >
                 <CreditCard className="size-4" aria-hidden />
                 {enviando === "cartao" ? tx.enviando : tc.pagarComCartao}
@@ -250,19 +250,19 @@ export function CarteiraDeCreditos({
 
       {inicial.indicacao ? <Indicacao tc={tc} link={inicial.indicacao.link} creditos={inicial.indicacao.creditos} /> : null}
 
-      <button type="button" onClick={() => setVerExtrato((v) => !v)} className="mt-2 inline-flex min-h-11 items-center text-sm text-[#bfb09c] underline underline-offset-4">
+      <button type="button" onClick={() => setVerExtrato((v) => !v)} className="mt-2 inline-flex min-h-11 items-center text-sm text-[#b9cbb9] underline underline-offset-4">
         {tc.extrato}
       </button>
       {verExtrato ? (
         <ul className="mt-2 divide-y divide-white/10 text-sm">
-          {extrato.length === 0 ? <li className="py-2 text-[#bfb09c]">{tc.semMovimento}</li> : null}
+          {extrato.length === 0 ? <li className="py-2 text-[#b9cbb9]">{tc.semMovimento}</li> : null}
           {extrato.map((m, i) => (
             <li key={`${m.quando}-${i}`} className="flex items-center justify-between py-2">
-              <span className="text-[#d8cbb5]">
-                <span className="mr-2 text-xs text-[#a8998a]">{data(m.quando)}</span>
+              <span className="text-[#d9e2d6]">
+                <span className="mr-2 text-xs text-[#9db5a6]">{data(m.quando)}</span>
                 {tc.motivos[m.motivo] ?? m.motivo}
               </span>
-              <span className={m.delta > 0 ? "font-semibold text-[#9fd8b0]" : "font-semibold text-[#f0dca8]"}>
+              <span className={m.delta > 0 ? "font-semibold text-[#9fd8b0]" : "font-semibold text-[#efe3c4]"}>
                 {m.delta > 0 ? `+${m.delta}` : m.delta}
               </span>
             </li>
@@ -278,16 +278,16 @@ function Indicacao({ tc, link, creditos }: { tc: TextosDaCarteira; link: string;
   const [copiado, setCopiado] = React.useState(false);
   const mensagem = `${tc.indicacaoMensagem} ${link}`;
   return (
-    <div className="mt-5 rounded-2xl border border-[#c9a54e]/35 bg-white/[0.04] p-4" data-testid="area-indicacao">
+    <div className="mt-5 rounded-2xl border border-[#e7d9b8]/35 bg-white/[0.04] p-4" data-testid="area-indicacao">
       <p className={`${SERIF} text-lg text-[#fdf6e3]`}>{tc.indicacaoTitulo}</p>
-      <p className="mt-1 text-sm text-[#cdbfaa]">{tc.indicacaoTexto.replace("{creditos}", String(creditos))}</p>
+      <p className="mt-1 text-sm text-[#c4d3c5]">{tc.indicacaoTexto.replace("{creditos}", String(creditos))}</p>
       <div className="mt-3 flex flex-col gap-2 sm:flex-row">
         <a
           href={`https://wa.me/?text=${encodeURIComponent(mensagem)}`}
           target="_blank"
           rel="noopener noreferrer"
           className={`${BOTAO} w-full sm:flex-1`}
-          style={{ background: "#c9a54e", color: "#1a1214" }}
+          style={{ background: "#e7d9b8", color: "#0f231e" }}
           data-testid="area-indicacao-mandar"
         >
           {tc.indicacaoMandar}
@@ -295,7 +295,7 @@ function Indicacao({ tc, link, creditos }: { tc: TextosDaCarteira; link: string;
         <button
           type="button"
           onClick={async () => setCopiado(await copyToClipboard(link))}
-          className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-full border border-[#c9a54e]/60 px-6 text-[15px] font-semibold text-[#f0dca8] transition hover:bg-white/5 sm:flex-1"
+          className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-full border border-[#e7d9b8]/60 px-6 text-[15px] font-semibold text-[#efe3c4] transition hover:bg-white/5 sm:flex-1"
         >
           {copiado ? <Check className="size-4" aria-hidden /> : <Copy className="size-4" aria-hidden />}
           {copiado ? tc.linkCopiado : tc.copiarLink}

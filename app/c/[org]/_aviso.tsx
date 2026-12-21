@@ -213,7 +213,7 @@ export function AvisoDiario({ slug, ta, hora, convidarJa, premio = 0, destaque =
   if (estado === "carregando" || estado === "sem_suporte") return null;
   if (estado === "ligado") {
     return (
-      <p className="flex items-center justify-center gap-2 text-xs text-[#a8998a]" data-testid="aviso-ligado">
+      <p className="flex items-center justify-center gap-2 text-xs text-[#9db5a6]" data-testid="aviso-ligado">
         <Bell className="size-3.5" aria-hidden />
         {ganhou > 0 ? `${ta.ganhou.replace("{n}", String(ganhou))} · ` : ""}
         {ta.ligado.replace("{hora}", `${hora}h`)} ·{" "}
@@ -234,8 +234,8 @@ export function AvisoDiario({ slug, ta, hora, convidarJa, premio = 0, destaque =
   if (oculto || !convidar) return null;
 
   const botao = destaque
-    ? "flex h-12 w-full items-center justify-center gap-2 rounded-full bg-[#c9a54e] px-5 text-[16px] font-semibold text-[#1a1214]"
-    : "inline-flex h-11 items-center gap-2 rounded-full bg-[#c9a54e] px-5 text-sm font-semibold text-[#1a1214]";
+    ? "flex h-12 w-full items-center justify-center gap-2 rounded-full bg-[#e7d9b8] px-5 text-[16px] font-semibold text-[#0f231e]"
+    : "inline-flex h-11 items-center gap-2 rounded-full bg-[#e7d9b8] px-5 text-sm font-semibold text-[#0f231e]";
   const acoes = (
     <>
       {estado === "iphone_instalar" ? (
@@ -244,7 +244,7 @@ export function AvisoDiario({ slug, ta, hora, convidarJa, premio = 0, destaque =
             <ComoInstalar aparelho={aparelhoDoNavegador(navigator.userAgent)} ti={ti} />
           ) : (
             <p className="mt-3 flex items-start gap-2 rounded-xl bg-white/5 p-3 text-left text-sm text-[#efe5d3]">
-              <Share className="mt-0.5 size-4 shrink-0 text-[#e2c47a]" aria-hidden />
+              <Share className="mt-0.5 size-4 shrink-0 text-[#e7d9b8]" aria-hidden />
               {ta.iphone}
             </p>
           )
@@ -263,7 +263,7 @@ export function AvisoDiario({ slug, ta, hora, convidarJa, premio = 0, destaque =
         )
       ) : estado === "bloqueado" ? (
         <p className="mt-3 flex items-start gap-2 rounded-xl bg-white/5 p-3 text-left text-sm text-[#efe5d3]">
-          <BellOff className="mt-0.5 size-4 shrink-0 text-[#e2c47a]" aria-hidden />
+          <BellOff className="mt-0.5 size-4 shrink-0 text-[#e7d9b8]" aria-hidden />
           {ta.bloqueado}
         </p>
       ) : (
@@ -282,7 +282,7 @@ export function AvisoDiario({ slug, ta, hora, convidarJa, premio = 0, destaque =
             <button
               type="button"
               onClick={instalarAgora}
-              className={`inline-flex h-11 items-center justify-center gap-2 rounded-full border border-[#c9a54e]/60 px-5 text-sm font-semibold text-[#f0dca8] ${destaque ? "w-full" : ""}`}
+              className={`inline-flex h-11 items-center justify-center gap-2 rounded-full border border-[#e7d9b8]/60 px-5 text-sm font-semibold text-[#efe3c4] ${destaque ? "w-full" : ""}`}
             >
               <Download className="size-4" aria-hidden />
               {ta.instalar}
@@ -301,24 +301,24 @@ export function AvisoDiario({ slug, ta, hora, convidarJa, premio = 0, destaque =
   if (destaque) {
     // O PRÓXIMO PASSO, logo abaixo da carta: a promessa de amanhã, o porquê numa frase e um botão só.
     return (
-      <section className="rounded-3xl border border-[#c9a54e]/40 bg-[#c9a54e]/[0.09] p-6 text-center" data-testid="aviso-convite" data-destaque="sim">
-        <span aria-hidden className="mx-auto grid size-12 place-items-center rounded-full bg-[#c9a54e]/20 text-[#e2c47a]">
+      <section className="rounded-3xl border border-[#e7d9b8]/40 bg-[#e7d9b8]/[0.09] p-6 text-center" data-testid="aviso-convite" data-destaque="sim">
+        <span aria-hidden className="mx-auto grid size-12 place-items-center rounded-full bg-[#e7d9b8]/20 text-[#e7d9b8]">
           <Bell className="size-6" />
         </span>
-        <p className={`${SERIF} mt-4 text-[22px] leading-snug text-[#f0dca8]`}>
+        <p className={`${SERIF} mt-4 text-[22px] leading-snug text-[#efe3c4]`}>
           {acabouDeVer ? `${ta.gostou} ` : ""}
           {ta.amanha}
         </p>
-        <p className="mt-2 text-[15px] leading-relaxed text-[#cdbfaa]">
+        <p className="mt-2 text-[15px] leading-relaxed text-[#c4d3c5]">
           {ta.convite.replace("{hora}", `${hora}h`)} {ta.contencao}
         </p>
         {premio > 0 ? (
-          <p className="mt-3 text-[15px] font-semibold text-[#e2c47a]" data-testid="aviso-premio">
+          <p className="mt-3 text-[15px] font-semibold text-[#e7d9b8]" data-testid="aviso-premio">
             {ta.premio.replace("{n}", String(premio))}
           </p>
         ) : null}
         {acoes}
-        <button type="button" onClick={esconder} className="mt-3 min-h-11 px-4 text-sm text-[#a8998a] underline underline-offset-4">
+        <button type="button" onClick={esconder} className="mt-3 min-h-11 px-4 text-sm text-[#9db5a6] underline underline-offset-4">
           {ta.agoraNao}
         </button>
       </section>
@@ -328,24 +328,24 @@ export function AvisoDiario({ slug, ta, hora, convidarJa, premio = 0, destaque =
   // O convite é uma FAIXA, não mais um cartão do tamanho dos outros: o prêmio em destaque, o sino à esquerda e o
   // "agora não" num X. Ele segue no Hoje (é o único jeito de ela voltar sozinha), só sem pesar como a carta.
   return (
-    <section className="relative rounded-3xl border border-[#c9a54e]/25 bg-[#c9a54e]/[0.06] p-4 pr-12" data-testid="aviso-convite">
+    <section className="relative rounded-3xl border border-[#e7d9b8]/25 bg-[#e7d9b8]/[0.06] p-4 pr-12" data-testid="aviso-convite">
       <button
         type="button"
         onClick={esconder}
         aria-label={ta.agoraNao}
-        className="absolute right-1.5 top-1.5 flex size-11 items-center justify-center rounded-full text-[#a8998a] hover:bg-white/[0.06]"
+        className="absolute right-1.5 top-1.5 flex size-11 items-center justify-center rounded-full text-[#9db5a6] hover:bg-white/[0.06]"
       >
         <X className="size-4" aria-hidden />
       </button>
       <div className="flex items-start gap-3">
-        <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-full bg-[#c9a54e]/15 text-[#e2c47a]">
+        <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-full bg-[#e7d9b8]/15 text-[#e7d9b8]">
           <Bell className="size-5" />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="text-[15px] font-semibold leading-snug text-[#f0dca8]" data-testid={premio > 0 ? "aviso-premio" : undefined}>
+          <p className="text-[15px] font-semibold leading-snug text-[#efe3c4]" data-testid={premio > 0 ? "aviso-premio" : undefined}>
             {premio > 0 ? ta.premio.replace("{n}", String(premio)) : ta.titulo}
           </p>
-          <p className="mt-1 text-[13px] leading-relaxed text-[#cdbfaa]">
+          <p className="mt-1 text-[13px] leading-relaxed text-[#c4d3c5]">
             {acabouDeVer ? `${ta.gostou} ` : ""}
             {ta.convite.replace("{hora}", `${hora}h`)} {ta.contencao}
           </p>

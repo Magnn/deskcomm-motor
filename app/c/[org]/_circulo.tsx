@@ -76,7 +76,7 @@ export function PagarNaArea({
 
   if (pix) {
     return (
-      <div className="mt-4 space-y-3 rounded-2xl bg-[#1d1618] p-4 text-[#f6f0e4]" data-testid="area-circulo-pix">
+      <div className="mt-4 space-y-3 rounded-2xl bg-[#134238] p-4 text-[#f6f0e4]" data-testid="area-circulo-pix">
         {pix.qrPng ? (
           // eslint-disable-next-line @next/next/no-img-element -- QR hospedado pela Stripe
           <img src={pix.qrPng} alt="QR Pix" className="mx-auto size-44" />
@@ -86,12 +86,12 @@ export function PagarNaArea({
           type="button"
           onClick={async () => setCopiado(await copyToClipboard(pix.copiaECola))}
           className={`${BOTAO} w-full`}
-          style={{ background: cor, color: "#1a1214" }}
+          style={{ background: cor, color: "#0f231e" }}
         >
           {copiado ? <Check className="size-4" aria-hidden /> : <Copy className="size-4" aria-hidden />}
           {copiado ? tx.codigoCopiado : tx.copiarCodigo}
         </button>
-        <p className="text-xs leading-relaxed text-[#cdbfaa]">{tx.depoisDePagar}</p>
+        <p className="text-xs leading-relaxed text-[#c4d3c5]">{tx.depoisDePagar}</p>
       </div>
     );
   }
@@ -105,7 +105,7 @@ export function PagarNaArea({
           disabled={enviando !== null}
           onClick={() => void pagar("pix")}
           className={`${BOTAO} w-full sm:flex-1`}
-          style={escuro ? { background: "#c9a54e", color: "#1a1214" } : { background: cor }}
+          style={escuro ? { background: "#e7d9b8", color: "#0f231e" } : { background: cor }}
           data-testid="area-circulo-pagar-pix"
         >
           <QrCode className="size-4" aria-hidden />
@@ -118,7 +118,7 @@ export function PagarNaArea({
           onClick={() => void pagar("cartao")}
           className={
             escuro
-              ? "inline-flex h-12 w-full sm:flex-1 items-center justify-center gap-2 rounded-full border border-[#c9a54e]/60 px-6 text-[15px] font-semibold text-[#f0dca8] transition hover:bg-white/5 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-45 motion-reduce:transition-none"
+              ? "inline-flex h-12 w-full sm:flex-1 items-center justify-center gap-2 rounded-full border border-[#e7d9b8]/60 px-6 text-[15px] font-semibold text-[#efe3c4] transition hover:bg-white/5 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-45 motion-reduce:transition-none"
               : `${BOTAO_CONTORNO} w-full sm:flex-1`
           }
           style={escuro ? undefined : { borderColor: cor, color: cor }}
@@ -196,18 +196,18 @@ export function CirculoDoCliente({
   if (!ativo) {
     return (
       <section className={CARTAO_NOTURNO} data-testid="area-circulo-oferta">
-        <span className="pointer-events-none absolute -right-16 -top-16 size-48 rounded-full bg-[radial-gradient(circle,rgba(201,165,78,0.35),transparent_70%)]" />
+        <span className="pointer-events-none absolute -right-16 -top-16 size-48 rounded-full bg-[radial-gradient(circle,rgba(231,217,184,0.35),transparent_70%)]" />
         <h3 className={`${SERIF} flex items-center gap-2 text-[26px] leading-tight`}>
-          <Sparkles className="size-5 text-[#e2c47a]" aria-hidden />
+          <Sparkles className="size-5 text-[#e7d9b8]" aria-hidden />
           {nome}
         </h3>
-        <p className="mt-3 text-[15px] leading-relaxed text-[#d8cbb5]">{tx.circuloConvite}</p>
+        <p className="mt-3 text-[15px] leading-relaxed text-[#d9e2d6]">{tx.circuloConvite}</p>
         <p className="mt-4 flex items-baseline gap-2">
-          <span className={`${SERIF} text-3xl text-[#f0dca8]`}>{preco}</span>
-          <span className="text-sm text-[#bfb09c]">{tx.por30Dias}</span>
+          <span className={`${SERIF} text-3xl text-[#efe3c4]`}>{preco}</span>
+          <span className="text-sm text-[#b9cbb9]">{tx.por30Dias}</span>
         </p>
         {creditosPorMes ? (
-          <p className="mt-2 inline-flex rounded-full bg-[#c9a54e]/20 px-3 py-1 text-sm font-semibold text-[#f0dca8]" data-testid="circulo-creditos">
+          <p className="mt-2 inline-flex rounded-full bg-[#e7d9b8]/20 px-3 py-1 text-sm font-semibold text-[#efe3c4]" data-testid="circulo-creditos">
             ✦ {creditosPorMes}
           </p>
         ) : null}
@@ -218,12 +218,12 @@ export function CirculoDoCliente({
 
   return (
     <section className={CARTAO_NOTURNO} data-testid="area-circulo">
-      <span className="pointer-events-none absolute -right-16 -top-16 size-48 rounded-full bg-[radial-gradient(circle,rgba(201,165,78,0.3),transparent_70%)]" />
+      <span className="pointer-events-none absolute -right-16 -top-16 size-48 rounded-full bg-[radial-gradient(circle,rgba(231,217,184,0.3),transparent_70%)]" />
       <h3 className={`${SERIF} flex items-center gap-2 text-[26px] leading-tight`}>
-        <Sparkles className="size-5 text-[#e2c47a]" aria-hidden />
+        <Sparkles className="size-5 text-[#e7d9b8]" aria-hidden />
         {nome}
       </h3>
-      <p className="mt-1 text-xs text-[#bfb09c]">
+      <p className="mt-1 text-xs text-[#b9cbb9]">
         {tx.voceEstaNoCirculo} {ate}
       </p>
       {renovarJa ? <PagarNaArea endpoint={`/api/v1/area/publica/${slug}/circulo`} cor={cor} tx={tx} rotulo={tx.renovar} escuro /> : null}
@@ -231,11 +231,11 @@ export function CirculoDoCliente({
       <div className="mt-5 border-t border-white/10 pt-5">
         {doMes ? (
           <article>
-            <h4 className={`${SERIF} text-xl text-[#f0dca8]`}>{doMes.titulo}</h4>
+            <h4 className={`${SERIF} text-xl text-[#efe3c4]`}>{doMes.titulo}</h4>
             <p className="mt-2 whitespace-pre-line text-[15px] leading-relaxed text-[#ece2d0]">{doMes.texto}</p>
           </article>
         ) : (
-          <p className="text-[15px] text-[#bfb09c]">{tx.conteudoPreparando}</p>
+          <p className="text-[15px] text-[#b9cbb9]">{tx.conteudoPreparando}</p>
         )}
       </div>
 
@@ -250,9 +250,9 @@ export function CirculoDoCliente({
               </p>
             ) : (
               <>
-                <p className="text-[#bfb09c]">{consultando ? tx.consultando : tx.respostaChegando}</p>
+                <p className="text-[#b9cbb9]">{consultando ? tx.consultando : tx.respostaChegando}</p>
                 {!consultando ? (
-                  <button type="button" onClick={() => void perguntar({})} className="text-sm font-semibold text-[#f0dca8] underline underline-offset-4">
+                  <button type="button" onClick={() => void perguntar({})} className="text-sm font-semibold text-[#efe3c4] underline underline-offset-4">
                     {tx.tentarDeNovo}
                   </button>
                 ) : null}
@@ -281,7 +281,7 @@ export function CirculoDoCliente({
               type="submit"
               disabled={consultando || texto.trim().length < 3}
               className={BOTAO}
-              style={{ background: "#c9a54e", color: "#1a1214" }}
+              style={{ background: "#e7d9b8", color: "#0f231e" }}
             >
               {consultando ? tx.consultando : tx.perguntar}
             </button>
