@@ -231,7 +231,7 @@ import {
   MARCA_DO_RESTANTE,
   anunciaRestantePago,
   blocoDoRestante,
-  entradaDitaNaConversa,
+  degrausSemEntradaDita,
   recusaDoRestanteAnunciado,
   temMarcaDoRestante,
 } from '@/lib/preco/restante';
@@ -3058,11 +3058,10 @@ async function executarTurnoDoAgente(
     posVendaDoTurno === null && !faltaParaOEssencialNoTurno
       ? entradaImediata(agentConfig.pricing, openingContext.context.messages, referenciaDaEntrada)
       : null;
-  // Os degraus da escada fecham a venda naquele valor — menos quando a conversa chamou o pagamento de ENTRADA e falou do
-  // restante (`entradaDitaNaConversa`, Pedro, 19/12/2026: "entrada de R$ 50, ficam R$ 80", e os R$ 50 eram um degrau).
-  const entradaDitaNoTurno = entradaDitaNaConversa(openingContext.context.messages);
+  // Os degraus da escada fecham a venda naquele valor — menos o degrau que a conversa chamou de ENTRADA, com o valor
+  // (`degrausSemEntradaDita`, Pedro, 19/12/2026: "entrada de R$ 50, ficam R$ 80", e os R$ 50 eram um degrau).
   const degrausDoRestante = (steps: readonly { price_cents: number }[]): number[] =>
-    entradaDitaNoTurno ? [] : steps.map((d) => d.price_cents);
+    degrausSemEntradaDita(openingContext.context.messages, agentConfig?.pricing?.list_price_cents ?? 0, steps.map((d) => d.price_cents));
   // O comprovante do Pix pela chave (`lib/pagamentos/comprovante-no-turno.ts`): vem antes da entrada e da leitura dos
   // pagamentos. Quem já pagou a entrada que disse não recebe outra cobrança dela (04/11/2026: R$ 67 pagos, cobrados de novo).
   let comprovanteConfirmado = false;
