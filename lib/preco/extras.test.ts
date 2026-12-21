@@ -14,7 +14,7 @@ import { decidePromise } from "@/lib/agent-engine/guardrails/promise/engine";
 import { ErroDaStripe } from "@/lib/pagamentos/stripe";
 
 import { tabelaDoTurno } from "./estado-da-negociacao";
-import { blocoDoQueJaComprou, cobrancaDeExtraNaoOfertado, elaPediuPerguntaNova, blocoDosExtras, corpoComPixDoExtra, extrasDaConfig, marcaDeExtraNoCorpo, referenciaDoExtra, slugDoExtra } from "./extras";
+import { avulsaOferecidaNoLugarDoLink, blocoDoQueJaComprou, cobrancaDeExtraNaoOfertado, elaPediuPerguntaNova, blocoDosExtras, corpoComPixDoExtra, extrasDaConfig, marcaDeExtraNoCorpo, referenciaDoExtra, slugDoExtra } from "./extras";
 import { pricingSchema, type Extra } from "./tipos";
 
 const PERGUNTA = { name: "Pergunta nova", price_cents: 1500, when: "a pessoa pede outra pergunta depois da leitura gratuita." };
@@ -300,5 +300,26 @@ describe("cobrança de extra que a conversa não ofereceu (03/12/2026)", () => {
     expect(cobrancaDeExtraNaoOfertado("[[PIX: Prosperidade Completa]]", extras, [nos("A *Prosperidade Completa* fica em R$ 297."), ela("quero")])).toBeNull();
     expect(cobrancaDeExtraNaoOfertado("[[PIX: Pergunta nova]]", extras, [ela("quanto é pra fazer outra pergunta?")])).toBeNull();
     expect(cobrancaDeExtraNaoOfertado("Sem marca nenhuma.", extras, [])).toBeNull();
+  });
+});
+
+describe("o link do trabalho depois da oferta de uma avulsa (João, 20/12/2026)", () => {
+  const mesa = { name: "Mesa Só da Pergunta", price_cents: 2700, when: "" } as Extra;
+  const sinastria = { name: "Sinastria Amorosa", price_cents: 6700, when: "" } as Extra;
+  const agora = new Date("2026-12-20T19:00:00Z");
+  const out = (body: string, min: number) => ({ direction: "outbound", body, sent_at: new Date(agora.getTime() - min * 60_000).toISOString() });
+  const base = { extras: [mesa, sinastria], linkCents: 13000, agora };
+  it("⭐ a oferta da mesa por R$ 27 e o link de R$ 130 no balão seguinte: recusa e aponta a mesa", () => {
+    const falas = [out("Se o trabalho não cabe agora, eu abro a mesa só pra uma pergunta sua, por *R$ 27*.", 4)];
+    expect(avulsaOferecidaNoLugarDoLink({ ...base, corpo: "Combinado, João: a mesa abre só pra essa sua pergunta. https://pay.x/abertura", falas }))
+      .toEqual({ valorCents: 2700, nomes: ["Mesa Só da Pergunta"] });
+    expect(avulsaOferecidaNoLugarDoLink({ ...base, corpo: "Fica a mesa por *R$ 27*: https://pay.x/abertura", falas: [] })?.valorCents).toBe(2700);
+  });
+  it("o valor do link dito na mensagem, oferta velha ou valor que não é de avulsa passam", () => {
+    const falas = [out("eu abro a mesa só pra uma pergunta sua, por *R$ 27*.", 4)];
+    expect(avulsaOferecidaNoLugarDoLink({ ...base, corpo: "Então vamos no trabalho completo, *R$ 130*: https://pay.x/abertura", falas })).toBeNull();
+    expect(avulsaOferecidaNoLugarDoLink({ ...base, corpo: "Combinado: https://pay.x/abertura", falas: [out("por *R$ 27*", 45)] })).toBeNull();
+    expect(avulsaOferecidaNoLugarDoLink({ ...base, corpo: "Fica por *R$ 100*: https://pay.x/abertura", falas: [] })).toBeNull();
+    expect(avulsaOferecidaNoLugarDoLink({ ...base, corpo: "Combinado: https://pay.x/abertura", falas: [] })).toBeNull();
   });
 });

@@ -127,6 +127,7 @@ import {
   cobrancaDeExtraNaoOfertado,
   conversaFalouDeExtra,
   elaPediuPerguntaNova,
+  avulsaOferecidaNoLugarDoLink,
   extrasDaConfig,
   totaisDoExtra,
   janelaDeLeituraDosExtras,
@@ -5048,6 +5049,31 @@ async function executarTurnoDoAgente(
           }
           runLog.info('pix pela chave da empresa enviado', { conversation_id: input.conversationId });
           body = comChave.corpo;
+        }
+        // O LINK DO TRABALHO DEPOIS DA OFERTA DE UMA AVULSA (20/12/2026, João): a mesa de R$ 27 saía como Pix de R$ 130.
+        if (!preview) {
+          const linkDoCorpo = linkDePagamentoNoCorpo(body, linksDePagamentoDaConfig(agentConfig?.pricing));
+          const avulsa =
+            linkDoCorpo === null
+              ? null
+              : avulsaOferecidaNoLugarDoLink({
+                  corpo: body,
+                  falas: openingContext.context.messages,
+                  extras: extrasDaConfig(agentConfig?.pricing),
+                  linkCents: linkDoCorpo.valorCentavos,
+                  agora: new Date(),
+                });
+          if (linkDoCorpo !== null && avulsa !== null) {
+            const reaisDe = (c: number) => (c / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+            runLog.warn('link do trabalho depois da oferta de avulsa — envio recusado', { oferecido_cents: avulsa.valorCents, link_cents: linkDoCorpo.valorCentavos });
+            return {
+              ok: false,
+              error: {
+                code: 'link_do_trabalho_no_lugar_da_avulsa',
+                message: `Você ofereceu ${reaisDe(avulsa.valorCents)}, mas o link anexado é do trabalho de ${reaisDe(linkDoCorpo.valorCentavos)}. Se ela aceitou a avulsa, tire o link e escreva sozinha num balão a marca da avulsa combinada: ${avulsa.nomes.slice(0, 6).map((n) => `[[PIX: ${n}]]`).join(' ou ')}. Se ela escolheu o trabalho, diga o valor ${reaisDe(linkDoCorpo.valorCentavos)} na mensagem.`,
+              },
+            };
+          }
         }
         // O RESTANTE DITO SEM RESTANTE NO REGISTRO (21/12/2026, Nicinha): "restante de R$ 40" com o link de R$ 130 saía
         // como Pix de R$ 130. Cobrança de valor diferente do que a mensagem diz não sai; a equipe confere o valor.
