@@ -3,7 +3,7 @@ import { join } from "node:path";
 
 import { describe, expect, it, vi } from "vitest";
 
-import { fazerPrevisao, lerPrevisao, montarPrevisao, perguntaDaPrevisao, REGUA } from "./nota-antes-de-postar";
+import { criativoDoNome, fazerPrevisao, lerPrevisao, montarPrevisao, perguntaDaPrevisao, REGUA } from "./nota-antes-de-postar";
 
 const criterios = (ok: boolean) => ({
   promessa_ate_2s: { ok, porque: "a" },
@@ -47,6 +47,14 @@ describe("nota antes de postar", () => {
     const r = montarPrevisao(lida, [], [...LICOES, { nome: "A6", segundo: null, porQuePerde: "logo no começo" }]);
     expect(r.licoes[0]).toEqual({ nome: "A4", por_que_perde: "legenda cortada", aparece: true, onde: "no 2º segundo" });
     expect(r.licoes[1]?.aparece).toBe(false);
+  });
+
+  it("o mesmo criativo em anúncios e reenvios diferentes vira uma chave só", () => {
+    expect(criativoDoNome("A4-SUMIU | VID")).toBe("A4-SUMIU");
+    expect(criativoDoNome("A4-SUMIU | VI — Cópia 1")).toBe("A4-SUMIU");
+    expect(criativoDoNome("a4-sumiu")).toBe("A4-SUMIU");
+    expect(criativoDoNome("EXT5 | DISTÂNCIA | VID")).toBe("EXT5");
+    expect(criativoDoNome("Vídeo de Natal — Cópia")).toBe("VÍDEO DE NATAL");
   });
 
   it("recusa resposta sem os critérios", () => {

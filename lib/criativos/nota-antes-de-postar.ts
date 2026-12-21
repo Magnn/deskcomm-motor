@@ -29,6 +29,15 @@ export const REGUA = [
 type ChaveDaVisao = Exclude<(typeof REGUA)[number]["chave"], "fala_no_comeco">;
 const CHAVES_DA_VISAO = REGUA.map((c) => c.chave).filter((c): c is ChaveDaVisao => c !== "fala_no_comeco");
 
+/**
+ * O criativo por trás do nome do anúncio: o que vem antes do primeiro "|" ("A4-SUMIU | VID" e "A4-SUMIU | VI — Cópia"
+ * são o mesmo). Medido em 21/12/2026: o mesmo vídeo, subido de novo, ganha `video_id` novo — na Cigana o A4-SUMIU
+ * aparecia como 5 vídeos diferentes, e agrupar por `video_id` repetia a mesma lição. Pura.
+ */
+export function criativoDoNome(nome: string): string {
+  return (nome.split("|")[0] ?? nome).replace(/—.*$/, "").trim().toUpperCase();
+}
+
 export interface LicaoDaConta {
   nome: string;
   segundo: number | null;
