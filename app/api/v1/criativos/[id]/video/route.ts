@@ -59,6 +59,7 @@ export async function POST(req: NextRequest, { params }: Ctx): Promise<Response>
   const criativo = await lerCriativo(authz.org.orgId, id);
   if (!criativo) return fail("not_found", "Criativo não encontrado.", 404, { requestId });
   const a = criativo.angulo;
+  if (!Array.isArray(a.roteiro_video)) return fail("unprocessable", "Esse criativo não tem roteiro de vídeo.", 422, { requestId });
   if (a.fiscal?.some((x) => x.gravidade === "bloqueia")) return fail("unprocessable", "O fiscal da Meta barrou esse texto. Reescreva antes do vídeo.", 422, { requestId });
 
   const { data: org } = await createAdminClient().from("organizations").select("name").eq("id", authz.org.orgId).maybeSingle();
