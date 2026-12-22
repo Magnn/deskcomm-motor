@@ -10,3 +10,9 @@ export type AbaDaArea = (typeof ABAS_DA_AREA)[number];
 export function abaValida(valor: string | undefined | null): AbaDaArea {
   return (ABAS_DA_AREA as readonly string[]).includes(valor ?? "") ? (valor as AbaDaArea) : "hoje";
 }
+
+/** Como no WhatsApp: com resposta nova no app, a área abre na Conversa. O endereço (`?aba=`) vence sempre. */
+export function abaDeAbertura(doEndereco: string | undefined | null, naoLidas: number): AbaDaArea {
+  if (doEndereco) return abaValida(doEndereco);
+  return naoLidas > 0 ? "conversa" : "hoje";
+}

@@ -19,7 +19,7 @@ import type { createAdminClient } from "@/lib/supabase/admin";
 
 import { type Achado, fiscalizar, regrasParaOPrompt } from "./fiscal";
 import { IDS_DOS_GATILHOS, gatilhosParaOPrompt } from "./gatilhos";
-import { aprendizados, type Vencedor, type VozDoCliente, vencedores, vozDoCliente } from "./fontes";
+import { aprendizados, licoesDoRaioX, type Vencedor, type VozDoCliente, vencedores, vozDoCliente } from "./fontes";
 
 type Admin = ReturnType<typeof createAdminClient>;
 
@@ -87,7 +87,7 @@ export type Angulo = z.infer<typeof anguloSchema> & { fiscal: Achado[] };
 export interface ResultadoDoEstudio {
   voz: z.infer<typeof saidaSchema>["voz"];
   angulos: Angulo[];
-  fontes: { falasDeQuemComprou: number; falasDeQuemNaoComprou: number; vencedores: Vencedor[] };
+  fontes: { falasDeQuemComprou: number; falasDeQuemNaoComprou: number; vencedores: Vencedor[]; raiosX?: number };
 }
 
 const SISTEMA = `Você é um redator de resposta direta sênior que escreve anúncios para Facebook e Instagram de QUALQUER mercado.
@@ -125,7 +125,7 @@ export function blocoDaVariacao(campeao: Vencedor | null, quantidade: number): s
   ].join("\n");
 }
 
-export function contexto(b: Briefing, voz: VozDoCliente, venc: Vencedor[], licoes: readonly string[] = []): string {
+export function contexto(b: Briefing, voz: VozDoCliente, venc: Vencedor[], licoes: readonly string[] = [], raiosX: readonly string[] = []): string {
   const lista = (xs: string[]) => (xs.length ? xs.map((x) => `- ${x}`).join("\n") : "(nenhuma no período)");
   const vencedoresTxt = venc.length
     ? venc.map((v, i) => `${i + 1}. R$ ${(v.receitaCents / 100).toFixed(0)} de ${v.compradores} compradores (${v.contatos} contatos)\nTítulo: ${v.titulo ?? "-"}\nTexto: ${v.texto ?? "-"}`).join("\n\n")
@@ -147,6 +147,13 @@ export function contexto(b: Briefing, voz: VozDoCliente, venc: Vencedor[], licoe
     lista(voz.naoCompraram),
     ...(licoes.length
       ? ["", "O QUE OS TESTES DESTA CONTA JÁ ENSINARAM (receita real; não repita ângulo que perdeu, aprofunde o que venceu):", lista([...licoes])]
+      : []),
+    ...(raiosX.length
+      ? [
+          "",
+          "O QUE O RAIO-X DOS VÍDEOS DESTA CONTA MOSTROU (onde as pessoas saíram e por quê; o gancho e as 2 primeiras cenas do roteiro NÃO repetem esse erro):",
+          lista([...raiosX]),
+        ]
       : []),
     blocoDaVariacao(b.variar ? (venc.find((v) => v.anuncio === b.variar) ?? null) : null, b.quantidade),
   ].join("\n");
@@ -172,7 +179,12 @@ export async function gerarCriativos(admin: Admin, organizationId: string, b: Br
   const cerebro = await resolverModeloDoAgente(admin, { agentId, organizationId });
   if (!cerebro.ok) return { ok: false, codigo: cerebro.codigo };
 
-  const [voz, venc, licoes] = await Promise.all([vozDoCliente(admin, organizationId, b.dias), vencedores(admin, organizationId, b.dias), aprendizados(admin, organizationId)]);
+  const [voz, venc, licoes, raiosX] = await Promise.all([
+    vozDoCliente(admin, organizationId, b.dias),
+    vencedores(admin, organizationId, b.dias),
+    aprendizados(admin, organizationId),
+    licoesDoRaioX(admin, organizationId),
+  ]);
   if (b.variar && !venc.some((v) => v.anuncio === b.variar && v.texto)) return { ok: false, codigo: "campeao_nao_encontrado" };
   const model = buildModel(cerebro.provider, cerebro.apiKey, cerebro.model);
   // Medido no 1º teste real (14/12/2026): a mesma chamada falhou uma vez e passou na seguinte. Uma nova tentativa.
@@ -187,14 +199,14 @@ export async function gerarCriativos(admin: Admin, organizationId: string, b: Br
 
   let saida;
   try {
-    saida = await pedir(contexto(b, voz, venc, licoes));
+    saida = await pedir(contexto(b, voz, venc, licoes, raiosX));
     const reprovados = saida.angulos
       .map((a, i) => ({ i, achados: fiscalizar(textosDoAngulo(a)).filter((x) => x.gravidade === "bloqueia") }))
       .filter((r) => r.achados.length > 0);
     if (reprovados.length > 0) {
       const motivo = reprovados.map((r) => `Ângulo ${r.i + 1} ("${saida!.angulos[r.i]!.nome}"): ${r.achados.map((a) => `"${a.trecho}" — ${a.porque}`).join("; ")}`).join("\n");
       const refeita = await pedir(
-        `${contexto(b, voz, venc, licoes)}\n\nVERSÃO ANTERIOR (reprovada pelo fiscal da Meta):\n${JSON.stringify(saida.angulos)}\n\nO FISCAL REPROVOU:\n${motivo}\n\nDevolva todos os ângulos de novo, mantendo os aprovados e reescrevendo os reprovados sem esses trechos.`,
+        `${contexto(b, voz, venc, licoes, raiosX)}\n\nVERSÃO ANTERIOR (reprovada pelo fiscal da Meta):\n${JSON.stringify(saida.angulos)}\n\nO FISCAL REPROVOU:\n${motivo}\n\nDevolva todos os ângulos de novo, mantendo os aprovados e reescrevendo os reprovados sem esses trechos.`,
       );
       saida = refeita;
     }
@@ -207,7 +219,7 @@ export async function gerarCriativos(admin: Admin, organizationId: string, b: Br
     resultado: {
       voz: saida.voz,
       angulos: saida.angulos.map((a) => ({ ...a, fiscal: fiscalizar(textosDoAngulo(a)) })),
-      fontes: { falasDeQuemComprou: voz.compraram.length, falasDeQuemNaoComprou: voz.naoCompraram.length, vencedores: venc },
+      fontes: { falasDeQuemComprou: voz.compraram.length, falasDeQuemNaoComprou: voz.naoCompraram.length, vencedores: venc, raiosX: raiosX.length },
     },
   };
 }
