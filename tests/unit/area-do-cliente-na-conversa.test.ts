@@ -203,7 +203,18 @@ ${paragrafoDoLinkDaArea()}`,
     });
     if (!("corpo" in r)) throw new Error(r.recusa);
     expect(r.corpo).not.toContain(MARCA_DA_AREA);
-    expect(r.corpo).toMatch(/atendimento comigo fica no seu app.*ativa o aviso.*https:\/\//);
+    expect(r.corpo).toMatch(/atendimento comigo fica no seu app.*me manda um oi por lá.*ativa o aviso.*https:\/\//);
+  });
+
+  it("o convite de quem comprou abre direto no chat; sem o pedido, o link segue para o Hoje", async () => {
+    const base = { admin: bancoFalso(estado()), organizationId: ORG, contactId: ANA, tags: PAGOU, origem: ORIGEM };
+    const noChat = await linkDaAreaNoLugarDaMarca({ ...base, corpo: paragrafoDoLinkDaArea(), paraConversa: true });
+    if (!("corpo" in noChat)) throw new Error(noChat.recusa);
+    const link = noChat.corpo.match(/https:\/\/\S+/)![0];
+    expect(link).toMatch(/\/c\/magno\/entrar\/[A-Za-z0-9_-]{43}\?para=conversa$/);
+    const semPedido = await linkDaAreaNoLugarDaMarca({ ...base, admin: bancoFalso(estado()), corpo: `Olha: ${MARCA_DA_AREA}` });
+    if (!("corpo" in semPedido)) throw new Error(semPedido.recusa);
+    expect(semPedido.corpo).not.toContain("?para=");
   });
 });
 

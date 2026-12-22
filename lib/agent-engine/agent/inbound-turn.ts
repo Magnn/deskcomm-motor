@@ -5715,6 +5715,9 @@ async function executarTurnoDoAgente(
               tags: openingContext.context.contact.tags ?? [],
               origem: process.env.NEXT_PUBLIC_APP_URL,
               semCompraLiberado: semCompraNoTurno,
+              // Quem comprou recebe "o seu atendimento comigo fica no seu app": o link abre no chat. O de quem não
+              // comprou promete a carta e os sinais, que moram no Hoje.
+              paraConversa: !semCompraNoTurno,
             });
             if ('corpo' in comArea) {
               body = comArea.corpo;

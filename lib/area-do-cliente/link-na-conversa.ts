@@ -129,7 +129,10 @@ export function paragrafoDoLinkDaArea(semCompra = false, noPico = false): string
   // algo. O convite passa a dar uma tarefa: a carta do dia, a ação mais usada lá dentro.
   // 20/12/2026 (dono: atendimento das clientes no chat do app): o convite diz o que ela GANHA lá e pede o aviso — sem
   // ele, a resposta no app não chega a ela. Nunca diz que o WhatsApp vai acabar.
-  return `Daqui pra frente, o seu atendimento comigo fica no seu app: lá eu te respondo com calma, cada passo do seu trabalho fica guardado e a sua carta do dia te espera. Quando abrir, ativa o aviso que aparece lá, pra saber na hora que eu te respondi. É só tocar: ${MARCA_DA_AREA}`;
+  // 22/12/2026: de 89 que entraram pelo convite em 7 dias, 25 escreveram no app — o link caía no Hoje e a conversa
+  // ficava numa aba. Agora ele abre DIRETO no chat (`paraConversa`) e o convite pede o primeiro "oi" por lá; o convite
+  // do aviso aparece no próprio chat logo que ela escreve.
+  return `Daqui pra frente, o seu atendimento comigo fica no seu app: lá eu te respondo com calma, cada passo do seu trabalho fica guardado e a sua carta do dia te espera. Toca aqui, me manda um oi por lá e ativa o aviso que aparece, pra saber na hora que eu te respondi: ${MARCA_DA_AREA}`;
 }
 
 /**
@@ -206,6 +209,8 @@ export async function linkDaAreaNoLugarDaMarca(args: {
   origem: string | undefined;
   /** O turno liberou o convite para quem ainda não comprou (`podeReceberOLinkDaArea` com `semCompraLiberado` ou `pediu`). */
   semCompraLiberado?: boolean;
+  /** O link abre direto no chat (`?para=conversa`): o convite que diz "o seu atendimento comigo fica no seu app". */
+  paraConversa?: boolean;
 }): Promise<{ corpo: string } | { recusa: string }> {
   if (!temMarcaDaArea(args.corpo)) return { corpo: args.corpo };
   const recusa = (motivo: string) => ({
@@ -242,6 +247,6 @@ export async function linkDaAreaNoLugarDaMarca(args: {
   });
 
   const config = lerConfigDaArea((org as { settings?: unknown } | null)?.settings);
-  const link = `${origemDaArea(config.dominio, origem)}${caminhoPublicoDaArea(slug, config.apelido)}/entrar/${token}`;
+  const link = `${origemDaArea(config.dominio, origem)}${caminhoPublicoDaArea(slug, config.apelido)}/entrar/${token}${args.paraConversa ? "?para=conversa" : ""}`;
   return { corpo: args.corpo.split(MARCA_DA_AREA).join(link) };
 }
