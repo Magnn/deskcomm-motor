@@ -70,7 +70,10 @@ export async function rodarProva(
         organizationId: input.organizationId,
         runId: randomUUID(),
         agent,
-        context: scenarioContext(mensagensDoCaso(caso.conversa, agora, fuso), { name: caso.contato }),
+        context: scenarioContext(mensagensDoCaso(caso.conversa, agora, fuso), {
+          ...(caso.contato !== undefined ? { name: caso.contato } : {}),
+          ...(caso.telefone !== undefined ? { phone: caso.telefone } : {}),
+        }),
         contactId: null,
         channelId: rows[0]?.channel_session_id ?? null,
         result,
