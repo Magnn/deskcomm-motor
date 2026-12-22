@@ -11,6 +11,7 @@ import { checkRateLimit } from "@/lib/ai/dispatcher/rate-limit";
 import { primeiroNome } from "@/lib/area-do-cliente/dados";
 import { NAO_ENCONTRADA, contextoDaArea } from "@/lib/area-do-cliente/http";
 import { revelarLeitura } from "@/lib/area-do-cliente/leituras-servidor";
+import { caminhoPublicoDaArea } from "@/lib/area-do-cliente/vocabulario";
 import { nomeDoContato } from "@/lib/contacts/rotulo-do-contato";
 
 export const dynamic = "force-dynamic";
@@ -43,7 +44,7 @@ export async function POST(req: NextRequest, { params }: Ctx): Promise<Response>
     .maybeSingle();
   const r = await revelarLeitura(
     admin,
-    { id: org.id, nome: org.nome, titulo: org.config.titulo ?? "" },
+    { id: org.id, nome: org.nome, titulo: org.config.titulo ?? "", caminho: caminhoPublicoDaArea(org.slug, org.config.apelido) },
     sessao.contactId,
     id,
     primeiroNome(nomeDoContato((contato ?? {}) as { name: string | null; display_name: string | null })),

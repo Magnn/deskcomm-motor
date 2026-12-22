@@ -12,8 +12,10 @@
  */
 import type { Metadata, Viewport } from "next";
 import { headers } from "next/headers";
+import { preconnect } from "react-dom";
 
 import { orgDaArea } from "@/lib/area-do-cliente/sessao";
+import { baseDoStorage } from "@/lib/branding/logo";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 import { COR_DA_BARRA_DA_AREA } from "./_tema";
@@ -54,5 +56,9 @@ export async function generateMetadata({ params }: Omit<Props, "children">): Pro
 export const viewport: Viewport = { themeColor: COR_DA_BARRA_DA_AREA, colorScheme: "dark" };
 
 export default function LayoutDaArea({ children }: Props) {
+  // A foto da guia e os áudios vêm do Storage, outro endereço: abrir a conexão no começo da página poupa, antes da
+  // primeira imagem, as idas e voltas de DNS, TCP e TLS (~0,5 s no 4G fraco).
+  const storage = baseDoStorage();
+  if (/^https?:\/\//.test(storage)) preconnect(storage);
   return children;
 }

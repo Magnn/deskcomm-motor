@@ -15,7 +15,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { BUCKET_DAS_FOTOS } from "@/lib/catalogo/fotos";
 import { nomeDoContato } from "@/lib/contacts/rotulo-do-contato";
-import { caminhoDaCarta } from "@/lib/leitura/imagens";
+import { caminhoDaCarta, pastaDaLeitura } from "@/lib/leitura/imagens";
 import { slugDoProduto } from "@/lib/preco/pos-venda";
 
 import { lerEtapas, linhaDoTempo, type EtapaNaLinhaDoTempo } from "./etapas";
@@ -578,18 +578,58 @@ export async function linkDoMaterial(
   return assinado?.signedUrl ?? null;
 }
 
-/** As fotos de várias cartas de uma vez (a vitrine): `id → link`. Carta sem arquivo fica de fora — o cartão volta ao desenho. */
-export async function fotosDasCartas(admin: SupabaseClient, orgId: string, ids: readonly number[]): Promise<Record<number, string>> {
-  const fotos: Record<number, string> = {};
-  if (ids.length === 0) return fotos;
-  const { data } = await admin.storage.from(BUCKET_DAS_FOTOS).createSignedUrls(ids.map((id) => caminhoDaCarta(orgId, id)), VALIDADE_DO_ARQUIVO_S);
-  (data ?? []).forEach((d, i) => {
-    if (d.signedUrl && !d.error) fotos[ids[i]!] = d.signedUrl;
-  });
-  return fotos;
+/**
+ * As cartas do baralho que existem, com a versão do arquivo de cada uma (`id → versão`), numa listagem só do Storage.
+ * A versão vai no endereço da carta (`enderecoDaCarta`): o navegador guarda a carta, e trocar o baralho (mesmos nomes,
+ * `lib/leitura/imagens.ts`) muda o endereço junto. Carta sem arquivo fica de fora — o cartão volta ao desenho.
+ */
+export async function versoesDasCartas(admin: SupabaseClient, orgId: string): Promise<Map<number, string>> {
+  const { data } = await admin.storage.from(BUCKET_DAS_FOTOS).list(`${pastaDaLeitura(orgId)}/cartas`, { limit: 1000 });
+  return versoesDaListagem(data ?? []);
 }
 
-/** O link da foto de uma carta do baralho da leitura (`catalog-photos/<org>/leitura/cartas/NN.jpg`). */
+/** Pura: `NN.jpg` → id; a versão é o eTag do arquivo (sem aspas) ou, sem ele, a data em que mudou. */
+export function versoesDaListagem(
+  arquivos: ReadonlyArray<{ name: string; updated_at?: string | null; metadata?: Record<string, unknown> | null }>,
+): Map<number, string> {
+  const versoes = new Map<number, string>();
+  for (const a of arquivos) {
+    const nome = /^(\d{1,3})\.jpg$/.exec(a.name);
+    const etag = typeof a.metadata?.eTag === "string" ? a.metadata.eTag.replace(/"/g, "") : "";
+    const versao = (etag || a.updated_at || "").replace(/[^A-Za-z0-9]/g, "").slice(0, 16);
+    if (nome && versao) versoes.set(Number(nome[1]), versao);
+  }
+  return versoes;
+}
+
+/**
+ * O endereço da carta na página: a rota da área que a entrega leve e guardável (`app/c/[org]/carta/[numero]`). O link
+ * assinado do Storage mudava a cada visita, e o navegador baixava de novo 120–180 KB por carta toda vez.
+ * `caminhoDaArea` é o caminho público da área (`caminhoPublicoDaArea`): o mesmo em toda tela, para a mesma carta
+ * ser baixada uma vez só.
+ */
+export function enderecoDaCarta(caminhoDaArea: string, cartaId: number, versao: string): string {
+  return `${caminhoDaArea}/carta/${cartaId}?v=${versao}`;
+}
+
+/** As cartas pedidas que existem, já com o endereço guardável: `id → endereço`. */
+export function enderecosDasCartas(
+  caminhoDaArea: string,
+  versoes: ReadonlyMap<number, string>,
+  ids: readonly number[],
+): Record<number, string> {
+  const enderecos: Record<number, string> = {};
+  for (const id of ids) {
+    const versao = versoes.get(id);
+    if (versao) enderecos[id] = enderecoDaCarta(caminhoDaArea, id, versao);
+  }
+  return enderecos;
+}
+
+/**
+ * O link assinado da foto de uma carta (`catalog-photos/<org>/leitura/cartas/NN.jpg`), para quem a busca NO
+ * SERVIDOR (a imagem de compartilhar, `carta-de-hoje`). A página usa `enderecoDaCarta`.
+ */
 export async function fotoDaCarta(admin: SupabaseClient, orgId: string, cartaId: number): Promise<string | null> {
   const { data } = await admin.storage.from(BUCKET_DAS_FOTOS).createSignedUrl(caminhoDaCarta(orgId, cartaId), VALIDADE_DO_ARQUIVO_S);
   return data?.signedUrl ?? null;
