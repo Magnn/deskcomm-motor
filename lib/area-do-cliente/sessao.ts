@@ -10,6 +10,7 @@
  * recebeu no WhatsApp ou no e-mail, e essa navegação vem de outro site — com
  * `Strict` o cookie não viajaria e ela cairia na tela de entrar toda vez.
  */
+import { novaValidadeDaSessao } from "./sessao-deslizante";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { cookieSecure } from "@/lib/supabase/cookie-secure";
@@ -75,7 +76,7 @@ export async function orgDaArea(admin: SupabaseClient, slug: string): Promise<Or
   };
 }
 
-/** A sessão do cookie, se ainda valer. Atualiza o "visto por último" no máximo a cada 10 minutos. */
+/** A sessão do cookie, se ainda valer. Atualiza o "visto por último" (e empurra o vencimento) no máximo a cada 10 minutos. */
 export async function sessaoDoCookie(
   admin: SupabaseClient,
   org: OrgDaArea,
@@ -97,7 +98,11 @@ export async function sessaoDoCookie(
   } | null;
   if (!s || s.revoked_at || new Date(s.expires_at).getTime() <= Date.now()) return null;
   if (Date.now() - new Date(s.last_seen_at).getTime() > 10 * 60_000) {
-    await admin.from("area_sessoes").update({ last_seen_at: new Date().toISOString() }).eq("id", s.id);
+    // A sessão desliza: quem usa não vence (`sessao-deslizante.ts`).
+    await admin
+      .from("area_sessoes")
+      .update({ last_seen_at: new Date().toISOString(), expires_at: novaValidadeDaSessao(Date.now()) })
+      .eq("id", s.id);
   }
   return { sessaoId: s.id, contactId: s.contact_id };
 }

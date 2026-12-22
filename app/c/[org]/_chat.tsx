@@ -15,11 +15,12 @@ import { EVENTO_CONVERSA_ENVIADA } from "@/lib/area-do-cliente/ritual";
 import { ArrowLeft, ArrowUp, Camera, Check, CheckCheck, Copy, FileText, Mic, Pause, Play, Square, Trash2, TriangleAlert } from "@/components/area/icones";
 
 import type { MensagemDoChat } from "@/lib/area-do-cliente/chat";
-import { EVENTO_NAO_LIDAS, naoLidasNoApp, temConversaDeAntes } from "@/lib/area-do-cliente/nao-lidas";
+import { EVENTO_NAO_LIDAS, naoLidasNoApp, pedeEmailNoChat, temConversaDeAntes } from "@/lib/area-do-cliente/nao-lidas";
 import { copyToClipboard } from "@/lib/clipboard";
 
 import { EVENTO_DE_ABA, IrParaAba } from "./_abas";
 import { AvisoDiario, type TextosDoAviso } from "./_aviso";
+import { EmailDoCliente, type TextosDaArea } from "./_client";
 import type { TextosDoInstalar } from "./_app-no-celular";
 
 /** Textos já traduzidos no servidor (`_textos.ts`). */
@@ -351,6 +352,7 @@ export function ChatDaArea({
   tc,
   sugestoes = [],
   aviso = null,
+  guardarAcesso = null,
 }: {
   slug: string;
   inicial: MensagemDoChat[];
@@ -365,6 +367,8 @@ export function ChatDaArea({
   sugestoes?: string[];
   /** O aviso de resposta no celular (null quando a empresa não tem aviso). */
   aviso?: { ta: TextosDoAviso; hora: number; ti?: TextosDoInstalar } | null;
+  /** Quem ainda não tem e-mail: o pedido de guardar o acesso, depois da primeira resposta pelo app (`pedeEmailNoChat`). */
+  guardarAcesso?: { tx: TextosDaArea; cor: string; google: boolean } | null;
 }) {
   const voltar = React.useContext(IrParaAba);
   const [mensagens, setMensagens] = React.useState<MensagemDoChat[]>(inicial);
@@ -670,6 +674,11 @@ export function ChatDaArea({
                 <span key={n} className="size-1.5 animate-bounce rounded-full bg-[#c4d3c5] motion-reduce:animate-none" style={{ animationDelay: `${n * 150}ms` }} />
               ))}
             </span>
+          </div>
+        ) : null}
+        {guardarAcesso && pedeEmailNoChat(mensagens) ? (
+          <div className="px-1 pt-3" data-testid="area-chat-guardar-acesso">
+            <EmailDoCliente slug={slug} cor={guardarAcesso.cor} tx={guardarAcesso.tx} google={guardarAcesso.google} />
           </div>
         ) : null}
       </div>

@@ -23,3 +23,12 @@ export function naoLidasNoApp(mensagens: readonly Pick<MensagemDoChat, "de" | "n
 export function temConversaDeAntes(mensagens: readonly Pick<MensagemDoChat, "peloApp">[]): boolean {
   return mensagens.some((m) => !m.peloApp);
 }
+
+/**
+ * O pedido de e-mail dentro do chat (22/12/2026): só depois de a guia já ter respondido PELO APP. O número de WhatsApp
+ * vai sair do ar, e sem e-mail (ou Google) quem troca de celular não tem por onde voltar. Antes da primeira resposta
+ * o pedido competiria com a conversa que ainda nem começou.
+ */
+export function pedeEmailNoChat(mensagens: readonly Pick<MensagemDoChat, "de" | "peloApp">[]): boolean {
+  return mensagens.some((m) => m.de === "empresa" && m.peloApp);
+}
