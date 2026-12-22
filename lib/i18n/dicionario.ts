@@ -17353,6 +17353,25 @@ export const DICIONARIO: Traducoes = {
   "Idade e gênero": { es: "Edad y género" },
   "Vendas por anúncio": { es: "Ventas por anuncio" },
   "Não consegui gerar o relatório agora.": { es: "No pude generar el informe ahora." },
+  // Estúdio: anúncio do concorrente (22/12/2026).
+  "Envie um vídeo MP4 ou MOV, ou uma imagem PNG, JPG ou WEBP.": { es: "Envía un video MP4 o MOV, o una imagen PNG, JPG o WEBP." },
+  "O arquivo passa de {n} MB.": { es: "El archivo supera los {n} MB." },
+  "Não deu para ler o anúncio agora. Tente de novo.": { es: "No se pudo leer el anuncio ahora. Inténtalo de nuevo." },
+  "Gancho": { es: "Gancho" },
+  "Prova": { es: "Prueba" },
+  "Chamada": { es: "Llamada a la acción" },
+  "Anúncio de um concorrente": { es: "Anuncio de un competidor" },
+  "Baixe o vídeo ou tire um print de um anúncio na Biblioteca de Anúncios da Meta e envie aqui. Você vê a estrutura dele e gera os seus anúncios com a mesma forma, a sua oferta e as palavras dos seus clientes, sem copiar uma frase dele.": { es: "Descarga el video o haz una captura de un anuncio en la Biblioteca de Anuncios de Meta y envíalo aquí. Ves su estructura y generas tus anuncios con la misma forma, tu oferta y las palabras de tus clientes, sin copiar ninguna frase suya." },
+  "Lendo o anúncio… (até 2 minutos)": { es: "Leyendo el anuncio… (hasta 2 minutos)" },
+  "Enviar outro anúncio": { es: "Enviar otro anuncio" },
+  "Enviar vídeo ou print": { es: "Enviar video o captura" },
+  "O arquivo não fica guardado.": { es: "El archivo no se guarda." },
+  "Anúncio enviado": { es: "Anuncio enviado" },
+  "A ordem das partes": { es: "El orden de las partes" },
+  "Por que funciona": { es: "Por qué funciona" },
+  "O que este anúncio arrisca na Meta (não copie)": { es: "Lo que este anuncio arriesga en Meta (no lo copies)" },
+  "Gerar meus anúncios com esta estrutura": { es: "Generar mis anuncios con esta estructura" },
+  "Preencha \"O que você vende\" acima.": { es: "Completa \"Qué vendes\" arriba." },
 };
 
 /**
