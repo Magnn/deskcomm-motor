@@ -52,6 +52,7 @@ function idDaMeta(v: unknown): string | null {
 export function origemDoAnuncio(clique: Record<string, string> | undefined): {
   sourceMetadata: Record<string, unknown>;
   queryDoClique: Record<string, string> | null;
+  daMeta: boolean;
 } {
   const q = clique ?? {};
   // `normalizarUtm` também guarda o `fbclid`; aqui ele tem lugar próprio (e passa pelo crivo de identificador).
@@ -70,7 +71,8 @@ export function origemDoAnuncio(clique: Record<string, string> | undefined): {
   const queryDoClique = temClique
     ? { ...utm, ...(fbclid ? { fbclid } : {}), ...(fbc ? { _fbc: fbc } : {}), ...(fbp ? { _fbp: fbp } : {}) }
     : null;
-  return { sourceMetadata, queryDoClique };
+  // Anúncio da Meta é o que traz o clique dela; só `utm` (link da bio, de outra rede) é visita do site.
+  return { sourceMetadata, queryDoClique, daMeta: fbclid !== null || fbc !== null };
 }
 
 /** O teto do Lead pelo servidor: a primeira mensagem dela não espera pela Meta. */
@@ -125,11 +127,11 @@ export async function abrirConversaPeloAnuncio(
   org: OrgDaArea,
   entrada: PrimeiraMensagem & { ip: string | null; ua: string | null; pagina: string },
 ): Promise<AberturaPeloAnuncio> {
-  const { sourceMetadata, queryDoClique } = origemDoAnuncio(entrada.clique);
+  const { sourceMetadata, queryDoClique, daMeta } = origemDoAnuncio(entrada.clique);
   const { data: novo, error } = await admin
     .from("contacts")
-    // Sem clique nenhum (link compartilhado, digitado) não é anúncio: entra como do site.
-    .insert({ organization_id: org.id, name: entrada.nome ?? null, source: queryDoClique ? "meta_ads" : "site", source_metadata: sourceMetadata })
+    // Sem o clique da Meta (link compartilhado, digitado, só com utm) não é anúncio: entra como do site.
+    .insert({ organization_id: org.id, name: entrada.nome ?? null, source: daMeta ? "meta_ads" : "site", source_metadata: sourceMetadata })
     .select("id")
     .single();
   if (error || !novo) return { ok: false, motivo: "ficha" };
