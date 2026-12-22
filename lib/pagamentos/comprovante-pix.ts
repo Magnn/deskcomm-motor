@@ -22,6 +22,7 @@
  *
  * Pura.
  */
+import { tagDeIdioma } from "@/lib/i18n/datas";
 import { cobrancaNoTexto } from "@/lib/pagamentos/como-pagar-pix";
 import { slugDoExtra, totaisDoExtra, valorDaCobranca } from "@/lib/preco/extras";
 import type { ChavePixDaEmpresa } from "@/lib/preco/chave-pix";
@@ -532,8 +533,8 @@ export function comprovanteSemRegistro(
  * 09:15", "de 18/12, às 10:00". A agente repete isso ao confirmar: a cliente vê na hora que foi lido o comprovante certo.
  */
 export function quandoFoiPago(pagoEm: Date, agora: Date): string {
-  const dia = (d: Date) => new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", year: "numeric" }).format(d);
-  const hora = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" }).format(pagoEm);
+  const dia = (d: Date) => new Intl.DateTimeFormat(tagDeIdioma("pt-BR"), { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", year: "numeric" }).format(d);
+  const hora = new Intl.DateTimeFormat(tagDeIdioma("pt-BR"), { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" }).format(pagoEm);
   if (dia(pagoEm) === dia(agora)) return `de hoje, às ${hora}`;
   if (dia(pagoEm) === dia(new Date(agora.getTime() - 86_400_000))) return `de ontem, às ${hora}`;
   return `de ${dia(pagoEm).slice(0, 5)}, às ${hora}`;
