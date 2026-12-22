@@ -81,7 +81,7 @@ export const AUTORES_DA_MENSAGEM = ["cliente", "equipe"] as const;
 export type AutorDaMensagem = (typeof AUTORES_DA_MENSAGEM)[number];
 
 /** Mesmo conjunto do CHECK de `area_sessoes.origem`. */
-export const ORIGENS_DE_SESSAO_DA_AREA = ["convite", "codigo", "quiz", "google"] as const;
+export const ORIGENS_DE_SESSAO_DA_AREA = ["convite", "codigo", "quiz", "google", "anuncio"] as const;
 export type OrigemDeSessaoDaArea = (typeof ORIGENS_DE_SESSAO_DA_AREA)[number];
 
 /** O link de acesso vale 30 dias: dá tempo de a pessoa abrir quando puder, em mais de um aparelho. */

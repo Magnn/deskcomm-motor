@@ -262,6 +262,7 @@ import {
   temMarcaDaArea,
 } from '@/lib/area-do-cliente/link-na-conversa';
 import { blocoDaEntregaPeloApp, etapasDoTrabalhoNoApp } from '@/lib/area-do-cliente/entrega-no-app';
+import { blocoDaConversaPeloApp, ondeElaEsta } from '@/lib/area-do-cliente/conversa-pelo-app';
 import { produtosComFluxoDeEntrega } from '@/lib/catalogo/fluxos-de-entrega';
 import { valorErradoDeProduto } from '@/lib/catalogo/valor-do-produto';
 import { blocoDoPixQueNaoColou } from '@/lib/pagamentos/pix-que-nao-colou';
@@ -3498,6 +3499,11 @@ async function executarTurnoDoAgente(
   // Produto do catálogo entregue NA CONVERSA: o que ela pagou e o que pedir antes entram no bloco de
   // entrega, depois do guia (se houver).
   blocoDaEntrega += blocoDaEntregaNaConversa(entregaNaConversaNoTurno);
+  // ELA ESTÁ NO APP (`lib/area-do-cliente/conversa-pelo-app.ts`): sem "salva o contato", sem "o número vai sair do ar",
+  // sem convite para o app — e, para quem chegou pelo anúncio do app sem telefone, o pagamento inteiro acontece no chat.
+  const ondeElaEstaNoTurno = preview ? null : await ondeElaEsta(deps.crmCfg.supabase, tenantId, leadId, input.conversationId);
+  blocoDaEntrega += blocoDaConversaPeloApp(ondeElaEstaNoTurno);
+  if (ondeElaEstaNoTurno) runLog.info('conversa pelo app', { onde: ondeElaEstaNoTurno });
   // O trabalho com etapas no app é entregue LÁ: a agente personaliza e manda o link (`lib/area-do-cliente/entrega-no-app.ts`).
   if (trabalhoPago !== null && blocoDaEntrega !== '' && !preview) {
     const etapasNoApp = await etapasDoTrabalhoNoApp(deps.crmCfg.supabase, tenantId, trabalhoPago.nome);
