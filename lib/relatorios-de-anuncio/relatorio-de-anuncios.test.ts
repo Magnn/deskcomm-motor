@@ -49,6 +49,26 @@ describe("métricas", () => {
     expect(m.gastoCents).toBe(1050);
   });
 
+  it("a compra do número e a cópia dela no pixel são a mesma venda: omni_purchase (a soma) não conta", () => {
+    // Medido em 22/12/2026 no ZAP 5617: a Meta devolveu omni 32 = 16 do conjunto do número + 16 do pixel.
+    const m = metricasDaLinha({
+      spend: "451.84",
+      actions: [
+        { action_type: "omni_purchase", value: "32" },
+        { action_type: "onsite_conversion.purchase", value: "16" },
+        { action_type: "offsite_conversion.fb_pixel_purchase", value: "16" },
+        { action_type: "purchase", value: "16" },
+      ],
+      action_values: [
+        { action_type: "omni_purchase", value: "2636" },
+        { action_type: "onsite_conversion.purchase", value: "1313" },
+        { action_type: "offsite_conversion.fb_pixel_purchase", value: "1323" },
+      ],
+    });
+    expect(m.compras).toBe(16);
+    expect(m.valorDeComprasCents).toBe(132300);
+  });
+
   it("alcance não soma entre linhas, e ausente não vira zero", () => {
     expect(metricasDaLinha({ spend: "1" }).alcance).toBeNull();
     const soma = somar([metricasDaLinha({ reach: "100" }), metricasDaLinha({ reach: "100" })]);

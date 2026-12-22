@@ -7,8 +7,8 @@
  *    não alcançaram 2.000 — parte é a mesma gente. Soma de alcance é `null`, e o relatório lê o
  *    alcance da linha da conta inteira;
  *  - sem resultado não há custo por resultado: `null`, nunca zero nem infinito;
- *  - ação que a plataforma conta duas vezes com nomes diferentes (`omni_purchase` e
- *    `onsite_conversion.purchase` são a MESMA compra) entra pelo maior, nunca pela soma.
+ *  - ação que a plataforma conta duas vezes com nomes diferentes (a compra do conjunto do número e a
+ *    mesma compra casada no pixel são a MESMA venda; `omni_purchase` as soma e fica fora) entra pelo maior, nunca pela soma.
  */
 import type { AcaoDaPlataforma, LinhaDoRelatorioCrua } from "@/lib/plataformas-de-anuncio/meta/insights";
 
@@ -50,7 +50,11 @@ export const METRICAS_VAZIAS: Metricas = {
 
 const ACAO_CONVERSA = ["onsite_conversion.messaging_conversation_started_7d"];
 const ACAO_CADASTRO = ["lead", "onsite_conversion.lead_grouped", "offsite_conversion.fb_pixel_lead", "onsite_web_lead"];
-const ACAO_COMPRA = ["omni_purchase", "purchase", "onsite_conversion.purchase", "offsite_conversion.fb_pixel_purchase"];
+// SEM `omni_purchase`: desde a cópia da venda no pixel (#748, 14/12/2026) ele SOMA a compra do conjunto do número
+// (`onsite_conversion.purchase`) com a mesma compra casada no pixel (`fb_pixel_purchase`). Medido em 22/12/2026 no ZAP 5617:
+// 16 + 16 = 32 compras, R$ 1.313 + 1.323 = 2.636 — o dobro. As duas leituras são a mesma venda: vale a maior.
+// shortcut: conta que vende pela loja da Meta E pelo site tem vendas distintas nos dois nomes; somar se aparecer.
+const ACAO_COMPRA = ["purchase", "onsite_conversion.purchase", "offsite_conversion.fb_pixel_purchase"];
 const ACAO_ENGAJAMENTO = ["post_engagement"];
 
 const numero = (v: unknown): number => {
