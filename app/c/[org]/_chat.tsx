@@ -17,6 +17,7 @@ import { ArrowLeft, ArrowUp, Camera, Check, CheckCheck, Copy, FileText, Mic, Pau
 import type { MensagemDoChat } from "@/lib/area-do-cliente/chat";
 import { EVENTO_NAO_LIDAS, naoLidasNoApp, ondePedirEmailNoChat, temConversaDeAntes } from "@/lib/area-do-cliente/nao-lidas";
 import { copyToClipboard } from "@/lib/clipboard";
+import { randomId } from "@/lib/random-id";
 
 import { EVENTO_DE_ABA, IrParaAba } from "./_abas";
 import { AvisoDiario, type TextosDoAviso } from "./_aviso";
@@ -511,7 +512,7 @@ export function ChatDaArea({
     setErro(null);
     try {
       const primeira = semSessaoAgora.current && peloAnuncio !== null;
-      const evento = primeira && pixelDoAnuncio ? `ap-${crypto.randomUUID()}` : null;
+      const evento = primeira && pixelDoAnuncio ? `ap-${randomId()}` : null;
       if (evento) (window as unknown as { fbq?: (...a: unknown[]) => void }).fbq?.("track", "Lead", {}, { eventID: evento });
       const res = await fetch(primeira ? `/api/v1/area/publica/${slug}/conversa` : api, {
         method: "POST",
