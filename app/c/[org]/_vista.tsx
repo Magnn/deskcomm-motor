@@ -901,6 +901,7 @@ export function VistaDaArea(p: VistaDaAreaProps) {
           tc={p.tch}
           sugestoes={p.chat.sugestoes}
           aviso={p.avisos ? { ta: p.ta, hora: p.avisos.hora, ti: p.ti } : null}
+          guardarAcesso={dados.contato.email ? null : { tx, cor, google: p.google === true }}
         />
       </div>
     </>

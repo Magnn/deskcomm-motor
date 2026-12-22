@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 
 import { abaDeAbertura } from "@/lib/area-do-cliente/abas";
 import { mensagensDoChat, type LinhaDaMensagem } from "@/lib/area-do-cliente/chat";
-import { naoLidasNoApp, temConversaDeAntes } from "@/lib/area-do-cliente/nao-lidas";
+import { naoLidasNoApp, ondePedirEmailNoChat, temConversaDeAntes } from "@/lib/area-do-cliente/nao-lidas";
 import { proximaVelocidade } from "@/app/c/[org]/_chat";
 
 const linha = (p: Partial<LinhaDaMensagem> & { id: string; created_at: string }): LinhaDaMensagem => ({
@@ -60,6 +60,19 @@ describe("o recado da conversa de antes", () => {
 
   it("chat vazio não tem recado", () => {
     expect(temConversaDeAntes([])).toBe(false);
+  });
+});
+
+describe("o pedido de e-mail no chat", () => {
+  it("sob a primeira resposta da guia pelo app, nunca antes", () => {
+    const dela = linha({ id: "a", created_at: "2026-12-22T10:00:00Z", direction: "inbound", metadata: { origem: "area" } });
+    const pelaGuiaNoApp = linha({ id: "b", created_at: "2026-12-22T10:01:00Z", metadata: { entrega: "area" } });
+    const pelaGuiaNoCanal = linha({ id: "c", created_at: "2026-12-01T10:00:00Z" });
+    const depois = linha({ id: "d", created_at: "2026-12-22T10:05:00Z", metadata: { entrega: "area" } });
+    expect(ondePedirEmailNoChat(mensagensDoChat([dela]))).toBe(-1);
+    expect(ondePedirEmailNoChat(mensagensDoChat([pelaGuiaNoCanal, dela]))).toBe(-1);
+    // Fica sob a PRIMEIRA resposta pelo app; as seguintes vêm abaixo do cartão.
+    expect(ondePedirEmailNoChat(mensagensDoChat([pelaGuiaNoCanal, dela, pelaGuiaNoApp, depois]))).toBe(2);
   });
 });
 
