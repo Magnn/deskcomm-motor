@@ -24,6 +24,7 @@ import { EVENTO_DE_VALOR, EVENTO_PERGUNTAR } from "@/lib/area-do-cliente/avisos"
 import { BotaoIrParaAba, IrParaAba } from "./_abas";
 import { anunciarSaldo, useSaldo } from "./_carteira";
 import { postarJson } from "./_circulo";
+import { CartaoDeProgresso } from "./_progresso";
 import { type TextosDaArea } from "./_client";
 import { BOTAO, BOTAO_CONTORNO, CAMPO, CARTAO, CARTAO_NOTURNO, DETALHE, LACRE, SERIF, SOBRETITULO, SOBRETITULO_NOTURNO, TEXTO_SUAVE } from "./_tema";
 
@@ -57,6 +58,9 @@ export interface TextosDaMesa {
   escolhaTres: string;
   escolhidas: string;
   revelar: string;
+  /** Os passos do cartão de progresso enquanto a leitura é escrita (`_progresso.tsx`). */
+  passosDaLeitura: readonly [string, string, string, string];
+  leituraDemorando: string;
   digitando: string;
   sintese: string;
   passo: string;
@@ -121,6 +125,12 @@ type Etapa =
   | { tipo: "escolhendo"; leituraId: string; modalidade: string; escolhidas: number[] }
   | { tipo: "revelando"; leituraId: string; modalidade: string; escolhidas: number[] }
   | { tipo: "leitura"; leitura: LeituraNaMesa };
+
+/**
+ * Quando cada passo do cartão começa. Medido em produção (llm_calls `area_leitura`, 30 dias até 22/12/2026): a
+ * escrita leva 4,8 s na mediana e 16 s no p90 — o último passo começa antes da mediana e fica até a leitura chegar.
+ */
+const PASSOS_DA_LEITURA_MS = [0, 900, 2_400, 4_500] as const;
 
 const ANIMACOES = `
 @keyframes mesa-embaralha { 0%,100% { transform: translateX(0) rotate(0) } 25% { transform: translateX(-38px) rotate(-8deg) } 75% { transform: translateX(38px) rotate(8deg) } }
@@ -698,7 +708,7 @@ export function MesaDeLeituras({
                 type="button"
                 onClick={() => tocar(i)}
                 disabled={etapa.tipo === "revelando"}
-                className={`aspect-[2/3] transition ${ordem >= 0 ? "-translate-y-1.5" : "hover:-translate-y-0.5"}`}
+                className={`aspect-[2/3] transition duration-500 ${ordem >= 0 ? "-translate-y-1.5" : etapa.tipo === "revelando" ? "opacity-25" : "hover:-translate-y-0.5"}`}
                 aria-pressed={ordem >= 0}
                 aria-label={`${i + 1}`}
               >
@@ -707,20 +717,31 @@ export function MesaDeLeituras({
             );
           })}
         </div>
-        <p className="text-sm text-[#efe3c4]">
-          {escolhidas.length}/3 {tm.escolhidas}
-        </p>
-        <button
-          type="button"
-          disabled={escolhidas.length !== 3 || etapa.tipo === "revelando"}
-          onClick={() => void revelar(etapa.leituraId, etapa.modalidade, escolhidas)}
-          className={`${BOTAO} w-full`}
-          style={{ background: "#e7d9b8", color: "#0f231e" }}
-          data-testid="mesa-revelar"
-        >
-          <Sparkles className="size-4" aria-hidden />
-          {etapa.tipo === "revelando" ? tm.embaralhando : tm.revelar}
-        </button>
+        {etapa.tipo === "revelando" ? (
+          // A leitura está sendo escrita (5 a 25 s): os passos no lugar do botão, em vez de uma tela parada.
+          <CartaoDeProgresso
+            passos={PASSOS_DA_LEITURA_MS.map((aPartirDeMs, i) => ({ texto: tm.passosDaLeitura[i]!, aPartirDeMs }))}
+            demorando={tm.leituraDemorando}
+            testid="mesa-progresso"
+          />
+        ) : (
+          <>
+            <p className="text-sm text-[#efe3c4]">
+              {escolhidas.length}/3 {tm.escolhidas}
+            </p>
+            <button
+              type="button"
+              disabled={escolhidas.length !== 3}
+              onClick={() => void revelar(etapa.leituraId, etapa.modalidade, escolhidas)}
+              className={`${BOTAO} w-full`}
+              style={{ background: "#e7d9b8", color: "#0f231e" }}
+              data-testid="mesa-revelar"
+            >
+              <Sparkles className="size-4" aria-hidden />
+              {tm.revelar}
+            </button>
+          </>
+        )}
       </div>
     );
   } else if (etapa.tipo === "leitura") {

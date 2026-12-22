@@ -15689,6 +15689,13 @@ export const DICIONARIO: Traducoes = {
   "escolhidas": { es: "elegidas" },
   "Revelar as cartas": { es: "Revelar las cartas" },
   "Lendo as suas cartas": { es: "Leyendo tus cartas" },
+  "Suas três cartas estão na mesa": { es: "Tus tres cartas están en la mesa" },
+  "Virando as cartas, uma a uma": { es: "Volteando las cartas, una a una" },
+  "Lendo o que elas dizem juntas": { es: "Leyendo lo que dicen juntas" },
+  "Escrevendo a sua leitura": { es: "Escribiendo tu lectura" },
+  "Leituras com mais camadas levam um pouquinho mais. Pode ficar aqui: ela já está chegando.": {
+    es: "Las lecturas con más capas tardan un poquito más. Puedes quedarte aquí: ya está llegando.",
+  },
   "O que as cartas dizem juntas": { es: "Lo que las cartas dicen juntas" },
   "Um passo para os próximos dias": { es: "Un paso para los próximos días" },
   "A leitura está sendo preparada. Toque abaixo em instantes.": { es: "La lectura se está preparando. Toca abajo en unos instantes." },
