@@ -14,6 +14,7 @@ import * as React from "react";
 import { IconeConversa, IconeGuias, IconeHoje, IconeLeituras, IconeVoce } from "@/components/area/icones";
 
 import { ABAS_DA_AREA, abaValida, type AbaDaArea } from "@/lib/area-do-cliente/abas";
+import { EVENTO_NAO_LIDAS } from "@/lib/area-do-cliente/nao-lidas";
 
 export type { AbaDaArea };
 
@@ -77,6 +78,13 @@ export function AbasDaArea({
   const [aba, setAba] = React.useState<AbaDaArea>(inicial);
   // De onde veio a troca: o painel novo entra deslizando do lado certo (para a direita quem avança na barra).
   const [lado, setLado] = React.useState<1 | -1 | 0>(0);
+  // As respostas que ela ainda não viu no chat, como o número verde do WhatsApp. Quem conta é o chat, a cada busca.
+  const [naoLidas, setNaoLidas] = React.useState(0);
+  React.useEffect(() => {
+    const aoContar = (e: Event) => setNaoLidas(Math.max(0, Number((e as CustomEvent<number>).detail) || 0));
+    window.addEventListener(EVENTO_NAO_LIDAS, aoContar);
+    return () => window.removeEventListener(EVENTO_NAO_LIDAS, aoContar);
+  }, []);
 
   // Descendo a página a barra encolhe (só ícones) e volta ao subir: o conteúdo ganha a tela enquanto ela lê.
   const [compacta, setCompacta] = React.useState(false);
@@ -160,8 +168,10 @@ export function AbasDaArea({
       ) : null}
       {/*
         A barra em PÍLULA, flutuando sobre o conteúdo (o desenho dos apps de 2026, não a faixa colada no rodapé): a aba
-        aberta cresce com o nome; descendo a página, a barra encolhe para só os ícones e volta ao subir.
+        aberta cresce com o nome; descendo a página, a barra encolhe para só os ícones e volta ao subir. Na Conversa ela
+        sai: o chat ocupa a tela, como no WhatsApp, e a seta do topo do chat é a volta.
       */}
+      {aba === "conversa" ? null : (
       <nav
         aria-label={rotuloDaBarra}
         className="pointer-events-none fixed inset-x-0 z-40 flex justify-center px-3"
@@ -193,7 +203,7 @@ export function AbasDaArea({
                   ir(proxima);
                   document.getElementById(`botao-aba-${proxima}`)?.focus();
                 }}
-                className={`flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full text-[13px] font-semibold transition-all duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 active:scale-95 motion-reduce:transition-none ${
+                className={`relative flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full text-[13px] font-semibold transition-all duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 active:scale-95 motion-reduce:transition-none ${
                   compacta ? "px-3 py-2" : ativa ? "px-4 py-3" : "px-3 py-3"
                 }`}
                 style={ativa ? { background: cor, color: "#0f231e", outlineColor: cor } : { color: "#9db5a6", outlineColor: cor }}
@@ -206,11 +216,20 @@ export function AbasDaArea({
                 />
                 {/* O nome só aparece na aba aberta; nas outras fica para o leitor de tela (o botão nunca fica sem nome). */}
                 <span className={ativa && !compacta ? "whitespace-nowrap" : "sr-only"}>{rotulos[a]}</span>
+                {a === "conversa" && naoLidas > 0 ? (
+                  <span
+                    className="absolute -right-0.5 -top-0.5 grid min-w-5 place-items-center rounded-full bg-[#e7d9b8] px-1 text-[11px] font-bold leading-5 text-[#0f231e]"
+                    data-testid="area-nao-lidas"
+                  >
+                    {naoLidas > 99 ? "99+" : naoLidas}
+                  </span>
+                ) : null}
               </button>
             );
           })}
         </div>
       </nav>
+      )}
     </IrParaAba.Provider>
   );
 }

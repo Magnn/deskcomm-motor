@@ -53,7 +53,11 @@ export interface MensagemDoChat {
   quando: string;
   /** `lida`: a empresa respondeu depois (das suas) ou você já abriu o chat depois (das dela). */
   status: "enviada" | "entregue" | "lida" | "falhou";
+  /** A resposta da empresa foi entregue NO APP (`metadata.entrega = 'area'`, `_handler.ts`), e não pelo canal. */
+  noApp: boolean;
 }
+
+export { naoLidasNoApp } from "./nao-lidas";
 
 export interface LinhaDaMensagem {
   id: string;
@@ -123,6 +127,7 @@ export function mensagensDoChat(linhas: readonly LinhaDaMensagem[], urls: Readon
       transcricao: base === "audio" ? ((l.media_derived_text ?? "").trim() || null) : null,
       quando: l.created_at,
       status,
+      noApp: de === "empresa" && l.metadata?.entrega === "area",
     });
   }
   return saida;

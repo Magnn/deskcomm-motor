@@ -19,7 +19,7 @@ import { semanaDoAniversario } from "@/lib/area-do-cliente/aniversario";
 import { caminhoDoPresente } from "@/lib/area-do-cliente/presente";
 import { MENSAGEM_DO_DIA, cartaDoDia } from "@/lib/area-do-cliente/carta-do-dia";
 import { DIAS_DO_AVISO_DE_RENOVACAO, assinaturaAtiva, diasRestantes, lerAssinatura, mesDoDia } from "@/lib/area-do-cliente/circulo";
-import { chatDaAreaAberto, lerChat } from "@/lib/area-do-cliente/chat";
+import { chatDaAreaAberto, lerChat, naoLidasNoApp } from "@/lib/area-do-cliente/chat";
 import { guiasDaArea } from "@/lib/area-do-cliente/guias";
 import { passosDoRitual } from "@/lib/area-do-cliente/ritual";
 import { carregarDadosDaArea, diaNoFuso, fotoDaCarta, fotosDasCartas } from "@/lib/area-do-cliente/dados";
@@ -49,7 +49,7 @@ import { fotosHoje, maosDoContato } from "@/lib/area-do-cliente/mao-servidor";
 import { SONHOS_POR_DIA, configDoSonho } from "@/lib/area-do-cliente/sonho";
 import { configDoPlanoSemanal, lerPlanoSemanal, planoAtivo } from "@/lib/area-do-cliente/plano-semanal";
 import { sonhosDoContato, sonhosHoje } from "@/lib/area-do-cliente/sonho-servidor";
-import { abaValida } from "@/lib/area-do-cliente/abas";
+import { abaDeAbertura as escolherAba } from "@/lib/area-do-cliente/abas";
 import { env } from "@/lib/env";
 import { getRequestPool } from "@/lib/agent-engine/db/request-pool";
 import { memoriaDaGuia } from "@/lib/area-do-cliente/memoria";
@@ -237,6 +237,8 @@ export default async function AreaDoCliente({ params, searchParams }: Props) {
     .eq("contact_id", sessao.contactId)
     .eq("autor", "equipe")
     .is("lida_pelo_cliente_at", null);
+
+  const abaDeAbertura = escolherAba(aba, naoLidasNoApp(chat));
 
   const agora = new Date();
   const tag = tagDaArea(idioma);
@@ -703,7 +705,7 @@ export default async function AreaDoCliente({ params, searchParams }: Props) {
       })()}
       tp={textosDaEntrada(t)}
       guia={{ foto: urlDaMidiaDaArea(org.config.guia?.foto, baseDoStorage()), nome: org.config.guia?.nome ?? null }}
-      abaInicial={abaValida(aba)}
+      abaInicial={abaDeAbertura}
       analise={
         org.config.analise
           ? {
@@ -720,7 +722,7 @@ export default async function AreaDoCliente({ params, searchParams }: Props) {
                 no_plano: noPlano,
                 no_circulo: noCirculo,
               },
-              abaInicial: abaValida(aba),
+              abaInicial: abaDeAbertura,
             }
           : null
       }
