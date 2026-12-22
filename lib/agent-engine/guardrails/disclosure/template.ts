@@ -11,6 +11,7 @@
  */
 import type pg from 'pg';
 import type { Queryable } from '../../queue/queue';
+import { numeroDeFora } from '@/lib/preco/preco-internacional';
 
 /** Modo do gate quando a 1ª mensagem sai sem disclosure (knob, DISCLOSURE_MODE). */
 export type DisclosureMode = 'inject' | 'veto';
@@ -20,7 +21,18 @@ export interface LoadedDisclosureTemplate {
   body: string;
   /** versão ativa no momento da carga (auditoria/telemetria). */
   versionId: string;
+  /**
+   * A quem o aviso se aplica — `organizations.settings.aviso_de_ia.escopo`. 'todos' (padrão,
+   * o comportamento de sempre: o 1º envio a cada contato) ou 'fora_do_brasil' (22/12/2026): só
+   * número de DDI diferente de 55, que é quem a lei da UE (AI Act, art. 50) e a de Nova York
+   * alcançam — o mesmo aviso dito a todo mundo seria uma decisão comercial que a org não tomou.
+   */
+  escopo: EscopoDoAviso;
+  /** quando o ponteiro foi movido pela última vez: o texto em vigor está no ar desde aqui. */
+  desde: Date;
 }
+
+export type EscopoDoAviso = 'todos' | 'fora_do_brasil';
 
 /** Publica uma versão nova (imutável desde o INSERT — o trigger do banco veta UPDATE). */
 export async function insertDisclosureTemplateVersion(
@@ -67,16 +79,58 @@ export async function setDisclosureTemplatePointer(
  * (org não configurou disclosure; o gate vira no-op).
  */
 export async function loadDisclosureTemplate(db: Queryable, tenantId: string): Promise<LoadedDisclosureTemplate | null> {
-  const { rows } = await db.query<{ version_id: string; body: string }>(
-    `select v.id as version_id, v.body
+  const { rows } = await db.query<{ version_id: string; body: string; desde: Date; escopo: string | null }>(
+    `select v.id as version_id, v.body, p.updated_at as desde,
+            o.settings -> 'aviso_de_ia' ->> 'escopo' as escopo
      from disclosure_template_pointers p
      join disclosure_template_versions v on v.id = p.version_id
+     join organizations o on o.id = p.organization_id
      where p.organization_id = $1`,
     [tenantId],
   );
   const row = rows[0];
   if (row === undefined) return null;
-  return { body: row.body, versionId: row.version_id };
+  return {
+    body: row.body,
+    versionId: row.version_id,
+    escopo: row.escopo === 'fora_do_brasil' ? 'fora_do_brasil' : 'todos',
+    desde: row.desde,
+  };
+}
+
+/**
+ * O aviso é devido NESTA mensagem? 'todos': é o 1º envio aceito a este contato (o de sempre).
+ * 'fora_do_brasil': o número é de fora E nenhum envio aceito saiu para ele desde que o texto
+ * entrou no ar — assim quem já conversava antes de a org ligar o aviso também o recebe, uma
+ * vez. Pura na decisão; a leitura do telefone e do ledger é de fonte confiável (org do turno).
+ */
+export function avisoEDevido(
+  escopo: EscopoDoAviso,
+  telefone: string | null | undefined,
+  enviosAnteriores: number,
+): boolean {
+  if (escopo === 'fora_do_brasil' && !numeroDeFora(telefone)) return false;
+  return enviosAnteriores === 0;
+}
+
+export async function avisoDevidoAoContato(
+  db: Queryable,
+  tenantId: string,
+  contactId: string,
+  aviso: LoadedDisclosureTemplate,
+): Promise<boolean> {
+  if (aviso.escopo === 'todos') {
+    return avisoEDevido('todos', null, await countPriorAcceptedSends(db, tenantId, contactId));
+  }
+  // shortcut: contato sem telefone (Messenger, Instagram) não recebe o aviso — o país vem só do
+  // DDI; quando o contato tiver país próprio, ler dele.
+  const { rows } = await db.query<{ phone_number: string | null }>(
+    'select phone_number from contacts where organization_id = $1 and id = $2',
+    [tenantId, contactId],
+  );
+  const telefone = rows[0]?.phone_number ?? null;
+  if (!numeroDeFora(telefone)) return false;
+  return avisoEDevido('fora_do_brasil', telefone, await countPriorAcceptedSends(db, tenantId, contactId, aviso.desde));
 }
 
 /**
@@ -85,11 +139,19 @@ export async function loadDisclosureTemplate(db: Queryable, tenantId: string): P
  * contam: um 'queued'/'failed' não alcançou o lead, então a próxima tentativa ainda é a
  * primeira e leva o disclosure. organization_id/contact_id de fonte confiável (row do job — regra dura nº 1).
  */
-export async function countPriorAcceptedSends(db: Queryable, tenantId: string, leadId: string): Promise<number> {
+export async function countPriorAcceptedSends(
+  db: Queryable,
+  tenantId: string,
+  leadId: string,
+  desde?: Date,
+): Promise<number> {
   const { rows } = await db.query<{ n: number }>(
-    `select count(*)::int as n from send_ledger
-     where organization_id = $1 and contact_id = $2 and status = 'accepted'`,
-    [tenantId, leadId],
+    desde === undefined
+      ? `select count(*)::int as n from send_ledger
+         where organization_id = $1 and contact_id = $2 and status = 'accepted'`
+      : `select count(*)::int as n from send_ledger
+         where organization_id = $1 and contact_id = $2 and status = 'accepted' and created_at >= $3`,
+    desde === undefined ? [tenantId, leadId] : [tenantId, leadId, desde],
   );
   return rows[0]?.n ?? 0;
 }
