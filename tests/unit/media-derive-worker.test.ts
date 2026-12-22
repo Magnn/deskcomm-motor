@@ -259,3 +259,12 @@ describe("deriveMessageMedia", () => {
     });
   });
 });
+
+describe("pergunta padrão da imagem", () => {
+  it("palma da mão pede as linhas, e o comprovante segue com valor, ID e pagador", async () => {
+    const { PERGUNTA_PADRAO_DA_IMAGEM } = await import("@/workers/media-derive-worker");
+    expect(PERGUNTA_PADRAO_DA_IMAGEM).toMatch(/palma de uma mão.*vida, coração, cabeça, destino e sol/);
+    expect(PERGUNTA_PADRAO_DA_IMAGEM).toMatch(/ID da transação COMPLETO/);
+    expect(PERGUNTA_PADRAO_DA_IMAGEM).toMatch(/"Pagador: "/);
+  });
+});
