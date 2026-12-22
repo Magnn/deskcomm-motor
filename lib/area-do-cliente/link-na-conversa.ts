@@ -118,21 +118,27 @@ export function esfriouSemPagar(mensagens: ReadonlyArray<{ direction: string; bo
  */
 export const TESTE_DO_CONVITE_NO_PICO = "convite-do-app-no-pico-2026-12-19";
 
+/**
+ * O NÚMERO VAI SAIR DO AR (22/12/2026, pedido do dono: "incentivar o uso do chat do app pra todos; esse número vai sair do
+ * ar em breve"). Vai em todo convite: é o motivo para ela salvar o app agora, e não quando o número cair.
+ */
+export const AVISO_DO_NUMERO = "Este número vai sair do ar em breve, e pra gente não perder o contato a conversa continua no seu app.";
+
 export function paragrafoDoLinkDaArea(semCompra = false, noPico = false): string {
   if (semCompra && noPico) {
-    return `As três cartas que saíram pra você ficaram guardadas no seu app, e lá tem o termômetro dos sinais dele: você marca o que ele fizer e vê se está esquentando. Me chama por lá também, que eu te respondo. É só tocar: ${MARCA_DA_AREA}`;
+    return `As três cartas que saíram pra você ficaram guardadas no seu app, e lá tem o termômetro dos sinais dele: você marca o que ele fizer e vê se está esquentando. ${AVISO_DO_NUMERO} Me chama por lá, que eu te respondo. É só tocar: ${MARCA_DA_AREA}`;
   }
   if (semCompra) {
-    return `Enquanto isso, deixei um cantinho seu no app, de presente: a sua carta de hoje já está te esperando, e tem um lugar pra você marcar os sinais dele e ver se está esquentando. É só tocar: ${MARCA_DA_AREA}`;
+    return `Enquanto isso, deixei um cantinho seu no app, de presente: a sua carta de hoje já está te esperando, e tem um lugar pra você marcar os sinais dele e ver se está esquentando. ${AVISO_DO_NUMERO} É só tocar: ${MARCA_DA_AREA}`;
   }
   // 18/12/2026: quem entra no app recompra o dobro (13,8% → 25,8%; 30,8% de quem faz algo lá), mas só 26 de 268 faziam
   // algo. O convite passa a dar uma tarefa: a carta do dia, a ação mais usada lá dentro.
   // 20/12/2026 (dono: atendimento das clientes no chat do app): o convite diz o que ela GANHA lá e pede o aviso — sem
-  // ele, a resposta no app não chega a ela. Nunca diz que o WhatsApp vai acabar.
+  // ele, a resposta no app não chega a ela. (Até 22/12/2026 dizia: "nunca diz que o WhatsApp vai acabar" — ver `AVISO_DO_NUMERO`.)
   // 22/12/2026: de 89 que entraram pelo convite em 7 dias, 25 escreveram no app — o link caía no Hoje e a conversa
   // ficava numa aba. Agora ele abre DIRETO no chat (`paraConversa`) e o convite pede o primeiro "oi" por lá; o convite
   // do aviso aparece no próprio chat logo que ela escreve.
-  return `Daqui pra frente, o seu atendimento comigo fica no seu app: lá eu te respondo com calma, cada passo do seu trabalho fica guardado e a sua carta do dia te espera. Toca aqui, me manda um oi por lá e ativa o aviso que aparece, pra saber na hora que eu te respondi: ${MARCA_DA_AREA}`;
+  return `Este número vai sair do ar em breve, então daqui pra frente o seu atendimento comigo fica no seu app: lá eu te respondo com calma, cada passo do seu trabalho fica guardado e a sua carta do dia te espera. Toca aqui, me manda um oi por lá e ativa o aviso que aparece, pra saber na hora que eu te respondi: ${MARCA_DA_AREA}`;
 }
 
 /**
