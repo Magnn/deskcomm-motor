@@ -28,7 +28,7 @@ function banco(comAparelho: boolean, agora: Date) {
       const q: Record<string, unknown> = {};
       for (const k of ["select", "is", "order", "not", "gte", "in"]) q[k] = () => q;
       q.eq = (k: string, v: unknown) => ((filtros[k] = v), q);
-      q.maybeSingle = async () => ({ data: tabela === "organizations" ? org : tabela === "contacts" ? { name: "Ana Souza", display_name: null } : null, error: null });
+      q.maybeSingle = async () => ({ data: tabela === "organizations" ? org : tabela === "contacts" ? { name: "Ana Souza", display_name: null, phone_number: "5511999990000", wa_identity: null, wa_lid: null } : null, error: null });
       q.limit = async () => {
         if (tabela === "area_avisos") return { data: comAparelho ? [{ id: "a1", endpoint: "https://push/1", p256dh: "p", auth: "a" }] : [], error: null };
         if (tabela === "messages" && filtros.direction === "inbound") return { data: [{ created_at: new Date(agora.getTime() - 10 * 60_000).toISOString(), metadata: null }], error: null };
