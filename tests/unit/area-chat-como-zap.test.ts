@@ -71,6 +71,14 @@ describe("mensagensDoChat", () => {
     expect(r.map((m) => m.id)).toEqual(["1", "2"]);
   });
 
+  it("⭐ o documento leva o nome do material: a legenda, o nome legível do arquivo, ou nada (a tela põe o rótulo)", () => {
+    const doc = (id: string, body: string | null, arquivo: string) =>
+      linha({ id, created_at: `2026-12-22T10:0${id}:00Z`, direction: "outbound", type: "document", body, media_storage_path: `o/c/${arquivo}` });
+    const urls = new Map(["1", "2", "3"].map((id) => [id, `https://x/${id}`]));
+    const r = mensagensDoChat([doc("1", "📜 O Código da Conexão", "x.pdf"), doc("2", null, "Bonus_02_15_Tiragens_Prontas.pdf"), doc("3", null, "60ade05d-a095-4bc6-98ed-658ccaddb3c8.bin")], urls);
+    expect(r.map((m) => m.texto)).toEqual(["📜 O Código da Conexão", "Bônus: 15 Tiragens Prontas", ""]);
+  });
+
   it("a chave Pix sozinha no balão da empresa vira o cartão de copiar; o mesmo texto dela não", () => {
     const r = mensagensDoChat([
       linha({ id: "1", created_at: "2026-12-22T10:00:00Z", direction: "outbound", body: "Pra pagar no Pix (*R$ 130*): copie a chave abaixo." }),

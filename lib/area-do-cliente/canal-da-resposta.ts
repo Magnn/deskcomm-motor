@@ -32,6 +32,7 @@
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import { partesNoFuso } from "@/lib/agenda/fuso";
 import { cobradoPorMensagem } from "@/lib/agent-engine/agent/economia-de-mensagem-cobrada";
 import { capabilitiesOf } from "@/lib/channels/capabilities";
 import { nomeDoContato } from "@/lib/contacts/rotulo-do-contato";
@@ -39,11 +40,20 @@ import type { ChannelProvider } from "@/lib/channels/types";
 
 import { lerConfigDaArea } from "./config";
 import { MARCA_DA_ENTREGA_DO_TRABALHO, MARCA_DO_AVISO, ORIGEM_DA_AREA } from "./marcas";
-import { avisoDaRespostaNoApp } from "./avisos";
-import { avisarOContato } from "./avisos-servidor";
+import { avisoDaRespostaNoApp, emSilencio } from "./avisos";
+import { avisarOContato, temAvisoNoCelular } from "./avisos-servidor";
 import { registrarEvento } from "./eventos";
 import { gerarToken, hashDoToken } from "./token";
 import { VALIDADE_DO_CONVITE_DIAS, caminhoPublicoDaArea, origemDaArea } from "./vocabulario";
+
+/** A hora agora no relógio da empresa; fuso inválido = meio-dia (fora do silêncio: nada muda para ela). */
+function horaDaEmpresa(fuso: string | null | undefined): number {
+  try {
+    return partesNoFuso(new Date(), fuso || "America/Sao_Paulo").hora;
+  } catch {
+    return 12;
+  }
+}
 
 /** Quem segue escrevendo pelo canal cobrado sem abrir o app recebe o aviso de novo depois disto: um por dia, não um por resposta. */
 export const HORAS_ENTRE_AVISOS_DE_SAIDA = 20;
@@ -245,7 +255,7 @@ export async function avisoDaResposta(
     const origem = (args.origem ?? "").replace(/\/+$/, "");
     if (!/^https:\/\//.test(origem)) return null;
     const [{ data: org }, { data: sessoes }, { data: avisos }, { data: entradas }, { data: contato }] = await Promise.all([
-      admin.from("organizations").select("slug, settings").eq("id", args.organizationId).maybeSingle(),
+      admin.from("organizations").select("slug, settings, timezone").eq("id", args.organizationId).maybeSingle(),
       admin
         .from("area_sessoes")
         .select("last_seen_at")
@@ -280,6 +290,11 @@ export async function avisoDaResposta(
     const linhas = (entradas ?? []) as Array<{ created_at: string; metadata: Record<string, unknown> | null }>;
     const vistoEm = ((sessoes ?? [])[0] as { last_seen_at?: string } | undefined)?.last_seen_at ?? null;
     if (vistoEm && Date.now() - new Date(vistoEm).getTime() < AUSENTE_DEPOIS_DE_MS) return null;
+    // O silêncio da noite (22h–8h, 22/12/2026): quem tem o aviso no celular não é acordada por ele, nem recebe o
+    // WhatsApp no lugar. A resposta fica no app e o aviso sai na rodada das 8h (`enviarAvisosDoDia`).
+    if (emSilencio(horaDaEmpresa((org as { timezone?: string | null } | null)?.timezone)) && (await temAvisoNoCelular(admin, args.organizationId, args.contactId))) {
+      return null;
+    }
     // Com o aviso do app ligado, a resposta chega como notificação no celular dela e o WhatsApp fica de fora
     // (20/12/2026, atendimento das clientes no app). Sem aparelho inscrito, segue o aviso pelo canal de sempre.
     const pelaNotificacao = await avisarOContato(admin, {
