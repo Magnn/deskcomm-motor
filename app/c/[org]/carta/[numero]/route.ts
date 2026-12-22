@@ -38,6 +38,8 @@ export async function GET(req: NextRequest, { params }: Ctx): Promise<Response> 
   const { admin, org, sessao } = ctx;
   if (!sessao) return new Response("entre na sua área", { status: 401 });
 
+  // shortcut: converte a cada primeira visita (sem cache no servidor) — ok com centenas de clientes/dia; com milhares,
+  // guardar o WebP no Storage por versão.
   const { data } = await admin.storage.from(BUCKET_DAS_FOTOS).download(caminhoDaCarta(org.id, Number(numero)));
   if (!data) return NAO_ENCONTRADA();
   const webp = await sharp(Buffer.from(await data.arrayBuffer()))
