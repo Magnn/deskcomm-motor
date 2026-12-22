@@ -41,7 +41,8 @@ export async function POST(req: NextRequest): Promise<Response> {
     const mensagem = gerado.codigo === "campeao_nao_encontrado" ? "Esse anúncio não aparece entre os que trouxeram venda no período." : mensagemDoErroDeRascunho(gerado.codigo);
     return fail("unprocessable", mensagem, 422, { requestId });
   }
-  const guardados = await guardarAngulos(admin, { organizationId: authz.org.orgId, userId: authz.user.id, briefing: lido.data, angulos: gerado.resultado.angulos });
+  const guardados = await guardarAngulos(admin, { organizationId: authz.org.orgId, userId: authz.user.id, // O texto do anúncio do concorrente não fica guardado: é de outra marca, e a estrutura já está nos ângulos.
+    briefing: { ...lido.data, concorrente: undefined }, angulos: gerado.resultado.angulos });
 
   await audit({
     action: "criativos.gerados",
@@ -55,6 +56,7 @@ export async function POST(req: NextRequest): Promise<Response> {
       bloqueios: gerado.resultado.angulos.filter((a) => a.fiscal.some((x) => x.gravidade === "bloqueia")).length,
       vencedores: gerado.resultado.fontes.vencedores.length,
       ...(lido.data.variar ? { variou: lido.data.variar } : {}),
+      ...(lido.data.concorrente ? { concorrente: true, copias_barradas: gerado.resultado.angulos.filter((x) => x.fiscal.some((f) => f.regra === "copia_do_concorrente" || f.regra === "marca_do_concorrente")).length } : {}),
       gatilhos: gerado.resultado.angulos.map((a) => a.gatilho),
     },
   });
