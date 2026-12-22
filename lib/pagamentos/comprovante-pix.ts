@@ -22,6 +22,7 @@
  *
  * Pura.
  */
+import { tagDeIdioma } from "@/lib/i18n/datas";
 import { cobrancaNoTexto } from "@/lib/pagamentos/como-pagar-pix";
 import { slugDoExtra, totaisDoExtra, valorDaCobranca } from "@/lib/preco/extras";
 import type { ChavePixDaEmpresa } from "@/lib/preco/chave-pix";
@@ -527,7 +528,28 @@ export function comprovanteSemRegistro(
 }
 
 /** O bloco do turno. Vazio quando o bloco de PAGAMENTO CONFIRMADO já diz tudo, ou quando não há comprovante. */
-export function blocoDaConferencia(c: Conferencia, chave: ChavePixDaEmpresa, venda?: { produto: string; entregaSozinha: boolean }): string {
+/**
+ * Quando o Pix foi feito, como o banco imprime no comprovante (hora de Brasília): "de hoje, às 14:02", "de ontem, às
+ * 09:15", "de 18/12, às 10:00". A agente repete isso ao confirmar: a cliente vê na hora que foi lido o comprovante certo.
+ */
+export function quandoFoiPago(pagoEm: Date, agora: Date): string {
+  const dia = (d: Date) => new Intl.DateTimeFormat(tagDeIdioma("pt-BR"), { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", year: "numeric" }).format(d);
+  const hora = new Intl.DateTimeFormat(tagDeIdioma("pt-BR"), { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" }).format(pagoEm);
+  if (dia(pagoEm) === dia(agora)) return `de hoje, às ${hora}`;
+  if (dia(pagoEm) === dia(new Date(agora.getTime() - 86_400_000))) return `de ontem, às ${hora}`;
+  return `de ${dia(pagoEm).slice(0, 5)}, às ${hora}`;
+}
+
+/** A frase de confirmação com o valor e a hora lidos do comprovante. */
+const confirmeComOQueLeu = (c: { valorCents: number; pagoEm: Date }, agora: Date) =>
+  `- Na confirmação, repita o que leu do comprovante, para ela saber que chegou o certo: o Pix de ${reais(c.valorCents)} ${quandoFoiPago(c.pagoEm, agora)}. Ex.: "Recebi seu Pix de ${reais(c.valorCents)} ${quandoFoiPago(c.pagoEm, agora)} 🙏".`;
+
+export function blocoDaConferencia(
+  c: Conferencia,
+  chave: ChavePixDaEmpresa,
+  venda?: { produto: string; entregaSozinha: boolean },
+  agora: Date = new Date(),
+): string {
   if (c.tipo === "nao_confere") {
     return [
       "",
@@ -545,6 +567,7 @@ export function blocoDaConferencia(c: Conferencia, chave: ChavePixDaEmpresa, ven
       `- ${reais(c.valorCents)} para ${chave.holder}: conferido e registrado no faturamento. NÃO cobre de novo e NÃO diga que o Pix não caiu.`,
       "- O valor não fecha sozinho com um produto desta conversa: não comece entrega que ainda não estava liberada.",
       `- Agradeça e diga que o pagamento de ${reais(c.valorCents)} caiu. Se não estiver claro a que ele se refere, chame o atendimento humano com o motivo "Pix de ${reais(c.valorCents)} conferido: ver o que liberar".`,
+      confirmeComOQueLeu(c, agora),
     ].join("\n");
   }
   if ((c.tipo === "confere_principal" || c.tipo === "confere_produto") && venda) {
@@ -556,6 +579,7 @@ export function blocoDaConferencia(c: Conferencia, chave: ChavePixDaEmpresa, ven
       venda.entregaSozinha
         ? "- Diga que o pagamento caiu e que a entrega já começa."
         : '- Diga que o pagamento caiu e siga o roteiro de quem pagou. Se o roteiro não disser como entregar, chame o atendimento humano com o motivo "Pix conferido: iniciar a entrega".',
+      confirmeComOQueLeu(c, agora),
     ].join("\n");
   }
   return "";
