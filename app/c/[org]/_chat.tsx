@@ -604,7 +604,7 @@ export function ChatDaArea({
   // Um pedido por vez: o de e-mail só depois de o aviso de resposta estar decidido (ligado, negado ou sem suporte).
   const avisoDecidido = React.useSyncExternalStore(
     semAssinatura,
-    () => !aviso || typeof Notification === "undefined" || Notification.permission !== "default",
+    () => !aviso || typeof Notification === "undefined" || Notification.permission === "granted" || Notification.permission === "denied",
     () => false,
   );
   const ondeGuardarAcesso = guardarAcesso && avisoDecidido ? ondePedirEmailNoChat(mensagens) : -1;
