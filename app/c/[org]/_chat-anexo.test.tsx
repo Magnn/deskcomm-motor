@@ -67,4 +67,24 @@ describe("anexo do chat", () => {
     expect(await bytes(enviados[1]!)).toEqual(await bytes(enviados[0]!));
     expect(await bytes(enviados[1]!)).toEqual([1, 2, 3]);
   });
+
+  it("a conversa desce até o balão da foto, e de novo quando a prévia carrega", async () => {
+    respostas = ["cai"];
+    const altura = vi.spyOn(HTMLElement.prototype, "scrollHeight", "get").mockReturnValue(900);
+    const { entrada, foto } = abrir();
+    const lista = document.querySelector('div.overflow-y-auto[aria-live="polite"]') as HTMLElement;
+    let topo = 0; // o jsdom não tem layout: o scrollTop é guardado aqui para medir quem o muda
+    Object.defineProperty(lista, "scrollTop", { configurable: true, get: () => topo, set: (v: number) => { topo = v; } });
+    await act(async () => {
+      fireEvent.change(entrada, { target: { files: [foto] } });
+    });
+    await screen.findByTestId("area-chat-anexo-tentar");
+    expect(lista.scrollTop).toBe(900);
+
+    altura.mockReturnValue(1300);
+    lista.scrollTop = 0;
+    fireEvent.load(screen.getByTestId("area-chat-anexo-saindo").querySelector("img")!);
+    expect(lista.scrollTop).toBe(1300);
+    altura.mockRestore();
+  });
 });
