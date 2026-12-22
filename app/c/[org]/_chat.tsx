@@ -45,6 +45,10 @@ export interface TextosDoChat {
   semConexao: string;
   microfoneNegado: string;
   naoEnviada: string;
+  /** O anexo que não subiu fica no balão, com o arquivo guardado, até ela tentar de novo ou descartar. */
+  tentarDeNovo: string;
+  descartar: string;
+  enviandoAnexo: string;
   transcricao: string;
   voltar: string;
   ouvir: string;
@@ -53,6 +57,82 @@ export interface TextosDoChat {
   /** O convite do aviso dentro do chat: "Saiba quando eu te responder". */
   avisoTitulo: string;
   avisoConvite: string;
+}
+
+/** Um anexo saindo: aparece na hora, com a prévia e o progresso, e se falhar continua ali com o arquivo. */
+interface AnexoSaindo {
+  chave: string;
+  blob: Blob;
+  nome: string;
+  tipo: "imagem" | "video" | "audio" | "documento";
+  url: string;
+  progresso: number;
+  falhou: boolean;
+}
+
+const tipoDoAnexo = (blob: Blob): AnexoSaindo["tipo"] =>
+  blob.type.startsWith("image/") ? "imagem" : blob.type.startsWith("video/") ? "video" : blob.type.startsWith("audio/") ? "audio" : "documento";
+
+/** POST com o progresso da subida (o `fetch` não dá). Resolve com a resposta, ou rejeita quando a rede cai. */
+function postarComProgresso(url: string, form: FormData, progresso: (fracao: number) => void): Promise<{ ok: boolean; json: unknown }> {
+  return new Promise((resolve, reject) => {
+    const x = new XMLHttpRequest();
+    x.open("POST", url);
+    x.withCredentials = true;
+    x.upload.onprogress = (ev) => ev.lengthComputable && progresso(ev.loaded / ev.total);
+    x.onload = () => {
+      let json: unknown = null;
+      try {
+        json = JSON.parse(x.responseText);
+      } catch {}
+      resolve({ ok: x.status >= 200 && x.status < 300, json });
+    };
+    x.onerror = () => reject(new Error("rede"));
+    x.send(form);
+  });
+}
+
+function BalaoSaindo({ a, tc, tentar, descartar }: { a: AnexoSaindo; tc: TextosDoChat; tentar: () => void; descartar: () => void }) {
+  return (
+    <div className="flex justify-end" data-testid="area-chat-anexo-saindo">
+      <div className="max-w-[85%] rounded-2xl rounded-tr-sm bg-[#1e3a2c] px-2.5 py-1.5 text-[15px] text-[#e9f7ee] shadow-sm">
+        <div className="relative">
+          {a.tipo === "imagem" ? (
+            // eslint-disable-next-line @next/next/no-img-element -- prévia local do arquivo escolhido
+            <img src={a.url} alt="" className={`mb-1 max-h-72 w-full rounded-xl object-cover ${a.falhou ? "opacity-60" : ""}`} />
+          ) : a.tipo === "audio" ? (
+            <AudioDoChat src={a.url} tc={tc} />
+          ) : (
+            <p className="mb-1 inline-flex items-center gap-1.5">
+              <FileText className="size-4 shrink-0" aria-hidden />
+              <span className="break-all">{a.nome}</span>
+            </p>
+          )}
+        </div>
+        {a.falhou ? (
+          <div className="mt-1 flex items-center justify-end gap-2 text-[13px]">
+            <TriangleAlert className="size-3.5 text-[#f3a493]" aria-hidden />
+            <span className="text-[#f3a493]">{tc.naoEnviada}</span>
+            <button type="button" onClick={tentar} className="min-h-9 rounded-full bg-[#e7d9b8] px-3 font-semibold text-[#0f231e] active:scale-95" data-testid="area-chat-anexo-tentar">
+              {tc.tentarDeNovo}
+            </button>
+            <button type="button" onClick={descartar} className="min-h-9 px-2 underline opacity-80">
+              {tc.descartar}
+            </button>
+          </div>
+        ) : (
+          <div className="mt-1 flex items-center justify-end gap-2 text-[11px] opacity-80" role="status">
+            <span>
+              {tc.enviandoAnexo} {Math.round(a.progresso * 100)}%
+            </span>
+            <span className="h-1 w-16 overflow-hidden rounded-full bg-white/15" aria-hidden>
+              <span className="block h-full bg-[#8fd6a8] transition-[width] duration-200" style={{ width: `${a.progresso * 100}%` }} />
+            </span>
+          </div>
+        )}
+      </div>
+    </div>
+  );
 }
 
 /** As velocidades do áudio, na ordem do toque (como no WhatsApp). */
@@ -417,22 +497,41 @@ export function ChatDaArea({
     setEnviando(false);
   };
 
-  const mandarArquivo = async (arquivo: Blob, nome: string) => {
-    setEnviando(true);
+  // O anexo aparece na hora, como no WhatsApp; se a subida falhar, o balão fica com o arquivo e o "tentar de novo" —
+  // a foto escolhida e o áudio gravado nunca se perdem por uma queda de internet.
+  const [saindo, setSaindo] = React.useState<AnexoSaindo[]>([]);
+  const seq = React.useRef(0);
+  const mudarAnexo = (chave: string, mudar: Partial<AnexoSaindo>) => setSaindo((l) => l.map((x) => (x.chave === chave ? { ...x, ...mudar } : x)));
+  const tirarAnexo = (a: AnexoSaindo) => {
+    URL.revokeObjectURL(a.url);
+    setSaindo((l) => l.filter((x) => x.chave !== a.chave));
+  };
+  const subirAnexo = async (a: AnexoSaindo) => {
     setErro(null);
+    mudarAnexo(a.chave, { falhou: false, progresso: 0 });
     try {
       const form = new FormData();
-      form.append("arquivo", arquivo, nome);
-      const res = await fetch(`${api}/arquivo`, { method: "POST", body: form, credentials: "same-origin" });
-      const json = (await res.json().catch(() => null)) as { data?: MensagemDoChat; error?: { message?: string } } | null;
-      if (res.ok && json?.data) {
+      form.append("arquivo", a.blob, a.nome);
+      const r = await postarComProgresso(`${api}/arquivo`, form, (f) => mudarAnexo(a.chave, { progresso: f }));
+      const json = r.json as { data?: MensagemDoChat; error?: { message?: string } } | null;
+      if (r.ok && json?.data) {
+        tirarAnexo(a);
         acrescentar(json.data);
         setDigitando(true);
-      } else setErro(json?.error?.message ?? tc.naoFoiPossivel);
+        return;
+      }
+      setErro(json?.error?.message ?? tc.naoFoiPossivel);
     } catch {
       setErro(tc.semConexao);
     }
-    setEnviando(false);
+    mudarAnexo(a.chave, { falhou: true });
+  };
+  const mandarArquivo = (arquivo: Blob, nome: string) => {
+    colado.current = true;
+    seq.current += 1;
+    const a: AnexoSaindo = { chave: `${seq.current}-${nome}`, blob: arquivo, nome, tipo: tipoDoAnexo(arquivo), url: URL.createObjectURL(arquivo), progresso: 0, falhou: false };
+    setSaindo((l) => [...l, a]);
+    return subirAnexo(a);
   };
 
   const comecarGravacao = async () => {
@@ -550,6 +649,9 @@ export function ChatDaArea({
             </React.Fragment>
           );
         })}
+        {saindo.map((a) => (
+          <BalaoSaindo key={a.chave} a={a} tc={tc} tentar={() => void subirAnexo(a)} descartar={() => tirarAnexo(a)} />
+        ))}
         {digitando ? (
           <div className="flex justify-start">
             <span className="flex gap-1 rounded-2xl rounded-tl-sm border border-white/10 bg-[#134238] px-3 py-3" aria-label={tc.digitando}>

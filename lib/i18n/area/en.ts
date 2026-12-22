@@ -59,6 +59,8 @@ export const AREA_EN: Record<string, string> = {
   "ativo": "active",
   "Confiança": "Trust",
   "Tentar de novo": "Try again",
+  "Descartar": "Discard",
+  "Enviando": "Sending",
   "caracteres": "characters",
   "escolha": "choice",
   "falhou": "failed",
