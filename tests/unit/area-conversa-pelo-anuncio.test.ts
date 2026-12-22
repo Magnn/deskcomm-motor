@@ -18,6 +18,13 @@ describe("o clique do anúncio", () => {
     const o = origemDoAnuncio({ fbclid: "IwAR1abcdefgh", _fbc: "fb.1.123.IwAR1abcdefgh", _fbp: "fb.1.123.456", utm_source: "facebook", lixo: "x" });
     expect(o.sourceMetadata).toEqual({ origem: "site", entrada: "app", fbclid: "IwAR1abcdefgh", utm: { utm_source: "facebook" } });
     expect(o.queryDoClique).toEqual({ utm_source: "facebook", fbclid: "IwAR1abcdefgh", _fbc: "fb.1.123.IwAR1abcdefgh", _fbp: "fb.1.123.456" });
+    expect(o.daMeta).toBe(true);
+  });
+  it("só utm (link da bio, outra rede) guarda a campanha mas não é anúncio da Meta", () => {
+    // Medido na prova de tela de 22/12: link com só utm entrava como meta_ads.
+    const o = origemDoAnuncio({ utm_source: "instagram", utm_campaign: "bio" });
+    expect(o.sourceMetadata).toEqual({ origem: "site", entrada: "app", utm: { utm_source: "instagram", utm_campaign: "bio" } });
+    expect(o.daMeta).toBe(false);
   });
   it("identificador com cara de injeção não entra; sem clique nenhum não há linha de clique", () => {
     const o = origemDoAnuncio({ fbclid: "a b'; drop" });
