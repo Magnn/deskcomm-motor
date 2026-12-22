@@ -48,7 +48,9 @@ export async function POST(req: NextRequest, { params }: Ctx): Promise<Response>
   const credencial = await lerCredencialDeLeitura(admin, authz.org.orgId, "meta_ads");
   if (!credencial.ok) return respostaSemConexao(credencial.motivo, { requestId });
 
-  const a = criativo.angulo as Angulo;
+  const a = criativo.angulo as Angulo & { tipo?: string };
+  // O vídeo gravado (`/criativos/gravado`) não tem texto para trocar no anúncio: ele sobe como mídia, pelo Gerenciador.
+  if (a.tipo === "gravado") return fail("unprocessable", "Vídeo gravado sobe como mídia nova no Gerenciador, com o código no nome.", 422, { requestId });
   let metaAdId: string;
   try {
     metaAdId = await subirPausado(credencial.credencial.accessToken, {
