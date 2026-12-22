@@ -17,6 +17,7 @@ import { ArrowLeft, ArrowUp, Camera, Check, CheckCheck, Copy, FileText, Mic, Pau
 import type { MensagemDoChat } from "@/lib/area-do-cliente/chat";
 import { EVENTO_NAO_LIDAS, naoLidasNoApp, ondePedirEmailNoChat, temConversaDeAntes } from "@/lib/area-do-cliente/nao-lidas";
 import { copyToClipboard } from "@/lib/clipboard";
+import { randomId } from "@/lib/random-id";
 
 import { EVENTO_DE_ABA, IrParaAba } from "./_abas";
 import { AvisoDiario, type TextosDoAviso } from "./_aviso";
@@ -359,6 +360,7 @@ export function ChatDaArea({
   sugestoes = [],
   aviso = null,
   guardarAcesso = null,
+  peloAnuncio = null,
 }: {
   slug: string;
   inicial: MensagemDoChat[];
@@ -375,12 +377,28 @@ export function ChatDaArea({
   aviso?: { ta: TextosDoAviso; hora: number; ti?: TextosDoInstalar } | null;
   /** Quem ainda não tem e-mail: o pedido de guardar o acesso, depois da primeira resposta pelo app (`pedeEmailNoChat`). */
   guardarAcesso?: { tx: TextosDaArea; cor: string; google: boolean } | null;
+  /**
+   * Quem chegou pelo anúncio e ainda não tem sessão (`/c/<org>/conversa`): a primeira mensagem vai para a rota que
+   * cria a ficha e a sessão, com o clique do anúncio; até lá não há o que buscar, nem por onde subir foto ou áudio.
+   */
+  peloAnuncio?: { clique: Record<string, string>; frase?: string; pixel?: string | null } | null;
 }) {
   const voltar = React.useContext(IrParaAba);
   const [mensagens, setMensagens] = React.useState<MensagemDoChat[]>(inicial);
   const [digitando, setDigitando] = React.useState(false);
   const [agora, setAgora] = React.useState<number | null>(null);
-  const [texto, setTexto] = React.useState("");
+  const [texto, setTexto] = React.useState(peloAnuncio?.frase ?? "");
+  const [semSessao, setSemSessao] = React.useState(peloAnuncio !== null);
+  const semSessaoAgora = React.useRef(peloAnuncio !== null);
+  // O pixel do site na página do anúncio: PageView ao abrir e Lead na primeira mensagem (o servidor manda o mesmo id).
+  const pixelDoAnuncio = peloAnuncio?.pixel ?? null;
+  React.useEffect(() => {
+    if (!pixelDoAnuncio || !/^\d{8,20}$/.test(pixelDoAnuncio)) return;
+    // O trecho padrão da Meta, o mesmo do quiz (`quiz/[tipo]/_quiz.tsx`); o id é só dígitos, conferido acima.
+    const script = document.createElement("script");
+    script.textContent = `!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init','${pixelDoAnuncio}');fbq('track','PageView');`;
+    document.head.appendChild(script);
+  }, [pixelDoAnuncio]);
   const [enviando, setEnviando] = React.useState(false);
   const [erro, setErro] = React.useState<string | null>(null);
   const [gravando, setGravando] = React.useState<{ desde: number } | null>(null);
@@ -420,6 +438,7 @@ export function ChatDaArea({
   }, [mensagens]);
 
   const buscar = React.useCallback(async () => {
+    if (semSessaoAgora.current) return setAgora(Date.now());
     try {
       const res = await fetch(`${api}${aVista() ? "?visto=1" : ""}`, { credentials: "same-origin", cache: "no-store" });
       const json = (await res.json().catch(() => null)) as { data?: { mensagens: MensagemDoChat[]; digitando: boolean } } | null;
@@ -492,13 +511,21 @@ export function ChatDaArea({
     setEnviando(true);
     setErro(null);
     try {
-      const res = await fetch(api, {
+      const primeira = semSessaoAgora.current && peloAnuncio !== null;
+      const evento = primeira && pixelDoAnuncio ? `ap-${randomId()}` : null;
+      if (evento) (window as unknown as { fbq?: (...a: unknown[]) => void }).fbq?.("track", "Lead", {}, { eventID: evento });
+      const res = await fetch(primeira ? `/api/v1/area/publica/${slug}/conversa` : api, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ texto: corpo }),
+        body: JSON.stringify(primeira ? { texto: corpo, clique: peloAnuncio.clique, ...(evento ? { evento } : {}) } : { texto: corpo }),
         credentials: "same-origin",
       });
       const json = (await res.json().catch(() => null)) as { data?: MensagemDoChat; error?: { message?: string } } | null;
+      // A sessão nasce com a primeira mensagem (o cookie volta na resposta, até quando o envio falha depois da ficha).
+      if (primeira && res.headers.get("x-area-sessao") === "1") {
+        semSessaoAgora.current = false;
+        setSemSessao(false);
+      }
       if (res.ok && json?.data) {
         acrescentar(json.data);
         if (pronto === undefined) setTexto("");
@@ -624,9 +651,11 @@ export function ChatDaArea({
       <div className="mx-auto flex h-full w-full max-w-xl flex-col overflow-hidden">
       {/* O topo: voltar e quem atende, como no WhatsApp. */}
       <header className="flex items-center gap-2 border-b border-white/10 bg-[#103a30] py-2 pl-1 pr-4" style={{ paddingTop: "calc(env(safe-area-inset-top) + 0.5rem)" }}>
+        {/* Quem chegou pelo anúncio ainda não tem para onde voltar; depois da primeira mensagem, volta para o app inteiro. */}
+        {semSessao ? null : (
         <button
           type="button"
-          onClick={() => voltar("hoje")}
+          onClick={() => (peloAnuncio ? window.location.assign(`/c/${slug}`) : voltar("hoje"))}
           aria-label={tc.voltar}
           title={tc.voltar}
           className="flex size-11 shrink-0 items-center justify-center rounded-full text-[#f6f0e4] hover:bg-white/5 active:scale-95"
@@ -634,6 +663,7 @@ export function ChatDaArea({
         >
           <ArrowLeft className="size-6" aria-hidden />
         </button>
+        )}
         {guia.foto ? (
           // eslint-disable-next-line @next/next/no-img-element -- foto pública da guia
           <img src={guia.foto} alt="" className="size-10 rounded-full object-cover" />
@@ -797,16 +827,18 @@ export function ChatDaArea({
               if (f) void mandarArquivo(f, f.name);
             }}
           />
-          <button
-            type="button"
-            onClick={() => foto.current?.click()}
-            disabled={enviando}
-            aria-label={tc.mandarFoto}
-            title={tc.mandarFoto}
-            className="flex size-11 shrink-0 items-center justify-center rounded-full text-[#c4d3c5] hover:bg-white/5 disabled:opacity-40"
-          >
-            <Camera className="size-5" aria-hidden />
-          </button>
+          {semSessao ? null : (
+            <button
+              type="button"
+              onClick={() => foto.current?.click()}
+              disabled={enviando}
+              aria-label={tc.mandarFoto}
+              title={tc.mandarFoto}
+              className="flex size-11 shrink-0 items-center justify-center rounded-full text-[#c4d3c5] hover:bg-white/5 disabled:opacity-40"
+            >
+              <Camera className="size-5" aria-hidden />
+            </button>
+          )}
           <textarea
             value={texto}
             onChange={(e) => setTexto(e.target.value)}
@@ -823,10 +855,10 @@ export function ChatDaArea({
             aria-label={tc.escrevaAqui}
             data-testid="area-chat-texto"
           />
-          {texto.trim() !== "" ? (
+          {texto.trim() !== "" || semSessao ? (
             <button
               type="submit"
-              disabled={enviando}
+              disabled={enviando || texto.trim() === ""}
               aria-label={tc.enviar}
               title={tc.enviar}
               className="flex size-11 shrink-0 items-center justify-center rounded-full bg-[#e7d9b8] text-[#0f231e] active:scale-95 disabled:opacity-40"
