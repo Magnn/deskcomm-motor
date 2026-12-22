@@ -15,7 +15,7 @@ import { EVENTO_CONVERSA_ENVIADA } from "@/lib/area-do-cliente/ritual";
 import { ArrowLeft, ArrowUp, Camera, Check, CheckCheck, Copy, FileText, Mic, Pause, Play, Square, Trash2, TriangleAlert } from "@/components/area/icones";
 
 import type { MensagemDoChat } from "@/lib/area-do-cliente/chat";
-import { EVENTO_NAO_LIDAS, naoLidasNoApp, pedeEmailNoChat, temConversaDeAntes } from "@/lib/area-do-cliente/nao-lidas";
+import { EVENTO_NAO_LIDAS, naoLidasNoApp, ondePedirEmailNoChat, temConversaDeAntes } from "@/lib/area-do-cliente/nao-lidas";
 import { copyToClipboard } from "@/lib/clipboard";
 
 import { EVENTO_DE_ABA, IrParaAba } from "./_abas";
@@ -77,6 +77,9 @@ const tipoDoAnexo = (blob: Blob): AnexoSaindo["tipo"] =>
   blob.type.startsWith("image/") ? "imagem" : blob.type.startsWith("video/") ? "video" : blob.type.startsWith("audio/") ? "audio" : "documento";
 
 /** POST com o progresso da subida (o `fetch` não dá). Resolve com a resposta, ou rejeita quando a rede cai. */
+/** Leitura do navegador sem evento para assinar: é relida a cada render, e o chat re-renderiza a cada consulta de mensagens. */
+const semAssinatura = () => () => {};
+
 function postarComProgresso(url: string, form: FormData, progresso: (fracao: number) => void): Promise<{ ok: boolean; json: unknown }> {
   return new Promise((resolve, reject) => {
     const x = new XMLHttpRequest();
@@ -598,6 +601,13 @@ export function ChatDaArea({
 
   const nome = guia.nome?.trim() || empresa;
   const jaEscreveu = escreveu || mensagens.some((m) => m.de === "voce");
+  // Um pedido por vez: o de e-mail só depois de o aviso de resposta estar decidido (ligado, negado ou sem suporte).
+  const avisoDecidido = React.useSyncExternalStore(
+    semAssinatura,
+    () => !aviso || typeof Notification === "undefined" || Notification.permission !== "default",
+    () => false,
+  );
+  const ondeGuardarAcesso = guardarAcesso && avisoDecidido ? ondePedirEmailNoChat(mensagens) : -1;
   const mm = String(Math.floor(segundos / 60));
   const ss = String(segundos % 60).padStart(2, "0");
 
@@ -661,6 +671,11 @@ export function ChatDaArea({
                 </div>
               ) : null}
               <Balao m={m} hora={hora(m.quando)} tc={tc} />
+              {i === ondeGuardarAcesso && guardarAcesso ? (
+                <div className="px-1 py-2" data-testid="area-chat-guardar-acesso">
+                  <EmailDoCliente slug={slug} cor={guardarAcesso.cor} tx={guardarAcesso.tx} google={guardarAcesso.google} />
+                </div>
+              ) : null}
             </React.Fragment>
           );
         })}
@@ -674,11 +689,6 @@ export function ChatDaArea({
                 <span key={n} className="size-1.5 animate-bounce rounded-full bg-[#c4d3c5] motion-reduce:animate-none" style={{ animationDelay: `${n * 150}ms` }} />
               ))}
             </span>
-          </div>
-        ) : null}
-        {guardarAcesso && pedeEmailNoChat(mensagens) ? (
-          <div className="px-1 pt-3" data-testid="area-chat-guardar-acesso">
-            <EmailDoCliente slug={slug} cor={guardarAcesso.cor} tx={guardarAcesso.tx} google={guardarAcesso.google} />
           </div>
         ) : null}
       </div>

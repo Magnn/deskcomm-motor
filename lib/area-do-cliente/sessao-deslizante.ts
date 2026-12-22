@@ -27,3 +27,8 @@ export function cookiesDeSessaoDaArea(cookies: readonly { name: string; value: s
 export function novaValidadeDaSessao(agora: number): string {
   return new Date(agora + SEGUNDOS_DA_SESSAO * 1000).toISOString();
 }
+
+/** Renova quando já passou um dia desde a última renovação: no máximo uma escrita por dia por sessão. */
+export function deveRenovarASessao(venceEm: number, agora: number): boolean {
+  return venceEm - agora < SEGUNDOS_DA_SESSAO * 1000 - 86_400_000;
+}

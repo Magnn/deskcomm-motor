@@ -10,7 +10,7 @@
  * recebeu no WhatsApp ou no e-mail, e essa navegação vem de outro site — com
  * `Strict` o cookie não viajaria e ela cairia na tela de entrar toda vez.
  */
-import { novaValidadeDaSessao } from "./sessao-deslizante";
+import { deveRenovarASessao, novaValidadeDaSessao } from "./sessao-deslizante";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { cookieSecure } from "@/lib/supabase/cookie-secure";
@@ -97,11 +97,13 @@ export async function sessaoDoCookie(
     last_seen_at: string;
   } | null;
   if (!s || s.revoked_at || new Date(s.expires_at).getTime() <= Date.now()) return null;
-  if (Date.now() - new Date(s.last_seen_at).getTime() > 10 * 60_000) {
-    // A sessão desliza: quem usa não vence (`sessao-deslizante.ts`).
+  // A sessão desliza (`sessao-deslizante.ts`). O vencimento decide por si: a rota do chat também marca o "visto por
+  // último" a cada consulta, e quem fica no chat nunca passaria pelos 10 minutos.
+  const renovar = deveRenovarASessao(new Date(s.expires_at).getTime(), Date.now());
+  if (renovar || Date.now() - new Date(s.last_seen_at).getTime() > 10 * 60_000) {
     await admin
       .from("area_sessoes")
-      .update({ last_seen_at: new Date().toISOString(), expires_at: novaValidadeDaSessao(Date.now()) })
+      .update({ last_seen_at: new Date().toISOString(), ...(renovar ? { expires_at: novaValidadeDaSessao(Date.now()) } : {}) })
       .eq("id", s.id);
   }
   return { sessaoId: s.id, contactId: s.contact_id };

@@ -35,6 +35,30 @@ describe("sessaoDoCookie: a sessão usada ganha validade nova", () => {
     expect(falta).toBeGreaterThan((VALIDADE_DA_SESSAO_DIAS - 1) * 86_400_000);
   });
 
+  it("quem fica no chat (visto há 1 min) também renova — a rota do chat marca o visto a cada consulta", async () => {
+    const { admin, updates } = bancoCom({
+      id: "s1",
+      contact_id: "c1",
+      expires_at: new Date(Date.now() + 5 * 86_400_000).toISOString(),
+      revoked_at: null,
+      last_seen_at: new Date(Date.now() - 60_000).toISOString(),
+    });
+    await sessaoDoCookie(admin, ORG, TOKEN);
+    expect(updates[0]?.expires_at).toBeDefined();
+  });
+
+  it("renovada hoje não escreve de novo", async () => {
+    const { admin, updates } = bancoCom({
+      id: "s1",
+      contact_id: "c1",
+      expires_at: new Date(Date.now() + (VALIDADE_DA_SESSAO_DIAS - 0.5) * 86_400_000).toISOString(),
+      revoked_at: null,
+      last_seen_at: new Date(Date.now() - 60_000).toISOString(),
+    });
+    await sessaoDoCookie(admin, ORG, TOKEN);
+    expect(updates).toHaveLength(0);
+  });
+
   it("sessão vencida ou revogada não renasce", async () => {
     for (const linha of [
       { expires_at: new Date(Date.now() - 1000).toISOString(), revoked_at: null },

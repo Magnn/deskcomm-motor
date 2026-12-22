@@ -25,10 +25,11 @@ export function temConversaDeAntes(mensagens: readonly Pick<MensagemDoChat, "pel
 }
 
 /**
- * O pedido de e-mail dentro do chat (22/12/2026): só depois de a guia já ter respondido PELO APP. O número de WhatsApp
- * vai sair do ar, e sem e-mail (ou Google) quem troca de celular não tem por onde voltar. Antes da primeira resposta
- * o pedido competiria com a conversa que ainda nem começou.
+ * O pedido de e-mail dentro do chat (22/12/2026): o índice da PRIMEIRA resposta da guia pelo app — o cartão entra
+ * logo abaixo dela e fica na história, sem empurrar as respostas novas. -1 = ainda não há (antes da primeira resposta o
+ * pedido competiria com a conversa que nem começou). O número de WhatsApp vai sair do ar, e sem e-mail (ou Google)
+ * quem troca de celular não tem por onde voltar.
  */
-export function pedeEmailNoChat(mensagens: readonly Pick<MensagemDoChat, "de" | "peloApp">[]): boolean {
-  return mensagens.some((m) => m.de === "empresa" && m.peloApp);
+export function ondePedirEmailNoChat(mensagens: readonly Pick<MensagemDoChat, "de" | "peloApp">[]): number {
+  return mensagens.findIndex((m) => m.de === "empresa" && m.peloApp);
 }
