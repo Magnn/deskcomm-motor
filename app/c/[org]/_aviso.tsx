@@ -79,7 +79,11 @@ const OCULTO = (slug: string) => `area-aviso-oculto:${slug}`;
  * `destaque` (teste do aviso primeiro, `naProvaDoAvisoPrimeiro`): o convite vem logo abaixo da carta como o próximo
  * passo — cartão inteiro, a promessa de amanhã como título e um botão só. Muda a forma, nunca o momento nem a lógica.
  */
-export function AvisoDiario({ slug, ta, hora, convidarJa, premio = 0, destaque = false, ti }: { slug: string; ta: TextosDoAviso; hora: number; convidarJa: boolean; premio?: number; destaque?: boolean; ti?: TextosDoInstalar }) {
+/**
+ * `noChat`: o convite dentro da Conversa, depois que ela escreveu ("saiba quando eu te responder"). Mesma lógica e o
+ * mesmo aparelho; some quando o aviso já está ligado, e o "Agora não" dele só vale para o chat.
+ */
+export function AvisoDiario({ slug, ta, hora, convidarJa, premio = 0, destaque = false, ti, noChat = false }: { slug: string; ta: TextosDoAviso; hora: number; convidarJa: boolean; premio?: number; destaque?: boolean; ti?: TextosDoInstalar; noChat?: boolean }) {
   const contar = useFunilDoApp(slug);
   const [ganhou, setGanhou] = React.useState(0);
   const [estado, setEstado] = React.useState<Estado>("carregando");
@@ -91,11 +95,12 @@ export function AvisoDiario({ slug, ta, hora, convidarJa, premio = 0, destaque =
   const [erro, setErro] = React.useState(false);
   const [instalacao, setInstalacao] = React.useState<PedidoDeInstalacao | null>(null);
   const escopo = `/c/${slug}/`;
+  const chaveOculto = noChat ? `${OCULTO(slug)}:chat` : OCULTO(slug);
   const api = `/api/v1/area/publica/${slug}/avisos`;
 
   React.useEffect(() => {
     try {
-      setOculto(window.localStorage.getItem(OCULTO(slug)) === "1");
+      setOculto(window.localStorage.getItem(chaveOculto) === "1");
     } catch {
       // sem armazenamento: o cartão aparece
     }
@@ -130,7 +135,7 @@ export function AvisoDiario({ slug, ta, hora, convidarJa, premio = 0, destaque =
       window.removeEventListener(EVENTO_DE_VALOR, viuValor);
       window.removeEventListener(EVENTO_PEDIR_AVISO, pediu);
     };
-  }, [slug, escopo]);
+  }, [chaveOculto, escopo]);
 
   const ativar = async () => {
     setOcupado(true);
@@ -193,7 +198,7 @@ export function AvisoDiario({ slug, ta, hora, convidarJa, premio = 0, destaque =
   const esconder = () => {
     setOculto(true);
     try {
-      window.localStorage.setItem(OCULTO(slug), "1");
+      window.localStorage.setItem(chaveOculto, "1");
     } catch {
       // sem armazenamento: some só nesta visita
     }
@@ -212,6 +217,7 @@ export function AvisoDiario({ slug, ta, hora, convidarJa, premio = 0, destaque =
 
   if (estado === "carregando" || estado === "sem_suporte") return null;
   if (estado === "ligado") {
+    if (noChat) return null;
     return (
       <p className="flex items-center justify-center gap-2 text-xs text-[#9db5a6]" data-testid="aviso-ligado">
         <Bell className="size-3.5" aria-hidden />

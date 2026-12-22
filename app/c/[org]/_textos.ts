@@ -393,6 +393,12 @@ export function textosDoChat(t: (s: string) => string): TextosDoChat {
     microfoneNegado: t("Não deu para usar o microfone. Libere o microfone para esta página ou escreva a mensagem."),
     naoEnviada: t("Não enviada"),
     transcricao: t("Ver o que foi dito"),
+    voltar: t("Voltar"),
+    ouvir: t("Ouvir"),
+    pausar: t("Pausar"),
+    velocidade: t("Velocidade do áudio"),
+    avisoTitulo: t("Saiba quando eu te responder"),
+    avisoConvite: t("Receba um aviso no celular quando a resposta chegar, mesmo com o app fechado. Desligue quando quiser."),
   };
 }
 

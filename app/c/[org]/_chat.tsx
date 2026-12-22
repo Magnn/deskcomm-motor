@@ -1,19 +1,26 @@
 "use client";
 /**
- * O CHAT DA ÁREA, com cara de aplicativo de conversa: a foto e o nome de quem atende no topo ("online",
- * "digitando…"), balões com hora e os tiques de lida, separador de dia, foto, áudio com player, o Pix com
- * "Copiar código", e embaixo o campo com foto e gravação de áudio.
+ * O CHAT DA ÁREA, com cara de WhatsApp e a tela inteira: a seta de voltar, a foto e o nome de quem atende no topo
+ * ("online", "digitando…"), balões com hora e os tiques de lida, separador de dia, foto, áudio com o player de bolinha
+ * e velocidade (1×, 1,5×, 2×), o Pix com "Copiar código", e embaixo o campo com foto e gravação de áudio. Depois que
+ * ela escreve, o convite para ligar o aviso de resposta (`AvisoDiario noChat`) — é ele que a traz de volta ao app.
  *
  * A conversa é a MESMA do WhatsApp (`lib/area-do-cliente/chat.ts`): o que ela escreve aqui entra no Desk e
  * o agente responde aqui. Enquanto a aba está à vista, busca a cada 3 segundos (e marca como lido); com a
- * aba escondida ou o celular em outra tela, a cada 20.
+ * aba escondida ou o celular em outra tela, a cada 20. A cada busca conta as respostas entregues aqui que ela não
+ * viu (`EVENTO_NAO_LIDAS`), o número verde da barra de abas.
  */
 import * as React from "react";
 import { EVENTO_CONVERSA_ENVIADA } from "@/lib/area-do-cliente/ritual";
-import { ArrowUp, Camera, Check, CheckCheck, Copy, FileText, Mic, Square, Trash2, TriangleAlert } from "@/components/area/icones";
+import { ArrowLeft, ArrowUp, Camera, Check, CheckCheck, Copy, FileText, Mic, Pause, Play, Square, Trash2, TriangleAlert } from "@/components/area/icones";
 
 import type { MensagemDoChat } from "@/lib/area-do-cliente/chat";
+import { EVENTO_NAO_LIDAS, naoLidasNoApp } from "@/lib/area-do-cliente/nao-lidas";
 import { copyToClipboard } from "@/lib/clipboard";
+
+import { IrParaAba } from "./_abas";
+import { AvisoDiario, type TextosDoAviso } from "./_aviso";
+import type { TextosDoInstalar } from "./_app-no-celular";
 
 /** Textos já traduzidos no servidor (`_textos.ts`). */
 export interface TextosDoChat {
@@ -39,6 +46,109 @@ export interface TextosDoChat {
   microfoneNegado: string;
   naoEnviada: string;
   transcricao: string;
+  voltar: string;
+  ouvir: string;
+  pausar: string;
+  velocidade: string;
+  /** O convite do aviso dentro do chat: "Saiba quando eu te responder". */
+  avisoTitulo: string;
+  avisoConvite: string;
+}
+
+/** As velocidades do áudio, na ordem do toque (como no WhatsApp). */
+export const VELOCIDADES = [1, 1.5, 2] as const;
+export function proximaVelocidade(atual: number): number {
+  const i = VELOCIDADES.indexOf(atual as (typeof VELOCIDADES)[number]);
+  return VELOCIDADES[(i + 1) % VELOCIDADES.length]!;
+}
+// A última escolhida vale para o próximo áudio desta visita, como no WhatsApp.
+let velocidadeDaVisita = 1;
+
+function minutos(s: number): string {
+  const t = Math.max(0, Math.floor(s));
+  return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}`;
+}
+
+/** O áudio de bolinha: tocar/pausar, a barra para arrastar, o tempo e a velocidade. Um áudio toca por vez. */
+function AudioDoChat({ src, tc }: { src: string; tc: TextosDoChat }) {
+  const ref = React.useRef<HTMLAudioElement>(null);
+  const [tocando, setTocando] = React.useState(false);
+  const [pos, setPos] = React.useState(0);
+  const [dur, setDur] = React.useState(0);
+  const [vel, setVel] = React.useState(velocidadeDaVisita);
+  // O webm gravado no navegador chega sem duração (Infinity) até tocar inteiro: aí a barra espera.
+  const total = Number.isFinite(dur) && dur > 0 ? dur : 0;
+
+  const alternar = () => {
+    const a = ref.current;
+    if (!a) return;
+    if (!a.paused) return a.pause();
+    document.querySelectorAll<HTMLAudioElement>("[data-testid=area-chat-audio] audio").forEach((o) => o !== a && o.pause());
+    a.playbackRate = vel;
+    void a.play().catch(() => setTocando(false));
+  };
+  const trocarVelocidade = () => {
+    const v = proximaVelocidade(vel);
+    velocidadeDaVisita = v;
+    setVel(v);
+    if (ref.current) ref.current.playbackRate = v;
+  };
+
+  return (
+    <div className="my-1 flex w-64 max-w-full items-center gap-2" data-testid="area-chat-audio">
+      <audio
+        ref={ref}
+        src={src}
+        preload="metadata"
+        onPlay={(e) => {
+          e.currentTarget.playbackRate = vel;
+          setTocando(true);
+        }}
+        onPause={() => setTocando(false)}
+        onEnded={() => {
+          setTocando(false);
+          setPos(0);
+        }}
+        onTimeUpdate={(e) => setPos(e.currentTarget.currentTime)}
+        onLoadedMetadata={(e) => setDur(e.currentTarget.duration)}
+        onDurationChange={(e) => setDur(e.currentTarget.duration)}
+      />
+      <button
+        type="button"
+        onClick={alternar}
+        aria-label={tocando ? tc.pausar : tc.ouvir}
+        className="flex size-10 shrink-0 items-center justify-center rounded-full bg-[#e7d9b8] text-[#0f231e] active:scale-95"
+        data-testid="area-chat-audio-tocar"
+      >
+        {tocando ? <Pause className="size-5" weight="fill" aria-hidden /> : <Play className="size-5 translate-x-px" weight="fill" aria-hidden />}
+      </button>
+      <input
+        type="range"
+        min={0}
+        max={total || 1}
+        step={0.1}
+        value={total ? Math.min(pos, total) : 0}
+        disabled={!total}
+        onChange={(e) => {
+          const t = Number(e.target.value);
+          if (ref.current) ref.current.currentTime = t;
+          setPos(t);
+        }}
+        aria-label={`${minutos(pos)} / ${total ? minutos(total) : "–"}`}
+        className="h-1 min-w-0 flex-1 cursor-pointer accent-[#e7d9b8]"
+      />
+      <span className="w-9 shrink-0 text-right text-[11px] tabular-nums opacity-70">{minutos(tocando || pos > 0 || !total ? pos : total)}</span>
+      <button
+        type="button"
+        onClick={trocarVelocidade}
+        aria-label={`${tc.velocidade}: ${vel}×`}
+        className="h-7 min-w-11 shrink-0 rounded-full bg-white/10 px-2 text-[12px] font-semibold tabular-nums active:scale-95"
+        data-testid="area-chat-audio-velocidade"
+      >
+        {String(vel).replace(".", ",")}×
+      </button>
+    </div>
+  );
 }
 
 const VISIVEL_MS = 3_000;
@@ -119,7 +229,7 @@ function Balao({ m, hora, tc }: { m: MensagemDoChat; hora: string; tc: TextosDoC
           </a>
         ) : null}
         {m.tipo === "video" && m.midia ? <video src={m.midia} controls preload="metadata" className="mb-1 max-h-72 w-full rounded-xl" /> : null}
-        {m.tipo === "audio" && m.midia ? <audio src={m.midia} controls preload="metadata" className="my-1 h-10 w-64 max-w-full" /> : null}
+        {m.tipo === "audio" && m.midia ? <AudioDoChat src={m.midia} tc={tc} /> : null}
         {m.tipo === "documento" && m.midia ? (
           <a href={m.midia} target="_blank" rel="noopener noreferrer" className="mb-1 inline-flex items-center gap-1.5 text-[#9cc9ff] underline">
             <FileText className="size-4 shrink-0" aria-hidden />
@@ -158,6 +268,7 @@ export function ChatDaArea({
   fuso,
   tc,
   sugestoes = [],
+  aviso = null,
 }: {
   slug: string;
   inicial: MensagemDoChat[];
@@ -170,7 +281,10 @@ export function ChatDaArea({
   tc: TextosDoChat;
   /** Perguntas prontas para tocar e mandar ("O que está no seu coração?"), até ela escrever a primeira. */
   sugestoes?: string[];
+  /** O aviso de resposta no celular (null quando a empresa não tem aviso). */
+  aviso?: { ta: TextosDoAviso; hora: number; ti?: TextosDoInstalar } | null;
 }) {
+  const voltar = React.useContext(IrParaAba);
   const [mensagens, setMensagens] = React.useState<MensagemDoChat[]>(inicial);
   const [digitando, setDigitando] = React.useState(false);
   const [agora, setAgora] = React.useState<number | null>(null);
@@ -188,8 +302,30 @@ export function ChatDaArea({
 
   const api = `/api/v1/area/publica/${slug}/chat`;
 
-  // À vista = a aba Conversa aberta e a página na frente. É o que diz se ela está "olhando".
-  const aVista = React.useCallback(() => document.visibilityState === "visible" && (raiz.current?.offsetParent ?? null) !== null, []);
+  // À vista = a aba Conversa aberta e a página na frente. É o que diz se ela está "olhando". (O chat é `fixed`, e
+  // `offsetParent` de elemento fixo é sempre null: quem diz se a aba está escondida é ter caixa desenhada.)
+  const aVista = React.useCallback(() => document.visibilityState === "visible" && (raiz.current?.getClientRects().length ?? 0) > 0, []);
+
+  // O teclado do celular encolhe a tela visível, não a página: o chat acompanha a parte visível, e o campo não some
+  // atrás do teclado (iPhone).
+  const [tela, setTela] = React.useState<{ altura: number; topo: number } | null>(null);
+  React.useEffect(() => {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    const medir = () => setTela({ altura: vv.height, topo: vv.offsetTop });
+    medir();
+    vv.addEventListener("resize", medir);
+    vv.addEventListener("scroll", medir);
+    return () => {
+      vv.removeEventListener("resize", medir);
+      vv.removeEventListener("scroll", medir);
+    };
+  }, []);
+
+  // As respostas daqui que ela não viu viram o número da aba Conversa.
+  React.useEffect(() => {
+    window.dispatchEvent(new CustomEvent<number>(EVENTO_NAO_LIDAS, { detail: naoLidasNoApp(mensagens) }));
+  }, [mensagens]);
 
   const buscar = React.useCallback(async () => {
     try {
@@ -339,17 +475,30 @@ export function ChatDaArea({
   };
 
   const nome = guia.nome?.trim() || empresa;
+  const jaEscreveu = escreveu || mensagens.some((m) => m.de === "voce");
   const mm = String(Math.floor(segundos / 60));
   const ss = String(segundos % 60).padStart(2, "0");
 
   return (
     <section
       ref={raiz}
-      className="flex h-[calc(100dvh-6.25rem-env(safe-area-inset-bottom))] min-h-[420px] flex-col overflow-hidden rounded-3xl border border-white/10 bg-[#082a23] shadow-xl"
+      className="fixed inset-x-0 top-0 z-50 flex h-dvh flex-col bg-[#082a23]"
+      style={tela ? { height: tela.altura, top: tela.topo } : undefined}
       data-testid="area-chat"
     >
-      {/* O topo: quem atende, como no WhatsApp. */}
-      <header className="flex items-center gap-3 border-b border-white/10 bg-[#103a30] px-4 py-3">
+      <div className="mx-auto flex h-full w-full max-w-xl flex-col overflow-hidden">
+      {/* O topo: voltar e quem atende, como no WhatsApp. */}
+      <header className="flex items-center gap-2 border-b border-white/10 bg-[#103a30] py-2 pl-1 pr-4" style={{ paddingTop: "calc(env(safe-area-inset-top) + 0.5rem)" }}>
+        <button
+          type="button"
+          onClick={() => voltar("hoje")}
+          aria-label={tc.voltar}
+          title={tc.voltar}
+          className="flex size-11 shrink-0 items-center justify-center rounded-full text-[#f6f0e4] hover:bg-white/5 active:scale-95"
+          data-testid="area-chat-voltar"
+        >
+          <ArrowLeft className="size-6" aria-hidden />
+        </button>
         {guia.foto ? (
           // eslint-disable-next-line @next/next/no-img-element -- foto pública da guia
           <img src={guia.foto} alt="" className="size-10 rounded-full object-cover" />
@@ -399,6 +548,19 @@ export function ChatDaArea({
         ) : null}
       </div>
 
+      {aviso && jaEscreveu ? (
+        <div className="px-3 pb-2" data-testid="area-chat-aviso">
+          <AvisoDiario
+            slug={slug}
+            ta={{ ...aviso.ta, titulo: tc.avisoTitulo, convite: tc.avisoConvite, contencao: "" }}
+            hora={aviso.hora}
+            convidarJa
+            ti={aviso.ti}
+            noChat
+          />
+        </div>
+      ) : null}
+
       {erro ? (
         <p role="alert" className="mx-3 mb-1 rounded-xl bg-[#f3a493]/10 px-3 py-2 text-sm text-[#f3a493]">
           {erro}
@@ -424,9 +586,9 @@ export function ChatDaArea({
 
       {/* O campo: texto, foto e áudio. */}
       {!podeEscrever ? (
-        <p className="border-t border-white/10 px-4 py-3 text-center text-sm text-[#a9bfb0]">{tc.semConversa}</p>
+        <p className="border-t border-white/10 px-4 pt-3 text-center text-sm text-[#a9bfb0]" style={{ paddingBottom: "calc(env(safe-area-inset-bottom) + 0.75rem)" }}>{tc.semConversa}</p>
       ) : gravando ? (
-        <div className="flex items-center gap-2 border-t border-white/10 bg-[#103a30] p-2">
+        <div className="flex items-center gap-2 border-t border-white/10 bg-[#103a30] p-2" style={{ paddingBottom: "calc(env(safe-area-inset-bottom) + 0.5rem)" }}>
           <button
             type="button"
             onClick={() => pararGravacao(true)}
@@ -458,6 +620,7 @@ export function ChatDaArea({
             void mandarTexto();
           }}
           className="flex items-end gap-1.5 border-t border-white/10 bg-[#103a30] p-2"
+          style={{ paddingBottom: "calc(env(safe-area-inset-bottom) + 0.5rem)" }}
         >
           <input
             ref={foto}
@@ -522,6 +685,7 @@ export function ChatDaArea({
           )}
         </form>
       )}
+      </div>
     </section>
   );
 }

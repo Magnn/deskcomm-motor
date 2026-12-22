@@ -26,6 +26,7 @@ import {
   Plant,
   Prohibit,
   Spiral,
+  ArrowLeft as PArrowLeft,
   ArrowRight as PArrowRight,
   ArrowUp as PArrowUp,
   Bell as PBell,
@@ -110,6 +111,7 @@ function daCasa(I: Icon, nome: string): IconeDaArea {
   return C;
 }
 
+export const ArrowLeft = daCasa(PArrowLeft, "ArrowLeft");
 export const ArrowRight = daCasa(PArrowRight, "ArrowRight");
 export const ArrowUp = daCasa(PArrowUp, "ArrowUp");
 export const Bell = daCasa(PBell, "Bell");
