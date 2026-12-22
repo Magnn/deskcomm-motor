@@ -181,6 +181,30 @@ interface HistoryRow {
   /** `left(body)` da mensagem de `reply_to_message_id` (nulo sem citação). */
   citado?: string | null;
   sent_at: Date;
+  /** Posição da mensagem na conversa, contada da mais antiga (1, 2, 3…), para a janela em degraus. */
+  ordem?: number | string | null;
+}
+
+/** De quantas em quantas mensagens o começo da janela do histórico avança (`inicioEmDegrau`). */
+export const DEGRAU_DA_JANELA = 20;
+/** Abaixo disto a janela não perde mensagem para o degrau: conversa curta vê tudo o que coube. */
+const MINIMO_NA_JANELA = 12;
+
+/**
+ * A JANELA EM DEGRAUS (21/12/2026). Quando a conversa não cabe inteira, as mensagens mais antigas caem — e caíam uma
+ * a uma, então o começo do histórico mudava em todo turno e o provedor nunca lia a conversa do cache (o cache só vale
+ * até o primeiro caractere diferente). Medido em 21/12: 85 de 299 conversas do dia passavam de 80 mensagens. Agora o
+ * começo só avança de `DEGRAU_DA_JANELA` em `DEGRAU_DA_JANELA` mensagens, contadas pela posição na conversa: fica
+ * igual por uns 10 turnos, e nesses turnos a conversa sai do cache. O preço é até `DEGRAU_DA_JANELA - 1` mensagens
+ * antigas a menos — que o resumo e o checkpoint já cobrem. Devolve o índice de onde a janela começa. Pura.
+ */
+export function inicioEmDegrau(ordens: readonly (number | null)[], inicio: number, passo = DEGRAU_DA_JANELA): number {
+  const primeira = ordens[inicio];
+  if (primeira === null || primeira === undefined || primeira <= 1) return inicio;
+  const alvo = 1 + Math.ceil((primeira - 1) / passo) * passo;
+  const i = ordens.findIndex((o, j) => j >= inicio && o !== null && o >= alvo);
+  if (i < 0 || ordens.length - i < MINIMO_NA_JANELA) return inicio;
+  return i;
 }
 
 export async function getLeadContext(
@@ -240,7 +264,9 @@ export async function getLeadContext(
           `select direction, type, body, media_url, media_storage_path, media_mime,
                   media_derived_text, sent_at,
                   (select left(c.body, 160) from messages c
-                    where c.id = messages.reply_to_message_id and c.organization_id = messages.organization_id) as citado
+                    where c.id = messages.reply_to_message_id and c.organization_id = messages.organization_id) as citado,
+                  -- calculado antes do limit: a posição na conversa inteira, da mais antiga (janela em degraus)
+                  count(*) over () - row_number() over (order by sent_at desc, id desc) + 1 as ordem
            from messages
            where organization_id = $1 and conversation_id = $2
              and direction in ('inbound', 'outbound')
@@ -383,9 +409,11 @@ function fitToBudget(
   const over = (msgs: LeadContextMessage[]): boolean =>
     countPayloadTokens(JSON.stringify(build(msgs))) > maxTokens;
 
-  while (messages.length > 1 && over(messages)) {
-    messages = messages.slice(1);
-  }
+  let inicio = 0;
+  while (messages.length - inicio > 1 && over(messages.slice(inicio))) inicio += 1;
+  const cortou = inicio > 0 || history.length > 0 && Number(history[0]!.ordem ?? 1) > 1;
+  if (cortou) inicio = inicioEmDegrau(history.map((h) => (h.ordem === null || h.ordem === undefined ? null : Number(h.ordem))), inicio);
+  messages = messages.slice(inicio);
   while (messages.length === 1 && messages[0]!.body.length > 0 && over(messages)) {
     messages = [{ ...messages[0]!, body: messages[0]!.body.slice(0, Math.floor(messages[0]!.body.length / 2)) }];
   }

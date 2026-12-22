@@ -3,10 +3,19 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 import {
+  BLOCOS_DO_SYSTEM,
   BLOCOS_DO_TURNO,
-  comporSystemDoTurno,
+  comporSystemDoTurno as comporSoOSystem,
+  instrucoesDoTurno,
   type BlocosDoTurno,
 } from "@/lib/agent-engine/agent/blocos-do-turno";
+
+/**
+ * A fila inteira, como o modelo a lê: o system (base) seguido das instruções do turno. Desde 21/12/2026 as duas
+ * partes vão em lugares diferentes do pedido (a conversa entra entre elas, pelo cache), mas a ORDEM da fila é a
+ * mesma — e é ela que estes testes afirmam.
+ */
+const comporSystemDoTurno = (system: string, blocos: BlocosDoTurno): string => comporSoOSystem(system, blocos) + instrucoesDoTurno(blocos);
 
 /**
  * A fila de blocos do system do turno: a ORDEM é dado (`BLOCOS_DO_TURNO`) e é
@@ -110,6 +119,20 @@ describe("a fila BLOCOS_DO_TURNO", () => {
     }
   });
 
+  it("⭐ no system vão só os blocos de base, e eles são o COMEÇO da fila (a ordem não muda ao dividir)", () => {
+    expect([...BLOCOS_DO_TURNO.slice(0, BLOCOS_DO_SYSTEM.length)]).toEqual([...BLOCOS_DO_SYSTEM]);
+    const b = todos();
+    expect(comporSoOSystem("B", b)).toBe("B" + BLOCOS_DO_SYSTEM.map(sentinela).join(""));
+    expect(instrucoesDoTurno(b)).toBe(BLOCOS_DO_TURNO.filter((n) => !(BLOCOS_DO_SYSTEM as readonly string[]).includes(n)).map(sentinela).join(""));
+  });
+
+  it("os blocos que mudam a cada turno NÃO vão no system (senão a conversa, que vem depois, perde o cache)", () => {
+    const system = comporSoOSystem("B", todos());
+    for (const variavel of ["anuncio", "estilo", "leitura", "preco", "atropelo", "limites"]) {
+      expect(system).not.toContain(sentinela(variavel));
+    }
+  });
+
   it("não repete nome (um bloco duplicado seria anexado duas vezes)", () => {
     expect(new Set(BLOCOS_DO_TURNO).size).toBe(BLOCOS_DO_TURNO.length);
   });
@@ -120,15 +143,16 @@ describe("a fiação no turno", () => {
 
   /** As chaves passadas a `comporSystemDoTurno(system, { chave: variavel, … })`, como aparecem no código. */
   function chavesDaChamada(): Record<string, string> {
-    const chamada = /comporSystemDoTurno\(system,\s*\{([^}]*)\}\)/.exec(turno);
+    const chamada = /const blocosDoTurno: BlocosDoTurno = \{([^}]*)\};/.exec(turno);
     if (chamada === null) {
-      throw new Error("inbound-turn.ts não chama comporSystemDoTurno(system, { … }) — a sonda ficou cega");
+      throw new Error("inbound-turn.ts não monta `const blocosDoTurno: BlocosDoTurno = { … }` — a sonda ficou cega");
     }
     return Object.fromEntries([...chamada[1]!.matchAll(/(\w+)\s*:\s*(\w+)/g)].map((m) => [m[1]!, m[2]!]));
   }
 
   it("chama a composição uma vez e usa o resultado como system dos dois caminhos do modelo", () => {
-    expect(turno.match(/comporSystemDoTurno\(/g)).toHaveLength(1);
+    expect(turno.match(/comporSystemDoTurno\(system, blocosDoTurno\)/g)).toHaveLength(1);
+    expect(turno.match(/instrucoesDoTurno\(blocosDoTurno\)/g)).toHaveLength(1);
     expect(turno.match(/system: systemDoTurno,/g)!.length).toBeGreaterThanOrEqual(2);
   });
 
