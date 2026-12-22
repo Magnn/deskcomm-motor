@@ -108,8 +108,9 @@ import { JANELA_DIAS as JANELA_DOS_SINAIS, blocoDosSinais, ehSentimento, ehTipoD
 import { blocoDoPedidoDaChave, complementoDaChave, pediuAChave, trazPix } from '@/lib/preco/pediu-a-chave';
 import { blocoDosDadosDoCliente, dadosQueFaltam, dadosValidos, DIAS_PARA_PEDIR, jaPediuOsDados, paragrafoDoPedidoDosDados, type DadoQueFalta } from '@/lib/conversoes/dados-do-cliente';
 import { partesDoNome } from '@/lib/conversoes/identidade-do-cliente';
-import { blocoDaChavePix, chaveParaCopiar, chavePrincipal, pixPelaChaveNoLugarDaMarca, temMarcaDeChavePix } from '@/lib/preco/chave-pix';
+import { blocoFixoDaChavePix, chaveParaCopiar, chavePrincipal, pixPelaChaveNoLugarDaMarca, temMarcaDeChavePix, valoresDaChavePixNoTurno } from '@/lib/preco/chave-pix';
 import { chaveRecusadaNaConversa } from '@/lib/pagamentos/chave-barrada';
+import { fechamentoChamouFerramenta } from './fechamento-pela-vitrine';
 import { recusaDoValorRepetido, valorRepetidoNaPausa } from '@/lib/preco/valor-repetido-na-pausa';
 import { RECUSA_DA_PERGUNTA_DO_PIX, jaPerguntouDoPix, perguntaSePagouIndevida, repetePerguntaDoPix } from '@/lib/preco/pergunta-do-pix';
 import { pedidoRepetido } from '@/lib/preco/pedido-repetido';
@@ -118,7 +119,9 @@ import { separarReacaoDaMarca } from '@/lib/messaging/reacao';
 import { blocoDoBoletoPronto, temMarcaDeBoleto, valoresDoBoleto } from '@/lib/preco/boleto-pronto';
 import {
   blocoDaEntregaPendente,
-  blocoDosExtras,
+  blocoDosPagamentosDosExtras,
+  catalogoDosExtras,
+  pagamentosDosExtras,
   blocoDoQueJaComprou,
   cobrancaDoTema,
   type ExtraJaComprado,
@@ -3310,7 +3313,7 @@ async function executarTurnoDoAgente(
   const blocoDosExtrasDoTurno =
     blocoDoRelatorioAguardando(relatoriosAguardandoNoTurno) +
     blocoDosSinaisDoTurno +
-    blocoDosExtras(extrasDoTurno, extrasPagosNoTurno, openingContext.context.messages, new Date()) +
+    blocoDosPagamentosDosExtras(pagamentosDosExtras(extrasDoTurno, extrasPagosNoTurno, openingContext.context.messages, new Date())) +
     blocoDoQueJaComprou(extrasDoTurno, extrasJaCompradosNoTurno) +
     blocoDoComprovante +
     blocoDoAcompanhamentoIncluso({ comprou: tagsDoContato.includes('pago'), diasDesdeACompra, extras: extrasDoTurno, pagos: extrasPagosNoTurno });
@@ -3424,7 +3427,9 @@ async function executarTurnoDoAgente(
   })();
   // BOLETO PRONTO (`lib/preco/boleto-pronto.ts`): os mesmos valores, para quem paga na lotérica.
   const blocoDaChavePixDoTurno =
-    blocoDoBoletoPronto(valoresCobraveisNoTurno) + blocoDaChavePix(agentConfig?.pricing?.pix_key, valoresDaChavePix);
+    blocoDoBoletoPronto(valoresCobraveisNoTurno) + valoresDaChavePixNoTurno(agentConfig?.pricing?.pix_key, valoresDaChavePix);
+  // O que é igual para toda pessoa vai no começo dos blocos, onde o provedor lê do cache (`catalogo`, blocos-do-turno.ts).
+  const blocoDoCatalogoDoTurno = catalogoDosExtras(extrasDoTurno) + blocoFixoDaChavePix(agentConfig?.pricing?.pix_key, valoresDaChavePix);
   // Com entrada proposta, o piso do turno desce até ela: sem isso a trava vetaria o valor e o link da entrada.
   const promiseMinPriceCents =
     (entradaDoTurno ?? propostaDeEntradaDoTurno) !== null && promiseMinPriceCentsDaEscada !== undefined
@@ -3868,6 +3873,7 @@ async function executarTurnoDoAgente(
     oferta: blocoDeOfertaDoTurno.length,
     consciencia: blocoDeConscienciaDoTurno.length,
     objecoes: blocoDeObjecoesDoTurno.length,
+    catalogo: blocoDoCatalogoDoTurno.length,
     anuncio: blocoDoAnuncioDoTurno.length,
     estilo: blocoDeVariacaoDoTurno.length,
     fluxo: blocoDoFluxoDoTurno.length,
@@ -3886,6 +3892,7 @@ async function executarTurnoDoAgente(
     oferta: blocoDeOfertaDoTurno,
     consciencia: blocoDeConscienciaDoTurno,
     objecoes: blocoDeObjecoesDoTurno,
+    catalogo: blocoDoCatalogoDoTurno,
     anuncio: blocoDoAnuncioDoTurno,
     estilo: blocoDeVariacaoDoTurno,
     fluxo: blocoDoFluxoDoTurno,
@@ -7343,7 +7350,7 @@ Nasceu numa conversa com um cliente. Para mudar o valor, o texto ou desligar: Ag
     //
     // `respostaRecusada` = a SEGUNDA tentativa do fechamento: a resposta anterior volta como fala do
     // assistente, seguida do pedido de conserto. Só o fechamento é repetido — nunca o turno.
-    const pedirFechamento = (respostaRecusada: string | null) =>
+    const chamarFechamento = (respostaRecusada: string | null, escolha: 'vitrine' | 'none') =>
       runModelCall(
         pool,
         deps.llmCfg,
@@ -7355,8 +7362,10 @@ Nasceu numa conversa com um cliente. Para mudar o valor, o texto ou desligar: Ag
           // As MESMAS tools da resposta, sem uso: o pedido começa idêntico ao último passo
           // dela e o provedor lê do cache. Sem elas, abertura + conversa (~4 mil tokens)
           // pagavam preço cheio em todo resumo (medido 08/11: 90% de cache x 94% da resposta).
+          // 'vitrine', e não 'none': a DeepSeek tira as tools do prompt com `tool_choice: none`,
+          // e o fechamento perdia o cache de tudo depois do system (mediana 4,5 mil tokens; 21/12).
           tools,
-          toolChoice: 'none',
+          toolChoice: escolha,
           ...(agentConfig !== null
             ? {
                 model: agentConfig.model,
@@ -7383,6 +7392,14 @@ Nasceu numa conversa com um cliente. Para mudar o valor, o texto ou desligar: Ag
         },
         { registry: deps.registry, log: runLog },
       );
+    // Com 'vitrine' o modelo pode devolver uma chamada de ferramenta (nada executa) em vez do texto: aí o
+    // fechamento é pedido de novo com 'none', que não deixa chamar — paga sem cache só nesse caso raro.
+    const pedirFechamento = async (respostaRecusada: string | null) => {
+      const tentativa = await chamarFechamento(respostaRecusada, 'vitrine');
+      if (!fechamentoChamouFerramenta(tentativa.result)) return tentativa;
+      runLog.info('o fechamento chamou uma ferramenta em vez de escrever — pedindo de novo sem ferramentas', {});
+      return chamarFechamento(respostaRecusada, 'none');
+    };
     const lerFechamento = (texto: string): CheckpointContent =>
       parseCheckpointText(
         texto.replace(/https:\/\/meet\.google\.com\/[a-zA-Z0-9-]+/g, '[link da reunião disponível na Agenda]'),

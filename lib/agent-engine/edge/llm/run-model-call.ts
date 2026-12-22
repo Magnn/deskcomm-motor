@@ -212,8 +212,14 @@ export interface RunModelCallInput {
    * 'none' = as tools vão no pedido só para o prefixo bater com o da chamada anterior
    * (provedores serializam as tools ANTES das mensagens: sem elas, tudo depois do system
    * perde o cache). O modelo não pode chamá-las, e o seam tira o `execute` por garantia.
+   *
+   * 'vitrine' = o mesmo, mas o pedido vai com `tool_choice` automático. Medido em 21/12/2026: a
+   * DeepSeek TIRA as tools do prompt quando o `tool_choice` é `none` (a mesma chamada sai 357
+   * tokens menor e só o system vem do cache: 10,9 mil de 15 mil, contra 15,1 mil de 15,4 mil com
+   * automático). O modelo PODE devolver uma chamada de tool — nada executa, o seam tira o `execute`
+   * — e quem pede 'vitrine' trata esse caso (o fechamento pede de novo com 'none').
    */
-  toolChoice?: 'auto' | 'none';
+  toolChoice?: 'auto' | 'none' | 'vitrine';
   /**
    * Override do modelo default da org — é como classificador/compaction usam um
    * modelo pequeno pela MESMA camada. Sujeito a enabled_models quando a lista
@@ -717,8 +723,8 @@ export async function runModelCall(db: pg.Pool, cfg: LlmEdgeConfig, input: RunMo
       messages: input.messages,
       abortSignal: input.abortSignal,
       timeout: { totalMs: deps.limiteDoTurnoMs ?? LIMITE_DO_TURNO_MS },
-      tools: input.toolChoice === 'none' ? semExecutar(prefix.tools) : guardServiceTools(prefix.tools),
-      ...(input.toolChoice ? { toolChoice: input.toolChoice } : {}),
+      tools: input.toolChoice === 'none' || input.toolChoice === 'vitrine' ? semExecutar(prefix.tools) : guardServiceTools(prefix.tools),
+      ...(input.toolChoice === 'none' || input.toolChoice === 'auto' ? { toolChoice: input.toolChoice } : {}),
       stopWhen:
         input.maxSteps === undefined
           ? undefined

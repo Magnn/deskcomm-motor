@@ -28,6 +28,12 @@
  *   4. `objecoes` — BASE: como responder ao que a pessoa levanta para não fechar (aba
  *                   Objeções, definida pelo dono do negócio). Vem depois da oferta, de que
  *                   depende, e ANTES do preço: valor e desconto são do bloco de preço, que vence.
+ *   4b. `catalogo` — BASE: o catálogo das cobranças à parte e a parte fixa da chave Pix. Mesmo texto para
+ *                   toda pessoa (o que é DESTA pessoa — o que ela pagou, os valores liberados — fica no
+ *                   `preco`). Vem ANTES de tudo que muda a cada turno por causa do CACHE do provedor: o
+ *                   prefixo só é lido do cache até o primeiro caractere diferente, e estes ~17 mil
+ *                   caracteres por turno iam a preço cheio quando ficavam depois da leitura e do estilo
+ *                   (medido em 21/12/2026: 72% do gasto com o modelo era entrada fora do cache).
  *   5. `anuncio`  — INFORMATIVO: de que anúncio a pessoa veio.
  *   6. `estilo`   — ESTILO UNIVERSAL: o que a agente já repetiu (abertura, fecho,
  *                   frase feita, emoji). Regra de forma, a mais fraca do prompt.
@@ -65,7 +71,7 @@
  * Sem nenhum bloco (todos ''), o system sai idêntico ao de entrada — o prefixo
  * estável e cacheável não muda.
  */
-export const BLOCOS_DO_TURNO = ['identidade', 'oferta', 'consciencia', 'objecoes', 'anuncio', 'estilo', 'fluxo', 'leitura', 'preco', 'combinado', 'entrega', 'atropelo', 'limites'] as const;
+export const BLOCOS_DO_TURNO = ['identidade', 'oferta', 'consciencia', 'objecoes', 'catalogo', 'anuncio', 'estilo', 'fluxo', 'leitura', 'preco', 'combinado', 'entrega', 'atropelo', 'limites'] as const;
 
 export type NomeDoBlocoDoTurno = (typeof BLOCOS_DO_TURNO)[number];
 
