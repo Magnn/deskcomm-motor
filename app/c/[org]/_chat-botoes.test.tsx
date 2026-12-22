@@ -67,3 +67,52 @@ describe("chat do app com o que o WhatsApp tem", () => {
     expect((document.querySelector('input[type="file"]') as HTMLInputElement).accept).toContain("application/pdf");
   });
 });
+
+describe("chat aberto pelo anúncio (sem sessão ainda)", () => {
+  it("a primeira mensagem vai para a rota que cria a ficha, com o clique; depois, o chat de sempre", async () => {
+    const chamadas: Array<{ url: string; corpo: unknown }> = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if (init?.method === "POST") {
+          chamadas.push({ url, corpo: JSON.parse(String(init.body)) });
+          return new Response(JSON.stringify({ data: msg({ id: `v${chamadas.length}`, de: "voce", texto: "x" }) }), {
+            status: 201,
+            headers: { "x-area-sessao": "1" },
+          });
+        }
+        chamadas.push({ url, corpo: null });
+        return new Response(JSON.stringify({ data: { mensagens: [], digitando: false } }), { status: 200 });
+      }),
+    );
+    render(
+      <ChatDaArea
+        slug="mm"
+        inicial={[]}
+        podeEscrever
+        guia={{ foto: null, nome: "Esmeralda" }}
+        empresa="Meu Mistério"
+        idioma="pt-BR"
+        fuso="America/Sao_Paulo"
+        tc={tc}
+        peloAnuncio={{ clique: { fbclid: "IwAR1abcdefgh" }, frase: "Quero minha leitura" }}
+      />,
+    );
+    // Sem sessão: nada de buscar o chat (daria 401), sem foto, sem voltar, e o texto do anúncio já está no campo.
+    expect(chamadas.filter((c) => c.corpo === null)).toHaveLength(0);
+    expect(screen.queryByRole("button", { name: "mandarFoto" })).toBeNull();
+    expect(screen.queryByTestId("area-chat-voltar")).toBeNull();
+    expect((screen.getByTestId("area-chat-texto") as HTMLTextAreaElement).value).toBe("Quero minha leitura");
+    await act(async () => {
+      fireEvent.click(screen.getByTestId("area-chat-enviar"));
+    });
+    expect(chamadas[0]).toEqual({ url: "/api/v1/area/publica/mm/conversa", corpo: { texto: "Quero minha leitura", clique: { fbclid: "IwAR1abcdefgh" } } });
+    // Com a sessão criada, a segunda vai pelo chat de sempre e a foto volta.
+    expect(screen.getByRole("button", { name: "mandarFoto" })).toBeTruthy();
+    fireEvent.change(screen.getByTestId("area-chat-texto"), { target: { value: "e agora?" } });
+    await act(async () => {
+      fireEvent.click(screen.getByTestId("area-chat-enviar"));
+    });
+    expect(chamadas.filter((c) => c.corpo !== null).map((c) => c.url)).toEqual(["/api/v1/area/publica/mm/conversa", "/api/v1/area/publica/mm/chat"]);
+  });
+});

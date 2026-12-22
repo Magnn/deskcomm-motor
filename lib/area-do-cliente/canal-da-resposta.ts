@@ -103,11 +103,38 @@ export function vaiParaAArea(
   return ultimaEntrada?.metadata?.origem === ORIGEM_DA_AREA;
 }
 
+/**
+ * O contato não tem por onde receber pelo canal: sem telefone e sem identidade de WhatsApp. É quem nasceu no app —
+ * pelo anúncio que abre a conversa direto no chat (0999), pelo quiz ou pelo Google — e nunca escreveu por número
+ * nenhum. Para ele tudo fica no app: o envio pelo canal só falharia. Puro.
+ */
+export function semCanalProprio(c: { phone_number?: string | null; wa_identity?: string | null; wa_lid?: string | null } | null): boolean {
+  if (!c) return false;
+  return ![c.phone_number, c.wa_identity, c.wa_lid].some((v) => typeof v === "string" && v.trim() !== "");
+}
+
+async function contatoSemCanal(db: SupabaseClient, organizationId: string, contactId: string): Promise<boolean> {
+  try {
+    const { data, error } = await db
+      .from("contacts")
+      .select("phone_number, wa_identity, wa_lid")
+      .eq("organization_id", organizationId)
+      .eq("id", contactId)
+      .maybeSingle();
+    if (error) return false;
+    return semCanalProprio(data as { phone_number: string | null; wa_identity: string | null; wa_lid: string | null } | null);
+  } catch {
+    return false;
+  }
+}
+
 /** Lê a última entrada da conversa e decide. Na dúvida (erro de leitura), sai pelo canal — como sempre foi. */
 export async function respostaVaiParaAArea(
   db: SupabaseClient,
   args: { organizationId: string; conversationId: string; contactId?: string; metadata?: Record<string, unknown> | null },
 ): Promise<boolean> {
+  // Quem só existe no app recebe no app, até o que pediu o canal: pelo canal não há para onde mandar.
+  if (args.contactId && (await contatoSemCanal(db, args.organizationId, args.contactId))) return true;
   if (args.metadata?.[MARCA_DO_AVISO] === true || args.metadata?.entrega === "canal") return false;
   if (await vaiProAppPorSerCobrada(db, args.organizationId, args.conversationId)) return true;
   if (args.metadata?.[MARCA_DA_ENTREGA_DO_TRABALHO] === true && args.contactId) {
@@ -244,7 +271,7 @@ export async function avisoDaResposta(
         .eq("direction", "inbound")
         .order("created_at", { ascending: false })
         .limit(50),
-      admin.from("contacts").select("name, display_name").eq("id", args.contactId).eq("organization_id", args.organizationId).maybeSingle(),
+      admin.from("contacts").select("name, display_name, phone_number, wa_identity, wa_lid").eq("id", args.contactId).eq("organization_id", args.organizationId).maybeSingle(),
     ]);
     const settings = (org as { settings?: unknown } | null)?.settings;
     const config = lerConfigDaArea(settings);
@@ -264,6 +291,8 @@ export async function avisoDaResposta(
       }),
     });
     if (pelaNotificacao > 0) return null;
+    // Sem telefone o aviso pelo canal não tem para onde ir: a notificação acima é o único caminho até ela.
+    if (semCanalProprio(contato as { phone_number: string | null; wa_identity: string | null; wa_lid: string | null } | null)) return null;
     const cobrada = config.so_app_quando_cobrado === true && (await conversaCobrada(admin, args.organizationId, args.conversationId));
     const sai = deveAvisar(
       {

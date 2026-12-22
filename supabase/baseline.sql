@@ -40717,7 +40717,7 @@ revoke all on public.area_sinastrias from anon;
 revoke insert, update, delete, truncate on public.area_sinastrias from authenticated;
 
 alter table public.area_sessoes drop constraint if exists area_sessoes_origem_check;
-alter table public.area_sessoes add constraint area_sessoes_origem_check check (origem in ('convite', 'codigo', 'quiz', 'google')); -- 'google' desde a 0978
+alter table public.area_sessoes add constraint area_sessoes_origem_check check (origem in ('convite', 'codigo', 'quiz', 'google', 'anuncio')); -- 'google' desde a 0978, 'anuncio' desde a 0999
 
 -- ---- os quizzes de uma pessoa: prosperidade e caminhos (migration 0943) ----
 -- Aditiva: tabela nova (só o servidor escreve, a equipe lê). Os tipos `quiz_*` foram acrescentados ao bloco único

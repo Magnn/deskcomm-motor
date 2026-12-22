@@ -15,12 +15,13 @@ import {
 import { MARCA_DO_AVISO } from "@/lib/area-do-cliente/marcas";
 
 /** Banco de mentira: cada tabela devolve as linhas dadas; a consulta encadeada é ignorada, só o resultado importa. */
-function banco(t: { settings: unknown; ultimaMarca: string | null; ultimaEntrada?: Record<string, unknown> | null }): SupabaseClient {
+function banco(t: { settings: unknown; ultimaMarca: string | null; ultimaEntrada?: Record<string, unknown> | null; contato?: Record<string, unknown> | null }): SupabaseClient {
   const consulta = (tabela: string) => {
     let soCobranca = false;
     const q: Record<string, unknown> = {};
     const fim = () => {
       if (tabela === "organizations") return { data: { slug: "mm", settings: t.settings }, error: null };
+      if (tabela === "contacts") return { data: t.contato === undefined ? { phone_number: "5511999990000", wa_identity: null, wa_lid: null } : t.contato, error: null };
       if (tabela === "messages" && soCobranca) return { data: t.ultimaMarca ? [{ billing_type: t.ultimaMarca }] : [], error: null };
       if (tabela === "messages") return { data: t.ultimaEntrada ? [{ metadata: t.ultimaEntrada }] : [], error: null };
       return { data: [], error: null };
@@ -87,5 +88,18 @@ describe("o aviso de quem está no canal que cobra", () => {
       "Maria, te respondi no seu app 🌙 Este número vai sair do ar em breve. Pra gente não perder o contato, continua a conversa comigo por lá: https://app/x",
     );
     expect(t).not.toMatch(/R\$|pix/i);
+  });
+});
+
+describe("quem só existe no app (chegou pelo anúncio do chat, sem telefone)", () => {
+  const SEM = { phone_number: null, wa_identity: null, wa_lid: null };
+  it("recebe tudo no app — até o envio que pedia o canal", async () => {
+    expect(await respostaVaiParaAArea(banco({ settings: {}, ultimaMarca: null, contato: SEM }), args)).toBe(true);
+    expect(await respostaVaiParaAArea(banco({ settings: {}, ultimaMarca: null, contato: SEM }), { ...args, metadata: { entrega: "canal" } })).toBe(true);
+  });
+  it("com telefone, ou sem saber quem é, segue a regra de sempre", async () => {
+    expect(await respostaVaiParaAArea(banco({ settings: {}, ultimaMarca: null }), { ...args, metadata: { entrega: "canal" } })).toBe(false);
+    expect(await respostaVaiParaAArea(banco({ settings: {}, ultimaMarca: null, contato: null }), args)).toBe(false);
+    expect(await respostaVaiParaAArea(banco({ settings: {}, ultimaMarca: null, contato: { phone_number: null, wa_identity: null, wa_lid: "123@lid" } }), { ...args, metadata: { entrega: "canal" } })).toBe(false);
   });
 });
