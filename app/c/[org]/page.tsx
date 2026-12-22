@@ -22,7 +22,7 @@ import { DIAS_DO_AVISO_DE_RENOVACAO, assinaturaAtiva, diasRestantes, lerAssinatu
 import { chatDaAreaAberto, lerChat, naoLidasNoApp } from "@/lib/area-do-cliente/chat";
 import { guiasDaArea } from "@/lib/area-do-cliente/guias";
 import { passosDoRitual } from "@/lib/area-do-cliente/ritual";
-import { carregarDadosDaArea, diaNoFuso, fotoDaCarta, fotosDasCartas } from "@/lib/area-do-cliente/dados";
+import { carregarDadosDaArea, diaNoFuso, enderecosDasCartas, versoesDasCartas } from "@/lib/area-do-cliente/dados";
 import { CARTAS_NA_MESA, NOME_DA_MODALIDADE } from "@/lib/area-do-cliente/leituras";
 import { configDosAvisos, convidarParaOAviso, horaDelaPelasVisitas } from "@/lib/area-do-cliente/avisos";
 import { partesNoFuso } from "@/lib/agenda/fuso";
@@ -258,10 +258,11 @@ export default async function AreaDoCliente({ params, searchParams }: Props) {
   const hoje = diaNoFuso(agora.toISOString(), org.fuso);
   const carta = org.config.carta_do_dia ? cartaDoDia(sessao.contactId, hoje) : null;
   // As fotos do baralho existem para quem liga a carta do dia (`config.ts`): os cartões da vitrine mostram a carta de verdade.
-  const [fotoDaCartaDeHoje, cartasDaVitrine] = await Promise.all([
-    carta ? fotoDaCarta(admin, org.id, carta.id) : null,
-    org.config.carta_do_dia ? fotosDasCartas(admin, org.id, CARTAS_DA_VITRINE) : {},
-  ]);
+  // Pelo endereço guardável (`enderecoDaCarta`): o navegador reaproveita a carta na visita seguinte.
+  const caminhoDaArea = caminhoPublicoDaArea(org.slug, org.config.apelido);
+  const versoesDoBaralho = org.config.carta_do_dia ? await versoesDasCartas(admin, org.id) : new Map<number, string>();
+  const fotoDaCartaDeHoje = carta ? (enderecosDasCartas(caminhoDaArea, versoesDoBaralho, [carta.id])[carta.id] ?? null) : null;
+  const cartasDaVitrine = enderecosDasCartas(caminhoDaArea, versoesDoBaralho, CARTAS_DA_VITRINE);
   // O ritual de hoje (`lib/area-do-cliente/ritual.ts`): o que ela já fez hoje, no fuso da empresa.
   const { data: cartasVistas } = await admin
     .from("area_eventos")
@@ -348,9 +349,11 @@ export default async function AreaDoCliente({ params, searchParams }: Props) {
   // "Aconteceu?" (0987): a compra de 7 a 60 dias atrás ainda sem resposta.
   const compraAconteceu = compraParaPerguntar(dados.compras, respondidas, agora);
   const cfgDasLeituras = configDasLeituras(org.config.leituras);
-  const mesa = cfgDasLeituras.ativo ? await carregarMesa(admin, { id: org.id, fuso: org.fuso }, sessao.contactId, cfgDasLeituras, noPlano) : null;
+  const mesa = cfgDasLeituras.ativo
+    ? await carregarMesa(admin, { id: org.id, fuso: org.fuso, caminho: caminhoDaArea }, sessao.contactId, cfgDasLeituras, noPlano)
+    : null;
   // O Grimório só existe com a Mesa ligada: são as cartas das leituras dela.
-  const grimorio = mesa ? await carregarGrimorio(admin, org.id, sessao.contactId) : [];
+  const grimorio = mesa ? await carregarGrimorio(admin, { id: org.id, caminho: caminhoDaArea }, sessao.contactId) : [];
   // "Sua lua do mês": aparece quando o mês já tem uma leitura ou uma página de diário. A conta exata (todas as
   // leituras do mês) é a da imagem; aqui basta saber se há alguma coisa, com o que a página já carregou.
   const luaDoMes = temLuaDoMes(

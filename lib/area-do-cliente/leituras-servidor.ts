@@ -14,7 +14,7 @@ import { env } from "@/lib/env";
 import { logger } from "@/lib/logger";
 import { idiomaDaAreaOuPortugues } from "@/lib/i18n/area-servidor";
 
-import { diaNoFuso, fotoDaCarta } from "./dados";
+import { diaNoFuso, enderecosDasCartas, versoesDasCartas } from "./dados";
 import { semanaDaMeditacao } from "./meditacao";
 import { registrarEvento } from "./eventos";
 import { montarGrimorio, type CartaDoGrimorio } from "./grimorio";
@@ -88,9 +88,14 @@ export function lerTextoGravado(texto: string | null): LeituraEscrita | null {
   }
 }
 
-async function comFotos(admin: SupabaseClient, orgId: string, modalidade: Modalidade, cartas: CartaDaLeitura[]): Promise<CartaNaTela[]> {
+/**
+ * As fotos das cartas pelo endereço guardável (`enderecoDaCarta`). `caminho` é o público da área
+ * (`caminhoPublicoDaArea`); `versoes`, a listagem do baralho (`versoesDasCartas`), feita uma vez por página.
+ */
+function comFotos(caminho: string, versoes: ReadonlyMap<number, string>, modalidade: Modalidade, cartas: CartaDaLeitura[]): CartaNaTela[] {
   if (modalidade !== "tarot") return cartas.map((c) => ({ ...c, foto: null }));
-  return Promise.all(cartas.map(async (c) => ({ ...c, foto: await fotoDaCarta(admin, orgId, c.id) })));
+  const fotos = enderecosDasCartas(caminho, versoes, cartas.map((c) => c.id));
+  return cartas.map((c) => ({ ...c, foto: fotos[c.id] ?? null }));
 }
 
 /** Quantas leituras a pessoa já pagou HOJE, no fuso da empresa. */
@@ -152,11 +157,15 @@ export type CartaDoGrimorioNaTela = CartaDoGrimorio & { foto: string | null };
  * O Grimório (`grimorio.ts`): todas as leituras PAGAS e reveladas dela, não só as 12 que a Mesa lista. Teto de 300
  * leituras para a página não pesar; as fotos só das cartas que aparecem.
  */
-export async function carregarGrimorio(admin: SupabaseClient, orgId: string, contactId: string): Promise<CartaDoGrimorioNaTela[]> {
+export async function carregarGrimorio(
+  admin: SupabaseClient,
+  org: { id: string; caminho: string },
+  contactId: string,
+): Promise<CartaDoGrimorioNaTela[]> {
   const { data } = await admin
     .from("area_leituras")
     .select("modalidade, pergunta, cartas, created_at")
-    .eq("organization_id", orgId)
+    .eq("organization_id", org.id)
     .eq("contact_id", contactId)
     .not("pago_at", "is", null)
     .order("created_at", { ascending: false })
@@ -166,12 +175,14 @@ export async function carregarGrimorio(admin: SupabaseClient, orgId: string, con
     .map((l) => ({ modalidade: l.modalidade as Modalidade, pergunta: l.pergunta, quando: l.created_at, cartas: lerCartas(l.cartas) }))
     .filter((l) => l.cartas.length > 0);
   const cartas = montarGrimorio(leituras);
-  return Promise.all(cartas.map(async (c) => ({ ...c, foto: c.modalidade === "tarot" ? await fotoDaCarta(admin, orgId, c.id) : null })));
+  const tarot = cartas.filter((c) => c.modalidade === "tarot").map((c) => c.id);
+  const fotos = tarot.length ? enderecosDasCartas(org.caminho, await versoesDasCartas(admin, org.id), tarot) : {};
+  return cartas.map((c) => ({ ...c, foto: c.modalidade === "tarot" ? (fotos[c.id] ?? null) : null }));
 }
 
 export async function carregarMesa(
   admin: SupabaseClient,
-  org: { id: string; fuso: string },
+  org: { id: string; fuso: string; caminho: string },
   contactId: string,
   cfg: ConfigDasLeituras,
   /** Quem está com o Plano da Semana em dia tem a pergunta da semana mesmo com a pergunta grátis desligada. */
@@ -192,22 +203,21 @@ export async function carregarMesa(
 
   // Só as pagas aparecem: o pedido abandonado no Pix não é leitura dela.
   const pagas = linhas.filter((l) => l.pago_at).slice(0, 12);
-  const leituras = await Promise.all(
-    pagas.map(async (l): Promise<LeituraSalva> => {
-      const modalidade = l.modalidade as Modalidade;
-      const cartas = lerCartas(l.cartas);
-      return {
-        id: l.id,
-        modalidade,
-        pergunta: l.pergunta,
-        quando: l.created_at,
-        paga: true,
-        revelada: cartas.length > 0,
-        cartas: await comFotos(admin, org.id, modalidade, cartas),
-        leitura: lerTextoGravado(l.texto),
-      };
-    }),
-  );
+  const versoes = pagas.some((l) => l.modalidade === "tarot") ? await versoesDasCartas(admin, org.id) : new Map<number, string>();
+  const leituras = pagas.map((l): LeituraSalva => {
+    const modalidade = l.modalidade as Modalidade;
+    const cartas = lerCartas(l.cartas);
+    return {
+      id: l.id,
+      modalidade,
+      pergunta: l.pergunta,
+      quando: l.created_at,
+      paga: true,
+      revelada: cartas.length > 0,
+      cartas: comFotos(org.caminho, versoes, modalidade, cartas),
+      leitura: lerTextoGravado(l.texto),
+    };
+  });
 
   return {
     modalidades: MODALIDADES.map((id) => {
@@ -226,7 +236,7 @@ export type ResultadoDaRevelacao =
 
 export async function revelarLeitura(
   admin: SupabaseClient,
-  org: { id: string; nome: string; titulo: string },
+  org: { id: string; nome: string; titulo: string; caminho: string },
   contactId: string,
   leituraId: string,
   primeiroNome: string,
@@ -286,5 +296,6 @@ export async function revelarLeitura(
       });
     }
   }
-  return { ok: true, cartas: await comFotos(admin, org.id, modalidade, cartas), leitura };
+  const versoes = modalidade === "tarot" ? await versoesDasCartas(admin, org.id) : new Map<number, string>();
+  return { ok: true, cartas: comFotos(org.caminho, versoes, modalidade, cartas), leitura };
 }
