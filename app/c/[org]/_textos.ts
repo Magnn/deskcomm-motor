@@ -338,6 +338,13 @@ export function textosDaMesa(t: (s: string) => string, empresa: string): TextosD
     escolhaTres: t("Concentre-se na sua pergunta e toque em três cartas."),
     escolhidas: t("escolhidas"),
     revelar: t("Revelar as cartas"),
+    passosDaLeitura: [
+      t("Suas três cartas estão na mesa"),
+      t("Virando as cartas, uma a uma"),
+      t("Lendo o que elas dizem juntas"),
+      t("Escrevendo a sua leitura"),
+    ],
+    leituraDemorando: t("Leituras com mais camadas levam um pouquinho mais. Pode ficar aqui: ela já está chegando."),
     digitando: t("Lendo as suas cartas"),
     sintese: t("O que as cartas dizem juntas"),
     passo: t("Um passo para os próximos dias"),
