@@ -58,6 +58,27 @@ async function licoesDaConta(admin: ReturnType<typeof createAdminClient>, organi
   return licoes;
 }
 
+/** A transcrição e a visão da organização, do jeito que o raio-x (e a dissecação do concorrente) as usa. */
+export async function ferramentasDoRaioX(admin: ReturnType<typeof createAdminClient>, organizationId: string): Promise<DepsDoRaioX> {
+  const deps = await depsDaOrganizacao(admin, organizationId, false);
+  return {
+    transcriber: {
+      // O transcritor devolve o marcador quando não há como ouvir: no raio-x, isso é "sem fala", não fala.
+      transcribe: async (audio, mime) => {
+        const texto = await deps.transcriber.transcribe(audio, mime);
+        return texto === MARCADOR_NAO_LIDA ? "" : texto;
+      },
+    },
+    olhar: async (buffer, mime, pergunta) => {
+      const texto = await deps.describeImage(buffer, mime, pergunta);
+      if (texto === MARCADOR_NAO_LIDA) {
+        throw new RaioXFalhou("A organização não tem uma IA que enxergue imagens. Escolha uma em Agente de IA › Provedores (Ver imagens).");
+      }
+      return texto;
+    },
+  };
+}
+
 /**
  * `videoEnviado`: na nota antes de postar, o arquivo que a rota recebeu (nunca guardado). Sem ele, um pedido de envio
  * não tem o que ler — o processo que recebeu o arquivo caiu — e a linha falha pedindo para enviar de novo.
@@ -83,23 +104,7 @@ export async function processarRaioX(organizationId: string, raioXId: string, vi
   };
 
   try {
-    const deps = await depsDaOrganizacao(admin, pedido.organization_id, false);
-    const ferramentas: DepsDoRaioX = {
-      transcriber: {
-        // O transcritor devolve o marcador quando não há como ouvir: no raio-x, isso é "sem fala", não fala.
-        transcribe: async (audio, mime) => {
-          const texto = await deps.transcriber.transcribe(audio, mime);
-          return texto === MARCADOR_NAO_LIDA ? "" : texto;
-        },
-      },
-      olhar: async (buffer, mime, pergunta) => {
-        const texto = await deps.describeImage(buffer, mime, pergunta);
-        if (texto === MARCADOR_NAO_LIDA) {
-          throw new RaioXFalhou("A organização não tem uma IA que enxergue imagens. Escolha uma em Agente de IA › Provedores (Ver imagens).");
-        }
-        return texto;
-      },
-    };
+    const ferramentas = await ferramentasDoRaioX(admin, pedido.organization_id);
     const curva = Array.isArray(pedido.curva) ? pedido.curva.filter((v): v is number => typeof v === "number") : [];
 
     if (pedido.origem === "envio") {

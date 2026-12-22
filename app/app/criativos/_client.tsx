@@ -20,6 +20,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useT } from "@/hooks/i18n/useT";
 import { apiClient } from "@/lib/api/client";
 import { copyToClipboard } from "@/lib/clipboard";
+import type { Dissecacao } from "@/lib/criativos/concorrente";
 import type { Angulo, ResultadoDoEstudio } from "@/lib/criativos/gerar";
 import type { CriativoGuardado } from "@/lib/criativos/guardados";
 import type { EstadoDoVideo } from "@/lib/criativos/video";
@@ -28,6 +29,7 @@ import { nomeDoGatilho } from "@/lib/criativos/gatilhos";
 import type { ConjuntoDaConta } from "@/lib/plataformas-de-anuncio/meta/anuncio-com-texto-novo";
 import { Copy } from "@/lib/ui/icons";
 
+import { AnuncioDoConcorrente } from "./_concorrente";
 import { VideoGravado } from "./_gravado";
 import { CurvaDosVideos } from "./_retencao";
 
@@ -230,10 +232,10 @@ export function EstudioDeCriativos({ comVideo }: { comVideo: boolean }) {
   const [quantidade, setQuantidade] = useState("4");
 
   const gerar = useMutation({
-    mutationFn: (variar?: string) =>
+    mutationFn: ({ variar, concorrente }: { variar?: string; concorrente?: Dissecacao }) =>
       apiClient.post<{ data: ResultadoDoEstudio }>(
         "/api/v1/criativos",
-        { produto, preco: preco || undefined, publico: publico || undefined, objetivo, quantidade: Number(quantidade), ...(variar ? { variar } : {}) },
+        { produto, preco: preco || undefined, publico: publico || undefined, objetivo, quantidade: Number(quantidade), ...(variar ? { variar } : {}), ...(concorrente ? { concorrente } : {}) },
         { timeoutMs: 300_000 },
       ),
     onError: showApiError,
@@ -292,10 +294,12 @@ export function EstudioDeCriativos({ comVideo }: { comVideo: boolean }) {
             </Select>
           </div>
         </div>
-        <Button type="button" disabled={produto.trim().length < 3 || gerar.isPending} onClick={() => gerar.mutate(undefined)}>
+        <Button type="button" disabled={produto.trim().length < 3 || gerar.isPending} onClick={() => gerar.mutate({})}>
           {gerar.isPending ? t("Lendo as conversas e escrevendo…") : t("Gerar anúncios")}
         </Button>
       </Card>
+
+      <AnuncioDoConcorrente podeGerar={produto.trim().length >= 3} gerando={gerar.isPending} gerar={(concorrente) => gerar.mutate({ concorrente })} />
 
       {r ? (
         <>
@@ -348,7 +352,7 @@ export function EstudioDeCriativos({ comVideo }: { comVideo: boolean }) {
                       <span className="min-w-0 flex-1 truncate">
                         {(v.titulo ?? v.anuncio).slice(0, 60)} · {reais(v.receitaCents)}
                       </span>
-                      <Button type="button" size="sm" variant="outline" disabled={gerar.isPending || produto.trim().length < 3} onClick={() => gerar.mutate(v.anuncio)}>
+                      <Button type="button" size="sm" variant="outline" disabled={gerar.isPending || produto.trim().length < 3} onClick={() => gerar.mutate({ variar: v.anuncio })}>
                         {t("Variar o gancho")}
                       </Button>
                     </li>
