@@ -33,6 +33,12 @@ describe("prova da versão: conferência", () => {
     expect(conferirResposta(caso(), {}, { textos: ["reescrita"], ferramentas: [], impedimentos: [{ code: "promise", message: "x" }] })).toEqual([]);
   });
 
+  it("caso de quem mora fora leva o telefone com DDI; sem o \"+\" é recusado", () => {
+    const base = { id: "fora", situacao: "s", conversa: [{ de: "cliente", texto: "x" }], espera: {} };
+    expect(arquivoDeCasosSchema.parse({ casos: [{ ...base, telefone: "+351912345678" }] }).casos[0]?.telefone).toBe("+351912345678");
+    expect(arquivoDeCasosSchema.safeParse({ casos: [{ ...base, telefone: "351912345678" }] }).success).toBe(false);
+  });
+
   it("recusa arquivo com regex quebrada ou id repetido", () => {
     expect(arquivoDeCasosSchema.safeParse({ casos: [{ id: "a", situacao: "s", conversa: [{ de: "cliente", texto: "x" }], espera: { deve_ter: ["("] } }] }).success).toBe(false);
     const c = { id: "a", situacao: "s", conversa: [{ de: "cliente", texto: "x" }], espera: {} };
