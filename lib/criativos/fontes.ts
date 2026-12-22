@@ -134,6 +134,42 @@ export async function vencedores(admin: Admin, organizationId: string, dias: num
  * A biblioteca do laboratório do piloto (`ads_piloto_testes`, migration 0984): o que os testes fechados ensinaram —
  * ângulo que venceu, que perdeu, contra quem. O Estúdio lê antes de gerar, para não repetir o que já perdeu.
  */
+/**
+ * O RAIO-X COMO LIÇÃO (21/12/2026): o diagnóstico de cada vídeo de anúncio que já rodou — onde as pessoas saíram e por
+ * quê, e o que o próximo roteiro deve mudar — volta para a geração seguinte. Sem isto o raio-x só explicava o passado:
+ * o Estúdio escrevia o próximo roteiro sem saber que o último perdia metade das pessoas no 3º segundo. Só o raio-x da
+ * curva REAL (`origem='anuncio'`); a nota antes de postar é estimativa e não ensina. `null` quando não há o que ensinar.
+ * Pura.
+ */
+export function licaoDoRaioX(l: { nome: string; segundo_da_queda: number | null; resultado: unknown }): string | null {
+  const r = (l.resultado ?? {}) as { por_que_perde?: unknown; proximo_roteiro?: unknown; gancho?: unknown };
+  const txt = (v: unknown, max: number) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, max) : "");
+  const porque = txt(r.por_que_perde, 300);
+  const proximo = txt(r.proximo_roteiro, 300);
+  if (!porque && !proximo) return null;
+  const nome = txt(l.nome, 60) || "vídeo sem nome";
+  const queda = l.segundo_da_queda === null ? "" : ` (as pessoas saíam no ${l.segundo_da_queda}º segundo)`;
+  return [`"${nome}"${queda}`, porque ? `por que perdia: ${porque}` : "", proximo ? `no próximo: ${proximo}` : ""]
+    .filter(Boolean)
+    .join(" — ");
+}
+
+/** Os raio-x prontos mais recentes desta organização, já como lição. */
+export async function licoesDoRaioX(admin: Admin, organizationId: string, quantos = 6): Promise<string[]> {
+  const { data, error } = await admin
+    .from("criativos_raio_x")
+    .select("nome, segundo_da_queda, resultado")
+    .eq("organization_id", organizationId)
+    .eq("origem", "anuncio")
+    .eq("status", "pronto")
+    .order("created_at", { ascending: false })
+    .limit(quantos);
+  if (error) return [];
+  return ((data ?? []) as { nome: string; segundo_da_queda: number | null; resultado: unknown }[])
+    .map(licaoDoRaioX)
+    .filter((x): x is string => x !== null);
+}
+
 export async function aprendizados(admin: Admin, organizationId: string, quantos = 12): Promise<string[]> {
   const { data, error } = await admin
     .from("ads_piloto_testes")

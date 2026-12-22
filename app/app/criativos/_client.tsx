@@ -304,6 +304,7 @@ export function EstudioDeCriativos({ comVideo }: { comVideo: boolean }) {
               {t("Lido de {compraram} falas de quem comprou e {nao} de quem não comprou.")
                 .replace("{compraram}", String(r.fontes.falasDeQuemComprou))
                 .replace("{nao}", String(r.fontes.falasDeQuemNaoComprou))}
+              {r.fontes.raiosX ? ` ${t("Levou em conta o raio-x de {n} vídeos que já rodaram.").replace("{n}", String(r.fontes.raiosX))}` : null}
             </p>
             {r.voz.frases_literais.length > 0 ? (
               <ul className="flex flex-col gap-1 text-sm">

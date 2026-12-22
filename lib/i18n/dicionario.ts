@@ -232,6 +232,7 @@ export const DICIONARIO: Traducoes = {
   "Gerar anúncios": { es: "Generar anuncios" },
   "Lendo as conversas e escrevendo…": { es: "Leyendo las conversaciones y escribiendo…" },
   "Lido de {compraram} falas de quem comprou e {nao} de quem não comprou.": { es: "Leído de {compraram} mensajes de quien compró y {nao} de quien no compró." },
+  "Levou em conta o raio-x de {n} vídeos que já rodaram.": { es: "Tuvo en cuenta la radiografía de {n} videos que ya circularon." },
   "O que faz comprar": { es: "Lo que hace comprar" },
   "O que seus clientes dizem": { es: "Lo que dicen tus clientes" },
   "O que trava a compra": { es: "Lo que frena la compra" },
