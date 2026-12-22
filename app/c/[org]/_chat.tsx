@@ -92,14 +92,14 @@ function postarComProgresso(url: string, form: FormData, progresso: (fracao: num
   });
 }
 
-function BalaoSaindo({ a, tc, tentar, descartar }: { a: AnexoSaindo; tc: TextosDoChat; tentar: () => void; descartar: () => void }) {
+function BalaoSaindo({ a, tc, tentar, descartar, aoCarregar }: { a: AnexoSaindo; tc: TextosDoChat; tentar: () => void; descartar: () => void; aoCarregar?: () => void }) {
   return (
     <div className="flex justify-end" data-testid="area-chat-anexo-saindo">
       <div className="max-w-[85%] rounded-2xl rounded-tr-sm bg-[#1e3a2c] px-2.5 py-1.5 text-[15px] text-[#e9f7ee] shadow-sm">
         <div className="relative">
           {a.tipo === "imagem" ? (
             // eslint-disable-next-line @next/next/no-img-element -- prévia local do arquivo escolhido
-            <img src={a.url} alt="" className={`mb-1 max-h-72 w-full rounded-xl object-cover ${a.falhou ? "opacity-60" : ""}`} />
+            <img src={a.url} alt="" onLoad={aoCarregar} className={`mb-1 max-h-72 w-full rounded-xl object-cover ${a.falhou ? "opacity-60" : ""}`} />
           ) : a.tipo === "audio" ? (
             <AudioDoChat src={a.url} tc={tc} />
           ) : (
@@ -113,10 +113,10 @@ function BalaoSaindo({ a, tc, tentar, descartar }: { a: AnexoSaindo; tc: TextosD
           <div className="mt-1 flex items-center justify-end gap-2 text-[13px]">
             <TriangleAlert className="size-3.5 text-[#f3a493]" aria-hidden />
             <span className="text-[#f3a493]">{tc.naoEnviada}</span>
-            <button type="button" onClick={tentar} className="min-h-9 rounded-full bg-[#e7d9b8] px-3 font-semibold text-[#0f231e] active:scale-95" data-testid="area-chat-anexo-tentar">
+            <button type="button" onClick={tentar} className="min-h-11 rounded-full bg-[#e7d9b8] px-3 font-semibold text-[#0f231e] active:scale-95" data-testid="area-chat-anexo-tentar">
               {tc.tentarDeNovo}
             </button>
-            <button type="button" onClick={descartar} className="min-h-9 px-2 underline opacity-80">
+            <button type="button" onClick={descartar} className="min-h-11 px-2 underline opacity-80">
               {tc.descartar}
             </button>
           </div>
@@ -454,11 +454,13 @@ export function ChatDaArea({
     };
   }, [buscar, aVista]);
 
-  // Desce para a última mensagem quando chega uma nova — se ela não subiu para reler.
-  React.useEffect(() => {
+  // Desce para a última mensagem quando chega uma nova — se ela não subiu para reler. O anexo que está
+  // saindo conta (22/12/2026: a foto entrava abaixo da tela e o "Tentar de novo" ficava escondido), e a
+  // prévia desce de novo quando termina de carregar, porque a imagem só ganha altura depois.
+  const descerSeColado = React.useCallback(() => {
     const el = lista.current;
     if (el && colado.current) el.scrollTop = el.scrollHeight;
-  }, [mensagens.length, digitando]);
+  }, []);
 
   React.useEffect(() => {
     if (!gravando) return;
@@ -500,6 +502,8 @@ export function ChatDaArea({
   // O anexo aparece na hora, como no WhatsApp; se a subida falhar, o balão fica com o arquivo e o "tentar de novo" —
   // a foto escolhida e o áudio gravado nunca se perdem por uma queda de internet.
   const [saindo, setSaindo] = React.useState<AnexoSaindo[]>([]);
+  const estadoDosAnexos = saindo.map((a) => `${a.chave}:${a.falhou ? 1 : 0}`).join();
+  React.useEffect(descerSeColado, [mensagens.length, digitando, estadoDosAnexos, descerSeColado]);
   const seq = React.useRef(0);
   const mudarAnexo = (chave: string, mudar: Partial<AnexoSaindo>) => setSaindo((l) => l.map((x) => (x.chave === chave ? { ...x, ...mudar } : x)));
   const tirarAnexo = (a: AnexoSaindo) => {
@@ -650,7 +654,7 @@ export function ChatDaArea({
           );
         })}
         {saindo.map((a) => (
-          <BalaoSaindo key={a.chave} a={a} tc={tc} tentar={() => void subirAnexo(a)} descartar={() => tirarAnexo(a)} />
+          <BalaoSaindo key={a.chave} a={a} tc={tc} tentar={() => void subirAnexo(a)} descartar={() => tirarAnexo(a)} aoCarregar={descerSeColado} />
         ))}
         {digitando ? (
           <div className="flex justify-start">
