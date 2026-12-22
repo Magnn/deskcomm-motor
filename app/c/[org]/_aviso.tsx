@@ -8,7 +8,8 @@
  *  - iPhone: o aviso só existe com a área instalada (iOS 16.4+). Fora do app, a tela ensina a instalar
  *    pelo Compartilhar › Adicionar à Tela de Início; aberta pelo ícone, liga o aviso normalmente.
  *
- * Convida, nunca cobra: "Agora não" esconde o cartão neste aparelho, e desligar é um toque.
+ * Convida, nunca cobra: "Agora não" esconde o cartão neste aparelho (o pedido da conversa volta outro dia, até três
+ * recusas), e desligar é um toque.
  *
  * E convida DEPOIS do valor: na primeira visita o cartão não aparece; aparece a partir do segundo dia
  * (`convidarJa`, decidido no servidor) ou logo depois de a pessoa revelar a carta ou terminar uma leitura
@@ -19,7 +20,7 @@ import * as React from "react";
 import { Bell, BellOff, Download, Share, X } from "@/components/area/icones";
 
 import { aparelhoDoNavegador } from "@/lib/area-do-cliente/aparelho";
-import { EVENTO_DE_VALOR, EVENTO_PEDIR_AVISO } from "@/lib/area-do-cliente/avisos";
+import { EVENTO_DE_VALOR, EVENTO_PEDIR_AVISO, adiarPedido, lerAdiamento, pedidoAdiado } from "@/lib/area-do-cliente/avisos";
 
 import { ComoInstalar, useFunilDoApp, type TextosDoInstalar } from "./_app-no-celular";
 import { SERIF } from "./_tema";
@@ -74,16 +75,39 @@ interface PedidoDeInstalacao extends Event {
 }
 
 const OCULTO = (slug: string) => `area-aviso-oculto:${slug}`;
+/** O dia de hoje no relógio do aparelho (AAAA-MM-DD): é o "outro dia" do "Agora não" da conversa. */
+const hojeNoAparelho = () => new Date().toLocaleDateString("en-CA");
 
 /**
  * `destaque` (teste do aviso primeiro, `naProvaDoAvisoPrimeiro`): o convite vem logo abaixo da carta como o próximo
  * passo — cartão inteiro, a promessa de amanhã como título e um botão só. Muda a forma, nunca o momento nem a lógica.
  */
 /**
- * `noChat`: o convite dentro da Conversa, depois que ela escreveu ("saiba quando eu te responder"). Mesma lógica e o
- * mesmo aparelho; some quando o aviso já está ligado, e o "Agora não" dele só vale para o chat.
+ * `noChat`: o pedido dentro da Conversa, um balão da guia logo abaixo da mensagem dela ("Quer que eu te avise quando
+ * responder?"). Mesma lógica e o mesmo aparelho; some quando o aviso já está ligado, e o "Agora não" dele só vale para
+ * o chat e adia para outro dia (`adiarPedido`). `aoMudar`: o balão apareceu ou mudou de altura (o chat desce junto).
  */
-export function AvisoDiario({ slug, ta, hora, convidarJa, premio = 0, destaque = false, ti, noChat = false }: { slug: string; ta: TextosDoAviso; hora: number; convidarJa: boolean; premio?: number; destaque?: boolean; ti?: TextosDoInstalar; noChat?: boolean }) {
+export function AvisoDiario({
+  slug,
+  ta,
+  hora,
+  convidarJa,
+  premio = 0,
+  destaque = false,
+  ti,
+  noChat = false,
+  aoMudar,
+}: {
+  slug: string;
+  ta: TextosDoAviso;
+  hora: number;
+  convidarJa: boolean;
+  premio?: number;
+  destaque?: boolean;
+  ti?: TextosDoInstalar;
+  noChat?: boolean;
+  aoMudar?: () => void;
+}) {
   const contar = useFunilDoApp(slug);
   const [ganhou, setGanhou] = React.useState(0);
   const [estado, setEstado] = React.useState<Estado>("carregando");
@@ -100,7 +124,8 @@ export function AvisoDiario({ slug, ta, hora, convidarJa, premio = 0, destaque =
 
   React.useEffect(() => {
     try {
-      setOculto(window.localStorage.getItem(chaveOculto) === "1");
+      const guardado = window.localStorage.getItem(chaveOculto);
+      setOculto(noChat ? pedidoAdiado(lerAdiamento(guardado), hojeNoAparelho()) : guardado === "1");
     } catch {
       // sem armazenamento: o cartão aparece
     }
@@ -135,7 +160,7 @@ export function AvisoDiario({ slug, ta, hora, convidarJa, premio = 0, destaque =
       window.removeEventListener(EVENTO_DE_VALOR, viuValor);
       window.removeEventListener(EVENTO_PEDIR_AVISO, pediu);
     };
-  }, [chaveOculto, escopo]);
+  }, [chaveOculto, escopo, noChat]);
 
   const ativar = async () => {
     setOcupado(true);
@@ -198,11 +223,15 @@ export function AvisoDiario({ slug, ta, hora, convidarJa, premio = 0, destaque =
   const esconder = () => {
     setOculto(true);
     try {
-      window.localStorage.setItem(chaveOculto, "1");
+      const guardar = noChat ? JSON.stringify(adiarPedido(lerAdiamento(window.localStorage.getItem(chaveOculto)), hojeNoAparelho())) : "1";
+      window.localStorage.setItem(chaveOculto, guardar);
     } catch {
       // sem armazenamento: some só nesta visita
     }
   };
+  React.useEffect(() => {
+    aoMudar?.();
+  }, [aoMudar, estado, oculto, convidar, mostrarComoInstalar, erro, ocupado]);
 
   // O funil do app (0994): este convite também é a porta de instalar — no iPhone, a única para o aviso.
   const ofereceInstalar =
@@ -305,6 +334,26 @@ export function AvisoDiario({ slug, ta, hora, convidarJa, premio = 0, destaque =
       ) : null}
     </>
   );
+
+  if (noChat) {
+    // O PEDIDO NA CONVERSA (22/12/2026): a guia pergunta logo abaixo da mensagem dela — é a hora em que ela quer saber da
+    // resposta. Um balão do lado da guia, para não pesar como um cartão sobre o campo de escrever.
+    return (
+      <div className="flex justify-start" data-testid="area-chat-aviso">
+        <div className="max-w-[85%] rounded-2xl rounded-tl-sm border border-[#e7d9b8]/30 bg-[#134238] px-3 pb-1 pt-2.5 text-[#f6f0e4] shadow-sm">
+          <p className="flex items-start gap-2 text-[15px] leading-snug">
+            <Bell className="mt-0.5 size-4 shrink-0 text-[#e7d9b8]" aria-hidden />
+            {ta.titulo}
+          </p>
+          {ta.convite ? <p className="mt-1 text-[13px] leading-relaxed text-[#c4d3c5]">{ta.convite}</p> : null}
+          {acoes}
+          <button type="button" onClick={esconder} className="min-h-11 pr-2 text-sm text-[#9db5a6] underline underline-offset-4" data-testid="aviso-agora-nao">
+            {ta.agoraNao}
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   if (destaque) {
     // O PRÓXIMO PASSO, logo abaixo da carta: a promessa de amanhã, o porquê numa frase e um botão só.

@@ -167,9 +167,9 @@ export function AbasDaArea({
         </div>
       ) : null}
       {/*
-        A barra em PÍLULA, flutuando sobre o conteúdo (o desenho dos apps de 2026, não a faixa colada no rodapé): a aba
-        aberta cresce com o nome; descendo a página, a barra encolhe para só os ícones e volta ao subir. Na Conversa ela
-        sai: o chat ocupa a tela, como no WhatsApp, e a seta do topo do chat é a volta.
+        A barra em PÍLULA, flutuando sobre o conteúdo (o desenho dos apps de 2026, não a faixa colada no rodapé): cada aba
+        com o ícone e o nome embaixo, a aberta preenchida; descendo a página, a barra encolhe para só os ícones e volta ao
+        subir. Na Conversa ela sai: o chat ocupa a tela, como no WhatsApp, e a seta do topo do chat é a volta.
       */}
       {aba === "conversa" ? null : (
       <nav
@@ -203,8 +203,8 @@ export function AbasDaArea({
                   ir(proxima);
                   document.getElementById(`botao-aba-${proxima}`)?.focus();
                 }}
-                className={`relative flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full text-[13px] font-semibold transition-all duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 active:scale-95 motion-reduce:transition-none ${
-                  compacta ? "px-3 py-2" : ativa ? "px-4 py-3" : "px-3 py-3"
+                className={`relative flex min-h-11 min-w-11 flex-col items-center justify-center gap-0.5 rounded-full font-semibold leading-none transition-all duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 active:scale-95 motion-reduce:transition-none ${
+                  compacta ? "px-3 py-2" : "px-1.5 py-1.5 text-[11px] max-[359px]:px-1 max-[359px]:text-[10px]"
                 }`}
                 style={ativa ? { background: cor, color: "#0f231e", outlineColor: cor } : { color: "#9db5a6", outlineColor: cor }}
                 data-testid={`area-botao-aba-${a}`}
@@ -214,8 +214,11 @@ export function AbasDaArea({
                   strokeWidth={ativa ? 1.9 : 1.5}
                   aria-hidden
                 />
-                {/* O nome só aparece na aba aberta; nas outras fica para o leitor de tela (o botão nunca fica sem nome). */}
-                <span className={ativa && !compacta ? "whitespace-nowrap" : "sr-only"}>{rotulos[a]}</span>
+                {/*
+                  O nome nas cinco abas (22/12/2026): ícone sozinho não diz o que tem atrás dele. Medido a 360px com a Hanken
+                  nos seis idiomas (o mais largo, o francês, ocupa 314px). Com a barra encolhida, fica para o leitor de tela.
+                */}
+                <span className={compacta ? "sr-only" : "whitespace-nowrap"}>{rotulos[a]}</span>
                 {a === "conversa" && naoLidas > 0 ? (
                   <span
                     className="absolute -right-0.5 -top-0.5 grid min-w-5 place-items-center rounded-full bg-[#e7d9b8] px-1 text-[11px] font-bold leading-5 text-[#0f231e]"

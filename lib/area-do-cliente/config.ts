@@ -330,7 +330,8 @@ export const configDaAreaSchema = z.strictObject({
     .optional(),
   /**
    * O aviso diário no celular (`lib/area-do-cliente/avisos.ts`): quem instalar a área e permitir recebe UM
-   * aviso por dia, na `hora` do relógio da empresa. Desligado por padrão.
+   * aviso por dia, na hora em que ela costuma vir (`horaDela`); `hora` vale para quem ainda não tem visitas. Nunca
+   * das 22h às 8h. Desligado por padrão.
    */
   avisos: z
     .strictObject({

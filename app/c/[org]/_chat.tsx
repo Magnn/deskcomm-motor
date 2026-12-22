@@ -59,9 +59,13 @@ export interface TextosDoChat {
   ouvir: string;
   pausar: string;
   velocidade: string;
-  /** O convite do aviso dentro do chat: "Saiba quando eu te responder". */
+  /** O pedido do aviso dentro do chat, um balão da guia: "Quer que eu te avise quando responder?". */
   avisoTitulo: string;
   avisoConvite: string;
+  /** O botão do pedido: "Sim, me avise". */
+  avisoSim: string;
+  /** O documento da guia sem nome legível: "Material em PDF" (o mesmo rótulo da aba do trabalho). */
+  materialEmPdf: string;
   /** O recado fixo do topo para quem já conversava antes do app: a história veio junto. */
   conversaDeAntes: string;
 }
@@ -323,7 +327,7 @@ function Balao({ m, hora, tc }: { m: MensagemDoChat; hora: string; tc: TextosDoC
         {m.tipo === "documento" && m.midia ? (
           <a href={m.midia} target="_blank" rel="noopener noreferrer" className="mb-1 inline-flex items-center gap-1.5 text-[#9cc9ff] underline">
             <FileText className="size-4 shrink-0" aria-hidden />
-            {m.texto || "PDF"}
+            {m.texto || (minha ? "PDF" : tc.materialEmPdf)}
           </a>
         ) : null}
         {m.texto && m.tipo !== "documento" ? (
@@ -630,7 +634,8 @@ export function ChatDaArea({
   };
 
   const nome = guia.nome?.trim() || empresa;
-  const jaEscreveu = escreveu || mensagens.some((m) => m.de === "voce");
+  // O pedido do aviso entra logo abaixo da última mensagem dela: é quando ela quer saber da resposta.
+  const ondePedirAviso = aviso ? mensagens.map((m) => m.de).lastIndexOf("voce") : -1;
   // Um pedido por vez: o de e-mail só depois de o aviso de resposta estar decidido (ligado, negado ou sem suporte).
   const avisoDecidido = React.useSyncExternalStore(
     semAssinatura,
@@ -693,10 +698,10 @@ export function ChatDaArea({
             <span className="max-w-xs rounded-xl bg-[#134238] px-3 py-1.5 text-center text-xs leading-snug text-[#e6d9a8]">{tc.conversaDeAntes}</span>
           </div>
         ) : null}
-        {mensagens.map((m, i) => {
+        {mensagens.flatMap((m, i) => {
           const anterior = mensagens[i - 1];
           const novoDia = !anterior || dia(anterior.quando) !== dia(m.quando);
-          return (
+          const linha = (
             <React.Fragment key={m.id}>
               {novoDia ? (
                 <div className="flex justify-center py-2">
@@ -727,6 +732,21 @@ export function ChatDaArea({
               ) : null}
             </React.Fragment>
           );
+          // Irmão com chave fixa: quando ela escreve de novo, o pedido MUDA de lugar sem remontar (nem recontar o funil).
+          if (i !== ondePedirAviso || !aviso) return [linha];
+          return [
+            linha,
+            <AvisoDiario
+              key="pedido-do-aviso"
+              slug={slug}
+              ta={{ ...aviso.ta, titulo: tc.avisoTitulo, convite: tc.avisoConvite, contencao: "", ativar: tc.avisoSim, queroReceber: tc.avisoSim }}
+              hora={aviso.hora}
+              convidarJa
+              ti={aviso.ti}
+              noChat
+              aoMudar={descerSeColado}
+            />,
+          ];
         })}
         {saindo.map((a) => (
           <BalaoSaindo key={a.chave} a={a} tc={tc} tentar={() => void subirAnexo(a)} descartar={() => tirarAnexo(a)} aoCarregar={descerSeColado} />
@@ -741,19 +761,6 @@ export function ChatDaArea({
           </div>
         ) : null}
       </div>
-
-      {aviso && jaEscreveu ? (
-        <div className="px-3 pb-2" data-testid="area-chat-aviso">
-          <AvisoDiario
-            slug={slug}
-            ta={{ ...aviso.ta, titulo: tc.avisoTitulo, convite: tc.avisoConvite, contencao: "" }}
-            hora={aviso.hora}
-            convidarJa
-            ti={aviso.ti}
-            noChat
-          />
-        </div>
-      ) : null}
 
       {erro ? (
         <p role="alert" className="mx-3 mb-1 rounded-xl bg-[#f3a493]/10 px-3 py-2 text-sm text-[#f3a493]">
