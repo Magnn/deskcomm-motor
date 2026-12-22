@@ -885,11 +885,11 @@ export function VistaDaArea(p: VistaDaAreaProps) {
     </>
   );
 
-  // O chat ocupa a tela, como num aplicativo de conversa: sem o céu de título em cima.
+  // O chat ocupa a TELA INTEIRA, como no WhatsApp (ele mesmo é `fixed`): sem céu de título e sem a barra de abas.
   const conversa = (
     <>
-      <div className="mx-auto max-w-xl space-y-5 px-3 pt-3">
-        {/* A conversa É o chat, como no WhatsApp — a mesma conversa, e a resposta chega aqui. */}
+      <div>
+        {/* A conversa É o chat — a mesma conversa, e a resposta chega aqui. */}
         <ChatDaArea
           slug={slug}
           inicial={p.chat.inicial}
@@ -900,6 +900,7 @@ export function VistaDaArea(p: VistaDaAreaProps) {
           fuso={fuso}
           tc={p.tch}
           sugestoes={p.chat.sugestoes}
+          aviso={p.avisos ? { ta: p.ta, hora: p.avisos.hora, ti: p.ti } : null}
         />
       </div>
     </>
