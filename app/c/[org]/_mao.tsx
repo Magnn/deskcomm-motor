@@ -19,6 +19,7 @@ import { anunciarSaldo, useSaldo } from "./_carteira";
 import { postarJson } from "./_circulo";
 import { OuvirLeituraLonga, type TextosDoOuvir } from "./_ouvir";
 import { type TextosDaArea } from "./_client";
+import { CartaoDeProgresso } from "./_progresso";
 import { BOTAO, SERIF, SOBRETITULO_NOTURNO } from "./_tema";
 
 export interface TextosDaMao extends TextosDoOuvir {
@@ -29,7 +30,8 @@ export interface TextosDaMao extends TextosDoOuvir {
   dicas: readonly string[];
   privacidade: string;
   lendo: string;
-  lendoDica: string;
+  passosDaLeitura: readonly [string, string, string, string];
+  leituraDemorando: string;
   automatica: string;
   vistoNaFoto: string;
   abrirTudo: string;
@@ -73,6 +75,9 @@ type Etapa =
   | { tipo: "lendo" }
   | { tipo: "leitura"; mao: MaoNaArea }
   | { tipo: "pix"; mao: MaoNaArea; copiaECola: string; qrPng: string | null };
+
+/** Quando cada passo da espera começa. Medido em produção (`llm_calls` area_mao, 30 dias até 22/12/2026): 6,6 s na mediana, 24 s no p90. */
+const PASSOS_DA_MAO_MS = [0, 1_200, 4_500, 10_000] as const;
 
 const ANIMACOES = `
 @keyframes mao-varre { 0% { transform: translateY(0) } 100% { transform: translateY(196px) } }
@@ -287,10 +292,15 @@ export function LeituraDaMaoNaArea({ slug, cor, tx, tm, inicial }: { slug: strin
     );
   } else if (etapa.tipo === "lendo") {
     conteudo = (
-      <div className="space-y-3 text-center" aria-live="polite" data-testid="area-mao-lendo">
+      // A foto sendo lida (6 a 25 s): os passos no lugar de uma frase parada. O cartão anuncia o passo ao leitor de tela.
+      <div className="space-y-4 text-center" data-testid="area-mao-lendo">
         <PalmaDesenhada acesas={[]} varrendo />
         <p className={`${SERIF} text-[20px]`}>{tm.lendo}</p>
-        <p className="text-sm text-[#b9cbb9]">{tm.lendoDica}</p>
+        <CartaoDeProgresso
+          passos={PASSOS_DA_MAO_MS.map((aPartirDeMs, i) => ({ texto: tm.passosDaLeitura[i]!, aPartirDeMs }))}
+          demorando={tm.leituraDemorando}
+          testid="mao-progresso"
+        />
       </div>
     );
   } else {
