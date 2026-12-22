@@ -878,6 +878,7 @@ function AbaConfig({ inicial, numeros }: { inicial: ConfigDaArea; numeros: Array
   const [dominio, setDominio] = useState(inicial.dominio ?? "");
   const [cor, setCor] = useState(inicial.cor ?? "");
   const [cartaDoDia, setCartaDoDia] = useState(inicial.carta_do_dia ?? false);
+  const [soAppQuandoCobrado, setSoAppQuandoCobrado] = useState(inicial.so_app_quando_cobrado ?? false);
   const [catalogoWhatsapp, setCatalogoWhatsapp] = useState(inicial.catalogo_whatsapp ?? true);
   const [circuloAtivo, setCirculoAtivo] = useState(inicial.circulo?.ativo ?? false);
   const [planoAtivo, setPlanoAtivo] = useState(inicial.plano_semanal?.ativo ?? false);
@@ -944,6 +945,7 @@ function AbaConfig({ inicial, numeros }: { inicial: ConfigDaArea; numeros: Array
         ...inicial,
         ativo,
         carta_do_dia: cartaDoDia,
+        so_app_quando_cobrado: soAppQuandoCobrado,
         catalogo_whatsapp: catalogoWhatsapp,
         presente: { ativo: presenteAtivo, preco_cents: centavos(presentePreco, 1700) },
         ano_pessoal: { ativo: anoAtivo, preco_cents: centavos(anoPreco, 4700) },
@@ -1075,6 +1077,15 @@ function AbaConfig({ inicial, numeros }: { inicial: ConfigDaArea; numeros: Array
           <p className="text-xs text-muted-foreground">{t("Usa as fotos do baralho da leitura. Ligue só se elas estiverem cadastradas.")}</p>
         </div>
         <Switch id="area-carta" checked={cartaDoDia} onCheckedChange={setCartaDoDia} />
+      </div>
+      <div className="flex items-center justify-between">
+        <div>
+          <Label htmlFor="area-so-app-quando-cobrado">{t("Mensagem paga do WhatsApp vai para o app")}</Label>
+          <p className="text-xs text-muted-foreground">
+            {t("Quando o WhatsApp oficial passa a cobrar cada mensagem de um contato, a resposta fica no chat do app e pelo WhatsApp sai só um aviso por dia com o link dela.")}
+          </p>
+        </div>
+        <Switch id="area-so-app-quando-cobrado" checked={soAppQuandoCobrado} onCheckedChange={setSoAppQuandoCobrado} />
       </div>
       <div className="flex items-center justify-between">
         <div>

@@ -61,6 +61,13 @@ export const configDaAreaSchema = z.strictObject({
    */
   carta_do_dia: z.boolean().optional(),
   /**
+   * O WHATSAPP QUE COBRA VAI PARA O APP (22/12/2026, pedido do dono: "mensagem cobrada não pode mais ser enviada").
+   * Ligado: quando o canal passa a cobrar cada mensagem desta conversa (o provedor carimbou `billing_type = 'regular'`,
+   * ver `economia-de-mensagem-cobrada.ts`), a resposta fica no chat do app e pelo canal sai só o aviso com o link
+   * pessoal, no máximo um a cada `HORAS_ENTRE_AVISOS_DE_SAIDA` (`canal-da-resposta.ts`). Ausente = desligado.
+   */
+  so_app_quando_cobrado: z.boolean().optional(),
+  /**
    * Mostra no Catálogo os números de WhatsApp ativos (nome e foto do perfil de cada um). Ausente = mostra,
    * como sempre foi. Desligar serve a quem tem vários números da MESMA guia: três cartões com nomes e rostos
    * diferentes confundem quem acabou de conhecer a guia no cartão grande.

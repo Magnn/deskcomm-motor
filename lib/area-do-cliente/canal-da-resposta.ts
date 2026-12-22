@@ -18,9 +18,21 @@
  * (`MARCA_DA_ENTREGA_DO_TRABALHO`) vai para a área quando a pessoa JÁ USA o app — abriu nos últimos
  * `DIAS_DE_USO_DO_APP` dias —, e o aviso pelo canal diz que chegou a próxima etapa. Quem nunca abriu o app
  * recebe pelo canal, como sempre: ninguém fica sem o trabalho que pagou por causa de um app que não conhece.
+ *
+ * ─── O WhatsApp que cobra (22/12/2026) ──────────────────────────────────────────────────────────
+ * Pedido do dono: a mensagem que o canal cobra não sai mais; quem está nessa situação é chamado para o chat
+ * do app ("esse número vai sair do ar em breve"). Medido em 7 dias: 1.903 mensagens pagas para 57 contatos
+ * (33 por pessoa), contra ~90 mil gratuitas da janela do anúncio. Com `so_app_quando_cobrado` ligado, a
+ * conversa cujo último envio o provedor carimbou como cobrado tem a resposta guardada no app — o turno roda
+ * inteiro (comprovante, pagamento, etiquetas) e nada do que a agente disse se perde — e pelo canal sai só o
+ * aviso, repetido a cada `HORAS_ENTRE_AVISOS_DE_SAIDA` enquanto ela seguir escrevendo por lá sem abrir o app.
+ * shortcut: a previsão é a marca do envio ANTERIOR — a primeira mensagem paga depois que a janela grátis
+ * fecha ainda sai (uma por contato), e quem volta por um anúncio novo segue indo para o app mesmo com a
+ * janela grátis aberta. Trocar por uma conta da janela do anúncio se a perda de uma mensagem pesar.
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import { cobradoPorMensagem } from "@/lib/agent-engine/agent/economia-de-mensagem-cobrada";
 import { capabilitiesOf } from "@/lib/channels/capabilities";
 import { nomeDoContato } from "@/lib/contacts/rotulo-do-contato";
 import type { ChannelProvider } from "@/lib/channels/types";
@@ -32,6 +44,41 @@ import { avisarOContato } from "./avisos-servidor";
 import { registrarEvento } from "./eventos";
 import { gerarToken, hashDoToken } from "./token";
 import { VALIDADE_DO_CONVITE_DIAS, caminhoPublicoDaArea, origemDaArea } from "./vocabulario";
+
+/** Quem segue escrevendo pelo canal cobrado sem abrir o app recebe o aviso de novo depois disto: um por dia, não um por resposta. */
+export const HORAS_ENTRE_AVISOS_DE_SAIDA = 20;
+
+/** O canal cobra cada mensagem desta conversa? A última marca do provedor NESTA conversa (a cobrança é por número). */
+export async function conversaCobrada(db: SupabaseClient, organizationId: string, conversationId: string): Promise<boolean> {
+  const { data, error } = await db
+    .from("messages")
+    .select("billing_type")
+    .eq("organization_id", organizationId)
+    .eq("conversation_id", conversationId)
+    .eq("direction", "outbound")
+    .not("billing_type", "is", null)
+    .order("created_at", { ascending: false })
+    .limit(1);
+  if (error) return false;
+  return cobradoPorMensagem(((data ?? [])[0] as { billing_type?: string | null } | undefined)?.billing_type ?? null);
+}
+
+/**
+ * A resposta desta conversa vai para o app porque o canal a cobraria? Só com `so_app_quando_cobrado` ligado e
+ * com o que o aviso precisa para sair (área ligada, endereço público): sem aviso, a resposta guardada no app
+ * seria silêncio para ela — aí segue pelo canal, paga. Nunca lança.
+ */
+async function vaiProAppPorSerCobrada(db: SupabaseClient, organizationId: string, conversationId: string): Promise<boolean> {
+  try {
+    if (!/^https:\/\//.test((process.env.NEXT_PUBLIC_APP_URL ?? "").trim())) return false;
+    const { data: org } = await db.from("organizations").select("slug, settings").eq("id", organizationId).maybeSingle();
+    const config = lerConfigDaArea((org as { settings?: unknown } | null)?.settings);
+    if (!(org as { slug?: string } | null)?.slug || !config.ativo || !config.so_app_quando_cobrado) return false;
+    return await conversaCobrada(db, organizationId, conversationId);
+  } catch {
+    return false;
+  }
+}
 
 /** Sem abrir a área há mais que isto, ela não está olhando: a resposta ganha o aviso pelo canal. */
 export const AUSENTE_DEPOIS_DE_MS = 2 * 60_000;
@@ -62,6 +109,7 @@ export async function respostaVaiParaAArea(
   args: { organizationId: string; conversationId: string; contactId?: string; metadata?: Record<string, unknown> | null },
 ): Promise<boolean> {
   if (args.metadata?.[MARCA_DO_AVISO] === true || args.metadata?.entrega === "canal") return false;
+  if (await vaiProAppPorSerCobrada(db, args.organizationId, args.conversationId)) return true;
   if (args.metadata?.[MARCA_DA_ENTREGA_DO_TRABALHO] === true && args.contactId) {
     try {
       const { data } = await db
@@ -105,6 +153,8 @@ export function deveAvisar(
     ultimaEntradaEm: string | null;
     ultimaEntradaPeloCanalEm: string | null;
     canalExigeJanela: boolean;
+    /** O canal cobra esta conversa: o aviso volta depois de `HORAS_ENTRE_AVISOS_DE_SAIDA` mesmo sem ela abrir o app. */
+    repetirDepoisDeHoras?: number;
   },
   agora: Date,
 ): boolean {
@@ -112,8 +162,11 @@ export function deveAvisar(
   const visto = t(s.vistoEm);
   if (visto !== null && agora.getTime() - visto < AUSENTE_DEPOIS_DE_MS) return false;
   const avisado = t(s.avisadoEm);
-  // Já avisou e ela não voltou à área desde então: um aviso basta.
-  if (avisado !== null && (visto === null || avisado > visto)) return false;
+  // Já avisou e ela não voltou à área desde então: um aviso basta — menos no canal que cobra, em que ela segue
+  // escrevendo por lá e o silêncio seria perder o contato: um aviso a cada `repetirDepoisDeHoras`.
+  if (avisado !== null && (visto === null || avisado > visto)) {
+    if (!s.repetirDepoisDeHoras || agora.getTime() - avisado < s.repetirDepoisDeHoras * 3_600_000) return false;
+  }
   // Só avisa pelo canal quem ESCREVEU PELO CANAL nas últimas 24 h, em qualquer canal: quem só conversa pela
   // área (chegou pelo quiz, pela página, pelo e-mail) nunca recebe mensagem no WhatsApp por causa da área.
   // `canalExigeJanela` fica para quem chama; com esta regra, ele não muda mais o desfecho.
@@ -128,6 +181,15 @@ export function textoDoAvisoDaEntrega(nomeDaPessoa: string | null, nomeDoApp: st
   const nome = nomeDaPessoa?.trim().split(/\s+/)[0];
   const app = nomeDoApp?.trim() ? `no seu app ${nomeDoApp.trim()}` : "no seu app";
   return `${nome ? `${nome}, ` : ""}chegou a próxima etapa do seu trabalho ${app} 🌙 Toca aqui pra abrir: ${link}`;
+}
+
+/**
+ * O aviso de quem está no canal que cobra (22/12/2026): a resposta está no app e este número vai sair do ar.
+ * Na primeira pessoa, na voz da guia. Uma mensagem, sem oferta nem Pix. Puro.
+ */
+export function textoDoAvisoDeSaida(nomeDaPessoa: string | null, link: string): string {
+  const nome = nomeDaPessoa?.trim().split(/\s+/)[0];
+  return `${nome ? `${nome}, ` : ""}te respondi no seu app 🌙 Este número vai sair do ar em breve. Pra gente não perder o contato, continua a conversa comigo por lá: ${link}`;
 }
 
 export function textoDoAviso(nomeDaPessoa: string | null, nomeDeQuemResponde: string | null, link: string): string {
@@ -202,6 +264,7 @@ export async function avisoDaResposta(
       }),
     });
     if (pelaNotificacao > 0) return null;
+    const cobrada = config.so_app_quando_cobrado === true && (await conversaCobrada(admin, args.organizationId, args.conversationId));
     const sai = deveAvisar(
       {
         vistoEm,
@@ -209,6 +272,7 @@ export async function avisoDaResposta(
         ultimaEntradaEm: linhas[0]?.created_at ?? null,
         ultimaEntradaPeloCanalEm: linhas.find((l) => l.metadata?.origem !== ORIGEM_DA_AREA)?.created_at ?? null,
         canalExigeJanela: capabilitiesOf(args.provider as ChannelProvider).requiresTemplates,
+        repetirDepoisDeHoras: cobrada ? HORAS_ENTRE_AVISOS_DE_SAIDA : undefined,
       },
       new Date(),
     );
@@ -226,9 +290,8 @@ export async function avisoDaResposta(
     await registrarEvento(admin, { organizationId: args.organizationId, contactId: args.contactId, tipo: "convite_criado", ref: "aviso" });
     const link = `${origemDaArea(config.dominio, origem)}${caminhoPublicoDaArea(slug, config.apelido)}/entrar/${token}?para=conversa`;
     const nome = nomeDoContato(contato as { name: string | null; display_name: string | null } | null);
-    return args.entregaDoTrabalho
-      ? textoDoAvisoDaEntrega(nome, config.titulo ?? null, link)
-      : textoDoAviso(nome, config.guia?.nome ?? null, link);
+    if (args.entregaDoTrabalho) return textoDoAvisoDaEntrega(nome, config.titulo ?? null, link);
+    return cobrada ? textoDoAvisoDeSaida(nome, link) : textoDoAviso(nome, config.guia?.nome ?? null, link);
   } catch {
     return null;
   }
