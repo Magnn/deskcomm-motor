@@ -213,10 +213,12 @@ Não avaliado por falta de execução/instância:
 - Se `next.config.ts` define CSP / security headers.
 - Storage: se o bucket `whatsapp-media` está privado de fato e se a expiração das signed
   URLs é adequada.
-- Storage, e este é MEDIDO e DECLARADO em vez de "não avaliado": `brand-logos` (migration
-  0158) é o **único bucket público** do repositório — todos os outros nascem
-  `public = false` (inclusive `catalog-photos`, das fotos do catálogo, migration 0390), e
-  quem conta é `tests/invariants/marca-logo.test.ts`, que reprova um segundo bucket público. A exceção existe porque o logo é renderizado num `<img>` da tela de
+- Storage, e este é MEDIDO e DECLARADO em vez de "não avaliado": os buckets públicos são
+  **exceções nomeadas uma a uma** — `brand-logos` (0158), `area-midia` (0946, foto da guia e
+  vídeos de prévia da área do cliente) e `publicacoes` (0976, mídia de post agendado). Todos os
+  outros nascem `public = false` (inclusive `catalog-photos`, migration 0390). Quem conta é
+  `tests/invariants/marca-logo.test.ts`, que reprova um bucket público fora da lista; para ver a
+  lista em vigor: `grep -n "toBe(\"area-midia" tests/invariants/marca-logo.test.ts`. A exceção do logo existe porque ele é renderizado num `<img>` da tela de
   **login**, servida a quem não tem sessão, e URL assinada **vence**: a marca da instalação
   sumiria da fachada sozinha no dia do vencimento. O que a contém, e o que
   `tests/invariants/marca-logo.test.ts` reprova quando deixa de valer: bucket **exclusivo**
@@ -234,6 +236,59 @@ Não avaliado por falta de execução/instância:
 - Escopo do service role key no Supabase e rotação de chaves.
 - Efetividade do `beforeSend` do Sentry contra PII real.
 
+### T9 — Área do cliente: isolamento que mora no texto de cada rota 🟢 MITIGADO — CONFIRMADO (22/12/2026)
+
+A área do cliente (`app/c/[org]`, `app/api/v1/area/publica/[org]`, `lib/area-do-cliente`) é a
+superfície pública mais larga do produto: cerca de 70 rotas, atendidas **sem login da equipe**,
+com o cliente de serviço (que ignora RLS). `contextoDaArea` devolve `sessao | null` e **cada rota
+decide sozinha** o que fazer sem sessão. Então o isolamento entre clientes finais não vem do
+banco: vem do filtro escrito em cada rota.
+
+**Quem tem direito, em três formas** (e só estas):
+
+| Forma | O que prova | Onde |
+|---|---|---|
+| Sessão | cookie `area_<slug>`: token de 32 bytes, só o sha256 no banco, `SameSite=Lax` (o link do WhatsApp precisa abrir logado) | `lib/area-do-cliente/sessao.ts` |
+| Segredo do pedido | `x-segredo` de 32 bytes, devolvido só ao navegador que fez o pedido do quiz/sinastria/entrada | `entrada-pela-compra-http.ts`, `narracao-http.ts` |
+| Pública | lista fechada com motivo, sempre com limite por IP | `tests/unit/area-rotas-exigem-dono.test.ts` |
+
+**O que foi medido na auditoria de 22/12/2026** (código + banco e domínio de produção):
+
+- **IDOR:** toda rota com `[id]` atendida por sessão filtra por `organization_id` **e**
+  `sessao.contactId`; as de segredo filtram por `segredo_hash`.
+- **Tomada de conta pelo e-mail/telefone de outra pessoa:** pedido feito com contato que **já
+  existia** não abre sessão pelo segredo (`entrada-pela-compra.ts`, `entrar_pelo_codigo`) — a
+  dona entra pelo código no e-mail. Trocar o e-mail de acesso só vale para cadastro sem e-mail.
+- **Código de 6 dígitos:** 3 códigos por e-mail a cada 10 min, 5 tentativas por código, uso
+  único. Até 22/12 o contador era lido, comparado e só depois somado, e pedidos simultâneos
+  comparavam todos com o contador em 0. Hoje a tentativa é gasta **antes** de comparar, por
+  gravação condicionada ao valor lido (`tests/unit/area-codigo-tentativa-atomica.test.ts`).
+- **Desbloqueio pago sem pagar:** débito de créditos por `fn_area_creditos_mover`, com trava por
+  cliente e `referencia` única (o mesmo desbloqueio não debita duas vezes).
+- **Login com Google:** `state` com HMAC + nonce em cookie; `iss`, `aud` e `email_verified`.
+- **Upload no chat:** tipo decidido pelos bytes (`mimePelosBytes`), teto de 16 MB.
+- **Banco pela chave pública do navegador:** todas as tabelas `area_*` com RLS ligada e sem
+  `SELECT` para `anon`. Para conferir numa instalação:
+
+  ```sql
+  select c.relname, c.relrowsecurity, has_table_privilege('anon', c.oid, 'SELECT')
+    from pg_class c join pg_namespace n on n.oid = c.relnamespace
+   where n.nspname = 'public' and c.relkind = 'r' and c.relname like 'area\_%';
+  ```
+
+- **Limite por IP:** com Redis configurado; `X-Forwarded-For` forjado não escapou do limite no
+  domínio de produção (o proxy da frente sobrescreve o cabeçalho). Numa VPS sem proxy que
+  sobrescreva, o primeiro salto do cabeçalho é de quem chama: ver T2 e `lib/http/ip-do-cliente.ts`.
+
+**A cerca:** `tests/unit/area-rotas-exigem-dono.test.ts` reprova rota nova da área que não checa
+sessão nem segredo e não está na lista de públicas com motivo; pública sem limite; e rota `[id]`
+de sessão que não usa `sessao.contactId`. É cerca de TEXTO: prova que a pergunta foi feita, não
+que o filtro está certo.
+
+**O que não está coberto:** não há spec Playwright da área no CI (a prova de tela é manual); o
+texto que a cliente escreve vai para a IA da própria leitura dela (injeção afeta só ela, e as
+rotas que geram IA têm limite por contato).
+
 ---
 
 ## 3. Sumário de prioridade
@@ -247,6 +302,7 @@ Não avaliado por falta de execução/instância:
 | T5 | 3 secrets fora do `.env.example` | 🟠 | trivial |
 | T7 | Sem scan de secret no CI + 116 PNGs de evidência sem revisão de PII | 🟡 | baixo |
 | T6 | Guard de SSRF existe; o E2E que o prova não roda no CI | 🟢 | baixo |
+| T9 | Área do cliente: isolamento por rota, sob cerca de texto; sem e2e no CI | 🟢 | baixo (spec Playwright da área) |
 
 **Conclusão honesta:** os *mecanismos* de segurança deste projeto são acima da média para
 um CRM open-source — HMAC em tempo constante em toda borda, fail-closed nos crons, hash de
