@@ -637,6 +637,13 @@ export function textosDaLeituraDoMapa(t: (s: string) => string): TextosDaLeitura
     gratis: t("A leitura do seu Sol sai na hora, de graça. A Lua, o Ascendente, Vênus, Marte e a síntese abrem depois."),
     pedir: t("Ler o meu mapa"),
     lendo: t("Lendo o seu céu…"),
+    passosDaLeitura: [
+      t("As posições do seu mapa estão aqui"),
+      t("Lendo o Sol, a Lua e os planetas"),
+      t("Juntando o que o seu céu diz"),
+      t("Escrevendo a sua leitura"),
+    ],
+    leituraDemorando: t("Leituras com mais camadas levam um pouquinho mais. Pode ficar aqui: ela já está chegando."),
     automatica: t("Leitura automática, escrita a partir das posições do seu mapa, como orientação e reflexão."),
     abrirTudo: t("Abra a leitura inteira do seu mapa"),
     abrirTudoTexto: t("A Lua, o Ascendente, Vênus, Marte, a síntese e um passo para os próximos dias"),

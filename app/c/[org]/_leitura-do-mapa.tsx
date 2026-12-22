@@ -15,6 +15,7 @@ import { copyToClipboard } from "@/lib/clipboard";
 import { anunciarSaldo, useSaldo } from "./_carteira";
 import { postarJson } from "./_circulo";
 import { type TextosDaArea } from "./_client";
+import { CartaoDeProgresso } from "./_progresso";
 import { BOTAO, SERIF, SOBRETITULO_NOTURNO } from "./_tema";
 
 export interface TextosDaLeituraDoMapa {
@@ -23,6 +24,8 @@ export interface TextosDaLeituraDoMapa {
   gratis: string;
   pedir: string;
   lendo: string;
+  passosDaLeitura: readonly [string, string, string, string];
+  leituraDemorando: string;
   automatica: string;
   abrirTudo: string;
   abrirTudoTexto: string;
@@ -66,6 +69,10 @@ export interface LeituraDoMapaInicial {
 }
 
 const mesmoNascimento = (a: Nascimento, b: Nascimento) => a.data === b.data && (a.hora ?? null) === (b.hora ?? null) && a.cidade_id === b.cidade_id;
+
+/** Quando cada passo da espera começa. Uma leitura medida em produção até 22/12/2026 (`llm_calls` area_mapa: 5,3 s);
+ *  o texto é maior que o da Mesa (até cinco partes, síntese e passo), então o ritmo é um pouco mais lento que o dela. */
+const PASSOS_DO_MAPA_MS = [0, 1_000, 3_000, 6_000] as const;
 
 type Etapa = { tipo: "pedir" } | { tipo: "lendo" } | { tipo: "leitura"; l: LeituraDoMapaNaArea } | { tipo: "pix"; l: LeituraDoMapaNaArea; copiaECola: string; qrPng: string | null };
 
@@ -168,10 +175,15 @@ export function LeituraDoMapa({
     );
   } else if (etapa.tipo === "lendo") {
     conteudo = (
-      <p className="flex items-center justify-center gap-2 py-6 text-[15px] text-[#efe3c4]" aria-live="polite" data-testid="area-mapa-lendo">
-        <Loader2 className="size-4 animate-spin" aria-hidden />
-        {tl.lendo}
-      </p>
+      // A leitura sendo escrita: os passos no lugar do giro parado. O cartão anuncia o passo ao leitor de tela.
+      <div className="space-y-4 py-2 text-center" data-testid="area-mapa-lendo">
+        <p className={`${SERIF} text-[20px] text-[#efe3c4]`}>{tl.lendo}</p>
+        <CartaoDeProgresso
+          passos={PASSOS_DO_MAPA_MS.map((aPartirDeMs, i) => ({ texto: tl.passosDaLeitura[i]!, aPartirDeMs }))}
+          demorando={tl.leituraDemorando}
+          testid="mapa-progresso"
+        />
+      </div>
     );
   } else {
     const l = etapa.l;
