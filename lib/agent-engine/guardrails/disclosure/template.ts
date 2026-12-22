@@ -11,6 +11,7 @@
  */
 import type pg from 'pg';
 import type { Queryable } from '../../queue/queue';
+import { numeroDeFora } from '@/lib/preco/preco-internacional';
 
 /** Modo do gate quando a 1ª mensagem sai sem disclosure (knob, DISCLOSURE_MODE). */
 export type DisclosureMode = 'inject' | 'veto';
@@ -20,7 +21,18 @@ export interface LoadedDisclosureTemplate {
   body: string;
   /** versão ativa no momento da carga (auditoria/telemetria). */
   versionId: string;
+  /**
+   * A quem o aviso se aplica — `organizations.settings.aviso_de_ia.escopo`. 'todos' (padrão,
+   * o comportamento de sempre: o 1º envio a cada contato) ou 'fora_do_brasil' (22/12/2026): só
+   * número de DDI diferente de 55, que é quem a lei da UE (AI Act, art. 50) e a de Nova York
+   * alcançam — o mesmo aviso dito a todo mundo seria uma decisão comercial que a org não tomou.
+   */
+  escopo: EscopoDoAviso;
+  /** quando o ponteiro foi movido pela última vez: o texto em vigor está no ar desde aqui. */
+  desde: Date;
 }
+
+export type EscopoDoAviso = 'todos' | 'fora_do_brasil';
 
 /** Publica uma versão nova (imutável desde o INSERT — o trigger do banco veta UPDATE). */
 export async function insertDisclosureTemplateVersion(
@@ -67,16 +79,65 @@ export async function setDisclosureTemplatePointer(
  * (org não configurou disclosure; o gate vira no-op).
  */
 export async function loadDisclosureTemplate(db: Queryable, tenantId: string): Promise<LoadedDisclosureTemplate | null> {
-  const { rows } = await db.query<{ version_id: string; body: string }>(
-    `select v.id as version_id, v.body
+  const { rows } = await db.query<{ version_id: string; body: string; desde: Date; escopo: string | null }>(
+    `select v.id as version_id, v.body, p.updated_at as desde,
+            o.settings -> 'aviso_de_ia' ->> 'escopo' as escopo
      from disclosure_template_pointers p
      join disclosure_template_versions v on v.id = p.version_id
+     join organizations o on o.id = p.organization_id
      where p.organization_id = $1`,
     [tenantId],
   );
   const row = rows[0];
   if (row === undefined) return null;
-  return { body: row.body, versionId: row.version_id };
+  return {
+    body: row.body,
+    versionId: row.version_id,
+    escopo: row.escopo === 'fora_do_brasil' ? 'fora_do_brasil' : 'todos',
+    desde: row.desde,
+  };
+}
+
+/**
+ * O aviso é devido NESTA mensagem, no escopo 'fora_do_brasil'? Só para número de fora, e só
+ * enquanto o TEXTO do aviso não chegou a ele desde que entrou no ar — assim quem já conversava
+ * antes de a org ligar o aviso também o recebe, uma vez. Conta o texto entregue, não os envios:
+ * um template da Meta (que não pode ser emendado) não gasta a vez de ninguém. Pura.
+ */
+export function avisoForaDoBrasilDevido(telefone: string | null | undefined, jaRecebeu: boolean): boolean {
+  return numeroDeFora(telefone) && !jaRecebeu;
+}
+
+/**
+ * A leitura de `avisoForaDoBrasilDevido`: telefone do contato e se alguma mensagem enviada a ele
+ * desde `aviso.desde` já contém o texto (mesma normalização de `bodyContainsDisclosure`). Org e
+ * contato de fonte confiável (o turno). Se o texto chegou partido (nota de voz longa), o aviso
+ * sai de novo — a direção segura. No escopo 'todos' segue o "1º envio aceito" de sempre.
+ */
+export async function avisoDevidoAoContato(
+  db: Queryable,
+  tenantId: string,
+  contactId: string,
+  aviso: LoadedDisclosureTemplate,
+): Promise<boolean> {
+  if (aviso.escopo === 'todos') return (await countPriorAcceptedSends(db, tenantId, contactId)) === 0;
+  // shortcut: contato sem telefone (Messenger, Instagram) não recebe o aviso — o país vem só do
+  // DDI; quando o contato tiver país próprio, ler dele.
+  const { rows } = await db.query<{ phone_number: string | null }>(
+    'select phone_number from contacts where organization_id = $1 and id = $2',
+    [tenantId, contactId],
+  );
+  const telefone = rows[0]?.phone_number ?? null;
+  if (!numeroDeFora(telefone)) return false;
+  const recebeu = await db.query<{ ja: boolean }>(
+    `select exists (
+       select 1 from messages
+       where organization_id = $1 and contact_id = $2 and direction = 'outbound' and created_at >= $3
+         and strpos(regexp_replace(lower(body), '\\s+', ' ', 'g'), $4) > 0
+     ) as ja`,
+    [tenantId, contactId, aviso.desde, normalize(aviso.body)],
+  );
+  return avisoForaDoBrasilDevido(telefone, recebeu.rows[0]?.ja === true);
 }
 
 /**

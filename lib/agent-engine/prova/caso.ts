@@ -49,6 +49,8 @@ const casoSchema = z.object({
   id: z.string().regex(/^[a-z0-9_-]+$/),
   situacao: z.string().min(1),
   contato: z.string().optional(),
+  /** Número da pessoa no caso, com DDI ("+351…"): um caso de quem mora fora do Brasil. Sem ele, o cenário é do Brasil. */
+  telefone: z.string().regex(/^\+\d{8,15}$/).optional(),
   conversa: z.array(mensagemSchema).min(1),
   espera: esperaSchema,
 });
