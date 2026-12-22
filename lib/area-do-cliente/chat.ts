@@ -20,7 +20,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { ORIGEM_DA_ENTRADA_PELA_AREA, aplicarEfeitosPosEntrada } from "@/lib/channels/pos-entrada";
 import { marcarConversaComMensagem } from "@/lib/channels/marcar-conversa";
-import { LINHA_SEM_BOTAO } from "@/lib/channels/botoes-de-resposta";
+import { LINHA_SEM_BOTAO, ehSaidaDoAtendimento, lerBotoesDeResposta } from "@/lib/channels/botoes-de-resposta";
 import type { createAdminClient } from "@/lib/supabase/admin";
 
 import { nomeDoMaterial } from "./dados";
@@ -45,8 +45,12 @@ export interface MensagemDoChat {
   tipo: TipoNoChat;
   /** O texto do balão: a mensagem, a legenda, ou (no Pix) a frase antes do código. */
   texto: string;
-  /** O código Pix copia e cola, quando a mensagem traz um. */
+  /** O código Pix copia e cola, quando a mensagem traz um — ou a chave Pix, quando ela veio sozinha no balão. */
   pix: string | null;
+  /** `pix` é a CHAVE (CNPJ, CPF, telefone, e-mail ou aleatória), não o código copia e cola. */
+  pixEhChave: boolean;
+  /** As respostas de tocar que o WhatsApp mostraria como botões (`metadata.reply_buttons`). */
+  botoes: string[] | null;
   /** O endereço assinado da mídia, quando há. */
   midia: string | null;
   /** A transcrição do áudio, quando já existe. */
@@ -81,6 +85,12 @@ export interface LinhaDaMensagem {
 
 /** O código Pix copia e cola dentro de um texto: começa em `000201` e vai até o fim da linha. */
 const CODIGO_PIX = /(?:^|\s)(000201\S{20,})/;
+/**
+ * A chave Pix SOZINHA no balão, como a agente manda depois de "Pra pagar no Pix": CNPJ, CPF, telefone, e-mail ou
+ * chave aleatória. No WhatsApp ela segura o dedo e copia; no app vira o cartão com o botão de copiar.
+ */
+const CHAVE_PIX_SOZINHA =
+  /^(?:\d{2}\.?\d{3}\.?\d{3}\/?\d{4}-?\d{2}|\d{3}\.?\d{3}\.?\d{3}-?\d{2}|\+?55\s?\(?\d{2}\)?\s?9?\d{4}-?\d{4}|[^\s@]+@[^\s@]+\.[a-z]{2,}|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i;
 
 const TIPO_NO_CHAT: Record<string, TipoNoChat> = {
   text: "texto",
@@ -110,8 +120,11 @@ export function mensagensDoChat(linhas: readonly LinhaDaMensagem[], urls: Readon
     const midia = l.media_storage_path ? (urls.get(l.id) ?? null) : null;
     if (base !== "texto" && !midia && corpo === "" && !(l.media_derived_text ?? "").trim()) continue;
     if (base === "texto" && corpo === "") continue;
-    const pix = base === "texto" ? (CODIGO_PIX.exec(corpo)?.[1] ?? null) : null;
     const de = l.direction === "inbound" ? "voce" : "empresa";
+    const codigo = base === "texto" ? (CODIGO_PIX.exec(corpo)?.[1] ?? null) : null;
+    const chave = base === "texto" && !codigo && de === "empresa" && CHAVE_PIX_SOZINHA.test(corpo) ? corpo : null;
+    const pix = codigo ?? chave;
+    const botoes = de === "empresa" ? lerBotoesDeResposta(l.metadata) : null;
     const status: MensagemDoChat["status"] =
       l.status === "failed"
         ? "falhou"
@@ -131,6 +144,9 @@ export function mensagensDoChat(linhas: readonly LinhaDaMensagem[], urls: Readon
       // O documento leva o nome do material (a legenda ou o nome legível do arquivo), não só "PDF" (22/12/2026).
       texto: pix ? corpo.replace(pix, "").trim() : base === "documento" ? (nomeDoMaterial({ body: corpo, media_storage_path: l.media_storage_path }) ?? "") : corpo,
       pix,
+      pixEhChave: chave !== null,
+      // Os de saída ("Parar atendimento") ficam de fora: no app a conversa não se encerra por botão.
+      botoes: botoes && botoes.length > 0 && !ehSaidaDoAtendimento(botoes) ? botoes.map((b) => b.title) : null,
       midia,
       transcricao: base === "audio" ? ((l.media_derived_text ?? "").trim() || null) : null,
       quando: l.created_at,
@@ -333,8 +349,10 @@ export type ConteudoDaArea =
   | { tipo: "arquivo"; bytes: Uint8Array; mime: string; legenda: string | null };
 
 /** O tipo da mensagem pelo MIME do arquivo que veio da área. `null` = não aceito. */
-export function tipoDoArquivo(mime: string): "audio" | "image" | null {
+export function tipoDoArquivo(mime: string): "audio" | "image" | "document" | null {
   const m = mime.toLowerCase().split(";")[0]!.trim();
+  // O comprovante que o banco exporta em PDF: o leitor de comprovante já lê PDF (`lib/messaging/media/derive.ts`).
+  if (m === "application/pdf") return "document";
   if (m.startsWith("audio/")) return "audio";
   if (m === "image/jpeg" || m === "image/png" || m === "image/webp" || m === "image/heic") return "image";
   return null;
@@ -348,6 +366,7 @@ export function tipoDoArquivo(mime: string): "audio" | "image" | null {
 export function mimePelosBytes(b: Uint8Array): string | null {
   const ascii = (de: number, ate: number) => String.fromCharCode(...b.subarray(de, ate));
   if (b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return "image/jpeg";
+  if (ascii(0, 5) === "%PDF-") return "application/pdf";
   if (ascii(0, 8) === "\x89PNG\r\n\x1a\n") return "image/png";
   if (ascii(0, 4) === "RIFF" && ascii(8, 12) === "WEBP") return "image/webp";
   if (ascii(0, 4) === "RIFF" && ascii(8, 12) === "WAVE") return "audio/wav";
@@ -369,12 +388,15 @@ const EXTENSAO: Record<string, string> = {
   "image/webp": "webp",
   "image/heic": "heic",
   "audio/wav": "wav",
+  "application/pdf": "pdf",
 };
 
 /** A prévia da conversa no Desk para o que chegou pela área. */
 export function previaDaArea(c: ConteudoDaArea): string {
   if (c.tipo === "texto") return c.texto.slice(0, 120);
-  return tipoDoArquivo(c.mime) === "audio" ? "🎤 Áudio (pela área)" : `📷 ${c.legenda ?? "Foto"} (pela área)`.slice(0, 120);
+  const t = tipoDoArquivo(c.mime);
+  if (t === "audio") return "🎤 Áudio (pela área)";
+  return `${t === "document" ? "📄" : "📷"} ${c.legenda ?? (t === "document" ? "PDF" : "Foto")} (pela área)`.slice(0, 120);
 }
 
 /**
@@ -391,7 +413,7 @@ export async function receberDaArea(
   const agora = new Date().toISOString();
   const id = crypto.randomUUID();
 
-  let tipo: "text" | "audio" | "image" = "text";
+  let tipo: "text" | "audio" | "image" | "document" = "text";
   let corpo: string | null = null;
   let caminho: string | null = null;
   let mime: string | null = null;

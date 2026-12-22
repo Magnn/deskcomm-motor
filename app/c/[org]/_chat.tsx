@@ -37,6 +37,9 @@ export interface TextosDoChat {
   copiarCodigo: string;
   codigoCopiado: string;
   codigoPix: string;
+  chavePix: string;
+  copiarChave: string;
+  chaveCopiada: string;
   hoje: string;
   ontem: string;
   voce: string;
@@ -277,12 +280,12 @@ function Tiques({ status }: { status: MensagemDoChat["status"] }) {
   return <CheckCheck className={`size-3.5 ${status === "lida" ? "text-[#53bdeb]" : "opacity-70"}`} aria-hidden />;
 }
 
-function CartaoDoPix({ codigo, tc }: { codigo: string; tc: TextosDoChat }) {
+function CartaoDoPix({ codigo, chave, tc }: { codigo: string; chave: boolean; tc: TextosDoChat }) {
   const [copiado, setCopiado] = React.useState(false);
   return (
     <div className="mt-1.5 rounded-xl border border-white/10 bg-black/20 p-2.5">
-      <p className="text-[11px] font-semibold uppercase tracking-wide text-[#e7d9b8]">{tc.codigoPix}</p>
-      <p className="mt-1 line-clamp-2 break-all font-mono text-[11px] opacity-70">{codigo}</p>
+      <p className="text-[11px] font-semibold uppercase tracking-wide text-[#e7d9b8]">{chave ? tc.chavePix : tc.codigoPix}</p>
+      <p className={chave ? "mt-1 break-all font-mono text-[15px] tracking-wide" : "mt-1 line-clamp-2 break-all font-mono text-[11px] opacity-70"}>{codigo}</p>
       <button
         type="button"
         onClick={() => {
@@ -296,7 +299,7 @@ function CartaoDoPix({ codigo, tc }: { codigo: string; tc: TextosDoChat }) {
         data-testid="area-chat-copiar-pix"
       >
         {copiado ? <Check className="size-4" aria-hidden /> : <Copy className="size-4" aria-hidden />}
-        {copiado ? tc.codigoCopiado : tc.copiarCodigo}
+        {copiado ? (chave ? tc.chaveCopiada : tc.codigoCopiado) : chave ? tc.copiarChave : tc.copiarCodigo}
       </button>
     </div>
   );
@@ -337,7 +340,7 @@ function Balao({ m, hora, tc }: { m: MensagemDoChat; hora: string; tc: TextosDoC
             <p className="mt-1 whitespace-pre-line">{m.transcricao}</p>
           </details>
         ) : null}
-        {m.pix ? <CartaoDoPix codigo={m.pix} tc={tc} /> : null}
+        {m.pix ? <CartaoDoPix codigo={m.pix} chave={m.pixEhChave} tc={tc} /> : null}
         <span className="mt-0.5 flex items-center justify-end gap-1 text-[11px] opacity-60">
           {m.status === "falhou" && minha ? tc.naoEnviada : null}
           <time dateTime={m.quando}>{hora}</time>
@@ -676,6 +679,22 @@ export function ChatDaArea({
                 </div>
               ) : null}
               <Balao m={m} hora={hora(m.quando)} tc={tc} />
+              {i === mensagens.length - 1 && m.de === "empresa" && m.botoes ? (
+                // Como os botões do WhatsApp: só na última mensagem, e tocar manda o título como a resposta dela.
+                <div className="flex flex-wrap gap-2 px-1 pb-1 pt-2" data-testid="area-chat-botoes">
+                  {m.botoes.map((b) => (
+                    <button
+                      key={b}
+                      type="button"
+                      disabled={enviando}
+                      onClick={() => void mandarTexto(b)}
+                      className="min-h-11 rounded-full border border-[#e7d9b8]/60 bg-[#134238] px-4 text-sm font-semibold text-[#e7d9b8] active:scale-95 disabled:opacity-40"
+                    >
+                      {b}
+                    </button>
+                  ))}
+                </div>
+              ) : null}
               {i === ondeGuardarAcesso && guardarAcesso ? (
                 <div className="px-1 py-2" data-testid="area-chat-guardar-acesso">
                   <EmailDoCliente slug={slug} cor={guardarAcesso.cor} tx={guardarAcesso.tx} google={guardarAcesso.google} />
@@ -777,7 +796,7 @@ export function ChatDaArea({
           <input
             ref={foto}
             type="file"
-            accept="image/jpeg,image/png,image/webp,image/heic"
+            accept="image/jpeg,image/png,image/webp,image/heic,application/pdf"
             className="hidden"
             onChange={(e) => {
               const f = e.target.files?.[0];
