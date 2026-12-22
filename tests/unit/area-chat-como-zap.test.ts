@@ -70,6 +70,45 @@ describe("mensagensDoChat", () => {
     expect(r[1]).toMatchObject({ tipo: "audio", midia: "https://x/a", transcricao: "olá" });
     expect(r.map((m) => m.id)).toEqual(["1", "2"]);
   });
+
+  it("a chave Pix sozinha no balão da empresa vira o cartão de copiar; o mesmo texto dela não", () => {
+    const r = mensagensDoChat([
+      linha({ id: "1", created_at: "2026-12-22T10:00:00Z", direction: "outbound", body: "Pra pagar no Pix (*R$ 130*): copie a chave abaixo." }),
+      linha({ id: "2", created_at: "2026-12-22T10:00:01Z", direction: "outbound", body: "62917956000100" }),
+      linha({ id: "3", created_at: "2026-12-22T10:00:02Z", direction: "outbound", body: "62.917.956/0001-00" }),
+      linha({ id: "4", created_at: "2026-12-22T10:00:03Z", direction: "outbound", body: "pix@templo.com.br" }),
+      linha({ id: "5", created_at: "2026-12-22T10:01:00Z", body: "62917956000100" }),
+      linha({ id: "6", created_at: "2026-12-22T10:02:00Z", direction: "outbound", body: "Seu número da sorte é 62917956000100, meu bem" }),
+    ]);
+    const por = Object.fromEntries(r.map((m) => [m.id, m]));
+    expect(por["1"]).toMatchObject({ tipo: "texto", pix: null, pixEhChave: false });
+    expect(por["2"]).toMatchObject({ tipo: "pix", pix: "62917956000100", pixEhChave: true, texto: "" });
+    expect(por["3"]).toMatchObject({ tipo: "pix", pixEhChave: true });
+    expect(por["4"]).toMatchObject({ tipo: "pix", pixEhChave: true });
+    expect(por["5"]).toMatchObject({ tipo: "texto", pix: null });
+    expect(por["6"]).toMatchObject({ tipo: "texto", pix: null });
+  });
+
+  it("os botões de resposta do envio aparecem no app; os de sair do atendimento não", () => {
+    const r = mensagensDoChat([
+      linha({
+        id: "1",
+        created_at: "2026-12-22T10:00:00Z",
+        direction: "outbound",
+        body: "Prefere no Pix ou no cartão?",
+        metadata: { reply_buttons: [{ id: "opcao_1", title: "Pix" }, { id: "opcao_2", title: "Cartão" }] },
+      }),
+      linha({
+        id: "2",
+        created_at: "2026-12-22T10:01:00Z",
+        direction: "outbound",
+        body: "Quer seguir?",
+        metadata: { reply_buttons: [{ id: "continuar_atendimento", title: "Quero continuar" }, { id: "parar_atendimento", title: "Parar atendimento" }] },
+      }),
+      linha({ id: "3", created_at: "2026-12-22T10:02:00Z", body: "oi", metadata: { reply_buttons: [{ id: "x", title: "Não é dela" }] } }),
+    ]);
+    expect(r.map((m) => m.botoes)).toEqual([["Pix", "Cartão"], null, null]);
+  });
 });
 
 describe("para onde vai a resposta", () => {
@@ -113,11 +152,12 @@ describe("textos e arquivos", () => {
     );
     expect(textoDoAviso(null, null, "https://a/x")).toBe("A gente te respondeu na sua área 🌙 Toca aqui pra ver: https://a/x");
   });
-  it("aceita áudio e foto; recusa o resto", () => {
+  it("aceita áudio, foto e o comprovante em PDF; recusa o resto", () => {
     expect(tipoDoArquivo("audio/webm;codecs=opus")).toBe("audio");
     expect(tipoDoArquivo("audio/mp4")).toBe("audio");
     expect(tipoDoArquivo("image/jpeg")).toBe("image");
-    expect(tipoDoArquivo("application/pdf")).toBeNull();
+    expect(tipoDoArquivo("application/pdf")).toBe("document");
+    expect(tipoDoArquivo("application/zip")).toBeNull();
     expect(tipoDoArquivo("image/svg+xml")).toBeNull();
   });
   it("o tipo do arquivo vem dos bytes, não do que o navegador declara", () => {
@@ -132,9 +172,11 @@ describe("textos e arquivos", () => {
     expect(mimePelosBytes(b("OggS"))).toBe("audio/ogg");
     expect(mimePelosBytes(b("ID3", 4))).toBe("audio/mpeg");
     expect(mimePelosBytes(b(0xff, 0xf1))).toBe("audio/aac");
-    // Executável e PDF com nome de foto não passam; arquivo vazio também não.
+    // O PDF é reconhecido pelos bytes — e um PDF com nome de foto não passa, porque o tipo dos bytes (documento)
+    // não bate com o declarado (imagem) em `receberDaArea`. Executável e arquivo vazio não passam.
+    expect(mimePelosBytes(b("%PDF-1.7"))).toBe("application/pdf");
+    expect(tipoDoArquivo(mimePelosBytes(b("%PDF-1.7"))!)).not.toBe(tipoDoArquivo("image/jpeg"));
     expect(mimePelosBytes(b("MZ", 0x90, 0))).toBeNull();
-    expect(mimePelosBytes(b("%PDF-1.7"))).toBeNull();
     expect(mimePelosBytes(new Uint8Array())).toBeNull();
   });
   it("a prévia no Desk diz que veio pela área", () => {
