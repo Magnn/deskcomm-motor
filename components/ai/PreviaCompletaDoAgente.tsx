@@ -33,7 +33,7 @@ import { blocoDeOferta } from "@/lib/oferta/bloco-do-prompt";
 import { blocoDeConsciencia } from "@/lib/consciencia/bloco-do-prompt";
 import { blocoDeObjecoes } from "@/lib/objecoes/bloco-do-prompt";
 import { blocoDeLimites } from "@/lib/limites/bloco-do-prompt";
-import { comporSystemDoTurno } from "@/lib/agent-engine/agent/blocos-do-turno";
+import { comporSystemDoTurno, instrucoesDoTurno, type BlocosDoTurno } from "@/lib/agent-engine/agent/blocos-do-turno";
 
 interface ToolMetaMinima {
   id: string;
@@ -75,7 +75,7 @@ export function PreviaCompletaDoAgente({ systemPrompt, config, toolIds, contextW
     const consciencia = blocoDeConsciencia(lerConsciencia(config ?? null));
     const objecoes = blocoDeObjecoes(lerObjecoes(config ?? null));
     const limites = blocoDeLimites(lerLimites(config ?? null));
-    return comporSystemDoTurno(systemPrompt, {
+    const blocos: BlocosDoTurno = {
       identidade,
       oferta,
       consciencia,
@@ -91,7 +91,10 @@ export function PreviaCompletaDoAgente({ systemPrompt, config, toolIds, contextW
       entrega: "",
       atropelo: "",
       limites,
-    });
+    };
+    // No atendimento, os blocos que mudam a cada turno (os limites entre eles) vão na mensagem do turno, depois
+    // da conversa; aqui eles aparecem em seguida ao system, na mesma ordem.
+    return comporSystemDoTurno(systemPrompt, blocos) + instrucoesDoTurno(blocos);
   }, [systemPrompt, config]);
 
   return (

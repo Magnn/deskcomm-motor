@@ -184,7 +184,8 @@ import { blocoDoAcompanhamentoIncluso } from '@/lib/entrega/acompanhamento-inclu
 import { blocoDaCompraConfirmadaSemGuia, blocoDaEntregaDaEntrada, carregarGuiaDeEntrega, guiaDoProdutoDoCatalogo, trabalhoPagoDasTags } from '@/lib/entrega/guia-de-entrega';
 import { blocoDaLeitura } from '@/lib/leitura/bloco-do-prompt';
 import { blocoDoAnuncio, carregarAnuncioDoContato } from '@/lib/anuncio/contexto-do-anuncio';
-import { comporSystemDoTurno } from './blocos-do-turno';
+import { aberturaComCache, mensagensDaConversa } from './abertura-com-cache';
+import { comporSystemDoTurno, instrucoesDoTurno, type BlocosDoTurno } from './blocos-do-turno';
 import { blocoDoNomeNoNumero, lerIdentidadeDoNumero, trocarMeuNome } from '@/lib/channels/identidade-do-numero';
 import { nuncaOuviuPreco } from '@/lib/preco/preco-nunca-dito';
 import { blocoDeVariacao } from '@/lib/estilo/variacao-do-agente';
@@ -1715,6 +1716,10 @@ export function parseCheckpointText(text: string): CheckpointContent {
  * o turno inbound e o follow-up (F3-03) — checkpoint + resumo + estado do funil +
  * contexto curado. Só o CABEÇALHO e o RODAPÉ mudam entre os dois tipos de turno.
  */
+// As mensagens vão na conversa, no começo da mensagem do turno (`abertura-com-cache.ts`): aqui sairiam em dobro.
+const semAsMensagens = ({ messages: _mensagens, ...resto }: LeadContext) => resto;
+const semAsMensagensProjetadas = ({ mensagens: _mensagens, ...resto }: ContextoProjetado) => resto;
+
 export function ritualBlocks(
   previous: LeadCheckpointRow | null,
   leadState: LeadStateRow | null,
@@ -1771,7 +1776,7 @@ export function ritualBlocks(
     // acabou de mandar. Sem dizer isso, um checkpoint desatualizado vence o
     // histórico que o contradiz. (issue #510)
     '## Checkpoint anterior — escrito ANTES da última mensagem do cliente',
-    '(Se o histórico abaixo já responde o que este bloco pede, o histórico manda.)',
+    '(Se o histórico da conversa, acima, já responde o que este bloco pede, o histórico manda.)',
     checkpointBlock,
     '',
     '## Resumo acumulado da conversa',
@@ -1801,7 +1806,7 @@ export function ritualBlocks(
     ...(areaDoClienteBlock.trim() !== ''
       ? ['## O que ela já viveu na área do cliente (memória da guia)', areaDoClienteBlock, '']
       : []),
-    '## Contexto do lead (contato + últimas mensagens)',
+    '## Contexto do lead (contato; as mensagens estão na conversa, no começo desta mensagem)',
     // Campo de cadastro VAZIO não é prova de que a informação não existe.
     //
     // `contact.email: null` chegava como fato, e o modelo o lia com autoridade
@@ -1813,7 +1818,7 @@ export function ritualBlocks(
     ...(context.contact?.email == null
       ? [
           '(O e-mail não está confirmado no cadastro. Isso NÃO quer dizer que o ' +
-            'cliente não tenha dado: ele pode já ter sido dito no histórico abaixo. ' +
+            'cliente não tenha dado: ele pode já ter sido dito na conversa acima. ' +
             'Confira lá antes de pedir de novo.)',
         ]
       : []),
@@ -1822,7 +1827,7 @@ export function ritualBlocks(
     // cru na tela do cliente foi MEDIDO. Ela só arma quando o turno não tem
     // ferramenta de catálogo (ver `turnoProjeta`), porque é aí que esses ids
     // não têm uso nenhum. Nos demais, quem cobre é o gate de saída.
-    JSON.stringify(projeta ? projetarContexto(context) : context),
+    JSON.stringify(projeta ? semAsMensagensProjetadas(projetarContexto(context)) : semAsMensagens(context)),
   ];
 }
 
@@ -1870,7 +1875,7 @@ export function buildOpeningMessage(
           'Não há texto utilizável na mensagem mais recente. Consulte o histórico antes de responder.',
         ];
   return [
-    'Novo turno de atendimento: o lead enviou uma mensagem (a última inbound do histórico abaixo).',
+    'Novo turno de atendimento: o lead enviou uma mensagem (a última dele na conversa acima).',
     '',
     ...ritualBlocks(previous, leadState, context, notesIndexBlock, projeta, compromissosBlock, areaDoClienteBlock),
     '',
@@ -3887,7 +3892,7 @@ async function executarTurnoDoAgente(
     atropelo: blocoDoAtropeloDoTurno.length,
     limites: blocoDeLimitesDoTurno.length,
   });
-  const systemDoTurno = trocarMeuNome(comporSystemDoTurno(system, {
+  const blocosDoTurno: BlocosDoTurno = {
     identidade: blocoDeIdentidadeDoTurno,
     oferta: blocoDeOfertaDoTurno,
     consciencia: blocoDeConscienciaDoTurno,
@@ -3902,7 +3907,12 @@ async function executarTurnoDoAgente(
     entrega: blocoDaEntrega,
     atropelo: blocoDoAtropeloDoTurno,
     limites: blocoDeLimitesDoTurno,
-  }), identidadeDoNumero.nome ?? agentConfig?.agentName ?? '');
+  };
+  // A base vai no system; os blocos que mudam a cada turno vão na mensagem, DEPOIS da conversa (cache: ver
+  // `BLOCOS_DO_SYSTEM` em blocos-do-turno.ts).
+  const meuNomeNoTurno = identidadeDoNumero.nome ?? agentConfig?.agentName ?? '';
+  const systemDoTurno = trocarMeuNome(comporSystemDoTurno(system, blocosDoTurno), meuNomeNoTurno);
+  const instrucoesDoTurnoTexto = trocarMeuNome(instrucoesDoTurno(blocosDoTurno), meuNomeNoTurno).trim();
   const currentInboundText =
     input.inboundMessageId === undefined
       ? null
@@ -7082,10 +7092,14 @@ Nasceu numa conversa com um cliente. Para mudar o valor, o texto ou desligar: Ag
       // Última coisa antes da resposta: no system, o aviso perdia para a despedida com que a conversa terminou (Elaine, 14/12, três "até segunda").
       blocoDoPagamentoDaEquipe(pagamentoDaEquipeNoTurno).trim(),
     ].filter((b) => b !== '');
-    const openingText =
-      openingSuffixes.length === 0
-        ? openingBase
-        : `${openingBase}\n\n${openingSuffixes.join('\n\n')}`;
+    // A conversa primeiro, depois as instruções do turno, a abertura e os sufixos (`abertura-com-cache.ts`).
+    const mensagensDoTurno = mensagensDaConversa(effectiveContext, projetaContexto);
+    const openingText = aberturaComCache({
+      mensagens: mensagensDoTurno,
+      instrucoes: instrucoesDoTurnoTexto,
+      abertura: openingBase,
+      sufixos: openingSuffixes,
+    });
     // Onda 3 (aprimoramento): mídia inbound recente vira part nativa (image/file) SÓ para
     // provider+modelo capazes (T2 modelCapabilities) — modelo incapaz/desconhecido → [] e o
     // derivado textual (já embutido em openingText via LeadContextMessage) cobre sozinho.
@@ -7126,8 +7140,9 @@ Nasceu numa conversa com um cliente. Para mudar o valor, o texto ou desligar: Ag
     runLog.info('contexto do turno: tamanho das partes (caracteres)', medirContextoDoTurno({
       residente: system,
       roteiro: agentConfig?.systemPrompt ?? '',
-      sistemaDoTurno: systemDoTurno,
-      contexto: openingBase,
+      // As instruções do turno saíram do system para a mensagem; somadas aqui, a medida segue comparável.
+      sistemaDoTurno: `${systemDoTurno}${instrucoesDoTurnoTexto}`,
+      contexto: `${JSON.stringify(mensagensDoTurno)}${openingBase}`,
       sufixos: openingSuffixes.join('\n\n'),
       ferramentas: Object.keys(tools).length,
     }));
