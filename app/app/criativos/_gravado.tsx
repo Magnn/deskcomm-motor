@@ -173,7 +173,7 @@ export function VideoGravado() {
                   const d = e.currentTarget.duration;
                   setPrevia((p) => (p ? { ...p, duracao: Number.isFinite(d) ? d : null } : p));
                 }}
-                className="h-24 w-16 shrink-0 rounded bg-black object-cover"
+                className="h-24 w-16 shrink-0 rounded-md bg-black object-cover"
               />
             ) : null}
             <span className="flex flex-col gap-1 text-sm">
