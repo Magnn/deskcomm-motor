@@ -55,7 +55,13 @@ export interface MensagemDoChat {
   status: "enviada" | "entregue" | "lida" | "falhou";
   /** A resposta da empresa foi entregue NO APP (`metadata.entrega = 'area'`, `_handler.ts`), e não pelo canal. */
   noApp: boolean;
+  /**
+   * A mensagem passou pelo app (ela escreveu aqui, `metadata.origem = 'area'`, ou a resposta ficou aqui,
+   * `metadata.entrega = 'area'`). `false` é conversa de antes, pelo canal — é o que acende o recado do topo.
+   */
+  peloApp: boolean;
 }
+
 
 export { naoLidasNoApp } from "./nao-lidas";
 
@@ -128,6 +134,7 @@ export function mensagensDoChat(linhas: readonly LinhaDaMensagem[], urls: Readon
       quando: l.created_at,
       status,
       noApp: de === "empresa" && l.metadata?.entrega === "area",
+      peloApp: de === "empresa" ? l.metadata?.entrega === "area" : l.metadata?.origem === ORIGEM_DA_AREA,
     });
   }
   return saida;

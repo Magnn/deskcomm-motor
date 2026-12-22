@@ -14,3 +14,12 @@ export const EVENTO_NAO_LIDAS = "area:chat-nao-lidas";
 export function naoLidasNoApp(mensagens: readonly Pick<MensagemDoChat, "de" | "noApp" | "status">[]): number {
   return mensagens.filter((m) => m.de === "empresa" && m.noApp && m.status !== "lida").length;
 }
+
+/**
+ * O recado do topo do chat ("a nossa conversa de antes está toda aqui"): só quando o histórico traz conversa que
+ * NÃO passou pelo app. É o que segura quem chega do canal que vai sair do ar (22/12/2026): ver a história inteira,
+ * nada perdido. Pura.
+ */
+export function temConversaDeAntes(mensagens: readonly Pick<MensagemDoChat, "peloApp">[]): boolean {
+  return mensagens.some((m) => !m.peloApp);
+}

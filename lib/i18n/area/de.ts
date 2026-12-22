@@ -1002,6 +1002,7 @@ export const AREA_DE: Record<string, string> = {
   "Ver o que foi dito": "Ansehen, was gesagt wurde",
   "Ouvir": "Abspielen",
   "Velocidade do áudio": "Wiedergabegeschwindigkeit",
+  "A nossa conversa de antes está toda aqui, nada se perdeu. Daqui pra frente eu te respondo por aqui.": "Unser ganzes bisheriges Gespräch ist hier, nichts ist verloren. Ab jetzt antworte ich dir hier.",
   "Saiba quando eu te responder": "Erfahre, wann ich antworte",
   "Receba um aviso no celular quando a resposta chegar, mesmo com o app fechado. Desligue quando quiser.": "Erhalte eine Benachrichtigung auf dem Handy, wenn die Antwort ankommt, auch bei geschlossener App. Jederzeit abschaltbar.",
   "Seu ritual de hoje": "Dein Ritual für heute",

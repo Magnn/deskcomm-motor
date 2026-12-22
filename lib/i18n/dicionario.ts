@@ -16465,6 +16465,7 @@ export const DICIONARIO: Traducoes = {
   "Não deu para usar o microfone. Libere o microfone para esta página ou escreva a mensagem.": { es: "No se pudo usar el micrófono. Permite el micrófono en esta página o escribe el mensaje." },
   "Ver o que foi dito": { es: "Ver lo que se dijo" },
   "Velocidade do áudio": { es: "Velocidad del audio" },
+  "A nossa conversa de antes está toda aqui, nada se perdeu. Daqui pra frente eu te respondo por aqui.": { es: "Toda nuestra conversación de antes está aquí, no se perdió nada. De ahora en adelante te respondo por aquí." },
   "Saiba quando eu te responder": { es: "Entérate cuando te responda" },
   "Receba um aviso no celular quando a resposta chegar, mesmo com o app fechado. Desligue quando quiser.": { es: "Recibe un aviso en el celular cuando llegue la respuesta, incluso con la app cerrada. Desactívalo cuando quieras." },
   "pela área": { es: "por el área" },

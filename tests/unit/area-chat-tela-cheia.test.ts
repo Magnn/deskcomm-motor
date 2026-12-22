@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 
 import { abaDeAbertura } from "@/lib/area-do-cliente/abas";
 import { mensagensDoChat, type LinhaDaMensagem } from "@/lib/area-do-cliente/chat";
-import { naoLidasNoApp } from "@/lib/area-do-cliente/nao-lidas";
+import { naoLidasNoApp, temConversaDeAntes } from "@/lib/area-do-cliente/nao-lidas";
 import { proximaVelocidade } from "@/app/c/[org]/_chat";
 
 const linha = (p: Partial<LinhaDaMensagem> & { id: string; created_at: string }): LinhaDaMensagem => ({
@@ -35,6 +35,31 @@ describe("respostas não vistas no app", () => {
 
   it("conta só a resposta do app ainda não lida — a do WhatsApp ela leu lá", () => {
     expect(naoLidasNoApp(msgs)).toBe(1);
+  });
+});
+
+describe("o recado da conversa de antes", () => {
+  const doApp = [
+    linha({ id: "a", created_at: "2026-12-22T10:00:00Z", direction: "inbound", metadata: { origem: "area" } }),
+    linha({ id: "b", created_at: "2026-12-22T10:01:00Z", metadata: { entrega: "area" } }),
+  ];
+
+  it("quem só conversou pelo app não vê o recado", () => {
+    const msgs = mensagensDoChat(doApp);
+    expect(msgs.map((m) => m.peloApp)).toEqual([true, true]);
+    expect(temConversaDeAntes(msgs)).toBe(false);
+  });
+
+  it("uma mensagem dela pelo canal acende o recado", () => {
+    expect(temConversaDeAntes(mensagensDoChat([linha({ id: "c", created_at: "2026-12-01T10:00:00Z", direction: "inbound" }), ...doApp]))).toBe(true);
+  });
+
+  it("uma resposta que saiu pelo canal também", () => {
+    expect(temConversaDeAntes(mensagensDoChat([linha({ id: "d", created_at: "2026-12-01T10:00:00Z" }), ...doApp]))).toBe(true);
+  });
+
+  it("chat vazio não tem recado", () => {
+    expect(temConversaDeAntes([])).toBe(false);
   });
 });
 

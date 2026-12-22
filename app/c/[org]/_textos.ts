@@ -409,6 +409,7 @@ export function textosDoChat(t: (s: string) => string): TextosDoChat {
     velocidade: t("Velocidade do áudio"),
     avisoTitulo: t("Saiba quando eu te responder"),
     avisoConvite: t("Receba um aviso no celular quando a resposta chegar, mesmo com o app fechado. Desligue quando quiser."),
+    conversaDeAntes: t("A nossa conversa de antes está toda aqui, nada se perdeu. Daqui pra frente eu te respondo por aqui."),
   };
 }
 
