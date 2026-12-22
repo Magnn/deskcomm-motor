@@ -14,7 +14,7 @@ import { decidePromise } from "@/lib/agent-engine/guardrails/promise/engine";
 import { ErroDaStripe } from "@/lib/pagamentos/stripe";
 
 import { tabelaDoTurno } from "./estado-da-negociacao";
-import { avulsaOferecidaNoLugarDoLink, blocoDoQueJaComprou, cobrancaDeExtraNaoOfertado, elaPediuPerguntaNova, blocoDosExtras, corpoComPixDoExtra, extrasDaConfig, marcaDeExtraNoCorpo, referenciaDoExtra, slugDoExtra } from "./extras";
+import { avulsaOferecidaNoLugarDoLink, blocoDoQueJaComprou, cobrancaDeExtraNaoOfertado, elaPediuPerguntaNova, blocoDosExtras, blocoDosPagamentosDosExtras, catalogoDosExtras, pagamentosDosExtras, corpoComPixDoExtra, extrasDaConfig, marcaDeExtraNoCorpo, referenciaDoExtra, slugDoExtra } from "./extras";
 import { pricingSchema, type Extra } from "./tipos";
 
 const PERGUNTA = { name: "Pergunta nova", price_cents: 1500, when: "a pessoa pede outra pergunta depois da leitura gratuita." };
@@ -321,5 +321,24 @@ describe("o link do trabalho depois da oferta de uma avulsa (João, 20/12/2026)"
     expect(avulsaOferecidaNoLugarDoLink({ ...base, corpo: "Combinado: https://pay.x/abertura", falas: [out("por *R$ 27*", 45)] })).toBeNull();
     expect(avulsaOferecidaNoLugarDoLink({ ...base, corpo: "Fica por *R$ 100*: https://pay.x/abertura", falas: [] })).toBeNull();
     expect(avulsaOferecidaNoLugarDoLink({ ...base, corpo: "Combinado: https://pay.x/abertura", falas: [] })).toBeNull();
+  });
+});
+
+describe("o catálogo das avulsas vai para o cache (21/12/2026)", () => {
+  const pago = [{ slug: "pergunta-nova", hora: "14:32", minutosAtras: 3 }];
+  it("⭐ o catálogo não muda com o que a pessoa pagou; o pagamento fica na outra parte", () => {
+    const catalogo = catalogoDosExtras(EXTRAS);
+    expect(catalogo).toContain("COBRANÇAS À PARTE");
+    expect(catalogo).not.toContain("PAGAMENTO CONFIRMADO PELO SISTEMA");
+    expect(pagamentosDosExtras(EXTRAS, pago)).toContain("PAGAMENTO CONFIRMADO PELO SISTEMA");
+    expect(pagamentosDosExtras(EXTRAS, [])).toBe("");
+  });
+  it("catálogo + pagamentos é exatamente o bloco de antes (nenhuma frase se perde na divisão)", () => {
+    expect(blocoDosExtras(EXTRAS, pago)).toBe(`${catalogoDosExtras(EXTRAS)}\n${pagamentosDosExtras(EXTRAS, pago)}`);
+    expect(blocoDosExtras(EXTRAS)).toBe(catalogoDosExtras(EXTRAS));
+  });
+  it("no bloco de preço, o pagamento vem com o cabeçalho que o liga ao catálogo", () => {
+    expect(blocoDosPagamentosDosExtras("")).toBe("");
+    expect(blocoDosPagamentosDosExtras(pagamentosDosExtras(EXTRAS, pago))).toMatch(/O QUE ESTA PESSOA PAGOU[\s\S]*PAGAMENTO CONFIRMADO/);
   });
 });
