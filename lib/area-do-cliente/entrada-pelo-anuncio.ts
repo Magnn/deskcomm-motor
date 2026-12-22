@@ -10,8 +10,12 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 
+import { clienteDoClique, fbcDoClique } from "@/lib/conversoes/destino-de-mensageria";
 import { normalizarUtm } from "@/lib/leads/origem-do-site";
+import { logger } from "@/lib/logger";
 import { criarClickRef } from "@/lib/plataformas-de-anuncio/captura-de-clique";
+import { lerCredencial } from "@/lib/plataformas-de-anuncio/credenciais";
+import { transporteMeta } from "@/lib/plataformas-de-anuncio/meta/conversions";
 
 import { receberDaArea } from "./chat";
 import { registrarEvento } from "./eventos";
@@ -22,6 +26,8 @@ export const primeiraMensagemSchema = z.strictObject({
   texto: z.string().trim().min(1).max(4000),
   nome: z.string().trim().min(1).max(80).optional(),
   clique: z.record(z.string().max(40), z.string().max(500)).refine((o) => Object.keys(o).length <= 20).optional(),
+  /** O id do Lead que o pixel do navegador disparou: o servidor manda o MESMO, e a Meta conta uma vez só. */
+  evento: z.string().regex(/^[\w-]{8,80}$/).optional(),
 });
 export type PrimeiraMensagem = z.infer<typeof primeiraMensagemSchema>;
 
@@ -67,6 +73,47 @@ export function origemDoAnuncio(clique: Record<string, string> | undefined): {
   return { sourceMetadata, queryDoClique };
 }
 
+/** O teto do Lead pelo servidor: a primeira mensagem dela não espera pela Meta. */
+const TETO_DO_LEAD_MS = 1500;
+
+/**
+ * O LEAD PELO SERVIDOR, com o id do navegador — o que o bloqueador ou o iPhone cortou do pixel chega por aqui, com o
+ * clique (`fbc`/`fbp`), o IP, o navegador e o id do contato. O mesmo molde do botão da landing
+ * (`app/api/v1/anuncios/meta/[org]/route.ts`). Nunca lança e nunca segura a mensagem mais que `TETO_DO_LEAD_MS`.
+ */
+export async function leadDoAnuncioPeloServidor(
+  admin: SupabaseClient,
+  organizationId: string,
+  args: { eventoId: string; contactId: string; clique: Record<string, string>; ip: string | null; ua: string | null; pagina: string },
+): Promise<void> {
+  try {
+    const credencial = await lerCredencial(admin, organizationId, "meta_ads");
+    if (!credencial.ok) return;
+    const fbp = typeof args.clique._fbp === "string" && /^[\w.-]{8,300}$/.test(args.clique._fbp) ? args.clique._fbp : null;
+    const envio = transporteMeta.enviar(credencial.credencial, {
+      organizationId,
+      leadId: args.contactId,
+      evento: "Lead",
+      eventoId: args.eventoId,
+      ocorridoEm: new Date(),
+      cliqueDeOrigem: "",
+      telefone: null,
+      pixelDoSite: true,
+      paginaDoSite: args.pagina.slice(0, 500),
+      fbc: fbcDoClique(args.clique, new Date().toISOString()),
+      fbp,
+      cliente: clienteDoClique(args.clique, args.ip, args.ua),
+      identidade: { idExterno: args.contactId },
+      moeda: "BRL",
+      valorCentavos: null,
+    });
+    const r = await Promise.race([envio, new Promise<null>((ok) => setTimeout(() => ok(null), TETO_DO_LEAD_MS))]);
+    if (r && r.tipo !== "ok") logger.warn("[area.anuncio] Lead recusado pelo servidor", { detalhe: r.detalhe?.slice(0, 200) });
+  } catch (err) {
+    logger.warn("[area.anuncio] Lead pelo servidor falhou", { erro: err instanceof Error ? err.message.slice(0, 160) : "desconhecido" });
+  }
+}
+
 export type AberturaPeloAnuncio =
   | { ok: true; sessao: SessaoCriada; mensagem: unknown }
   | { ok: false; motivo: "ficha" }
@@ -76,12 +123,13 @@ export type AberturaPeloAnuncio =
 export async function abrirConversaPeloAnuncio(
   admin: SupabaseClient,
   org: OrgDaArea,
-  entrada: PrimeiraMensagem & { ip: string | null; ua: string | null },
+  entrada: PrimeiraMensagem & { ip: string | null; ua: string | null; pagina: string },
 ): Promise<AberturaPeloAnuncio> {
   const { sourceMetadata, queryDoClique } = origemDoAnuncio(entrada.clique);
   const { data: novo, error } = await admin
     .from("contacts")
-    .insert({ organization_id: org.id, name: entrada.nome ?? null, source: "meta_ads", source_metadata: sourceMetadata })
+    // Sem clique nenhum (link compartilhado, digitado) não é anúncio: entra como do site.
+    .insert({ organization_id: org.id, name: entrada.nome ?? null, source: queryDoClique ? "meta_ads" : "site", source_metadata: sourceMetadata })
     .select("id")
     .single();
   if (error || !novo) return { ok: false, motivo: "ficha" };
@@ -98,6 +146,9 @@ export async function abrirConversaPeloAnuncio(
     }).catch(() => null);
   }
 
+  if (entrada.evento) {
+    await leadDoAnuncioPeloServidor(admin, org.id, { eventoId: entrada.evento, contactId, clique: entrada.clique ?? {}, ip: entrada.ip, ua: entrada.ua, pagina: entrada.pagina });
+  }
   const sessao = await criarSessao(admin, org, contactId, "anuncio");
   await registrarEvento(admin, { organizationId: org.id, contactId, tipo: "entrou", sessaoId: sessao.sessaoId, props: { origem: "anuncio" } });
   const r = await receberDaArea(admin, { orgId: org.id, contactId, nome: entrada.nome ?? null, conteudo: { tipo: "texto", texto: entrada.texto } });

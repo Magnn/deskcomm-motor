@@ -380,7 +380,7 @@ export function ChatDaArea({
    * Quem chegou pelo anúncio e ainda não tem sessão (`/c/<org>/conversa`): a primeira mensagem vai para a rota que
    * cria a ficha e a sessão, com o clique do anúncio; até lá não há o que buscar, nem por onde subir foto ou áudio.
    */
-  peloAnuncio?: { clique: Record<string, string>; frase?: string } | null;
+  peloAnuncio?: { clique: Record<string, string>; frase?: string; pixel?: string | null } | null;
 }) {
   const voltar = React.useContext(IrParaAba);
   const [mensagens, setMensagens] = React.useState<MensagemDoChat[]>(inicial);
@@ -389,6 +389,15 @@ export function ChatDaArea({
   const [texto, setTexto] = React.useState(peloAnuncio?.frase ?? "");
   const [semSessao, setSemSessao] = React.useState(peloAnuncio !== null);
   const semSessaoAgora = React.useRef(peloAnuncio !== null);
+  // O pixel do site na página do anúncio: PageView ao abrir e Lead na primeira mensagem (o servidor manda o mesmo id).
+  const pixelDoAnuncio = peloAnuncio?.pixel ?? null;
+  React.useEffect(() => {
+    if (!pixelDoAnuncio || !/^\d{8,20}$/.test(pixelDoAnuncio)) return;
+    // O trecho padrão da Meta, o mesmo do quiz (`quiz/[tipo]/_quiz.tsx`); o id é só dígitos, conferido acima.
+    const script = document.createElement("script");
+    script.textContent = `!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init','${pixelDoAnuncio}');fbq('track','PageView');`;
+    document.head.appendChild(script);
+  }, [pixelDoAnuncio]);
   const [enviando, setEnviando] = React.useState(false);
   const [erro, setErro] = React.useState<string | null>(null);
   const [gravando, setGravando] = React.useState<{ desde: number } | null>(null);
@@ -502,10 +511,12 @@ export function ChatDaArea({
     setErro(null);
     try {
       const primeira = semSessaoAgora.current && peloAnuncio !== null;
+      const evento = primeira && pixelDoAnuncio ? `ap-${crypto.randomUUID()}` : null;
+      if (evento) (window as unknown as { fbq?: (...a: unknown[]) => void }).fbq?.("track", "Lead", {}, { eventID: evento });
       const res = await fetch(primeira ? `/api/v1/area/publica/${slug}/conversa` : api, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(primeira ? { texto: corpo, clique: peloAnuncio.clique } : { texto: corpo }),
+        body: JSON.stringify(primeira ? { texto: corpo, clique: peloAnuncio.clique, ...(evento ? { evento } : {}) } : { texto: corpo }),
         credentials: "same-origin",
       });
       const json = (await res.json().catch(() => null)) as { data?: MensagemDoChat; error?: { message?: string } } | null;

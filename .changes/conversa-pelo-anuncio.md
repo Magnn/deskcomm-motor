@@ -11,6 +11,8 @@ conversa com a guia pronta para escrever. Não precisa de login, de código nem 
   quando o robô do anúncio abre o link.
 - **O clique do anúncio fica guardado** (`fbclid`, `utm_*`, `_fbc`, `_fbp`, IP e navegador), do mesmo jeito que na
   página de pré-venda. Assim, a venda feita na conversa chega ao pixel do site ligada ao anúncio.
+- **O pixel do site entra na página.** Ele dispara PageView ao abrir e Lead na primeira mensagem. O servidor manda
+  o mesmo Lead, com o mesmo id e com o clique, e a Meta conta uma vez só.
 - **`frase=` no endereço** deixa o texto do anúncio pronto no campo, como o texto pronto do WhatsApp.
 - **Contato sem telefone recebe tudo no app.** O aviso de resposta pelo WhatsApp não é tentado para ele; a
   notificação no celular continua valendo.

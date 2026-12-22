@@ -17,6 +17,7 @@ import { nomeDoCookieDaArea, orgDaArea, sessaoDoCookie } from "@/lib/area-do-cli
 import { caminhoPublicoDaArea } from "@/lib/area-do-cliente/vocabulario";
 import { appDoGoogleDaArea } from "@/lib/area-do-cliente/google";
 import { baseDoStorage } from "@/lib/branding/logo";
+import { lerCredencial } from "@/lib/plataformas-de-anuncio/credenciais";
 import { env } from "@/lib/env";
 import { tagDaArea, traduzirNaArea } from "@/lib/i18n/area";
 import { idiomaDaArea } from "@/lib/i18n/area-servidor";
@@ -47,6 +48,9 @@ export default async function ConversaPeloAnuncio({ params, searchParams }: Prop
   const titulo = org.config.titulo || org.nome;
   const frase = typeof query.frase === "string" ? query.frase.trim().slice(0, 300) : "";
   const podeEscrever = (await numeroDaArea(admin, org.id)) !== null;
+  // O pixel do site (o conjunto da tela de Conversões): só o id vai para a página, nunca o token.
+  const credencial = await lerCredencial(admin, org.id, "meta_ads").catch(() => null);
+  const pixel = credencial?.ok ? credencial.credencial.datasetId : null;
 
   return (
     <main className={`${fontesDaArea.variable} ${PAGINA}`}>
@@ -61,7 +65,7 @@ export default async function ConversaPeloAnuncio({ params, searchParams }: Prop
         tc={textosDoChat(t)}
         sugestoes={frase ? [] : [t("Me ajuda a entender o meu momento"), t("Quero fazer uma pergunta às cartas"), t("Como está a minha energia no amor?")]}
         guardarAcesso={{ tx: textosDoNavegador(t), cor: org.config.cor || COR_PADRAO_DA_AREA, google: appDoGoogleDaArea(env) !== null }}
-        peloAnuncio={{ clique: cliqueDaQuery(query), ...(frase ? { frase } : {}) }}
+        peloAnuncio={{ clique: cliqueDaQuery(query), pixel, ...(frase ? { frase } : {}) }}
       />
     </main>
   );

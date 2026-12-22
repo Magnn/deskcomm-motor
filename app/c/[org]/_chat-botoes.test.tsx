@@ -116,3 +116,30 @@ describe("chat aberto pelo anúncio (sem sessão ainda)", () => {
     expect(chamadas.filter((c) => c.corpo !== null).map((c) => c.url)).toEqual(["/api/v1/area/publica/mm/conversa", "/api/v1/area/publica/mm/chat"]);
   });
 });
+
+describe("pixel na página do anúncio", () => {
+  it("PageView ao abrir; na primeira mensagem, Lead com o MESMO id que vai ao servidor", async () => {
+    const corpos: Array<Record<string, unknown>> = [];
+    const fbq = vi.fn();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (_url: string, init?: RequestInit) => {
+        if (init?.method === "POST") corpos.push(JSON.parse(String(init.body)));
+        return new Response(JSON.stringify({ data: msg({ id: "v1", de: "voce", texto: "oi" }) }), { status: 201, headers: { "x-area-sessao": "1" } });
+      }),
+    );
+    render(
+      <ChatDaArea slug="mm" inicial={[]} podeEscrever guia={{ foto: null, nome: "Esmeralda" }} empresa="Meu Mistério" idioma="pt-BR" fuso="America/Sao_Paulo" tc={tc}
+        peloAnuncio={{ clique: {}, frase: "oi", pixel: "965000000000000" }} />,
+    );
+    const script = [...document.head.querySelectorAll("script")].find((s) => s.textContent?.includes("fbevents.js"));
+    expect(script?.textContent).toContain("fbq('init','965000000000000');fbq('track','PageView')");
+    (window as unknown as { fbq: typeof fbq }).fbq = fbq;
+    await act(async () => {
+      fireEvent.click(screen.getByTestId("area-chat-enviar"));
+    });
+    const id = corpos[0]?.evento as string;
+    expect(id).toMatch(/^ap-[\w-]{8,}$/);
+    expect(fbq).toHaveBeenCalledWith("track", "Lead", {}, { eventID: id });
+  });
+});

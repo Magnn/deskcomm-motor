@@ -44,6 +44,7 @@ export async function POST(req: NextRequest, { params }: Ctx): Promise<Response>
     ...lido.data,
     ip: ipDoCliente(req.headers),
     ua: req.headers.get("user-agent"),
+    pagina: req.headers.get("referer") ?? `${req.nextUrl.origin}/c/${org.slug}/conversa`,
   }).catch((err: unknown) => {
     logger.error("[area.anuncio] abertura falhou", { organization_id: org.id, erro: err instanceof Error ? err.message.slice(0, 160) : "desconhecido" });
     return { ok: false as const, motivo: "ficha" as const };
