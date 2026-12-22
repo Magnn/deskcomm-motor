@@ -86,4 +86,17 @@ describe("o gerador confere cada ângulo", () => {
   it("sem concorrente, só o fiscal da Meta", () => {
     expect(conferir(angulo("Leitura completa por apenas R$ 19 hoje"), {})).toEqual([]);
   });
+
+  it("ausência escrita por extenso é vazio: não aparece na tela nem vira marca a barrar", () => {
+    const d = lerDissecacao(
+      JSON.stringify({ formato: "vídeo falado", gancho: "Senta aqui", oferta: "vazio", prova: "Nenhum.", chamada: "N/A", marca: "vazio", nivel: "inconsciente" }),
+    );
+    expect(d).toMatchObject({ oferta: "", prova: "", chamada: "", marca: "" });
+    expect(conferir(angulo("O vazio que ficou depois que ele foi embora"), { concorrente: d! })
+      .some((a) => a.regra === "marca_do_concorrente")).toBe(false);
+  });
+
+  it("texto que só começa com a palavra continua inteiro", () => {
+    expect(lerDissecacao(JSON.stringify({ oferta: "Sem taxa na primeira consulta" }))?.oferta).toBe("Sem taxa na primeira consulta");
+  });
 });
