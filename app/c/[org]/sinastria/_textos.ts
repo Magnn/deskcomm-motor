@@ -68,6 +68,13 @@ export function textosDoQuiz(t: (texto: string) => string) {
     confirmado: t("Pagamento confirmado"),
     escrevendo: t("Escrevendo a leitura de vocês…"),
     menosDeUmMinuto: t("Leva menos de um minuto. Não feche a página."),
+    passosDaLeitura: [
+      t("As datas e as respostas de vocês estão aqui"),
+      t("Lendo a energia de cada um no amor"),
+      t("Encontrando o que une e o que desencontra vocês"),
+      t("Juntando tudo na leitura de vocês"),
+    ] as const,
+    leituraDemorando: t("Leituras com mais camadas levam um pouquinho mais. Pode ficar aqui: ela já está chegando."),
     guarde: t("Guarde esta página: o endereço abre a sua leitura neste aparelho."),
     ...textosDoAbrirArea(t),
     ...textosDoOuvir(t),

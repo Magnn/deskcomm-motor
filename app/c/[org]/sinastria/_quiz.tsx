@@ -25,6 +25,7 @@ import { AbrirMinhaArea } from "../_abrir-area";
 import { OuvirLeituraLonga } from "../_ouvir";
 import { PaginaFinal } from "../_pagina-final";
 import { Interludio, OutrasLeituras, Progresso, SeletorDeData, TelaDeCalculo, VideoDaGuia, type Depoimento, type OutraLeitura } from "../_quiz-pecas";
+import { CartaoDeProgresso } from "../_progresso";
 import { CARTAO, SERIF, SOBRETITULO } from "../_tema";
 import { AneisDeAfinidade } from "./_aneis";
 import type { TextosDoQuiz } from "./_textos";
@@ -48,6 +49,10 @@ interface Previa {
 }
 
 type Cobranca = { forma: "pix"; copiaECola: string; qrPng: string | null } | { forma: "cartao"; url: string };
+
+/** Quando cada passo da escrita começa. Uma escrita medida em produção até 22/12/2026 (`llm_calls` area_sinastria: 48 s,
+ *  700 a 1.000 palavras): os passos se espalham pelo minuto, e a frase de calma só entra depois dele. */
+const PASSOS_DA_SINASTRIA_MS = [0, 3_000, 15_000, 30_000] as const;
 
 type Fase = "quiz" | "previa" | "pagar" | "gerando" | "pronto";
 
@@ -536,6 +541,15 @@ export function QuizDaSinastria(props: {
         <div className={`${CARTAO} text-center`}>
           <p className={SOBRETITULO}>{tx.confirmado}</p>
           <h2 className={`${SERIF} mt-2 text-2xl text-[#f1e7d0]`}>{tx.escrevendo}</h2>
+          {/* A leitura sendo escrita (perto de um minuto): os passos no lugar de uma tela parada. */}
+          <div className="mt-4 text-left">
+            <CartaoDeProgresso
+              passos={PASSOS_DA_SINASTRIA_MS.map((aPartirDeMs, i) => ({ texto: tx.passosDaLeitura[i]!, aPartirDeMs }))}
+              demorando={tx.leituraDemorando}
+              demorandoAposMs={60_000}
+              testid="sinastria-progresso"
+            />
+          </div>
           <p className="mt-3 text-[15px] text-[#c4d3c5]">{tx.menosDeUmMinuto}</p>
         </div>
       )}
