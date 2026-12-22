@@ -794,10 +794,11 @@ const CAMPO_DA_QUEBRA: Record<QuebraDaConta, string> = {
 
 /** Conversa aberta no WhatsApp e compra que a plataforma atribuiu, como o Gerenciador as conta. */
 const ACAO_CONVERSA = /^onsite_conversion\.messaging_conversation_started_7d$/;
-const ACAO_COMPRA = /^(onsite_conversion\.purchase|omni_purchase)$/;
+// Sem `omni_purchase`: ele soma a compra do conjunto do número com a cópia dela no pixel (#748) e dobra a conta.
+const ACAO_COMPRA = /^(onsite_conversion\.purchase|offsite_conversion\.fb_pixel_purchase)$/;
 
 function maiorAcao(acoes: AcaoDaPlataforma[] | undefined, re: RegExp): number {
-  // `omni_purchase` e `onsite_conversion.purchase` contam a MESMA compra: soma dobraria.
+  // As duas leituras da compra (conjunto do número e pixel) são a MESMA venda: soma dobraria.
   return (acoes ?? []).filter((a) => a.action_type && re.test(a.action_type)).reduce((m, a) => Math.max(m, Number(a.value) || 0), 0);
 }
 
