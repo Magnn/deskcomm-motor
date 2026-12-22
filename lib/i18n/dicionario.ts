@@ -13982,6 +13982,8 @@ export const DICIONARIO: Traducoes = {
   "Contaram o aniversário": { es: "Contaron su cumpleaños" },
   "Carta do dia": { es: "Carta del día" },
   "Usa as fotos do baralho da leitura. Ligue só se elas estiverem cadastradas.": { es: "Usa las fotos de la baraja de la lectura. Actívela solo si están cargadas." },
+  "Mensagem paga do WhatsApp vai para o app": { es: "Mensaje pago de WhatsApp va a la app" },
+  "Quando o WhatsApp oficial passa a cobrar cada mensagem de um contato, a resposta fica no chat do app e pelo WhatsApp sai só um aviso por dia com o link dela.": { es: "Cuando el WhatsApp oficial empieza a cobrar cada mensaje de un contacto, la respuesta queda en el chat de la app y por WhatsApp sale solo un aviso al día con su enlace." },
   "O Louco": { es: "El Loco" },
   "O Mago": { es: "El Mago" },
   "A Sacerdotisa": { es: "La Sacerdotisa" },
