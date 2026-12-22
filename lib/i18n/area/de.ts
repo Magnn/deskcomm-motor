@@ -59,6 +59,8 @@ export const AREA_DE: Record<string, string> = {
   "ativo": "aktiv",
   "Confiança": "Vertrauen",
   "Tentar de novo": "Erneut versuchen",
+  "Descartar": "Verwerfen",
+  "Enviando": "Wird gesendet",
   "caracteres": "Zeichen",
   "escolha": "Auswahl",
   "falhou": "fehlgeschlagen",
