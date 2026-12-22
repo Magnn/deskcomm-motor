@@ -15,6 +15,7 @@ import { RELATO_MAXIMO, RELATO_MINIMO } from "@/lib/area-do-cliente/sonho";
 import { anunciarSaldo, useSaldo } from "./_carteira";
 import { postarJson } from "./_circulo";
 import { type TextosDaArea } from "./_client";
+import { CartaoDeProgresso } from "./_progresso";
 import { BOTAO, SERIF, SOBRETITULO_NOTURNO } from "./_tema";
 
 export interface TextosDoSonho {
@@ -26,7 +27,8 @@ export interface TextosDoSonho {
   interpretar: string;
   privacidade: string;
   lendo: string;
-  lendoDica: string;
+  passosDaLeitura: readonly [string, string, string, string];
+  leituraDemorando: string;
   automatica: string;
   seuSonho: string;
   abrirTudo: string;
@@ -81,6 +83,10 @@ const ANIMACOES = `
 `;
 
 const CORES = ["#e7d9b8", "#8fb4ff", "#f3a6bd", "#7fd1a0"];
+
+/** Quando cada passo da espera começa. Sem medida própria ainda (nenhum sonho lido em produção até 22/12/2026): o
+ * ritmo da Mesa, que é a mesma forma de chamada (texto entra, leitura em JSON sai) — p50 4,8 s, p90 16 s. */
+const PASSOS_DO_SONHO_MS = [0, 900, 2_400, 4_500] as const;
 
 /** A lua crescente entre nuvens e estrelas; `lendo` faz as estrelas piscarem. */
 function LuaDoSonho({ lendo = false }: { lendo?: boolean }) {
@@ -221,10 +227,16 @@ export function SonhosNaArea({ slug, cor, tx, ts, inicial }: { slug: string; cor
     );
   } else if (etapa.tipo === "lendo") {
     conteudo = (
-      <div className="space-y-3 text-center" aria-live="polite" data-testid="area-sonho-lendo">
+      // O sonho sendo lido: os passos no lugar de uma frase parada. O cartão anuncia o passo ao leitor de tela.
+      <div className="space-y-4 text-center" data-testid="area-sonho-lendo">
         <LuaDoSonho lendo />
         <p className={`${SERIF} text-[20px]`}>{ts.lendo}</p>
-        <p className="text-sm text-[#b9cbb9]">{ts.lendoDica}</p>
+        <CartaoDeProgresso
+          passos={PASSOS_DO_SONHO_MS.map((aPartirDeMs, i) => ({ texto: ts.passosDaLeitura[i]!, aPartirDeMs }))}
+          demorando={ts.leituraDemorando}
+          cor="#e8c987"
+          testid="sonho-progresso"
+        />
       </div>
     );
   } else {
