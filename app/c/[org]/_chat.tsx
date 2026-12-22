@@ -15,7 +15,7 @@ import { EVENTO_CONVERSA_ENVIADA } from "@/lib/area-do-cliente/ritual";
 import { ArrowLeft, ArrowUp, Camera, Check, CheckCheck, Copy, FileText, Mic, Pause, Play, Square, Trash2, TriangleAlert } from "@/components/area/icones";
 
 import type { MensagemDoChat } from "@/lib/area-do-cliente/chat";
-import { EVENTO_NAO_LIDAS, naoLidasNoApp } from "@/lib/area-do-cliente/nao-lidas";
+import { EVENTO_NAO_LIDAS, naoLidasNoApp, temConversaDeAntes } from "@/lib/area-do-cliente/nao-lidas";
 import { copyToClipboard } from "@/lib/clipboard";
 
 import { EVENTO_DE_ABA, IrParaAba } from "./_abas";
@@ -57,6 +57,8 @@ export interface TextosDoChat {
   /** O convite do aviso dentro do chat: "Saiba quando eu te responder". */
   avisoTitulo: string;
   avisoConvite: string;
+  /** O recado fixo do topo para quem já conversava antes do app: a história veio junto. */
+  conversaDeAntes: string;
 }
 
 /** Um anexo saindo: aparece na hora, com a prévia e o progresso, e se falhar continua ali com o arquivo. */
@@ -639,6 +641,11 @@ export function ChatDaArea({
         aria-live="polite"
       >
         {mensagens.length === 0 ? <p className="mx-auto mt-10 max-w-xs text-center text-sm text-[#a9bfb0]">{tc.comeceAqui}</p> : null}
+        {temConversaDeAntes(mensagens) ? (
+          <div className="flex justify-center px-4 pb-1 pt-2" data-testid="area-chat-conversa-de-antes">
+            <span className="max-w-xs rounded-xl bg-[#134238] px-3 py-1.5 text-center text-xs leading-snug text-[#e6d9a8]">{tc.conversaDeAntes}</span>
+          </div>
+        ) : null}
         {mensagens.map((m, i) => {
           const anterior = mensagens[i - 1];
           const novoDia = !anterior || dia(anterior.quando) !== dia(m.quando);
