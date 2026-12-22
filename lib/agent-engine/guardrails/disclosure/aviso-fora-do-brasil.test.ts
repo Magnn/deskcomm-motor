@@ -1,18 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import { avisoDevidoAoContato, avisoEDevido, type LoadedDisclosureTemplate } from './template';
+import { avisoDevidoAoContato, avisoForaDoBrasilDevido, type LoadedDisclosureTemplate } from './template';
 import { disclosureGate } from '../before-send';
 import type { Queryable } from '../../queue/queue';
 
-const AVISO = 'Este atendimento é feito por inteligência artificial.';
+const AVISO = 'Este atendimento é feito por  inteligência artificial.';
 
-/** Banco de mentira: devolve o telefone e a contagem do ledger, e guarda as consultas. */
-function banco(telefone: string | null, envios: number) {
+/** Banco de mentira: devolve o telefone e se o aviso já saiu, e guarda as consultas. */
+function banco(telefone: string | null, jaRecebeu: boolean) {
   const consultas: { sql: string; params: unknown[] }[] = [];
   const db = {
     query: async (sql: string, params: unknown[]) => {
       consultas.push({ sql, params });
       if (sql.includes('from contacts')) return { rows: [{ phone_number: telefone }] };
-      return { rows: [{ n: envios }] };
+      if (sql.includes('from messages')) return { rows: [{ ja: jaRecebeu }] };
+      return { rows: [{ n: 0 }] };
     },
   } as unknown as Queryable;
   return { db, consultas };
@@ -22,34 +23,42 @@ const desde = new Date('2026-12-22T12:00:00Z');
 const foraDoBrasil: LoadedDisclosureTemplate = { body: AVISO, versionId: 'v1', escopo: 'fora_do_brasil', desde };
 
 describe('aviso de IA só para quem é de fora do Brasil', () => {
-  it('número do Brasil nunca recebe, nem no primeiro envio', () => {
-    expect(avisoEDevido('fora_do_brasil', '+5569981087336', 0)).toBe(false);
+  it('número do Brasil nunca recebe', () => {
+    expect(avisoForaDoBrasilDevido('+5569981087336', false)).toBe(false);
   });
 
-  it('número de fora recebe uma vez: no 1º envio desde que o aviso entrou no ar', () => {
-    expect(avisoEDevido('fora_do_brasil', '+351912345678', 0)).toBe(true);
-    expect(avisoEDevido('fora_do_brasil', '+351912345678', 1)).toBe(false);
+  it('número de fora recebe até o texto chegar a ele uma vez', () => {
+    expect(avisoForaDoBrasilDevido('+351912345678', false)).toBe(true);
+    expect(avisoForaDoBrasilDevido('+351912345678', true)).toBe(false);
   });
 
   it('sem telefone (Messenger) não recebe: o país vem do DDI', () => {
-    expect(avisoEDevido('fora_do_brasil', null, 0)).toBe(false);
+    expect(avisoForaDoBrasilDevido(null, false)).toBe(false);
   });
 
-  it("escopo 'todos' segue o de sempre: 1º envio, Brasil incluído", () => {
-    expect(avisoEDevido('todos', '+5569981087336', 0)).toBe(true);
-  });
-
-  it('quem já conversava antes de ligar o aviso também recebe: o ledger conta só desde o texto no ar', async () => {
-    const { db, consultas } = banco('+17815550123', 0);
+  it('procura o TEXTO do aviso nas mensagens enviadas desde que ele entrou no ar', async () => {
+    const { db, consultas } = banco('+17815550123', false);
     expect(await avisoDevidoAoContato(db, 'org', 'contato', foraDoBrasil)).toBe(true);
-    const ledger = consultas.find((c) => c.sql.includes('send_ledger'));
-    expect(ledger?.params).toContain(desde);
+    const msgs = consultas.find((c) => c.sql.includes('from messages'));
+    expect(msgs?.params).toContain(desde);
+    expect(msgs?.params).toContain('este atendimento é feito por inteligência artificial.');
   });
 
-  it('número do Brasil nem consulta o ledger', async () => {
-    const { db, consultas } = banco('+5511999998888', 0);
+  it('já recebeu o texto: não repete', async () => {
+    const { db } = banco('+17815550123', true);
     expect(await avisoDevidoAoContato(db, 'org', 'contato', foraDoBrasil)).toBe(false);
-    expect(consultas.some((c) => c.sql.includes('send_ledger'))).toBe(false);
+  });
+
+  it('número do Brasil nem procura nas mensagens', async () => {
+    const { db, consultas } = banco('+5511999998888', false);
+    expect(await avisoDevidoAoContato(db, 'org', 'contato', foraDoBrasil)).toBe(false);
+    expect(consultas.some((c) => c.sql.includes('from messages'))).toBe(false);
+  });
+
+  it("escopo 'todos' segue o 1º envio aceito de sempre", async () => {
+    const { db, consultas } = banco('+5511999998888', false);
+    expect(await avisoDevidoAoContato(db, 'org', 'contato', { ...foraDoBrasil, escopo: 'todos' })).toBe(true);
+    expect(consultas.some((c) => c.sql.includes('send_ledger'))).toBe(true);
   });
 
   it('o portão abre a mensagem com o aviso quando ele é devido', () => {
@@ -58,5 +67,14 @@ describe('aviso de IA só para quem é de fora do Brasil', () => {
       disclosure: { template: AVISO, isFirstOutbound: true, mode: 'inject' },
     } as never);
     expect(r).toMatchObject({ pass: true, amendBody: `${AVISO}\n\nOi, meu bem!` });
+  });
+
+  it('template da Meta não é emendado (o texto aprovado é o que sai)', () => {
+    const r = disclosureGate.evaluate({
+      body: 'Oi! Guardei a sua leitura.',
+      messagingWindow: { lastInboundAt: null, isTemplate: true },
+      disclosure: { template: AVISO, isFirstOutbound: true, mode: 'inject' },
+    } as never);
+    expect(r).toEqual({ pass: true });
   });
 });

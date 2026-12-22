@@ -99,29 +99,28 @@ export async function loadDisclosureTemplate(db: Queryable, tenantId: string): P
 }
 
 /**
- * O aviso é devido NESTA mensagem? 'todos': é o 1º envio aceito a este contato (o de sempre).
- * 'fora_do_brasil': o número é de fora E nenhum envio aceito saiu para ele desde que o texto
- * entrou no ar — assim quem já conversava antes de a org ligar o aviso também o recebe, uma
- * vez. Pura na decisão; a leitura do telefone e do ledger é de fonte confiável (org do turno).
+ * O aviso é devido NESTA mensagem, no escopo 'fora_do_brasil'? Só para número de fora, e só
+ * enquanto o TEXTO do aviso não chegou a ele desde que entrou no ar — assim quem já conversava
+ * antes de a org ligar o aviso também o recebe, uma vez. Conta o texto entregue, não os envios:
+ * um template da Meta (que não pode ser emendado) não gasta a vez de ninguém. Pura.
  */
-export function avisoEDevido(
-  escopo: EscopoDoAviso,
-  telefone: string | null | undefined,
-  enviosAnteriores: number,
-): boolean {
-  if (escopo === 'fora_do_brasil' && !numeroDeFora(telefone)) return false;
-  return enviosAnteriores === 0;
+export function avisoForaDoBrasilDevido(telefone: string | null | undefined, jaRecebeu: boolean): boolean {
+  return numeroDeFora(telefone) && !jaRecebeu;
 }
 
+/**
+ * A leitura de `avisoForaDoBrasilDevido`: telefone do contato e se alguma mensagem enviada a ele
+ * desde `aviso.desde` já contém o texto (mesma normalização de `bodyContainsDisclosure`). Org e
+ * contato de fonte confiável (o turno). Se o texto chegou partido (nota de voz longa), o aviso
+ * sai de novo — a direção segura. No escopo 'todos' segue o "1º envio aceito" de sempre.
+ */
 export async function avisoDevidoAoContato(
   db: Queryable,
   tenantId: string,
   contactId: string,
   aviso: LoadedDisclosureTemplate,
 ): Promise<boolean> {
-  if (aviso.escopo === 'todos') {
-    return avisoEDevido('todos', null, await countPriorAcceptedSends(db, tenantId, contactId));
-  }
+  if (aviso.escopo === 'todos') return (await countPriorAcceptedSends(db, tenantId, contactId)) === 0;
   // shortcut: contato sem telefone (Messenger, Instagram) não recebe o aviso — o país vem só do
   // DDI; quando o contato tiver país próprio, ler dele.
   const { rows } = await db.query<{ phone_number: string | null }>(
@@ -130,7 +129,15 @@ export async function avisoDevidoAoContato(
   );
   const telefone = rows[0]?.phone_number ?? null;
   if (!numeroDeFora(telefone)) return false;
-  return avisoEDevido('fora_do_brasil', telefone, await countPriorAcceptedSends(db, tenantId, contactId, aviso.desde));
+  const recebeu = await db.query<{ ja: boolean }>(
+    `select exists (
+       select 1 from messages
+       where organization_id = $1 and contact_id = $2 and direction = 'outbound' and created_at >= $3
+         and strpos(regexp_replace(lower(body), '\\s+', ' ', 'g'), $4) > 0
+     ) as ja`,
+    [tenantId, contactId, aviso.desde, normalize(aviso.body)],
+  );
+  return avisoForaDoBrasilDevido(telefone, recebeu.rows[0]?.ja === true);
 }
 
 /**
@@ -139,19 +146,11 @@ export async function avisoDevidoAoContato(
  * contam: um 'queued'/'failed' não alcançou o lead, então a próxima tentativa ainda é a
  * primeira e leva o disclosure. organization_id/contact_id de fonte confiável (row do job — regra dura nº 1).
  */
-export async function countPriorAcceptedSends(
-  db: Queryable,
-  tenantId: string,
-  leadId: string,
-  desde?: Date,
-): Promise<number> {
+export async function countPriorAcceptedSends(db: Queryable, tenantId: string, leadId: string): Promise<number> {
   const { rows } = await db.query<{ n: number }>(
-    desde === undefined
-      ? `select count(*)::int as n from send_ledger
-         where organization_id = $1 and contact_id = $2 and status = 'accepted'`
-      : `select count(*)::int as n from send_ledger
-         where organization_id = $1 and contact_id = $2 and status = 'accepted' and created_at >= $3`,
-    desde === undefined ? [tenantId, leadId] : [tenantId, leadId, desde],
+    `select count(*)::int as n from send_ledger
+     where organization_id = $1 and contact_id = $2 and status = 'accepted'`,
+    [tenantId, leadId],
   );
   return rows[0]?.n ?? 0;
 }
