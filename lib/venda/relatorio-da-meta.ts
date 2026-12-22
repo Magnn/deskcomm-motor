@@ -48,6 +48,20 @@ export function linhasPorProduto(
     });
 }
 
+/**
+ * Compradoras novas de ontem e a média por dia dos 7 e dos 28 dias até ontem. A taxa por contato cai sempre que o
+ * volume de anúncio sobe; quantas pessoas compram pela primeira vez por dia é o que diz se a venda caiu. Pura.
+ */
+export function compradorasNovasDoRelatorio(painel: Pick<PainelDeEscala, "hoje" | "porDia">): { ontem: number; media7: number; media28: number } {
+  const ontem = somarDias(painel.hoje, -1);
+  const soma = (dias: number) => {
+    const de = somarDias(painel.hoje, -dias);
+    return painel.porDia.reduce((s, d) => (d.dia >= de && d.dia <= ontem ? s + d.novas : s), 0);
+  };
+  const media = (dias: number) => Math.round((soma(dias) / dias) * 10) / 10;
+  return { ontem: painel.porDia.find((d) => d.dia === ontem)?.novas ?? 0, media7: media(7), media28: media(28) };
+}
+
 export function textoDoRelatorioDoDia(
   painel: PainelDeEscala,
   reais: (centavos: number) => string,
@@ -59,12 +73,14 @@ export function textoDoRelatorioDoDia(
   const feitoOntem = painel.porDia.find((d) => d.dia === ontem)?.receita ?? 0;
   const metaOntem = Math.round(metaDoDia(ontem, metas.receita_mensal_cents, painel.pesos));
   const f = painel.funil.mes;
+  const novas = compradorasNovasDoRelatorio(painel);
   const linhas = [
     `Ontem: ${reais(feitoOntem)} de ${reais(metaOntem)} (${pct(feitoOntem, metaOntem)}).`,
     `Mês: ${reais(plano.mes.feito)} de ${reais(plano.mes.meta)} — ${NOME_DO_RITMO[plano.mes.ritmo]} (${pct(plano.mes.feito, plano.mes.previsto)} do previsto até agora). Se continuar assim, fecha em ${reais(plano.mes.projecao)}.`,
     `Para fechar o mês: ${reais(plano.faltaPorDia)} por dia nos ${plano.diasQueFaltam} dias que faltam.`,
     `Semana: ${reais(plano.semana.feito)} de ${reais(plano.semana.meta)} — ${NOME_DO_RITMO[plano.semana.ritmo]}.`,
     `Trimestre: ${reais(plano.trimestre.feito)} de ${reais(plano.trimestre.meta)} — ${NOME_DO_RITMO[plano.trimestre.ritmo]}.`,
+    `Compradoras novas (primeira compra): ontem ${novas.ontem} · média de ${qtd(novas.media7)} por dia nos últimos 7 dias · ${qtd(novas.media28)} por dia nos últimos 28.`,
     `Funil do mês: ${f.contatos} contatos novos, ${f.compradoras} compradoras (${(conversaoDe(f) * 100).toFixed(1)}%), ${reais(Math.round(porCompradoraDe(f)))} por compradora.`,
     painel.alavanca === "receita"
       ? "Ofertas automáticas: com o mês atrasado, quem ainda não ouviu uma oferta recebe primeiro a que mais rende por envio. O cuidado com cada pessoa e o espaço entre ofertas não mudam."
