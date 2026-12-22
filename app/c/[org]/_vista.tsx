@@ -551,9 +551,10 @@ export function VistaDaArea(p: VistaDaAreaProps) {
         {p.carta ? <CompartilharCarta slug={slug} cor={cor} jaRevelada={p.ritual.cartaJaRevelada} link={p.linkDoCompartilhar} tc={p.tcc} /> : null}
 
         {p.buscasHoje ? (
-          // Número real (conversas com mensagem dela hoje), nunca inventado: ela não está sozinha nisso.
+          // Número real, nunca inventado: as conversas de todos os canais com mensagem de alguém hoje. A frase
+          // fala em conversas, não em pessoas (22/12/2026): quem escreve por dois números conta duas vezes.
           <p className="text-center text-[13px] text-[#c4d3c5]" data-testid="area-buscas-hoje">
-            {t("Hoje, {n} pessoas buscaram orientação aqui.").replace("{n}", new Intl.NumberFormat(tag).format(p.buscasHoje))}
+            {t("Hoje, {n} conversas com {guia}.").replace("{n}", new Intl.NumberFormat(tag).format(p.buscasHoje)).replace("{guia}", p.guia.nome?.trim() || titulo)}
           </p>
         ) : null}
 

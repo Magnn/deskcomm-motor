@@ -23,6 +23,7 @@ import { marcarConversaComMensagem } from "@/lib/channels/marcar-conversa";
 import { LINHA_SEM_BOTAO } from "@/lib/channels/botoes-de-resposta";
 import type { createAdminClient } from "@/lib/supabase/admin";
 
+import { nomeDoMaterial } from "./dados";
 import { MARCA_DO_AVISO, ORIGEM_DA_AREA } from "./marcas";
 import { numerosDoAgente, numerosExtrasPorAgente } from "@/lib/ai/agents/numeros-do-agente";
 
@@ -127,7 +128,8 @@ export function mensagensDoChat(linhas: readonly LinhaDaMensagem[], urls: Readon
       id: l.id,
       de,
       tipo: pix ? "pix" : base,
-      texto: pix ? corpo.replace(pix, "").trim() : corpo,
+      // O documento leva o nome do material (a legenda ou o nome legível do arquivo), não só "PDF" (22/12/2026).
+      texto: pix ? corpo.replace(pix, "").trim() : base === "documento" ? (nomeDoMaterial({ body: corpo, media_storage_path: l.media_storage_path }) ?? "") : corpo,
       pix,
       midia,
       transcricao: base === "audio" ? ((l.media_derived_text ?? "").trim() || null) : null,

@@ -24,7 +24,8 @@ import { guiasDaArea } from "@/lib/area-do-cliente/guias";
 import { passosDoRitual } from "@/lib/area-do-cliente/ritual";
 import { carregarDadosDaArea, diaNoFuso, fotoDaCarta, fotosDasCartas } from "@/lib/area-do-cliente/dados";
 import { CARTAS_NA_MESA, NOME_DA_MODALIDADE } from "@/lib/area-do-cliente/leituras";
-import { configDosAvisos, convidarParaOAviso } from "@/lib/area-do-cliente/avisos";
+import { configDosAvisos, convidarParaOAviso, horaDelaPelasVisitas } from "@/lib/area-do-cliente/avisos";
+import { partesNoFuso } from "@/lib/agenda/fuso";
 import { ORIGEM_DA_AREA } from "@/lib/area-do-cliente/marcas";
 import { jaComprou } from "@/lib/area-do-cliente/link-na-conversa";
 import { ceuDoNascimento } from "@/lib/area-do-cliente/ceu";
@@ -101,8 +102,16 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-/** Já é hora de convidar para o aviso? Dias distintos de visita e se já revelou carta ou leitura. */
-async function jaMereceConvite(admin: ReturnType<typeof createAdminClient>, org: { id: string; fuso: string }, contactId: string): Promise<boolean> {
+/**
+ * Já é hora de convidar para o aviso? Dias distintos de visita e se já revelou carta ou leitura. E a hora dela
+ * (`horaDela`, a mesma conta da rodada do aviso): é a hora que o convite promete.
+ */
+async function jaMereceConvite(
+  admin: ReturnType<typeof createAdminClient>,
+  org: { id: string; fuso: string },
+  contactId: string,
+  horaDaEmpresa: number,
+): Promise<{ convidar: boolean; hora: number }> {
   const { data } = await admin
     .from("area_eventos")
     .select("tipo, created_at")
@@ -125,12 +134,16 @@ async function jaMereceConvite(admin: ReturnType<typeof createAdminClient>, org:
       .limit(1),
     admin.from("contacts").select("tags").eq("organization_id", org.id).eq("id", contactId).maybeSingle(),
   ]);
-  return convidarParaOAviso({
-    diasDeVisita: dias.size,
-    jaViuValor: eventos.some((e) => e.tipo !== "visitou"),
-    conversaPeloApp: (peloApp ?? []).length > 0,
-    comprou: jaComprou(((contato as { tags?: string[] | null } | null)?.tags ?? []) as string[]),
-  });
+  const visitas = eventos.filter((e) => e.tipo === "visitou").map((e) => e.created_at);
+  return {
+    convidar: convidarParaOAviso({
+      diasDeVisita: dias.size,
+      jaViuValor: eventos.some((e) => e.tipo !== "visitou"),
+      conversaPeloApp: (peloApp ?? []).length > 0,
+      comprou: jaComprou(((contato as { tags?: string[] | null } | null)?.tags ?? []) as string[]),
+    }),
+    hora: horaDelaPelasVisitas(visitas, (iso) => partesNoFuso(new Date(iso), org.fuso).hora, horaDaEmpresa, new Date()),
+  };
 }
 
 /**
@@ -386,7 +399,8 @@ export default async function AreaDoCliente({ params, searchParams }: Props) {
   // destaque só.
   const lembranca = mesa ? lembrancaDaMesa(mesa.leituras, hoje, (iso) => diaNoFuso(iso, org.fuso)) : null;
   const aniversarioNestaSemana = dados.contato.nascimento ? semanaDoAniversario(dados.contato.nascimento, hoje) : false;
-  const convidarJa = cfgDosAvisos.ativo ? await jaMereceConvite(admin, { id: org.id, fuso: org.fuso }, sessao.contactId) : false;
+  const convite = cfgDosAvisos.ativo ? await jaMereceConvite(admin, { id: org.id, fuso: org.fuso }, sessao.contactId, cfgDosAvisos.hora) : null;
+  const convidarJa = convite?.convidar ?? false;
   // A jornada da primeira semana: só na metade em teste (a outra metade não paga a leitura).
   const semana = naProvaDaPrimeiraSemana(sessao.contactId) ? await eventosDaPrimeiraSemana(admin, { id: org.id, fuso: org.fuso }, sessao.contactId) : null;
   const primeiraSemanaDela = semana
@@ -607,7 +621,7 @@ export default async function AreaDoCliente({ params, searchParams }: Props) {
       }
       creditosDoCirculo={carteira && cfgDosCreditos.circulo_mensal > 0 ? cfgDosCreditos.circulo_mensal : null}
       tc={textosDaCarteira(t)}
-      avisos={cfgDosAvisos.ativo && vapidPronto() ? { hora: cfgDosAvisos.hora, convidarJa, premio: recompensas.aviso } : null}
+      avisos={cfgDosAvisos.ativo && vapidPronto() ? { hora: convite?.hora ?? cfgDosAvisos.hora, convidarJa, premio: recompensas.aviso } : null}
       sequencia={sequencia ? { seguidos: sequencia.seguidos, hojeFeito: sequencia.hojeFeito } : null}
       presenteDaSequencia={recompensas.sete_dias}
       tsq={textosDaSequencia(t)}
