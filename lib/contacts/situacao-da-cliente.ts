@@ -7,6 +7,8 @@
 import type pg from "pg";
 
 import { sqlNumeroExtra } from "@/lib/ai/agents/numeros-do-agente";
+import type { EstadoNoApp } from "@/lib/area-do-cliente/jornada";
+import { estadoDoContatoNoApp } from "@/lib/area-do-cliente/jornada-servidor";
 import { buscaDataDoRestante, buscaRestanteCombinado } from "@/lib/followup/retorno-pg";
 import { lerPricing } from "@/lib/preco/tipos";
 
@@ -39,6 +41,8 @@ export async function restanteDaCliente(pool: pg.Pool, orgId: string, contactId:
 export interface UsoDoApp {
   /** Última vez que ela abriu a área do cliente; `null` = nunca entrou. */
   ultimo_acesso: string | null;
+  /** Onde ela está na jornada do app hoje (`lib/area-do-cliente/jornada.ts`); `null` = fora do app nos últimos 60 dias. */
+  estado: EstadoNoApp | null;
 }
 
 export async function usoDoApp(pool: pg.Pool, orgId: string, contactId: string): Promise<UsoDoApp> {
@@ -48,7 +52,11 @@ export async function usoDoApp(pool: pg.Pool, orgId: string, contactId: string):
     [orgId, contactId],
   );
   const u = rows[0]?.ultimo ?? null;
-  return { ultimo_acesso: u ? new Date(u).toISOString() : null };
+  return {
+    ultimo_acesso: u ? new Date(u).toISOString() : null,
+    // O estado falhar não apaga o último acesso: vira `null` e a linha segue com a data.
+    estado: await estadoDoContatoNoApp(pool, orgId, contactId).catch(() => null),
+  };
 }
 
 export interface CustoDeIa {

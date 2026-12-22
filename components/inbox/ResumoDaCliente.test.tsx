@@ -69,13 +69,14 @@ describe("resumo da cliente no painel da conversa", () => {
         origem: { canal: "anuncio", rede: "Instagram", posicao: null, formato: "video", titulo: null },
         idade: 47,
         restante: { valor_cents: 7000, combinado_para: "2026-12-19T15:00:00Z" },
-        app: { ultimo_acesso: ontem },
+        app: { ultimo_acesso: ontem, estado: "revelou_sem_aviso" },
         custo_ia: { usd_cents: 41.5, chamadas: 12, sem_preco: 0 },
       },
     });
     montar();
     expect((await screen.findByTestId("resumo-restante")).textContent).toMatch(/Falta pagar.*70,00.*Combinado para/);
     expect(screen.getByTestId("resumo-app").textContent).toMatch(/Entrou há 1 dia/);
+    expect(screen.getByTestId("resumo-app-estado").textContent).toBe("Revela a carta, sem aviso");
     expect(screen.getByTestId("resumo-custo-ia").textContent).toMatch(/\$0\.42.*12 respostas da IA/);
   });
 
@@ -84,10 +85,11 @@ describe("resumo da cliente no painel da conversa", () => {
       data: {
         temperatura: null, cliente_desde: "2026-12-01T12:00:00Z", faturamento_cents: 0, compras: 0, entrada: null,
         ultima: null, dias_desde_a_ultima: null, dias_da_semana: [], intervalo_medio_dias: null, sugestao: null,
-        app: { ultimo_acesso: null }, custo_ia: { usd_cents: 0, chamadas: 0, sem_preco: 0 }, restante: null,
+        app: { ultimo_acesso: null, estado: "convidada_nao_entrou" }, custo_ia: { usd_cents: 0, chamadas: 0, sem_preco: 0 }, restante: null,
       },
     });
     montar();
     expect((await screen.findByTestId("resumo-app")).textContent).toMatch(/Nunca entrou/);
+    expect(screen.queryByTestId("resumo-app-estado")).toBeNull();
   });
 });

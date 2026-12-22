@@ -29,6 +29,7 @@ import type { Painel } from "@/lib/area-do-cliente/metricas";
 import { Copy, PencilSimple, Plus, Trash, WhatsappLogo } from "@/lib/ui/icons";
 
 import { AbaDepoimentos } from "./_depoimentos";
+import { JornadaNoApp } from "./_jornada";
 import { AbaQuizzes } from "./_quizzes";
 import { AbaSimpatias, useFilaDeSimpatias } from "./_simpatias";
 
@@ -200,6 +201,7 @@ function AbaPainel() {
 
   return (
     <div className="space-y-4 pt-2">
+      <JornadaNoApp />
       <div className="flex gap-2">
         {[7, 30, 90].map((d) => (
           <Button key={d} size="sm" variant={dias === d ? "default" : "outline"} onClick={() => setDias(d)}>
