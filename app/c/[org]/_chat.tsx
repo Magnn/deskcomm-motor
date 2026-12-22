@@ -18,7 +18,7 @@ import type { MensagemDoChat } from "@/lib/area-do-cliente/chat";
 import { EVENTO_NAO_LIDAS, naoLidasNoApp } from "@/lib/area-do-cliente/nao-lidas";
 import { copyToClipboard } from "@/lib/clipboard";
 
-import { IrParaAba } from "./_abas";
+import { EVENTO_DE_ABA, IrParaAba } from "./_abas";
 import { AvisoDiario, type TextosDoAviso } from "./_aviso";
 import type { TextosDoInstalar } from "./_app-no-celular";
 
@@ -344,20 +344,33 @@ export function ChatDaArea({
   React.useEffect(() => {
     let vivo = true;
     let id = 0;
-    const volta = async () => {
+    // Cada recomeço abre uma volta nova; a que estava no meio de uma busca vê que ficou velha e não agenda outra.
+    let geracao = 0;
+    const volta = async (g: number) => {
       await buscar();
-      if (vivo) id = window.setTimeout(() => void volta(), aVista() ? VISIVEL_MS : ESCONDIDO_MS);
+      if (vivo && g === geracao) id = window.setTimeout(() => void volta(g), aVista() ? VISIVEL_MS : ESCONDIDO_MS);
     };
-    void volta();
+    const recomecar = () => {
+      window.clearTimeout(id);
+      void volta(++geracao);
+    };
+    recomecar();
     // Voltou para a página: busca na hora, sem esperar a volta.
     const aoVoltar = () => {
-      if (document.visibilityState === "visible") void buscar();
+      if (document.visibilityState === "visible") recomecar();
+    };
+    // Abriu a aba Conversa: escondida, a volta era de 20 s — a busca vem na hora (e marca como lidas, e o número da
+    // aba some), e daí em diante no ritmo de quem está olhando. Depois do desenho, para o chat já estar à vista.
+    const aoTrocarDeAba = (e: Event) => {
+      if ((e as CustomEvent<string>).detail === "conversa") window.setTimeout(recomecar, 0);
     };
     document.addEventListener("visibilitychange", aoVoltar);
+    window.addEventListener(EVENTO_DE_ABA, aoTrocarDeAba);
     return () => {
       vivo = false;
       window.clearTimeout(id);
       document.removeEventListener("visibilitychange", aoVoltar);
+      window.removeEventListener(EVENTO_DE_ABA, aoTrocarDeAba);
     };
   }, [buscar, aVista]);
 

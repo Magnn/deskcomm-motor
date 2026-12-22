@@ -216,6 +216,8 @@ export function AvisoDiario({ slug, ta, hora, convidarJa, premio = 0, destaque =
   };
 
   if (estado === "carregando" || estado === "sem_suporte") return null;
+  // No chat, "liberar nas configurações do navegador" seria um cartão fixo sobre o campo que ela não resolve dali.
+  if (noChat && estado === "bloqueado") return null;
   if (estado === "ligado") {
     if (noChat) return null;
     return (
