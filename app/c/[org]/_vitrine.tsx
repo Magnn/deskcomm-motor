@@ -39,7 +39,7 @@ function useFotoDaCarta(tema: TemaDaIlustracao | undefined, carta?: number): str
 /** A carta de verdade, inclinada como na mão. */
 function CartaReal({ foto, classe }: { foto: string; classe: string }) {
   return (
-    // eslint-disable-next-line @next/next/no-img-element -- link assinado do Storage, sem otimizador
+    // eslint-disable-next-line @next/next/no-img-element -- carta pela rota /carta da área, sem otimizador
     <img
       src={foto}
       alt=""

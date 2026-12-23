@@ -47,7 +47,7 @@ export function CatalogoDeGuias({
           className="group relative block aspect-[4/5] w-full overflow-hidden rounded-3xl border border-[#e7d9b8]/25 shadow-[0_24px_60px_-28px_rgba(0,0,0,0.95)] sm:aspect-[16/10]"
         >
           {guia.foto ? (
-            <img src={guia.foto} alt="" className="absolute inset-0 size-full object-cover object-top transition duration-700 group-hover:scale-[1.03] motion-reduce:transition-none" />
+            <img src={guia.foto} alt="" loading="lazy" className="absolute inset-0 size-full object-cover object-top transition duration-700 group-hover:scale-[1.03] motion-reduce:transition-none" />
           ) : (
             <Inicial nome={guia.nome} classe="absolute inset-0 text-[120px]" />
           )}
@@ -78,7 +78,7 @@ export function CatalogoDeGuias({
               data-testid="area-catalogo-guia"
             >
               {g.foto ? (
-                <img src={g.foto} alt="" className="absolute inset-0 size-full object-cover" />
+                <img src={g.foto} alt="" loading="lazy" className="absolute inset-0 size-full object-cover" />
               ) : (
                 <Inicial nome={g.nome} classe="absolute inset-0 text-[64px]" />
               )}

@@ -502,7 +502,7 @@ export function CartaDoDia({
             <VersoDaCarta />
             <span className="absolute inset-0 overflow-hidden rounded-2xl bg-[#0f231e] shadow-[0_14px_30px_-14px_rgba(11,46,38,0.8)] [backface-visibility:hidden] [transform:rotateY(180deg)]">
               {foto ? (
-                // eslint-disable-next-line @next/next/no-img-element -- URL assinada do Storage, sem otimizador
+                // eslint-disable-next-line @next/next/no-img-element -- carta pela rota /carta da área, sem otimizador
                 <img src={foto} alt={nome} className="size-full object-cover" />
               ) : (
                 <span className={`${SERIF} flex size-full items-center justify-center p-3 text-center text-lg text-[#f6f0e4]`}>{nome}</span>
