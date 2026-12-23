@@ -57,8 +57,8 @@ export function GrimorioDaArea({ cartas, tg }: { cartas: CartaNoGrimorio[]; tg: 
               data-testid="area-grimorio-carta"
             >
               {c.foto ? (
-                // eslint-disable-next-line @next/next/no-img-element -- foto da carta no storage da empresa (URL assinada)
-                <img src={c.foto} alt="" className="aspect-[2/3] w-full rounded-lg object-cover" />
+                // eslint-disable-next-line @next/next/no-img-element -- carta pela rota /carta da área, sem otimizador; lazy porque a aba começa escondida
+                <img src={c.foto} alt="" loading="lazy" className="aspect-[2/3] w-full rounded-lg object-cover" />
               ) : (
                 <span className="flex aspect-[2/3] w-full items-center justify-center rounded-lg bg-[#0f231e] text-2xl text-[#efe3c4]" aria-hidden>
                   ✦

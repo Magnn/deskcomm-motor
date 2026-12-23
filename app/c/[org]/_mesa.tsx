@@ -159,8 +159,8 @@ function Verso({ ativa = false, numero }: { ativa?: boolean; numero?: number }) 
 
 function Frente({ carta }: { carta: CartaNaMesa }) {
   if (carta.foto) {
-    // eslint-disable-next-line @next/next/no-img-element -- foto assinada do Storage da empresa
-    return <img src={carta.foto} alt={carta.nome} className="h-full w-full rounded-xl object-cover shadow-md" />;
+    // eslint-disable-next-line @next/next/no-img-element -- carta pela rota /carta da área, sem otimizador; lazy porque a aba começa escondida
+    return <img src={carta.foto} alt={carta.nome} loading="lazy" className="h-full w-full rounded-xl object-cover shadow-md" />;
   }
   return (
     <span className="flex h-full w-full flex-col items-center justify-center gap-1 rounded-xl border border-[#e7d9b8]/60 bg-[#e7d9b8]/[0.08] p-1 text-center shadow-md">
