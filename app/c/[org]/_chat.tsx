@@ -15,7 +15,7 @@ import { EVENTO_CONVERSA_ENVIADA } from "@/lib/area-do-cliente/ritual";
 import { ArrowLeft, ArrowUp, Camera, Check, CheckCheck, Copy, FileText, Mic, Pause, Play, Square, Trash2, TriangleAlert } from "@/components/area/icones";
 
 import type { MensagemDoChat } from "@/lib/area-do-cliente/chat";
-import { EVENTO_NAO_LIDAS, naoLidasNoApp, ondePedirEmailNoChat, temConversaDeAntes } from "@/lib/area-do-cliente/nao-lidas";
+import { EVENTO_NAO_LIDAS, naoLidasNoApp, ondePedirAvisoNoChat, ondePedirEmailNoChat, temConversaDeAntes } from "@/lib/area-do-cliente/nao-lidas";
 import { copyToClipboard } from "@/lib/clipboard";
 import { randomId } from "@/lib/random-id";
 
@@ -634,8 +634,8 @@ export function ChatDaArea({
   };
 
   const nome = guia.nome?.trim() || empresa;
-  // O pedido do aviso entra logo abaixo da última mensagem dela: é quando ela quer saber da resposta.
-  const ondePedirAviso = aviso ? mensagens.map((m) => m.de).lastIndexOf("voce") : -1;
+  // O pedido do aviso entra embaixo da última fala dela ou da última resposta que chegou pelo app (a que vier depois).
+  const ondePedirAviso = aviso ? ondePedirAvisoNoChat(mensagens) : -1;
   // Um pedido por vez: o de e-mail só depois de o aviso de resposta estar decidido (ligado, negado ou sem suporte).
   const avisoDecidido = React.useSyncExternalStore(
     semAssinatura,
