@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { conferirComprovante } from "@/lib/pagamentos/comprovante-pix";
-import { ocrDoPdf, textoDoComprovantePorOcr } from "./ocr-do-comprovante";
+import { ocrDoPdf, textoDeReservaDoOcr, textoDoComprovantePorOcr } from "./ocr-do-comprovante";
 
 // Texto como o Tesseract devolve de um comprovante do Nubank (30/11/2026, Cris: R$ 130).
 const OCR = `Comprovante de transferência
@@ -47,5 +47,42 @@ describe("textoDoComprovantePorOcr", () => {
 describe("ocrDoPdf", () => {
   it("arquivo que não é PDF (ou sem o poppler instalado) devolve null, nunca lança — a visão segue", async () => {
     expect(await ocrDoPdf(Buffer.from("não sou um pdf"))).toBeNull();
+  });
+});
+
+// Texto real do Tesseract em 23/12/2026 (nomes trocados): a visão estava sem cota e estas leituras foram descartadas.
+const PAGBANK =
+  "Comprovante de envio de Pix 23/12/2026 às 16:05:06 Valor da transferência R$ 130,00 Tipo de transferência Pix Código da transação Pix EO8561701202612231904 8DAAB5SAAOSR Forma de pagamento Saldo da conta De FULANA DE TAL Para ARCANUM | D LTDA CNPJ 62.917.956/0001-00";
+const CAIXA =
+  "Pix Enviado R$ 130,00 Efetivada Recebedor: ARCANUMIDLÍTDA 23/12/2026às 18:02:20 EO0036030520267122321011a0aaa0a000 BPPIPS.A. 62.917.956/0001-00";
+
+describe("textoDeReservaDoOcr", () => {
+  it.each([
+    ["PagBank", PAGBANK, "2026-12-23T19:05:00.000Z"],
+    ["Caixa", CAIXA, "2026-12-23T21:02:00.000Z"],
+  ])("⭐ %s com o ID mal lido: a conferência aceita pela data, hora e valor cobrado", (_banco, ocr, pagoEm) => {
+    expect(textoDoComprovantePorOcr(ocr)).toBeNull();
+    const r = conferirComprovante({
+      texto: textoDeReservaDoOcr(ocr)!,
+      chave: { holder: "Arcanum Imperium Digital", key: "62917956000100" } as never,
+      cobrancas: [{ valorCents: 13000, quantidade: 1, nome: null, enviadaEm: new Date("2026-12-23T18:50:00Z") }],
+      extras: [],
+      valoresDoPrincipal: [13000],
+      agora: new Date("2026-12-23T21:10:00Z"),
+    });
+    expect(r).toMatchObject({ tipo: "confere_principal", valorCents: 13000 });
+    expect((r as { pagoEm: Date }).pagoEm.toISOString()).toBe(pagoEm);
+  });
+
+  it("sem data e hora, com dois valores ou foto comum: não serve de reserva", () => {
+    expect(textoDeReservaDoOcr("Pix enviado R$ 130,00")).toBeNull();
+    expect(textoDeReservaDoOcr(`${PAGBANK} Tarifa R$ 2,50`)).toBeNull();
+    expect(textoDeReservaDoOcr("cardápio 23/12/2026 às 16:05 R$ 130,00")).toBeNull();
+    expect(textoDeReservaDoOcr(null)).toBeNull();
+  });
+
+  it("⭐ ID que quebra no primeiro dígito da data é juntado (Nubank, 23/12/2026)", () => {
+    const nu = "Comprovante de transferência 23 DEZ 2026 - 18:34:56 Valor R$ 50,00 1D da transação: E182361202 02612232134s0000aa0000 Estamos aqui";
+    expect(textoDoComprovantePorOcr(nu)).not.toBeNull();
   });
 });

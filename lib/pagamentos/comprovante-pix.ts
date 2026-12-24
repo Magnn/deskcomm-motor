@@ -40,9 +40,9 @@ const ID_INTEIRO = /^E[0-9A-Z]{8}(\d{12})[0-9A-Za-z]{11}$/;
 const ID_CORTADO = /\bE[0-9A-Z]{8}(\d{12})[0-9A-Za-z]{4,10}\b/;
 /**
  * Começo de ID seguido de pedaços que levam dígito, separados por espaço, quebra de linha ou " / ". O primeiro pedaço
- * pode parar no meio da data: o OCR quebra onde a tela quebra ("E1823612020261130 1217s007c9cae53", 30/11/2026).
+ * pode parar no meio da data: o OCR quebra onde a tela quebra ("E1823612020261130 1217s007c9cae53", 30/11/2026; "E182361202 0261223…", 23/12/2026).
  */
-const ID_EM_PEDACOS = /\bE[0-9A-Z]{8}\d{4,12}[0-9A-Za-z]*(?:[ \t]*[\n/]?[ \t]*(?=[0-9A-Za-z]*\d)[0-9A-Za-z]+)+/g;
+const ID_EM_PEDACOS = /\bE[0-9A-Z]{8}\d{1,12}[0-9A-Za-z]*(?:[ \t]*[\n/]?[ \t]*(?=[0-9A-Za-z]*\d)[0-9A-Za-z]+)+/g;
 
 /**
  * O ID do Pix no texto, inteiro ou quebrado em pedaços pela transcrição ("E0036…221281 / 635bc5c11", Caixa, 22/11/2026).
