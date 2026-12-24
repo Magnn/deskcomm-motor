@@ -16,6 +16,7 @@ import type { CeuDoNascimento } from "@/lib/area-do-cliente/ceu";
 import type { MensagemDoChat } from "@/lib/area-do-cliente/chat";
 import type { PassoDoRitual } from "@/lib/area-do-cliente/ritual";
 import type { PrimeiraSemana } from "@/lib/area-do-cliente/primeira-semana";
+import type { TipoDeSinal } from "@/lib/area-do-cliente/sinais";
 import { blocosDoHoje, type BlocoDoHoje, type DestaqueDeHoje } from "@/lib/area-do-cliente/hoje";
 import { faseDaLua } from "@/lib/area-do-cliente/lua";
 import { PERGUNTAS_DO_FOCO, type Foco } from "@/lib/area-do-cliente/perfil";
@@ -45,7 +46,7 @@ import { PrimeiraSemanaNaArea, type TextosDaPrimeiraSemana } from "./_primeira-s
 import { AppNoCelular, InstalarApp, type TextosDoInstalar } from "./_app-no-celular";
 import { CarteiraDeCreditos, type CarteiraInicial, type TextosDaCarteira } from "./_carteira";
 import { CirculoDoCliente } from "./_circulo";
-import { EntradaDaArea, type TextosDaEntrada } from "./_entrada";
+import { EntradaDaArea, EntradaDepoisDaCarta, type TextosDaEntrada } from "./_entrada";
 import { GrimorioDaArea, type CartaNoGrimorio, type TextosDoGrimorio } from "./_grimorio";
 import { LuaDoMes, type TextosDaLuaDoMes } from "./_lua-do-mes";
 import { EtapaDeHoje, EtapasDaArea, LinhasDoTempo, type TextosDasEtapas } from "./_etapas";
@@ -302,6 +303,16 @@ export interface VistaDaAreaProps {
   analise?: AnaliseDaArea | null;
   /** O teste do início enxuto (`naProvaDoInicioEnxuto`): o céu numa linha e uma coisa em evidência depois do ritual. */
   inicioEnxuto?: boolean;
+  /**
+   * O HOJE REDESENHADO (`config.hoje_redesenhado`, estudo de 22/12/2026, itens 8 a 15). Desligado, o Hoje é o de sempre.
+   * Ligado: o céu numa linha, a resposta não lida no alto (`respostaNaoLida`) ou a carta antes da linha 1·2·3, a conversa
+   * sem "Opcional", as três perguntas depois da carta, o fim com uma frase sobre ela e o laço para amanhã, a primeira
+   * semana com "Você entrou" marcado, os sinais em ordem de uso (`ordemDosSinais`) e a manhã fora da prateleira para quem
+   * não tem o plano (gerava 3 histórias em 30 dias como convite).
+   */
+  redesenho?: boolean;
+  respostaNaoLida?: { texto: string } | null;
+  ordemDosSinais?: readonly TipoDeSinal[];
 }
 
 /** "tempo de agir…" → "Tempo de agir…": a frase da lua perde o começo ("Lua crescente:") e não pode começar em minúscula. */
@@ -386,7 +397,7 @@ export function VistaDaArea(p: VistaDaAreaProps) {
           <p className={`${SERIF} mt-3 max-w-[24rem] text-[21px] italic leading-snug text-[#efe6d6]`} data-testid="area-frase-do-dia">
             “{p.hojeTela.frase}”
           </p>
-          {p.inicioEnxuto ? (
+          {p.inicioEnxuto || p.redesenho ? (
             // O INÍCIO ENXUTO: número, lua e signo numa linha só, que abre para os três textos. Eram três caixas
             // disputando o topo com a carta, que é o herói.
             <details className="mt-5 min-w-0 rounded-2xl border border-white/10 bg-[#103a30]/70 p-3" data-testid="area-resumo-do-dia">
@@ -480,6 +491,21 @@ export function VistaDaArea(p: VistaDaAreaProps) {
       </header>
 
       <div className="relative mx-auto -mt-16 max-w-xl space-y-5 px-4">
+        {/* Hoje redesenhado: com resposta esperando, a primeira ação é ler. A área já abre na Conversa nesse caso; isto cobre quem volta ao Hoje. */}
+        {p.redesenho && p.respostaNaoLida ? (
+          <section className={CARTAO_NOTURNO} data-testid="area-resposta-nao-lida">
+            <p className={SOBRETITULO_NOTURNO}>{p.tr.respondeu.replace("{guia}", p.guia.nome?.trim() || titulo)}</p>
+            <p className={`${SERIF} mt-2 line-clamp-3 whitespace-pre-line text-[19px] leading-snug text-[#f2eadb]`}>{p.respostaNaoLida.texto}</p>
+            <BotaoIrParaAba
+              aba="conversa"
+              className="mt-4 inline-flex h-12 w-full items-center justify-center gap-2 rounded-full text-[15px] font-semibold"
+              style={{ background: "#e7d9b8", color: "#0f231e" }}
+            >
+              <MessageCircle className="size-4" aria-hidden />
+              {p.tr.conversar}
+            </BotaoIrParaAba>
+          </section>
+        ) : null}
         {p.hojeTela.destaque === "aniversario" ? (
           <section className={`${CARTAO} text-center`} data-testid="area-feliz-aniversario">
             <p className={SOBRETITULO}>✦ ✦ ✦</p>
@@ -506,6 +532,7 @@ export function VistaDaArea(p: VistaDaAreaProps) {
           inicial={p.ritual.passos}
           nomeDaGuia={p.guia.nome?.trim() || titulo}
           tr={p.tr}
+          redesenho={p.redesenho ? { fimSobreEla: p.carta ? p.tr.fimCarta.replace("{carta}", p.carta.nome) : null } : undefined}
           carta={
             p.carta ? (
               <CartaDoDia
@@ -544,7 +571,7 @@ export function VistaDaArea(p: VistaDaAreaProps) {
           <AvisoDiario slug={slug} ta={p.ta} hora={p.avisos.hora} convidarJa={p.avisos.convidarJa} premio={p.avisos.premio} destaque ti={p.ti} />
         ) : null}
 
-        {p.primeiraSemana ? <PrimeiraSemanaNaArea s={p.primeiraSemana} guia={p.guia.nome?.trim() || titulo} tx={p.tps} /> : null}
+        {p.primeiraSemana ? <PrimeiraSemanaNaArea s={p.primeiraSemana} guia={p.guia.nome?.trim() || titulo} tx={p.tps} entradaMarcada={p.redesenho} /> : null}
 
         {/* Na primeira semana a jornada já conta os dias: a sequência volta no último dia dela (é quando o presente de 7 pode sair). */}
         {p.sequencia && p.carta && !(p.primeiraSemana && p.primeiraSemana.dia < p.primeiraSemana.total) ? (
@@ -586,7 +613,7 @@ export function VistaDaArea(p: VistaDaAreaProps) {
             ) : null,
             // Sinais dele: o que a outra pessoa fez hoje, num toque, e o termômetro (0990).
             sinais:
-            p.sinais ? <SinaisDele slug={slug} cor={cor} tx={tx} ts={p.tsinais} /> : null,
+            p.sinais ? <SinaisDele slug={slug} cor={cor} tx={tx} ts={p.tsinais} ordem={p.redesenho ? p.ordemDosSinais : undefined} /> : null,
             // A lembrança (sem culpa): a última pergunta que ela fez às cartas, e o convite a contar como foi.
             lembranca:
             p.hojeTela.destaque === "lembranca" && p.hojeTela.lembranca ? (
@@ -651,7 +678,8 @@ export function VistaDaArea(p: VistaDaAreaProps) {
                       caixa: <MeditacaoDaSemana m={p.meditacao} tx={p.tmd} />,
                     }
                   : null,
-                p.manha
+                // Hoje redesenhado: o convite da manhã sai da prateleira (3 histórias em 30 dias); quem tem o plano segue vendo a dela.
+                p.manha && !(p.redesenho && p.manha === "convite")
                   ? {
                       chave: "manha",
                       titulo: p.tmanha.sobretitulo,
@@ -693,7 +721,7 @@ export function VistaDaArea(p: VistaDaAreaProps) {
             recado: Boolean(recado),
             sinais: Boolean(p.sinais),
             lembranca: p.hojeTela.destaque === "lembranca" && Boolean(p.hojeTela.lembranca),
-            convites: Boolean((p.mesa && p.hojeTela.destaque === "mesa") || p.meditacao || p.manha),
+            convites: Boolean((p.mesa && p.hojeTela.destaque === "mesa") || p.meditacao || (p.manha && !(p.redesenho && p.manha === "convite"))),
             vela: true,
           });
           return (
@@ -1196,7 +1224,14 @@ export function VistaDaArea(p: VistaDaAreaProps) {
       {p.analise ? <AnaliseNaArea a={p.analise} /> : null}
       {/* Quem chega do quiz com a leitura (`?leitura=`) lê primeiro; as 3 perguntas ficam para a próxima visita. */}
       {!p.perfil.feito && !p.leituraAberta ? (
-        <EntradaDaArea slug={slug} nome={dados.contato.primeiroNome} jaSabeONascimento={Boolean(dados.contato.nascimento)} tx={tx} te={p.tp} />
+        // Hoje redesenhado: com a carta ainda virada, as perguntas esperam ela ler a carta (`EntradaDepoisDaCarta`).
+        p.redesenho && p.carta && !p.ritual.cartaJaRevelada ? (
+          <EntradaDepoisDaCarta>
+            <EntradaDaArea slug={slug} nome={dados.contato.primeiroNome} jaSabeONascimento={Boolean(dados.contato.nascimento)} tx={tx} te={p.tp} />
+          </EntradaDepoisDaCarta>
+        ) : (
+          <EntradaDaArea slug={slug} nome={dados.contato.primeiroNome} jaSabeONascimento={Boolean(dados.contato.nascimento)} tx={tx} te={p.tp} />
+        )
       ) : null}
     </main>
   );

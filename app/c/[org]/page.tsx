@@ -37,6 +37,7 @@ import { numeroDoDia } from "@/lib/area-do-cliente/numero-do-dia";
 import { ehSigno, horoscopoDoDia } from "@/lib/area-do-cliente/horoscopo";
 import { gracasRecebidas, velaAberta } from "@/lib/area-do-cliente/intencao-servidor";
 import { primeiraSemana } from "@/lib/area-do-cliente/primeira-semana";
+import { respostaNaoLida, sinaisEmOrdemDeUso } from "@/lib/area-do-cliente/hoje-redesenhado";
 import { naProvaDaManha, temAManha } from "@/lib/area-do-cliente/manha";
 import { resumoDaLuaDoMes, temLuaDoMes } from "@/lib/area-do-cliente/lua-do-mes";
 import { ehFoco, type Foco } from "@/lib/area-do-cliente/perfil";
@@ -455,9 +456,32 @@ export default async function AreaDoCliente({ params, searchParams }: Props) {
     ? await Promise.all([sonhosDoContato(admin, org.id, sessao.contactId), sonhosHoje(admin, { id: org.id, fuso: org.fuso }, sessao.contactId)])
     : [[], 0];
 
+  // O Hoje redesenhado (estudo de 22/12/2026, itens 8 a 15): desligado até a leitura do A/B do Hoje.
+  const redesenho = org.config.hoje_redesenhado === true;
+  // Os sinais mais marcados na empresa nos últimos 90 dias vão à frente. Só o tipo, de todas: a tela não sabe de quem é.
+  // shortcut: lê até 5.000 linhas e conta aqui — sobra com dezenas por mês; com milhares, contar no banco (group by).
+  const ordemDosSinais =
+    redesenho && org.config.carta_do_dia
+      ? sinaisEmOrdemDeUso(
+          (
+            (
+              await admin
+                .from("area_sinais")
+                .select("tipo")
+                .eq("organization_id", org.id)
+                .gte("created_at", new Date(agora.getTime() - 90 * 86_400_000).toISOString())
+                .limit(5000)
+            ).data ?? []
+          ).map((r) => String(r.tipo)),
+        )
+      : undefined;
+
   return (
     <VistaDaArea
       idioma={idioma}
+      redesenho={redesenho}
+      respostaNaoLida={redesenho ? respostaNaoLida(chat) : null}
+      ordemDosSinais={ordemDosSinais}
       memoria={memoria}
       inicioEnxuto={naProvaDoInicioEnxuto(sessao.contactId)}
       avisoPrimeiro={naProvaDoAvisoPrimeiro(sessao.contactId)}
@@ -735,6 +759,7 @@ export default async function AreaDoCliente({ params, searchParams }: Props) {
                 organizacao: org.slug,
                 idioma,
                 inicio_enxuto: naProvaDoInicioEnxuto(sessao.contactId),
+                hoje_redesenhado: redesenho,
                 comprou: dados.compras.some((c) => !c.estornada),
                 no_plano: noPlano,
                 no_circulo: noCirculo,

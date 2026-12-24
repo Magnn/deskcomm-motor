@@ -19,6 +19,8 @@ export interface TextosDaPrimeiraSemana {
   /** "Sua primeira semana · Dia {n} de {total}" */
   sobretitulo: string;
   feito: string;
+  /** "Você entrou": o passo que já vem marcado no Hoje redesenhado. */
+  entrou: string;
   /** "Amanhã: {passo}" */
   amanha: string;
   fazerAgora: string;
@@ -42,7 +44,21 @@ function irAoBloco(testId: string) {
 
 const BOTAO_DO_PASSO = "mt-4 inline-flex h-12 items-center justify-center rounded-full bg-[#e7d9b8] px-6 text-[16px] font-semibold text-[#0f231e] transition active:scale-[0.98]";
 
-export function PrimeiraSemanaNaArea({ s, guia, tx }: { s: PrimeiraSemana; guia: string; tx: TextosDaPrimeiraSemana }) {
+export function PrimeiraSemanaNaArea({
+  s,
+  guia,
+  tx,
+  entradaMarcada = false,
+}: {
+  s: PrimeiraSemana;
+  guia: string;
+  tx: TextosDaPrimeiraSemana;
+  /**
+   * Hoje redesenhado: a barra começa com "Você entrou" já preenchido. Com dois carimbos dados num cartão de fidelidade,
+   * 34% completaram contra 19% (Nunes e Drèze, 2006). Entrar é verdade, não carimbo de graça.
+   */
+  entradaMarcada?: boolean;
+}) {
   const g = (x: string) => x.replaceAll("{guia}", guia);
   const hoje = tx.passos[s.deHoje.passo];
   const aba = ABA[s.deHoje.passo];
@@ -57,7 +73,14 @@ export function PrimeiraSemanaNaArea({ s, guia, tx }: { s: PrimeiraSemana; guia:
   return (
     <section className={CARTAO} data-testid="area-primeira-semana">
       <p className={SOBRETITULO}>{tx.sobretitulo.replace("{n}", String(s.dia)).replace("{total}", String(s.total))}</p>
+      {entradaMarcada ? (
+        <p className="mt-2 inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#8fd6a8]" data-testid="area-primeira-semana-entrou">
+          <Check className="size-3.5" aria-hidden />
+          {tx.entrou}
+        </p>
+      ) : null}
       <ol className="mt-3 flex gap-1.5" aria-hidden>
+        {entradaMarcada ? <li className="h-1.5 flex-1 rounded-full bg-[#e7d9b8]" /> : null}
         {s.passos.map((x, i) => (
           <li key={x.passo} className={`h-1.5 flex-1 rounded-full ${x.feito ? "bg-[#e7d9b8]" : i === s.dia - 1 ? "bg-[#e7d9b8]/40" : "bg-white/10"}`} />
         ))}

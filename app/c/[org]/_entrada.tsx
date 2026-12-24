@@ -17,6 +17,7 @@ import { Sparkles } from "@/components/area/icones";
 
 import type { CeuDoNascimento } from "@/lib/area-do-cliente/ceu";
 import { FOCOS, type Foco } from "@/lib/area-do-cliente/perfil";
+import { EVENTO_CARTA_LIDA } from "@/lib/area-do-cliente/ritual";
 
 import { postarJson } from "./_circulo";
 import { type TextosDaArea } from "./_client";
@@ -234,4 +235,19 @@ export function EntradaDaArea({
       </div>
     </div>
   );
+}
+
+/**
+ * HOJE REDESENHADO (item 10 do estudo de 22/12/2026): as três perguntas depois da primeira carta, como continuação, e não
+ * antes de qualquer valor ("mais um cadastro"). Aparece quando ela segue da carta ("Continuar", `EVENTO_CARTA_LIDA`);
+ * quem não segue vê as perguntas na próxima visita, com a carta já revelada.
+ */
+export function EntradaDepoisDaCarta({ children }: { children: React.ReactNode }) {
+  const [lida, setLida] = React.useState(false);
+  React.useEffect(() => {
+    const aoLer = () => setLida(true);
+    window.addEventListener(EVENTO_CARTA_LIDA, aoLer);
+    return () => window.removeEventListener(EVENTO_CARTA_LIDA, aoLer);
+  }, []);
+  return lida ? children : null;
 }

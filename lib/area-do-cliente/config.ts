@@ -61,6 +61,14 @@ export const configDaAreaSchema = z.strictObject({
    */
   carta_do_dia: z.boolean().optional(),
   /**
+   * O HOJE REDESENHADO (estudo de 22/12/2026, itens 8 a 15): uma ação só na primeira tela (a resposta não lida ou a
+   * carta, sem nada por cima), a conversa sem o "Opcional", as três perguntas depois da primeira carta, o fim da
+   * visita com um laço para amanhã, a primeira semana com o primeiro passo já marcado, os sinais mais marcados
+   * primeiro e a manhã fora da prateleira para quem não tem o plano. Ausente = desligado: liga depois de ler o A/B
+   * do Hoje (#837/#847/#850).
+   */
+  hoje_redesenhado: z.boolean().optional(),
+  /**
    * O WHATSAPP QUE COBRA VAI PARA O APP (22/12/2026, pedido do dono: "mensagem cobrada não pode mais ser enviada").
    * Ligado: quando o canal passa a cobrar cada mensagem desta conversa (o provedor carimbou `billing_type = 'regular'`,
    * ver `economia-de-mensagem-cobrada.ts`), a resposta fica no chat do app e pelo canal sai só o aviso com o link
