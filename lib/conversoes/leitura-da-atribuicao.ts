@@ -21,6 +21,8 @@ export interface AtribuicaoParaEnvio {
   /** `ad_source_id` — o `ctwa_clid`, o clique que abriu a conversa. */
   cliqueDeOrigem: string;
   telefone: string | null;
+  /** O anúncio do clique de mensageria: a campanha dele decide o destino da venda (`destinoDaConversaoMeta`). */
+  adId?: string;
   /**
    * O clique é da PÁGINA (`fbclid`/`_fbc`), não de mensageria. A venda vai para o pixel do site mesmo que a conversa
    * tenha passado por um número oficial: `fbclid` no lugar do `ctwa_clid` é recusado (medido em 19–20/11/2026, três
@@ -72,7 +74,11 @@ export async function lerAtribuicao(
       : {};
 
   const telefone = linha.phone_number ? linha.phone_number.replace(/\D/g, "") || null : null;
-  const clique = typeof meta.ad_source_id === "string" ? meta.ad_source_id.trim() : "";
+  // O clique MAIS RECENTE manda no envio: quem voltou por outro anúncio comprou por ele, e o clique antigo já saiu da
+  // janela da Meta. O primeiro toque segue nas chaves de sempre, para a origem e os relatórios.
+  const ultimo = meta.ad_last && typeof meta.ad_last === "object" ? (meta.ad_last as Record<string, unknown>) : null;
+  const toque = typeof ultimo?.ad_source_id === "string" && ultimo.ad_source_id.trim() ? ultimo : meta;
+  const clique = typeof toque.ad_source_id === "string" ? toque.ad_source_id.trim() : "";
   // QUEM VEIO PELA PÁGINA DE UM ANÚNCIO DA META: o contato nasce com `origem: site` e o `fbclid` que o anúncio pôs no
   // endereço, sem `ad_source_id` (não houve referral de mensageria). É clique da Meta do mesmo jeito — e a venda vai
   // para o pixel do site, com `fbc`/`fbp`/IP/navegador do clique (`destinoDaConversaoMeta`). Medido em 20/10/2026: as
@@ -103,14 +109,16 @@ export async function lerAtribuicao(
   // Plataforma que não está no vocabulário significa dado gravado por uma versão
   // futura (ou corrompido). Recusar explicitamente é melhor que assumir a Meta e
   // reportar a venda na conta errada.
-  if (!ehPlataformaConhecida(meta.ad_platform)) {
+  if (!ehPlataformaConhecida(toque.ad_platform)) {
     return { temAtribuicao: false, motivo: "plataforma_desconhecida" };
   }
 
+  const adId = typeof toque.ad_id === "string" ? toque.ad_id.trim() : "";
   return {
     temAtribuicao: true,
     atribuicao: {
-      plataforma: meta.ad_platform,
+      ...(adId ? { adId } : {}),
+      plataforma: toque.ad_platform,
       cliqueDeOrigem: clique,
       // Só dígitos: a plataforma exige E.164 sem `+` nem separadores ANTES do
       // hash. Normalizar depois do hash seria tarde — o hash já estaria errado.

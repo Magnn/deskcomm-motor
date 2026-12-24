@@ -34,7 +34,7 @@ describe("transporteMeta", () => {
 
   it("só confirma com events_received e preserva o recibo sem expor o token", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => Response.json({ events_received: 1, fbtrace_id: "trace-123", messages: [] })));
-    expect(await transporteMeta.enviar(CRED, BASE)).toEqual({ tipo: "ok", detalhe: "Meta: 1 evento recebido; trace trace-123" });
+    expect(await transporteMeta.enviar(CRED, BASE)).toEqual({ tipo: "ok", detalhe: "Meta: 1 evento recebido no conjunto do número; trace trace-123" });
   });
 
   it.each(["{}", '{"events_received":0}', '{"events_received":"1"}', "<html>gateway</html>", "null"])(
