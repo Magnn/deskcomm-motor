@@ -44,6 +44,7 @@ import {
   type Termometro,
   type TipoDeSinal,
 } from "@/lib/area-do-cliente/sinais";
+import { SINAIS_A_VISTA } from "@/lib/area-do-cliente/hoje-redesenhado";
 
 import { BotaoIrParaAba } from "./_abas";
 
@@ -99,6 +100,8 @@ export interface TextosDosSinais {
   /** "há {n} dias" */
   haDias: string;
   aviso: string;
+  /** "Outro sinal": abre os sinais que não estão à vista (Hoje redesenhado). */
+  outroSinal: string;
   /** O rótulo de cada sinal, já traduzido. */
   rotulos: Record<TipoDeSinal, string>;
   /** "E você, como ficou com isso?" */
@@ -118,7 +121,23 @@ interface Dados {
 
 const COR_DA_FAIXA: Record<FaixaDoTermometro, string> = { frio: "#7aa7ff", morno: "#c9b36b", aquecendo: "#f0a35e", quente: "#ff6b8b" };
 
-export function SinaisDele({ slug, cor, tx, ts }: { slug: string; cor: string; tx: TextosDaArea; ts: TextosDosSinais }) {
+export function SinaisDele({
+  slug,
+  cor,
+  tx,
+  ts,
+  ordem,
+}: {
+  slug: string;
+  cor: string;
+  tx: TextosDaArea;
+  ts: TextosDosSinais;
+  /** O Hoje redesenhado: os sinais em ordem de uso, os primeiros `SINAIS_A_VISTA` à vista e o resto em "outro sinal". */
+  ordem?: readonly TipoDeSinal[];
+}) {
+  const [todos, setTodos] = React.useState(false);
+  const aVista = ordem && !todos ? ordem.slice(0, SINAIS_A_VISTA) : (ordem ?? TIPOS_DE_SINAL);
+  const escondidos = (ordem ?? TIPOS_DE_SINAL).length - aVista.length;
   const [dados, setDados] = React.useState<Dados | null>(null);
   const [enviando, setEnviando] = React.useState<TipoDeSinal | null>(null);
   const [erro, setErro] = React.useState<string | null>(null);
@@ -188,7 +207,7 @@ export function SinaisDele({ slug, cor, tx, ts }: { slug: string; cor: string; t
       ) : null}
 
       <div className="mt-4 grid grid-cols-2 gap-2">
-        {TIPOS_DE_SINAL.map((tipo) => (
+        {aVista.map((tipo) => (
           <button
             key={tipo}
             type="button"
@@ -201,6 +220,16 @@ export function SinaisDele({ slug, cor, tx, ts }: { slug: string; cor: string; t
             <span>{ts.rotulos[tipo]}</span>
           </button>
         ))}
+        {escondidos > 0 ? (
+          <button
+            type="button"
+            onClick={() => setTodos(true)}
+            className="flex min-h-11 items-center justify-center rounded-2xl px-3 py-2 text-[14px] font-semibold text-[#e7d9b8] ring-1 ring-[#e7d9b8]/30 transition hover:bg-white/5"
+            data-testid="area-sinal-outro"
+          >
+            {ts.outroSinal}
+          </button>
+        ) : null}
       </div>
       {erro ? <p className={`mt-2 ${DETALHE}`}>{erro}</p> : null}
 

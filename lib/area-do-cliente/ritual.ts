@@ -13,6 +13,8 @@ export type PassoDoRitual = "carta" | "diario" | "conversa";
 export const EVENTO_CARTA_REVELADA = "area-carta-revelada";
 export const EVENTO_DIARIO_SALVO = "area-diario-salvo";
 export const EVENTO_CONVERSA_ENVIADA = "area-conversa-enviada";
+/** Ela leu a carta e seguiu ("Continuar"): é a deixa das três perguntas da entrada no Hoje redesenhado. */
+export const EVENTO_CARTA_LIDA = "area-carta-lida";
 
 /** A conversa é um convite opcional: concluir o ritual nunca exige iniciar um atendimento. */
 export function progressoDoRitual(passos: ReadonlyArray<{ passo: PassoDoRitual; feito: boolean }>) {

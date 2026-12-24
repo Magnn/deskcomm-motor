@@ -1596,4 +1596,8 @@ export const AREA_FR: Record<string, string> = {
   "Você recebe o seu link de entrada na conversa, sem senha.": "Vous recevez votre lien d'accès dans la conversation, sans mot de passe.",
   "Quero entrar na minha área do {nome}": "Je veux entrer dans mon espace {nome}",
   "Ou entre com o seu e-mail": "Ou entrez avec votre e-mail",
+  "Hoje a sua carta foi {carta}.": "Aujourd'hui, ta carte était {carta}.",
+  "{guia} te respondeu.": "{guia} t'a répondu.",
+  "Outro sinal": "Autre signe",
+  "Você entrou": "Tu es là",
 };

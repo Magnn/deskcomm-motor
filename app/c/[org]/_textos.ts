@@ -257,6 +257,7 @@ export function textosDaPrimeiraSemana(t: (s: string) => string): TextosDaPrimei
   return {
     sobretitulo: t("Sua primeira semana · Dia {n} de {total}"),
     feito: t("Feito"),
+    entrou: t("Você entrou"),
     amanha: t("Amanhã: {passo}"),
     fazerAgora: t("Fazer agora"),
     completaTitulo: t("Você completou a sua primeira semana"),
@@ -433,6 +434,8 @@ export function textosDoRitual(t: (s: string) => string): TextosDoRitual {
     opcional: t("Opcional"),
     noSeuRitmo: t("Um momento seu. No seu ritmo."),
     passoConcluido: t("Mais um momento guardado"),
+    fimCarta: t("Hoje a sua carta foi {carta}."),
+    respondeu: t("{guia} te respondeu."),
   };
 }
 
@@ -574,6 +577,7 @@ export function textosDosSinais(t: (s: string) => string): TextosDosSinais {
     caindo: t("Caindo"),
     estavel: t("Estável"),
     semSinais: t("Marque o primeiro sinal e o termômetro aparece."),
+    outroSinal: t("Outro sinal"),
     ultimos: t("Últimos sinais"),
     hoje: t("hoje"),
     ontem: t("ontem"),

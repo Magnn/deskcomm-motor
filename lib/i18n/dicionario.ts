@@ -17422,6 +17422,13 @@ export const DICIONARIO: Traducoes = {
   "Não muda com o período escolhido acima. A recompra mostra o que aconteceu, não o que o app causou: isso só um grupo de controle mostra.": {
     es: "No cambia con el período elegido arriba. La recompra muestra lo que pasó, no lo que causó la app: eso solo lo muestra un grupo de control.",
   },
+  // Hoje redesenhado (itens 8 a 15 do estudo de 22/12/2026).
+  "Hoje a sua carta foi {carta}.": { es: "Hoy tu carta fue {carta}." },
+  "{guia} te respondeu.": { es: "{guia} te respondió." },
+  "Outro sinal": { es: "Otra señal" },
+  "Você entrou": { es: "Entraste" },
+  "Tela Hoje redesenhada": { es: "Pantalla Hoy rediseñada" },
+  "Uma ação só na primeira tela, as três perguntas depois da primeira carta, o fim da visita com um laço para amanhã e os sinais mais marcados primeiro.": { es: "Una sola acción en la primera pantalla, las tres preguntas después de la primera carta, el final de la visita con un lazo para mañana y las señales más marcadas primero." },
 };
 
 /**

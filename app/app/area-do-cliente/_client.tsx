@@ -886,6 +886,7 @@ function AbaConfig({ inicial, numeros }: { inicial: ConfigDaArea; numeros: Array
   const [cartaDoDia, setCartaDoDia] = useState(inicial.carta_do_dia ?? false);
   const [soAppQuandoCobrado, setSoAppQuandoCobrado] = useState(inicial.so_app_quando_cobrado ?? false);
   const [catalogoWhatsapp, setCatalogoWhatsapp] = useState(inicial.catalogo_whatsapp ?? true);
+  const [hojeRedesenhado, setHojeRedesenhado] = useState(inicial.hoje_redesenhado ?? false);
   const [circuloAtivo, setCirculoAtivo] = useState(inicial.circulo?.ativo ?? false);
   const [planoAtivo, setPlanoAtivo] = useState(inicial.plano_semanal?.ativo ?? false);
   const [planoNome, setPlanoNome] = useState(inicial.plano_semanal?.nome ?? "Plano da Semana");
@@ -953,6 +954,7 @@ function AbaConfig({ inicial, numeros }: { inicial: ConfigDaArea; numeros: Array
         carta_do_dia: cartaDoDia,
         so_app_quando_cobrado: soAppQuandoCobrado,
         catalogo_whatsapp: catalogoWhatsapp,
+        hoje_redesenhado: hojeRedesenhado,
         presente: { ativo: presenteAtivo, preco_cents: centavos(presentePreco, 1700) },
         ano_pessoal: { ativo: anoAtivo, preco_cents: centavos(anoPreco, 4700) },
         simpatias: { ativo: simpatiasAtivas, preco_feita_cents: centavos(simpatiaPreco, 2700), so_assinantes: simpatiasSoAssinantes },
@@ -1099,6 +1101,15 @@ function AbaConfig({ inicial, numeros }: { inicial: ConfigDaArea; numeros: Array
           <p className="text-xs text-muted-foreground">{t("Mostra um cartão por número ativo, com o nome e a foto do perfil. Desligue se forem números da mesma guia.")}</p>
         </div>
         <Switch id="area-catalogo-whatsapp" checked={catalogoWhatsapp} onCheckedChange={setCatalogoWhatsapp} />
+      </div>
+      <div className="flex items-center justify-between">
+        <div>
+          <Label htmlFor="area-hoje-redesenhado">{t("Tela Hoje redesenhada")}</Label>
+          <p className="text-xs text-muted-foreground">
+            {t("Uma ação só na primeira tela, as três perguntas depois da primeira carta, o fim da visita com um laço para amanhã e os sinais mais marcados primeiro.")}
+          </p>
+        </div>
+        <Switch id="area-hoje-redesenhado" checked={hojeRedesenhado} onCheckedChange={setHojeRedesenhado} />
       </div>
       {catalogoWhatsapp && numeros.length > 0 ? (
         <div className="space-y-3 rounded-md border border-border p-3" data-testid="area-perfis-das-guias">
