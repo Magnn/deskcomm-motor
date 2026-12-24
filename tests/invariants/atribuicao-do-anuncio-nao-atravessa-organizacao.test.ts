@@ -58,7 +58,7 @@ beforeAll(() => {
   sql(`
     update public.contacts
        set source = 'manual',
-           source_metadata = coalesce(source_metadata, '{}'::jsonb) - 'ad_platform'
+           source_metadata = coalesce(source_metadata, '{}'::jsonb) - 'ad_platform' - 'ad_source_id' - 'ad_id' - 'ad_last'
      where id in ('${GOV_CONTACT_1}', '${GOV_CONTACT_2}');
   `);
 });
@@ -85,6 +85,30 @@ describe("atribuição de anúncio não atravessa a organização", () => {
   it("service_role com a organização ERRADA não escreve no contato da outra organização", () => {
     comoServiceRole(ORG_VIZINHA, GOV_CONTACT_1);
     expect(marcador(GOV_CONTACT_1)).toBe("AUSENTE");
+  });
+
+  it("⭐ clique novo entra em ad_last e o primeiro toque não muda; sem clique ou de outra organização, nada", () => {
+    const estampa = (org: string, metadata: Record<string, string>) =>
+      sql(`
+        set role service_role;
+        select public.fn_estampar_atribuicao_de_anuncio('${org}', '${GOV_CONTACT_1}', 'meta_ads', '${JSON.stringify(metadata)}'::jsonb);
+      `);
+    const toques = () =>
+      lastLine(
+        sql(`
+          select (source_metadata->>'ad_source_id') || ',' || (source_metadata->>'ad_id') || ',' ||
+                 (source_metadata->'ad_last'->>'ad_source_id') || ',' || (source_metadata->'ad_last'->>'ad_id')
+            from public.contacts where id = '${GOV_CONTACT_1}';
+        `),
+      );
+    const anuncio = (clique: string, ad: string) => ({ ad_platform: "meta_ads", ad_source_id: clique, ad_id: ad });
+    estampa(GOV_ORG, anuncio("c1", "a1"));
+    expect(toques()).toBe("c1,a1,c1,a1");
+    estampa(GOV_ORG, anuncio("c2", "a2"));
+    expect(toques()).toBe("c1,a1,c2,a2");
+    estampa(GOV_ORG, { ad_platform: "meta_ads", ad_id: "a3" });
+    estampa(ORG_VIZINHA, anuncio("c4", "a4"));
+    expect(toques()).toBe("c1,a1,c2,a2");
   });
 
   it("o privilégio segue fechado: só service_role executa a assinatura nova", () => {
