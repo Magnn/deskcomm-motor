@@ -226,7 +226,7 @@ const MAX_LINHAS = 20_000;
 const PAGINA = 1000;
 
 /** Busca página a página até acabar ou chegar ao teto — o corte de 1.000 não pode virar número menor calado. */
-async function todas<T>(
+export async function todas<T>(
   pagina: (de: number, ate: number) => PromiseLike<{ data: unknown[] | null; error: { message: string } | null }>,
 ): Promise<{ linhas: T[]; truncado: boolean }> {
   const linhas: T[] = [];

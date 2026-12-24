@@ -17399,6 +17399,29 @@ export const DICIONARIO: Traducoes = {
   "O que este anúncio arrisca na Meta (não copie)": { es: "Lo que este anuncio arriesga en Meta (no lo copies)" },
   "Gerar meus anúncios com esta estrutura": { es: "Generar mis anuncios con esta estructura" },
   "Preencha \"O que você vende\" acima.": { es: "Completa \"Qué vendes\" arriba." },
+  // O hábito no painel da área do cliente (CartaoDoHabito).
+  "Hábito (últimos 28 dias)": { es: "Hábito (últimos 28 días)" },
+  "Dias com visita": { es: "Días con visita" },
+  "1 dia": { es: "1 día" },
+  "2 a 3 dias": { es: "2 a 3 días" },
+  "4 a 7 dias": { es: "4 a 7 días" },
+  "8 a 14 dias": { es: "8 a 14 días" },
+  "15 dias ou mais": { es: "15 días o más" },
+  "{n} pessoas estiveram na área.": { es: "{n} personas estuvieron en el área." },
+  "Visitas sem nenhuma ação": { es: "Visitas sin ninguna acción" },
+  "Em {n} de {total} dias com visita ela só olhou: não tocou em nada nem escreveu.": {
+    es: "En {n} de {total} días con visita solo miró: no tocó nada ni escribió.",
+  },
+  "Recompra em 30 dias": { es: "Recompra en 30 días" },
+  "{n} de {total} pessoas que compraram entre 60 e 30 dias atrás compraram de novo em outro dia, em até 30 dias. Parcela e restante do mesmo trabalho não contam.": {
+    es: "{n} de {total} personas que compraron hace entre 60 y 30 días volvieron a comprar otro día, en hasta 30 días. Las cuotas y el saldo del mismo trabajo no cuentan.",
+  },
+  "Outras {n} pagaram depois algo sem nome do produto (como Pix pela chave), que pode ter sido recompra.": {
+    es: "Otras {n} pagaron después algo sin nombre del producto (como un Pix por clave), que pudo ser una recompra.",
+  },
+  "Não muda com o período escolhido acima. A recompra mostra o que aconteceu, não o que o app causou: isso só um grupo de controle mostra.": {
+    es: "No cambia con el período elegido arriba. La recompra muestra lo que pasó, no lo que causó la app: eso solo lo muestra un grupo de control.",
+  },
 };
 
 /**

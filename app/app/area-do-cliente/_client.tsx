@@ -25,10 +25,12 @@ import { apiClient } from "@/lib/api/client";
 import { copyToClipboard } from "@/lib/clipboard";
 import type { ConfigDaArea } from "@/lib/area-do-cliente/config";
 import { MAXIMO_DE_ETAPAS } from "@/lib/area-do-cliente/etapas";
+import type { Habito } from "@/lib/area-do-cliente/habito";
 import type { Painel } from "@/lib/area-do-cliente/metricas";
 import { Copy, PencilSimple, Plus, Trash, WhatsappLogo } from "@/lib/ui/icons";
 
 import { AbaDepoimentos } from "./_depoimentos";
+import { CartaoDoHabito } from "./_habito";
 import { AbaQuizzes } from "./_quizzes";
 import { AbaSimpatias, useFilaDeSimpatias } from "./_simpatias";
 
@@ -179,7 +181,9 @@ function AbaPainel() {
   const q = useQuery({
     queryKey: ["area", "painel", dias],
     queryFn: () =>
-      apiClient.get<{ data: Painel & { dias: number; truncado: boolean; assinantesAtivos: number } }>(`/api/v1/area/painel?dias=${dias}`),
+      apiClient.get<{ data: Painel & { dias: number; truncado: boolean; assinantesAtivos: number; habito: Habito & { truncado: boolean } } }>(
+        `/api/v1/area/painel?dias=${dias}`,
+      ),
   });
   const p = q.data?.data;
   const rotulo: Record<string, string> = {
@@ -213,7 +217,7 @@ function AbaPainel() {
         <Card className="p-6 text-sm text-error-fg">{t("Erro ao carregar o painel.")}</Card>
       ) : (
         <>
-          {p.truncado ? (
+          {p.truncado || p.habito.truncado ? (
             <Card className="p-3 text-sm text-warning-fg">{t("Período grande demais: o painel leu só parte dos eventos. Escolha um período menor.")}</Card>
           ) : null}
           <div className="grid gap-4 lg:grid-cols-2">
@@ -292,6 +296,8 @@ function AbaPainel() {
               </ul>
             </Card>
           </div>
+
+          <CartaoDoHabito habito={p.habito} />
 
           <Card className="p-4" data-testid="area-servicos-desempenho">
             <h2 className="font-semibold">{t("Serviços")}</h2>
