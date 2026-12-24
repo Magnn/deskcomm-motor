@@ -28,6 +28,8 @@ import { conjuntoDeDadosDaConta } from "@/lib/channels/meta/conjunto-de-dados-da
 import { resolveMetaCreds } from "@/lib/channels/meta/credentials";
 import { chaveDeConversaoDoIntermediario } from "@/lib/channels/conversao-pelo-intermediario";
 import { logger } from "@/lib/logger";
+import { lerCredencialDeLeitura } from "@/lib/plataformas-de-anuncio/credenciais-de-leitura";
+import { sinalDoAnuncio } from "@/lib/plataformas-de-anuncio/meta/objetivo-do-anuncio";
 import { decryptWebhookSecret } from "@/lib/webhooks/secrets";
 import type { ClienteDoClique, CredencialDeConversao } from "@/lib/plataformas-de-anuncio/types";
 
@@ -100,7 +102,8 @@ export type DestinoDaConversao =
       fbp?: string | null;
       cliente?: ClienteDoClique | null;
     }
-  | { ok: false; motivo: "conjunto_de_dados_indisponivel"; detalhe?: string };
+  /** `transitorio`: nada foi enviado e tentar de novo resolve; não é pendência para uma pessoa. */
+  | { ok: false; motivo: "conjunto_de_dados_indisponivel" | "campanha_indisponivel"; transitorio?: true; detalhe?: string };
 
 /** O valor de um parâmetro da landing que tem forma de identificador da Meta (sem espaço, tamanho razoável). */
 function parametroSeguro(valor: unknown): string | null {
@@ -157,6 +160,9 @@ async function cliqueDaLanding(
  * (`sem_conta_do_whatsapp` / `canal_sem_credencial`): a Meta deixou de saber quem compra. No pixel do site a venda
  * não é atribuída ao clique, mas a plataforma volta a conhecer as compradoras pelo telefone — público de quem
  * comprou, para excluir e para buscar semelhantes.
+ *
+ * UM DESTINO SÓ POR VENDA (24/12/2026): com número oficial, quem escolhe entre o número e o pixel é a campanha do
+ * anúncio (`sinalDoAnuncio`). Mandar aos dois fazia o Gerenciador contar cada venda duas vezes.
  */
 export async function destinoDaConversaoMeta(
   admin: SupabaseClient,
@@ -165,6 +171,7 @@ export async function destinoDaConversaoMeta(
   daTela: CredencialDeConversao,
   fetchImpl: typeof fetch = fetch,
   doSite = false,
+  adId?: string,
 ): Promise<DestinoDaConversao> {
   // Clique da página: o conjunto de mensageria só aceita `ctwa_clid`, e o que temos é `fbclid` — vai para o pixel.
   if (doSite) {
@@ -173,6 +180,12 @@ export async function destinoDaConversaoMeta(
   }
   const mensageria = await lerDestinoDeMensageria(admin, organizationId, contactId, fetchImpl);
   if (mensageria.ok) {
+    const leitura = adId && daTela.datasetId ? await lerCredencialDeLeitura(admin, organizationId, "meta_ads") : null;
+    const sinal = adId && leitura?.ok ? await sinalDoAnuncio(leitura.credencial.accessToken, adId, fetchImpl) : "numero";
+    if (sinal === "indisponivel") {
+      return { ok: false, motivo: "campanha_indisponivel", transitorio: true, detalhe: "a Meta não informou a campanha do anúncio" };
+    }
+    if (sinal === "pixel") return { ok: true, credencial: daTela, contaDoWhatsApp: null, pixelDoSite: true };
     return {
       ok: true,
       credencial: {

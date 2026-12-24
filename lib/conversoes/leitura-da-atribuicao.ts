@@ -21,6 +21,8 @@ export interface AtribuicaoParaEnvio {
   /** `ad_source_id` — o `ctwa_clid`, o clique que abriu a conversa. */
   cliqueDeOrigem: string;
   telefone: string | null;
+  /** O anúncio do clique de mensageria: a campanha dele decide o destino da venda (`destinoDaConversaoMeta`). */
+  adId?: string;
   /**
    * O clique é da PÁGINA (`fbclid`/`_fbc`), não de mensageria. A venda vai para o pixel do site mesmo que a conversa
    * tenha passado por um número oficial: `fbclid` no lugar do `ctwa_clid` é recusado (medido em 19–20/11/2026, três
@@ -107,9 +109,11 @@ export async function lerAtribuicao(
     return { temAtribuicao: false, motivo: "plataforma_desconhecida" };
   }
 
+  const adId = typeof meta.ad_id === "string" ? meta.ad_id.trim() : "";
   return {
     temAtribuicao: true,
     atribuicao: {
+      ...(adId ? { adId } : {}),
       plataforma: meta.ad_platform,
       cliqueDeOrigem: clique,
       // Só dígitos: a plataforma exige E.164 sem `+` nem separadores ANTES do

@@ -28,11 +28,11 @@ describe("lerAtribuicao", () => {
 
   it("clique de mensageria (ctwa) continua mandando, mesmo com fbclid junto", async () => {
     const r = await lerAtribuicao(
-      admin({ phone_number: "5511999990000", source_metadata: { ad_platform: "meta_ads", ad_source_id: "ctwa-1", fbclid: "x" } }),
+      admin({ phone_number: "5511999990000", source_metadata: { ad_platform: "meta_ads", ad_source_id: "ctwa-1", ad_id: "1202", fbclid: "x" } }),
       "org",
       "contato",
     );
-    expect(r).toMatchObject({ temAtribuicao: true, atribuicao: { cliqueDeOrigem: "ctwa-1", plataforma: "meta_ads" } });
+    expect(r).toMatchObject({ temAtribuicao: true, atribuicao: { cliqueDeOrigem: "ctwa-1", adId: "1202", plataforma: "meta_ads" } });
   });
 
   it("sem clique nenhum (contato orgânico): sem atribuição, como antes", async () => {
