@@ -360,7 +360,7 @@ export function VistaDaArea(p: VistaDaAreaProps) {
         {/* A CAPA: a foto da guia à direita, sumindo no céu — quem conversa com ela no WhatsApp reconhece de quem é a área. */}
         {p.guia.foto ? (
           <div className="pointer-events-none absolute inset-y-0 right-0 w-[52%] max-w-[320px] sm:right-[max(0px,calc(50%-18rem))]" data-testid="area-capa-guia">
-            {/* fetchPriority: é o maior elemento da primeira tela (LCP medido); passa à frente da carta do dia, que o React também pré-carrega. */}
+            {/* fetchPriority: com a carta do dia ainda virada, a capa é o maior elemento da primeira tela (LCP medido); passa à frente da carta, que o React também pré-carrega. */}
             {/* eslint-disable-next-line @next/next/no-img-element -- mídia pública do Storage, sem otimizador */}
             <img
               src={p.guia.foto}
