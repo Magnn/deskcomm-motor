@@ -108,8 +108,13 @@ export async function reportarCompraAvulsa(
     let credencialDoEnvio = credencial.credencial;
     if (plataforma === "meta_ads") {
       // Fora de número oficial, a venda vai para o pixel do site (`destinoDaConversaoMeta`).
-      const destino = await destinoDaConversaoMeta(admin, compra.organizationId, compra.contactId, credencial.credencial, fetch, leitura.atribuicao.doSite);
+      const destino = await destinoDaConversaoMeta(admin, compra.organizationId, compra.contactId, credencial.credencial, fetch, leitura.atribuicao.doSite, leitura.atribuicao.adId);
       if (!destino.ok) {
+        if (destino.transitorio) {
+          // `recuperar-avulsas.ts` reenvia o que ficou com este motivo.
+          await registra("error", "plataforma_instavel", destino.detalhe);
+          return { status: "error", motivo: "plataforma_instavel" };
+        }
         await registra("skipped", destino.motivo, destino.detalhe);
         return { status: "skipped", motivo: destino.motivo };
       }
