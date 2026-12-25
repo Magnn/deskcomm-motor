@@ -9,7 +9,7 @@ import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { idDoPix } from "@/lib/pagamentos/comprovante-pix";
+import { dataImpressa, idDoPix, pareceComprovante } from "@/lib/pagamentos/comprovante-pix";
 import { valoresDitos } from "@/lib/preco/valor-do-extra";
 
 const TEMPO_MAXIMO_MS = 20_000;
@@ -21,7 +21,9 @@ export function ocrDaImagem(imagem: Buffer): Promise<string | null> {
       const filho = execFile(
         "tesseract",
         ["stdin", "stdout", "-l", "por", "--psm", "6"],
-        { timeout: TEMPO_MAXIMO_MS, maxBuffer: 1024 * 1024, encoding: "utf8" },
+        // Uma thread por leitura: com várias, os processos disputam o processador. Medido em 24/12/2026, quatro comprovantes
+        // juntos: três estouravam os 20 s; com uma thread, os quatro saem em menos de 2 s.
+        { timeout: TEMPO_MAXIMO_MS, maxBuffer: 1024 * 1024, encoding: "utf8", env: { ...process.env, OMP_THREAD_LIMIT: "1" } },
         (err, stdout) => resolve(err ? null : stdout),
       );
       filho.on("error", () => resolve(null));
@@ -70,5 +72,18 @@ export function textoDoComprovantePorOcr(ocr: string | null): string | null {
   if (idDoPix(texto) === null) return null;
   const valores = new Set(valoresDitos(texto).filter((v) => v > 0));
   if (valores.size !== 1) return null;
+  return `O cliente enviou um comprovante de Pix. Texto lido da imagem: ${texto}`.slice(0, 4000);
+}
+
+/**
+ * O texto do OCR para quando a visão falha: comprovante com um valor só e a data e a hora impressas, mesmo com o ID do Pix
+ * mal lido ("EO856…" no lugar de "E0856…"). A conferência já aceita comprovante sem ID, e exige o valor cobrado na conversa.
+ * 23/12/2026: a visão ficou sem cota e comprovantes que o OCR tinha lido foram descartados só por causa do ID. Pura.
+ */
+export function textoDeReservaDoOcr(ocr: string | null): string | null {
+  if (!ocr) return null;
+  const texto = ocr.replace(/\s+/g, " ").trim();
+  if (!pareceComprovante(texto) || dataImpressa(texto) === null) return null;
+  if (new Set(valoresDitos(texto).filter((v) => v > 0)).size !== 1) return null;
   return `O cliente enviou um comprovante de Pix. Texto lido da imagem: ${texto}`.slice(0, 4000);
 }

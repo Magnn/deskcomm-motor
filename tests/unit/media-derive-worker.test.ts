@@ -71,6 +71,12 @@ vi.mock("@/lib/supabase/admin", () => ({
   }),
 }));
 
+const ocrMock = vi.fn(async (): Promise<string | null> => null);
+vi.mock("@/lib/messaging/media/ocr-do-comprovante", async (original) => ({
+  ...(await original<Record<string, unknown>>()),
+  ocrDaImagem: () => ocrMock(),
+}));
+
 vi.mock("@/lib/messaging/media/derive", () => ({
   deriveMediaText: vi.fn(async () => "transcrição do áudio real"),
 }));
@@ -142,6 +148,16 @@ describe("deriveMessageMedia", () => {
     const r = await deriveMessageMedia(eventRow());
     expect(r.status).not.toBe("ok");
     expect(deriveMediaText).not.toHaveBeenCalled();
+  });
+
+  it("⭐ a visão falha e o OCR local tinha lido o comprovante: grava ready na primeira tentativa", async () => {
+    messageRow.type = "image";
+    const lido = "Comprovante de envio de Pix 23/12/2026 às 16:05:06 Valor R$ 130,00 Código EO8561701202612231904 8DAAB5SAAOSR";
+    ocrMock.mockResolvedValueOnce(lido);
+    vi.mocked(deriveMediaText).mockRejectedValueOnce(new Error("insufficient_quota"));
+    const res = await deriveMessageMedia(eventRow(0));
+    expect(res.status).toBe("ok");
+    expect(updateEqMock).toHaveBeenCalledWith(expect.objectContaining({ media_derived_status: "ready", media_derived_text: expect.stringContaining(lido) }));
   });
 
   it("pula se já derivado (idempotência)", async () => {

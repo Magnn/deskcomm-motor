@@ -28,7 +28,7 @@ import { env } from "@/lib/env";
 import type { EventRow, HandlerResult } from "@/lib/event-log/dispatcher";
 import { deriveMediaText, type DeriveDeps } from "@/lib/messaging/media/derive";
 import { TIPOS_DERIVAVEIS } from "@/lib/messaging/media/derivable";
-import { ocrDaImagem, ocrDoPdf, textoDoComprovantePorOcr } from "@/lib/messaging/media/ocr-do-comprovante";
+import { ocrDaImagem, ocrDoPdf, textoDeReservaDoOcr, textoDoComprovantePorOcr } from "@/lib/messaging/media/ocr-do-comprovante";
 import { deriveVideoText } from "@/lib/messaging/media/video-derive";
 import {
   apiTranscriptionProvider,
@@ -68,6 +68,20 @@ interface MessageRow {
   media_mime: string | null;
   media_storage_path: string | null;
   media_derived_status: string | null;
+}
+
+/** A visão não leu (erro ou recusa) e o OCR local tinha lido o comprovante: vale a leitura local. */
+async function comReservaDoOcr(reserva: string | null, ler: () => Promise<string>): Promise<string> {
+  if (reserva === null) return ler();
+  try {
+    const texto = await ler();
+    if (texto !== MARCADOR_NAO_LIDA) return texto;
+  } catch (err) {
+    logger.warn("[media-derive] a visão falhou; vale a leitura local do comprovante", {
+      detail: err instanceof Error ? err.message : String(err),
+    });
+  }
+  return reserva;
 }
 
 export async function deriveMessageMedia(row: EventRow): Promise<HandlerResult> {
@@ -135,8 +149,11 @@ export async function deriveMessageMedia(row: EventRow): Promise<HandlerResult> 
     const buffer = Buffer.from(await dl.data.arrayBuffer());
 
     // Comprovante de Pix é texto impresso: o OCR local lê de graça e na hora, sem a cota da visão (30/11/2026).
+    let reserva: string | null = null;
     if (msg.type === "image") {
-      const doOcr = textoDoComprovantePorOcr(await ocrDaImagem(buffer));
+      const lido = await ocrDaImagem(buffer);
+      reserva = textoDeReservaDoOcr(lido);
+      const doOcr = textoDoComprovantePorOcr(lido);
       if (doOcr) {
         await admin.from("messages")
           .update({ media_derived_text: doOcr, media_derived_status: "ready" })
@@ -146,9 +163,10 @@ export async function deriveMessageMedia(row: EventRow): Promise<HandlerResult> 
       }
     }
 
-    const deps = await depsDaOrganizacao(admin, row.organization_id, DISPENSAM_O_MODELO_DE_CHAT.has(msg.type));
-
-    const text = await deriveMediaText(msg.type, buffer, msg.media_mime ?? "application/octet-stream", deps);
+    const text = await comReservaDoOcr(reserva, async () => {
+      const deps = await depsDaOrganizacao(admin, row.organization_id, DISPENSAM_O_MODELO_DE_CHAT.has(msg.type));
+      return deriveMediaText(msg.type, buffer, msg.media_mime ?? "application/octet-stream", deps);
+    });
     await admin.from("messages")
       .update({ media_derived_text: text, media_derived_status: "ready" })
       .eq("id", msg.id).eq("organization_id", msg.organization_id);
@@ -415,14 +433,20 @@ function buildDeriveDeps(
     return data?.supports_vision ?? null;
   };
   const describeImage: DeriveDeps["describeImage"] = async (buffer, mime, pergunta) => {
+    let reserva: string | null = null;
     // PDF sem camada de texto (só chega aqui assim — `derive.ts`): o leitor próprio tenta antes da visão paga.
     if (mime.split(";")[0]!.trim().toLowerCase() === "application/pdf") {
-      const doOcr = textoDoComprovantePorOcr(await ocrDoPdf(buffer));
+      const lido = await ocrDoPdf(buffer);
+      reserva = textoDeReservaDoOcr(lido);
+      const doOcr = textoDoComprovantePorOcr(lido);
       if (doOcr) {
         logger.info("[media-derive] comprovante em PDF lido pelo OCR local, sem a visão", { organization_id: orgId });
         return doOcr;
       }
     }
+    return comReservaDoOcr(reserva, () => descreverPelaVisao(buffer, mime, pergunta));
+  };
+  const descreverPelaVisao: DeriveDeps["describeImage"] = async (buffer, mime, pergunta) => {
     // ⚠️ A resposta é resolvida AQUI, não na montagem das deps, porque num
     // roteador ela depende do catálogo e a consulta é assíncrona. Antes disto
     // a pergunta ia direto ao registro, que num roteador responde pelo prefixo
