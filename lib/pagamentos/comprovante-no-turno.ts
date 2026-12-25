@@ -21,6 +21,7 @@ import {
   cobrancasEnviadas,
   conferirComprovante, entradasCombinadas,
   idDoPix,
+  pagouParaOutro,
   pareceComprovante,
   produtoCitado,
   textoDaMidia,
@@ -228,6 +229,9 @@ export async function comprovanteDoTurno(
         chave = outra;
         conferencia = segunda;
       }
+    }
+    if (conferencia.tipo === "nao_confere" && pagouParaOutro(midia.texto, [principal, ...(principal.reserva ? [{ ...principal.reserva, primary: true as const }] : [])])) {
+      conferencia = { tipo: "nao_confere", motivo: "o pagamento foi para outro recebedor, não para a empresa", outroRecebedor: true };
     }
     if (conferencia.tipo === "nenhum") return "";
     // Comprovante de rodada anterior: só a confirmação muda o turno. Já registrado ou em dúvida, a rodada dele já
