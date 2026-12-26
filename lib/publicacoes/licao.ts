@@ -46,6 +46,8 @@ export interface Destaque {
 
 export type Licao =
   | { situacao: "sem_permissao" }
+  /** Há posts, e a Meta ainda não mandou visualização de nenhum (atraso de até 48 h ou falha na leitura). */
+  | { situacao: "sem_numeros" }
   | { situacao: "poucos_posts"; medidos: number; faltam: number }
   | { situacao: "pronta"; medidos: number; medianaDeViews: number; destaques: Destaque[]; indicios: Indicio[] };
 
@@ -64,7 +66,9 @@ function periodo(iso: string, fuso: string): Grupo {
 const paraComparar = (p: PostMedido): NumerosDoPost => p.numeros_7d ?? p.numeros;
 
 export function licaoDosPosts(posts: readonly PostMedido[], agora: Date, fuso: string): Licao {
-  if (posts.length > 0 && posts.every((p) => p.numeros.views === null)) return { situacao: "sem_permissao" };
+  if (posts.length > 0 && posts.every((p) => p.numeros.views === null)) {
+    return { situacao: posts.some((p) => p.numeros.sem_permissao) ? "sem_permissao" : "sem_numeros" };
+  }
   const medidos = posts
     .filter((p) => agora.getTime() - Date.parse(p.publicado_em) >= DIAS_PARA_COMPARAR * DIA_MS)
     .map((p) => ({ p, n: paraComparar(p) }))

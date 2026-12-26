@@ -54,15 +54,28 @@ describe("os números dos posts", () => {
   it("sem permissão: guarda curtidas e comentários e avisa, sem apagar as views já conhecidas", async () => {
     const { f } = graph(() => ({ status: 400, corpo: { error: { code: 10, message: "(#10)" } } }), [midia("a", 3), midia("b", 4)]);
     const { db, gravadas } = banco([{ media_id: "a", numeros: { ...medido, curtidas: 1 }, numeros_7d: null }]);
-    expect(await medirConta(db, conta, { fetch: f, agora })).toEqual({ posts: 2, semPermissao: true });
+    expect(await medirConta(db, conta, { fetch: f, agora })).toEqual({ posts: 2, semPermissao: true, recusados: 0 });
     expect(gravadas.find((g) => g.media_id === "a")!.numeros).toMatchObject({ views: 50, curtidas: 3 });
-    expect(gravadas.find((g) => g.media_id === "b")!.numeros).toMatchObject({ views: null, curtidas: 3, comentarios: 1 });
+    expect(gravadas.find((g) => g.media_id === "b")!.numeros).toMatchObject({ views: null, curtidas: 3, comentarios: 1, sem_permissao: true });
+  });
+
+  it("outro erro ou resposta vazia não vira falta de permissão, e apaga o aviso antigo", async () => {
+    const antes = [{ media_id: "a", numeros: { ...medido, views: null, sem_permissao: true }, numeros_7d: null }];
+    for (const [resposta, recusados] of [
+      [{ status: 400, corpo: { error: { code: 100, message: "(#100) metric" } } }, 1],
+      [{ status: 200, corpo: { data: [] } }, 0],
+    ] as const) {
+      const { f } = graph(() => resposta, [midia("a", 3)]);
+      const { db, gravadas } = banco(antes);
+      expect(await medirConta(db, conta, { fetch: f, agora })).toEqual({ posts: 1, semPermissao: false, recusados });
+      expect(gravadas[0]!.numeros).not.toHaveProperty("sem_permissao");
+    }
   });
 
   it("Story não entra", async () => {
     const { f } = graph(() => ({ status: 200, corpo: { data: [] } }), [midia("s", 0, "STORY")]);
     const { db, gravadas } = banco();
-    expect(await medirConta(db, conta, { fetch: f, agora })).toEqual({ posts: 0, semPermissao: false });
+    expect(await medirConta(db, conta, { fetch: f, agora })).toEqual({ posts: 0, semPermissao: false, recusados: 0 });
     expect(gravadas).toEqual([]);
   });
 

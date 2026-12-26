@@ -48,13 +48,14 @@ async function handle(req: NextRequest): Promise<Response> {
   if (!autorizaCron(req)) return fail("forbidden", "Cron secret missing or invalid.", 403, { requestId });
   const admin = createAdminClient();
   const agora = new Date();
-  const total = { contas: 0, posts: 0, sem_permissao: 0, falhas: 0, avisos: 0 };
+  const total = { contas: 0, posts: 0, sem_permissao: 0, recusados: 0, falhas: 0, avisos: 0 };
   try {
     for (const c of await contasDoInstagram(admin)) {
       total.contas += 1;
       try {
         const m = await medirConta(admin, c, { fetch, agora });
         total.posts += m.posts;
+        total.recusados += m.recusados;
         if (m.semPermissao) total.sem_permissao += 1;
         if (await avisarLicao(admin, c, agora)) total.avisos += 1;
       } catch (e) {

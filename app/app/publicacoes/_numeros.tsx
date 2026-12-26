@@ -161,6 +161,13 @@ function CartaoDaLicao({ conta }: { conta: ContaMedida }) {
       </Card>
     );
   }
+  if (licao.situacao === "sem_numeros") {
+    return (
+      <Card className="p-4 text-sm text-muted-foreground" data-testid="licao-sem-numeros">
+        {t("O Instagram ainda não mandou as visualizações destes posts. Pode levar até 2 dias; o sistema tenta de novo todo dia de manhã.")}
+      </Card>
+    );
+  }
   if (licao.situacao === "poucos_posts") {
     return (
       <Card className="p-4 text-sm text-muted-foreground" data-testid="licao-poucos-posts">

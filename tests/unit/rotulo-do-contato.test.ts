@@ -229,6 +229,11 @@ describe("a sétima cópia não nasce", () => {
       motivo: "`nomeDoCanal` — a função central do rótulo de canal",
     },
     {
+      arquivo: "lib/publicacoes/numeros.ts",
+      trecho: '(l.display_name ?? "").replace(',
+      motivo: "nome da CONTA do Instagram conectada (channel_sessions), não de contato",
+    },
+    {
       arquivo: "lib/lgpd/export-collector.ts",
       trecho: 'display_name: data.display_name ?? "",',
       motivo: "`organizations.display_name` do controlador no export de LGPD",

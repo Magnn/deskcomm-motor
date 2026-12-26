@@ -15,8 +15,9 @@ const post = (dias: number, numeros: NumerosDoPost, x: Partial<PostMedido> = {})
 });
 
 describe("a lição dos posts", () => {
-  it("sem visualização em nenhum post: falta a permissão, e não 'zero'", () => {
-    expect(licaoDosPosts([post(10, n(null)), post(20, n(null))], agora, FUSO)).toEqual({ situacao: "sem_permissao" });
+  it("sem visualização em nenhum post: só pede para reconectar se a Meta recusou por permissão", () => {
+    expect(licaoDosPosts([post(10, n(null, { sem_permissao: true })), post(20, n(null))], agora, FUSO)).toEqual({ situacao: "sem_permissao" });
+    expect(licaoDosPosts([post(10, n(null)), post(20, n(null))], agora, FUSO)).toEqual({ situacao: "sem_numeros" });
   });
 
   it("post com menos de 7 dias não conta, e abaixo de 6 não conclui", () => {

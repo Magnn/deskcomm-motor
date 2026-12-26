@@ -18,6 +18,8 @@ export interface NumerosDoPost {
   salvos: number | null;
   compartilhamentos: number | null;
   segundos_assistidos: number | null;
+  /** A Meta recusou por falta de permissão na última leitura (e não por falta de dado). */
+  sem_permissao?: true;
 }
 
 export interface PostDaConta {
@@ -35,6 +37,7 @@ type Fetch = typeof fetch;
 export class NumerosError extends Error {
   constructor(public readonly codigo: number | null, mensagem: string) {
     super(mensagem);
+    this.name = "NumerosError";
   }
   /** 10 e 200–299: falta permissão (a pessoa precisa reconectar a página). */
   get semPermissao(): boolean {

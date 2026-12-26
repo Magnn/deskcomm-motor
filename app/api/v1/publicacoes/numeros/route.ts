@@ -51,12 +51,14 @@ export async function POST(): Promise<Response> {
   const agora = new Date();
   let posts = 0;
   let falhas = 0;
+  let recusados = 0;
   let semPermissao = false;
   try {
     for (const c of await contasDoInstagram(admin, authz.org.orgId)) {
       try {
         const m = await medirConta(admin, c, { fetch, agora });
         posts += m.posts;
+        recusados += m.recusados;
         semPermissao ||= m.semPermissao;
       } catch (e) {
         falhas += 1;
@@ -73,8 +75,8 @@ export async function POST(): Promise<Response> {
       actorUserId: authz.user.id,
       resourceType: "publicacao",
       requestId,
-      metadata: { posts, falhas },
+      metadata: { posts, falhas, recusados },
     });
   }
-  return ok({ posts, falhas, sem_permissao: semPermissao }, { requestId });
+  return ok({ posts, falhas, recusados, sem_permissao: semPermissao }, { requestId });
 }

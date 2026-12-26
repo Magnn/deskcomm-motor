@@ -6,6 +6,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { CHANNEL_PROVIDER_MESSENGER } from "@/lib/channels/capabilities";
 import { NumerosError, numerosDoPost, postsDaConta, soOBasico, type NumerosDoPost, type PostDaConta } from "@/lib/channels/messenger/numeros";
+import { logger } from "@/lib/logger";
 import { decryptWebhookSecret } from "@/lib/webhooks/secrets";
 import { lerFusoDaOrganizacao } from "@/lib/resultado/periodo";
 
@@ -69,6 +70,8 @@ export function fotoDosSeteDias(p: PostDaConta, medido: NumerosDoPost, guardado:
 export interface Medicao {
   posts: number;
   semPermissao: boolean;
+  /** Posts que a Meta recusou por outro motivo. */
+  recusados: number;
 }
 
 /** Mede uma conta e grava. Falha num post não derruba os outros; falta de permissão para de insistir naquela conta. */
@@ -76,7 +79,7 @@ export async function medirConta(db: SupabaseClient, conta: ContaDoInstagram, d:
   const token = await decryptWebhookSecret(db, conta.tokenCifrado);
   if (!token) throw new Error("numeros: o acesso da conta não abriu");
   const posts = await postsDaConta(d.fetch, conta.ref, token);
-  if (posts.length === 0) return { posts: 0, semPermissao: false };
+  if (posts.length === 0) return { posts: 0, semPermissao: false, recusados: 0 };
 
   const { data, error } = await db
     .from("posts_numeros")
@@ -87,6 +90,7 @@ export async function medirConta(db: SupabaseClient, conta: ContaDoInstagram, d:
   const guardados = new Map(((data ?? []) as (Guardado & { media_id: string })[]).map((g) => [g.media_id, g]));
 
   let semPermissao = false;
+  let recusados = 0;
   const linhas: Record<string, unknown>[] = [];
   const aMedir = posts.filter((p) => precisaMedir(p, guardados.get(p.id), d.agora));
   for (let i = 0; i < aMedir.length; i += EM_PARALELO) {
@@ -99,10 +103,17 @@ export async function medirConta(db: SupabaseClient, conta: ContaDoInstagram, d:
             medido = await numerosDoPost(d.fetch, p, token);
           } catch (e) {
             if (e instanceof NumerosError && e.semPermissao) semPermissao = true;
+            else {
+              recusados += 1;
+              if (recusados === 1) {
+                logger.warn("[numeros-dos-posts] post não medido", { org: conta.organizationId, tipo: p.tipo, codigo: e instanceof NumerosError ? e.codigo : null, erro: e instanceof Error ? e.message : String(e) });
+              }
+            }
           }
         }
         // Sem medida nova: guarda curtidas e comentários de hoje por cima do que já se sabia, sem apagar as views.
-        const numeros = medido ?? { ...soOBasico(p), ...(antes ? { ...antes.numeros, curtidas: p.curtidas, comentarios: p.comentarios } : {}) };
+        const { sem_permissao: _velha, ...sabidos } = antes?.numeros ?? soOBasico(p);
+        const numeros = medido ?? { ...sabidos, curtidas: p.curtidas, comentarios: p.comentarios, ...(semPermissao ? { sem_permissao: true } : {}) };
         linhas.push({
           organization_id: conta.organizationId,
           conta_ref: conta.ref,
@@ -122,7 +133,7 @@ export async function medirConta(db: SupabaseClient, conta: ContaDoInstagram, d:
     const { error: e2 } = await db.from("posts_numeros").upsert(linhas, { onConflict: "organization_id,media_id" });
     if (e2) throw new Error(`numeros: gravação falhou: ${e2.message}`);
   }
-  return { posts: linhas.length, semPermissao };
+  return { posts: linhas.length, semPermissao, recusados };
 }
 
 /** Os posts medidos dos últimos 90 dias, só das contas conectadas agora. */
