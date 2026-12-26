@@ -217,7 +217,7 @@ import {
   valorCombinadoNaConversa,
 } from '@/lib/preco/estado-da-negociacao';
 import { reais, type Extra } from '@/lib/preco/tipos';
-import { blocoDoCombinado } from '@/lib/followup/bloco-do-combinado';
+import { blocoDoCombinado, temDiaDePagarMarcado } from '@/lib/followup/bloco-do-combinado';
 import { PAUSA_ANTES_DA_PRIMEIRA, RITMO_PADRAO, pausaEntreBolhas, sinalizaDigitandoEntreBolhas, type Ritmo } from '@/lib/ritmo/tipos';
 import { buscaRestanteCombinado, buscaValorCombinado, criaRetornoDbPg, falasDesdeORetorno } from '@/lib/followup/retorno-pg';
 import { anunciaCobrancaSemCobranca, RECUSA_DA_COBRANCA_ANUNCIADA, RECUSA_DA_COBRANCA_NO_TOQUE, trazCobranca } from '@/lib/pagamentos/cobranca-anunciada';
@@ -3358,8 +3358,12 @@ async function executarTurnoDoAgente(
     if (comprouPoucoDesde) runLog.info('comprou pouco — a conversa gratuita conta desde a última compra', {});
   }
   const falasDaRegua = falasDesde(openingContext.context.messages, comprouPoucoDesde);
+  // O retorno que esta pessoa já tem marcado. Falha na leitura = sem retorno: o turno segue como sempre.
+  const retornoVivoNoTurno = preview ? null : await criaRetornoDbPg(pool).buscaRetornoVivo(tenantId, leadId).catch(() => null);
+  // QUEM MARCOU O DIA DE PAGAR NÃO FICA MUDO (dono, 25/12/2026): a Roseli (entrada na segunda) e a Mariana (dia 30)
+  // perguntaram e caíram no silêncio até o pagamento. Até a data vale o `blocoDoCombinado`: resposta curta, sem oferta.
   const limiteDaConversaGratuitaNoTurno =
-    !riscoDeVidaRecente && !semBlocosDePreco && agentConfig?.pricing?.enabled === true && internacionalDoTurno === null &&
+    !temDiaDePagarMarcado(retornoVivoNoTurno, new Date()) && !riscoDeVidaRecente && !semBlocosDePreco && agentConfig?.pricing?.enabled === true && internacionalDoTurno === null &&
     (!tagsDoContato.includes('pago') || comprouPoucoDesde !== null) && !temExtraValendo &&
     conversaGratuitaEsgotada(falasDaRegua, agentConfig.pricing.free_replies_after_offer);
   // PRIMEIRO A COBRANÇA (11/12/2026): o limite pelo valor dito só leva à cobrança; a despedida e o silêncio contam as
@@ -3689,11 +3693,10 @@ async function executarTurnoDoAgente(
   let blocoDoCombinadoDoTurno = '';
   if (!preview) {
     try {
-      const retornoVivo = await criaRetornoDbPg(pool).buscaRetornoVivo(tenantId, leadId);
-      const { rows: fusoRows } = retornoVivo
+      const { rows: fusoRows } = retornoVivoNoTurno
         ? await pool.query<{ timezone: string | null }>('select timezone from organizations where id = $1', [tenantId])
         : { rows: [] };
-      blocoDoCombinadoDoTurno = blocoDoCombinado(retornoVivo, new Date(), fusoRows[0]?.timezone ?? 'America/Sao_Paulo');
+      blocoDoCombinadoDoTurno = blocoDoCombinado(retornoVivoNoTurno, new Date(), fusoRows[0]?.timezone ?? 'America/Sao_Paulo');
     } catch {
       blocoDoCombinadoDoTurno = '';
     }
