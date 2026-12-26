@@ -625,4 +625,34 @@ describe("recebedor abreviado pelo banco (18/12/2026)", () => {
   it("outro recebedor com a mesma primeira palavra não confere", () => {
     expect(conferir("Arcanum Joias Ltda")).toMatchObject({ tipo: "nao_confere" });
   });
+  it("⭐ 26/12: o \"I\" lido como barra, \"ARCANUM | D LTDA\", confere", () => {
+    expect(conferir("ARCANUM | D LTDA").tipo).not.toBe("nao_confere");
+    expect(conferir("ARCANUM l D LTDA").tipo).not.toBe("nao_confere");
+    expect(conferir("Arcanum | Joias Ltda")).toMatchObject({ tipo: "nao_confere" });
+  });
+});
+
+describe("⭐ 26/12: comprovante do Sicoob com o recebedor borrado", () => {
+  const EMPRESA: ChavePixDaEmpresa = { key: "62.917.956/0001-00", holder: "Arcanum Imperium Digital", primary: true };
+  const COMPLETA = { name: "Leitura Completa", price_cents: 5000, when: "x", opens_reading: true, reading_cards: 5 } as Extra;
+  const lido = (nome: string, cnpj: string, id = "E987654322026122615121abCdEfGhI j") =>
+    `O cliente enviou um comprovante de Pix. Texto lido da imagem: Comprovante de envio Pix R$ 50,00 Transferido em 26/12/2026 às 12:12:51 Recebedor Nome ${nome} CPF/CNPJ ${cnpj} Instituição DOCKIPS.A. Pagador Nome FULANO DE TAL CPF/CNPJ ttt 801.017-** ID da Transação: ${id}`;
+  const conferir = (texto: string) =>
+    conferirComprovante({
+      texto, chave: EMPRESA, extras: [COMPLETA], valoresDoPrincipal: [13000], agora: new Date("2026-12-26T15:13:30Z"),
+      cobrancas: cobrancasEnviadas([{ direction: "outbound", body: baloesPelaChave("R$ 50 (Leitura Completa)", EMPRESA.key, EMPRESA.holder)[0]!, sent_at: "2026-12-26T15:10:03Z" }]),
+    });
+
+  it("registra como a leitura cobrada", () => {
+    expect(conferir(lido("ARCANUM | D LTDA", "t* t*7 956/0001-**"))).toMatchObject({ tipo: "confere_extra", valorCents: 5000, extra: { name: "Leitura Completa" } });
+  });
+  it("nome ilegível: vale o primeiro nome com o pedaço do CNPJ e o ID inteiro", () => {
+    expect(conferir(lido("ARCANUM #? D1TDA", "***.917.956/0001-**")).tipo).toBe("confere_extra");
+    expect(conferir(lido("ARCANUM #? D1TDA", "***.917.956/0001-**", "ilegivel"))).toMatchObject({ tipo: "nao_confere" });
+  });
+  it("CNPJ de outro, ou CNPJ parecido sem o nome, não confere", () => {
+    expect(conferir(lido("ARCANUM JOIAS LTDA", "***.111.222/0001-**"))).toMatchObject({ tipo: "nao_confere" });
+    expect(conferir(lido("OUTRA LOJA LTDA", "***.917.956/0001-**"))).toMatchObject({ tipo: "nao_confere" });
+    expect(conferir(lido("ARCANUM JOIAS LTDA", "**.***.***/0001-**"))).toMatchObject({ tipo: "nao_confere" });
+  });
 });
