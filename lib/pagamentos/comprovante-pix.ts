@@ -148,7 +148,7 @@ function emUtc(ano: number, mes: number, dia: number, hora: string | undefined, 
 
 export type Conferencia =
   | { tipo: "nenhum" }
-  | { tipo: "nao_confere"; motivo: string }
+  | { tipo: "nao_confere"; motivo: string; outroRecebedor?: true }
   | { tipo: "confere_extra"; extra: Extra; quantidade: number; valorCents: number; idDoPix: string; pagoEm: Date }
   | { tipo: "confere_principal"; valorCents: number; idDoPix: string; pagoEm: Date }
   | { tipo: "confere_produto"; produto: string; valorCents: number; idDoPix: string; pagoEm: Date }
@@ -195,6 +195,20 @@ function citaQuemRecebe(texto: string, chave: ChavePixDaEmpresa): boolean {
   }
   const digitos = chave.key.replace(/\D/g, "");
   return digitos.length >= 8 && texto.replace(/\D/g, "").includes(digitos.slice(-8));
+}
+
+/**
+ * O comprovante mostra quem recebeu, e não é a empresa: nenhuma das chaves dela, nem os meios por onde ela cobra por link
+ * (Stripe, com o CNPJ que sai no boleto, e Cakto). 25/12/2026: R$ 47 pagos à loja de outra pessoa que usa o nome da casa
+ * viraram "a equipe está conferindo" por 14 horas. Nome parecido com o da empresa (leitura torta) não conta como outro.
+ */
+export function pagouParaOutro(texto: string, chaves: readonly ChavePixDaEmpresa[]): boolean {
+  if (chaves.length === 0 || !pareceComprovante(texto)) return false;
+  const t = semAcento(texto);
+  if (!/recebedor|quem (?:recebeu|vai receber)|favorecido|beneficiari|\bdestino\b/.test(t)) return false;
+  if (/nao (?:consta|informad|identificad|visivel|aparece)/.test(t)) return false;
+  if (/stripe|cakto|acassia/.test(t) || texto.replace(/\D/g, "").includes("22121209")) return false;
+  return !chaves.some((c) => citaQuemRecebe(texto, c) || t.includes(semAcento(c.holder).trim().slice(0, 5)));
 }
 
 /** A fala traz a chave da empresa: os 8 últimos dígitos (celular, CPF, CNPJ) ou a chave inteira (e-mail, aleatória). */
@@ -550,6 +564,17 @@ export function blocoDaConferencia(
   venda?: { produto: string; entregaSozinha: boolean },
   agora: Date = new Date(),
 ): string {
+  if (c.tipo === "nao_confere" && c.outroRecebedor) {
+    return [
+      "",
+      "",
+      "PAGAMENTO PARA OUTRO RECEBEDOR (o sistema leu o comprovante; esta regra vence o roteiro)",
+      `- O comprovante mostra que o dinheiro foi para outro nome, não para ${chave.holder}. Ele NÃO chegou aqui e a equipe não tem como confirmá-lo: não diga que caiu, que está em conferência, que é a mesma empresa nem que o material vai chegar, e não marque horário para dar resposta.`,
+      `- Diga com carinho, em um ou dois balões: que viu o comprovante, o nome de quem recebeu como está nele, que esse pagamento não foi feito para nós, e que o nosso Pix sai sempre no nome de ${chave.holder}.`,
+      "- Oriente a pessoa a procurar quem vendeu (o e-mail ou a página da compra) e, se não reconhecer, a falar com o banco dela. Não chame de golpe, não acuse ninguém, não cobre e não ofereça nada agora.",
+      `- Chame o atendimento humano com o motivo "Pagou para outro recebedor: ver o comprovante".`,
+    ].join("\n");
+  }
   if (c.tipo === "nao_confere") {
     return [
       "",
