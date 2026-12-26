@@ -64,8 +64,9 @@ export const configDaAreaSchema = z.strictObject({
    * O HOJE REDESENHADO (estudo de 22/12/2026, itens 8 a 15): uma ação só na primeira tela (a resposta não lida ou a
    * carta, sem nada por cima), a conversa sem o "Opcional", as três perguntas depois da primeira carta, o fim da
    * visita com um laço para amanhã, a primeira semana com o primeiro passo já marcado, os sinais mais marcados
-   * primeiro e a manhã fora da prateleira para quem não tem o plano. Ausente = desligado: liga depois de ler o A/B
-   * do Hoje (#837/#847/#850).
+   * primeiro, a manhã fora da prateleira para quem não tem o plano e, com o Círculo ligado, a oferta do Círculo depois
+   * da carta lida (`ofertaDoCirculoNoPico`, item 14). Ausente = desligado: liga depois de ler o A/B do Hoje
+   * (#837/#847/#850).
    */
   hoje_redesenhado: z.boolean().optional(),
   /**
