@@ -11,7 +11,9 @@ import * as React from "react";
 import { Check, Copy, CreditCard, QrCode, Sparkles } from "@/components/area/icones";
 
 import { copyToClipboard } from "@/lib/clipboard";
+import { EVENTO_ABRIR_CIRCULO } from "@/lib/area-do-cliente/hoje-redesenhado";
 
+import { IrParaAba } from "./_abas";
 import { type TextosDaArea } from "./_client";
 import { BOTAO, BOTAO_CONTORNO, CAMPO, CARTAO_NOTURNO, SERIF, SOBRETITULO_NOTURNO } from "./_tema";
 
@@ -293,6 +295,32 @@ export function CirculoDoCliente({
           </p>
         ) : null}
       </div>
+    </section>
+  );
+}
+
+/**
+ * Hoje redesenhado, item 14 (`ofertaDoCirculoNoPico`): o Círculo logo depois da carta lida, com o preço à vista. O toque
+ * leva à gaveta do Círculo na aba Leituras, onde se paga como sempre.
+ */
+export function OfertaDoCirculoNoPico({ titulo, linha, preco, botao }: { titulo: string; linha: string; preco: string; botao: string }) {
+  const ir = React.useContext(IrParaAba);
+  return (
+    <section className={CARTAO_NOTURNO} data-testid="area-oferta-circulo">
+      <p className={SOBRETITULO_NOTURNO}>{preco}</p>
+      <p className={`${SERIF} mt-2 text-[22px] leading-snug`}>{titulo}</p>
+      <p className="mt-2 text-[15px] leading-relaxed text-[#d9e2d6]">{linha}</p>
+      <button
+        type="button"
+        onClick={() => {
+          ir("explorar");
+          window.dispatchEvent(new Event(EVENTO_ABRIR_CIRCULO));
+        }}
+        className={`mt-4 ${BOTAO_CONTORNO} border-[#e7d9b8] text-[#e7d9b8]`}
+        data-testid="area-oferta-circulo-abrir"
+      >
+        {botao}
+      </button>
     </section>
   );
 }

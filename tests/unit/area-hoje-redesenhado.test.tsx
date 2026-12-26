@@ -4,15 +4,21 @@
  */
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
 
 import { configDaAreaSchema } from "@/lib/area-do-cliente/config";
-import { SINAIS_A_VISTA, respostaNaoLida, sinaisEmOrdemDeUso } from "@/lib/area-do-cliente/hoje-redesenhado";
+import { DIAS_DA_OFERTA_DO_CIRCULO, EVENTO_ABRIR_CIRCULO, SINAIS_A_VISTA, diasDesdeAUltimaCompra, ofertaDoCirculoNoPico, respostaNaoLida, sinaisEmOrdemDeUso } from "@/lib/area-do-cliente/hoje-redesenhado";
 import { PASSOS_DA_SEMANA, primeiraSemana, type PassoDaSemana } from "@/lib/area-do-cliente/primeira-semana";
+import { EVENTO_CARTA_LIDA } from "@/lib/area-do-cliente/ritual";
 import { TIPOS_DE_SINAL } from "@/lib/area-do-cliente/sinais";
 
+import { IrParaAba } from "@/app/c/[org]/_abas";
+import { OfertaDoCirculoNoPico } from "@/app/c/[org]/_circulo";
+import { EntradaDepoisDaCarta } from "@/app/c/[org]/_entrada";
 import { PrimeiraSemanaNaArea } from "@/app/c/[org]/_primeira-semana";
 import { RitualDeHoje } from "@/app/c/[org]/_ritual";
+import { CartaoDaVitrine } from "@/app/c/[org]/_vitrine";
 import { textosDaPrimeiraSemana, textosDoRitual } from "@/app/c/[org]/_textos";
 
 const id = (s: string) => s;
@@ -101,5 +107,72 @@ describe("a primeira semana com o primeiro passo marcado", () => {
     expect(novo).toContain("Dia 1 de 7");
     expect((novo.match(/<li /g) ?? []).length).toBe((antigo.match(/<li /g) ?? []).length + 1);
     expect(antigo).not.toContain("Você entrou");
+  });
+});
+
+describe("a oferta do Círculo no pico (item 14)", () => {
+  const base = { circuloLigado: true, noCirculo: false, diasDesdeACompra: 5, hora: 14 };
+
+  it("só com o Círculo ligado e para quem ainda não está nele", () => {
+    expect(ofertaDoCirculoNoPico(base)).toBe(true);
+    expect(ofertaDoCirculoNoPico({ ...base, noCirculo: true })).toBe(false);
+    expect(ofertaDoCirculoNoPico({ ...base, circuloLigado: false })).toBe(false);
+  });
+
+  it("na janela depois da última compra paga: nem logo depois de pagar, nem para sempre", () => {
+    const { de, ate } = DIAS_DA_OFERTA_DO_CIRCULO;
+    expect([null, 0, de - 1, de, ate, ate + 1].map((diasDesdeACompra) => ofertaDoCirculoNoPico({ ...base, diasDesdeACompra }))).toEqual([false, false, false, true, true, false]);
+  });
+
+  it("nunca de madrugada: das 22h às 8h não oferece", () => {
+    expect([21, 22, 23, 0, 7, 8].map((hora) => ofertaDoCirculoNoPico({ ...base, hora }))).toEqual([true, false, false, false, false, true]);
+  });
+
+  it("os dias contam da compra paga mais recente; estornada não conta", () => {
+    const agora = new Date("2026-12-26T12:00:00Z");
+    expect(diasDesdeAUltimaCompra([], agora)).toBeNull();
+    expect(diasDesdeAUltimaCompra([{ quando: "2026-12-25T12:00:00Z", estornada: true }], agora)).toBeNull();
+    expect(
+      diasDesdeAUltimaCompra(
+        [
+          { quando: "2026-12-01T12:00:00Z", estornada: false },
+          { quando: "2026-12-20T13:00:00Z", estornada: false },
+          { quando: "2026-12-25T12:00:00Z", estornada: true },
+        ],
+        agora,
+      ),
+    ).toBe(5);
+  });
+
+  const oferta = createElement(OfertaDoCirculoNoPico, { titulo: "Continue com Esmeralda todo mês", linha: "Todo mês…", preco: "Círculo · R$ 80,00 por 30 dias", botao: "Conhecer" });
+
+  it("espera a carta ser lida para aparecer", () => {
+    render(createElement(EntradaDepoisDaCarta, null, oferta));
+    expect(screen.queryByTestId("area-oferta-circulo")).toBeNull();
+    fireEvent(window, new Event(EVENTO_CARTA_LIDA));
+    expect(screen.getByTestId("area-oferta-circulo")).toHaveTextContent("R$ 80,00 por 30 dias");
+  });
+
+  it("o toque leva à aba Leituras e abre a gaveta do Círculo", () => {
+    // jsdom não tem o `<dialog>` modal; abrir e fechar é pôr e tirar o atributo.
+    HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) {
+      this.setAttribute("open", "");
+    };
+    HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement) {
+      this.removeAttribute("open");
+    };
+    const ir = vi.fn();
+    render(
+      createElement(
+        IrParaAba.Provider,
+        { value: ir },
+        oferta,
+        createElement(CartaoDaVitrine, { formato: "poster", icone: "lua", titulo: "Círculo", preco: "R$ 80,00", abreCom: EVENTO_ABRIR_CIRCULO }, createElement("p", null, "dentro da gaveta")),
+      ),
+    );
+    expect(screen.queryByText("dentro da gaveta")).toBeNull();
+    fireEvent.click(screen.getByTestId("area-oferta-circulo-abrir"));
+    expect(ir).toHaveBeenCalledWith("explorar");
+    expect(screen.getByText("dentro da gaveta")).toBeInTheDocument();
   });
 });
