@@ -234,6 +234,8 @@ export const PERMISSOES_PARA_ACESSO_AVANCADO = [
   "instagram_business_manage_messages",
   "instagram_business_manage_comments",
   "instagram_business_content_publish",
+  // Os números dos posts (`lib/publicacoes/numeros.ts`), pela página do Facebook: entra na configuração do login.
+  "instagram_manage_insights",
 ] as const;
 
 export function linksDoPainel(appId: string): {

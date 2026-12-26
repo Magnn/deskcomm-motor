@@ -14,6 +14,7 @@ import { generateObject } from "ai";
 import { z } from "zod";
 
 import { buildModel } from "@/lib/ai/runtime/agent";
+import { licoesDosPosts } from "@/lib/publicacoes/numeros";
 import { resolverModeloDoAgente } from "@/lib/rascunho-ia/gerar";
 import type { createAdminClient } from "@/lib/supabase/admin";
 
@@ -128,7 +129,7 @@ export function blocoDaVariacao(campeao: Vencedor | null, quantidade: number): s
   ].join("\n");
 }
 
-export function contexto(b: Briefing, voz: VozDoCliente, venc: Vencedor[], licoes: readonly string[] = [], raiosX: readonly string[] = []): string {
+export function contexto(b: Briefing, voz: VozDoCliente, venc: Vencedor[], licoes: readonly string[] = [], raiosX: readonly string[] = [], organico: readonly string[] = []): string {
   const lista = (xs: string[]) => (xs.length ? xs.map((x) => `- ${x}`).join("\n") : "(nenhuma no período)");
   const vencedoresTxt = venc.length
     ? venc.map((v, i) => `${i + 1}. R$ ${(v.receitaCents / 100).toFixed(0)} de ${v.compradores} compradores (${v.contatos} contatos)\nTítulo: ${v.titulo ?? "-"}\nTexto: ${v.texto ?? "-"}`).join("\n\n")
@@ -157,6 +158,9 @@ export function contexto(b: Briefing, voz: VozDoCliente, venc: Vencedor[], licoe
           "O QUE O RAIO-X DOS VÍDEOS DESTA CONTA MOSTROU (onde as pessoas saíram e por quê; o gancho e as 2 primeiras cenas do roteiro NÃO repetem esse erro):",
           lista([...raiosX]),
         ]
+      : []),
+    ...(organico.length
+      ? ["", "O QUE OS POSTS SEM ANÚNCIO DESTA CONTA MOSTRARAM (indício de alcance, não de venda; na dúvida, vale o que vendeu):", lista([...organico])]
       : []),
     blocoDaVariacao(b.variar ? (venc.find((v) => v.anuncio === b.variar) ?? null) : null, b.quantidade),
     b.concorrente ? blocoDoConcorrente(b.concorrente) : "",
@@ -189,11 +193,12 @@ export async function gerarCriativos(admin: Admin, organizationId: string, b: Br
   const cerebro = await resolverModeloDoAgente(admin, { agentId, organizationId });
   if (!cerebro.ok) return { ok: false, codigo: cerebro.codigo };
 
-  const [voz, venc, licoes, raiosX] = await Promise.all([
+  const [voz, venc, licoes, raiosX, organico] = await Promise.all([
     vozDoCliente(admin, organizationId, b.dias),
     vencedores(admin, organizationId, b.dias),
     aprendizados(admin, organizationId),
     licoesDoRaioX(admin, organizationId),
+    licoesDosPosts(admin, organizationId),
   ]);
   if (b.variar && !venc.some((v) => v.anuncio === b.variar && v.texto)) return { ok: false, codigo: "campeao_nao_encontrado" };
   const model = buildModel(cerebro.provider, cerebro.apiKey, cerebro.model);
@@ -209,14 +214,14 @@ export async function gerarCriativos(admin: Admin, organizationId: string, b: Br
 
   let saida;
   try {
-    saida = await pedir(contexto(b, voz, venc, licoes, raiosX));
+    saida = await pedir(contexto(b, voz, venc, licoes, raiosX, organico));
     const reprovados = saida.angulos
       .map((a, i) => ({ i, achados: conferir(a, b).filter((x) => x.gravidade === "bloqueia") }))
       .filter((r) => r.achados.length > 0);
     if (reprovados.length > 0) {
       const motivo = reprovados.map((r) => `Ângulo ${r.i + 1} ("${saida!.angulos[r.i]!.nome}"): ${r.achados.map((a) => `"${a.trecho}" — ${a.porque}`).join("; ")}`).join("\n");
       const refeita = await pedir(
-        `${contexto(b, voz, venc, licoes, raiosX)}\n\nVERSÃO ANTERIOR (reprovada pelo fiscal):\n${JSON.stringify(saida.angulos)}\n\nO FISCAL REPROVOU (regra da Meta ou cópia do concorrente):\n${motivo}\n\nDevolva todos os ângulos de novo, mantendo os aprovados e reescrevendo os reprovados sem esses trechos.`,
+        `${contexto(b, voz, venc, licoes, raiosX, organico)}\n\nVERSÃO ANTERIOR (reprovada pelo fiscal):\n${JSON.stringify(saida.angulos)}\n\nO FISCAL REPROVOU (regra da Meta ou cópia do concorrente):\n${motivo}\n\nDevolva todos os ângulos de novo, mantendo os aprovados e reescrevendo os reprovados sem esses trechos.`,
       );
       saida = refeita;
     }
