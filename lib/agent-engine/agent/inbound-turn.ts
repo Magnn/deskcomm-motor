@@ -196,6 +196,7 @@ import { blocoDeLimites } from '@/lib/limites/bloco-do-prompt';
 import { blocoDeObjecoes } from '@/lib/objecoes/bloco-do-prompt';
 import { blocoDeOferta } from '@/lib/oferta/bloco-do-prompt';
 import { MARCA_CARTA, passoDaLeitura, recusaDaCartaForaDoSorteio } from '@/lib/leitura/estado-da-leitura';
+import { blocoDaLeituraPagaSemRegistro, leituraPagaSemRegistro, recusaDaCartaSemRegistro } from '@/lib/leitura/leitura-paga-sem-registro';
 import { destinoNaConversa, fotoDaLeitura, imagemDaLeitura, mesaJaMostrada } from '@/lib/leitura/imagens';
 import {
   combinadoEmVigor,
@@ -3562,10 +3563,17 @@ async function executarTurnoDoAgente(
   const raizesDitasNoTurno = await lerRaizesDitas(pool, { organizationId: tenantId, conversationId: input.conversationId });
   // Quantas cartas a rodada tem: a leitura simples, 3; a de uma cobrança que abre leitura maior, `reading_cards`.
   const cartasDaRodada = perguntaPagaNoTurno?.extra.reading_cards ?? 3;
-  const passoDaLeituraNoTurno = perguntaPagaNoTurno
+  // LEITURA PAGA COM O COMPROVANTE EM DÚVIDA: sem registro não há rodada paga, e os números dela cairiam na leitura grátis.
+  const leituraPresaNoTurno = perguntaPagaNoTurno
+    ? null
+    : leituraPagaSemRegistro(openingContext.context.messages, extrasDoTurno, comprovanteEmDuvida || comprovanteSemRegistroNoTurno);
+  if (leituraPresaNoTurno) runLog.info('leitura paga com comprovante em dúvida — a mesa espera o registro', { extra: leituraPresaNoTurno.name });
+  const passoDaLeituraNoTurno = leituraPresaNoTurno
+    ? null
+    : perguntaPagaNoTurno
     ? passoDaLeitura(`${tenantId}:${leadId}:${perguntaPagaNoTurno.chave}`, openingContext.context.messages, perguntaPagaNoTurno.pagoEm, raizesDitasNoTurno, cartasDaRodada)
     : passoDaLeitura(`${tenantId}:${leadId}`, openingContext.context.messages, undefined, raizesDitasNoTurno);
-  const blocoDaLeituraDoTurno = blocoDaLeitura(
+  const blocoDaLeituraDoTurno = leituraPresaNoTurno ? blocoDaLeituraPagaSemRegistro(leituraPresaNoTurno) : blocoDaLeitura(
     passoDaLeituraNoTurno,
     perguntaPagaNoTurno ? { nome: perguntaPagaNoTurno.extra.name, quantidade: perguntaPagaNoTurno.quantidade } : null,
     job?.kind === 'followup_turn' && (job.payload as { recovery?: unknown } | null)?.recovery !== undefined,
@@ -5569,6 +5577,11 @@ async function executarTurnoDoAgente(
         // CARTA SÓ A SORTEADA: sem os 3 números reconhecidos, ou fora da ordem, a revelação não sai.
         if (!preview) {
           // A carta que JÁ SAIU neste turno (balão entregue, não só aprovado): os seguintes podem comentá-la, e não revelá-la de novo.
+          const semRegistro = recusaDaCartaSemRegistro(body, leituraPresaNoTurno);
+          if (semRegistro !== null) {
+            runLog.warn('carta de leitura paga sem o pagamento registrado — envio recusado', {});
+            return { ok: false, error: { code: 'leitura_paga_sem_registro', message: semRegistro } };
+          }
           const cartaJaSaiu = corposEnviados.some((b) => MARCA_CARTA.test(b));
           const recusa = recusaDaCartaForaDoSorteio(body, passoDaLeituraNoTurno, cartaJaSaiu, cartasDaRodada);
           if (recusa !== null) {
