@@ -137,7 +137,9 @@ const OBJETOS_NAO_COMUNICATIVOS =
   "pedido|pedidos|encomenda|encomendas|pacote|pacotes|entrega|entregas|" +
   "fatura|faturas|boleto|boletos|cobranca|cobrancas|produto|produtos|" +
   "paquete|paquetes|envio|envios|factura|facturas|boleta|boletas|" +
-  "cobro|cobros|producto|productos|pauta|pautas|presupuesto|presupuestos";
+  "cobro|cobros|producto|productos|pauta|pautas|presupuesto|presupuestos|" +
+  // "Você para de me mandar em áudio?" pede texto no lugar de áudio, não descadastro (10/12/2026).
+  "audio|audios";
 
 /**
  * Determinantes que podem vir entre o verbo e o objeto não comunicativo —
@@ -151,7 +153,7 @@ const OBJETOS_NAO_COMUNICATIVOS =
  */
 const DETERMINANTES_DE_OBJETO =
   "o|a|os|as|el|los|la|las|meu|minha|meus|minhas|seu|sua|seus|suas|" +
-  "mi|mis|tu|tus|esse|essa|esses|essas|ese|esa|esos|esas|nesse|nessa";
+  "mi|mis|tu|tus|esse|essa|esses|essas|ese|esa|esos|esas|nesse|nessa|em|por";
 
 /**
  * Pedidos INEQUÍVOCOS de descadastro escritos por extenso. Todos exigem o objeto
@@ -276,7 +278,9 @@ const FRASES_DE_OPT_OUT: readonly RegExp[] = [
  */
 const FRASES_AMBIGUAS_DE_OPT_OUT: readonly RegExp[] = [
   /\bme\s+deixa?\s+(?:em\s+paz|quieto|quieta)\b/u,
-  /\bpara\s+com\s+isso\b/u,
+  // Só em mensagem curta: em história longa ela conta a fala de alguém ("eu falava pra ele, para com isso"). De 7 casos
+  // longos medidos em 12/2026, nenhum era pedido para nós.
+  /^(?:\S+\s+){0,9}para\s+com\s+isso\b\S*(?:\s+\S+){0,4}$/u,
   // ── "não quero mais ser atendida" — parar O ATENDIMENTO, dito por extenso ──
   //
   // Medido em produção em 10/10/2026: "tem como você sair eu não quero mais falar com vocês" não
@@ -352,6 +356,8 @@ export function ehRecusaDaOferta(texto: string | null | undefined): boolean {
 const OUTRA_PESSOA =
   "ele|ela|eles|elas|marido|esposo|esposa|namorado|namorada|noivo|noiva|ex|amante|filho|filha|mae|pai|irma|irmao|" +
   "sogra|sogro|patrao|chefe|cunhado|cunhada|vizinho|vizinha";
+/** Até 30 letras da mesma frase, sem "você" no meio: aí quem não para somos nós. */
+const SEM_FALAR_CONOSCO = "(?:(?!\\b(?:voces?|vcs?)\\b)[^.!?]){0,30}";
 const FALA_DE_OUTRA_PESSOA: readonly RegExp[] = [
   // "ele não para de escrever", "meu marido não me liga mais", "ela nunca para de me mandar"
   new RegExp(
@@ -365,6 +371,18 @@ const FALA_DE_OUTRA_PESSOA: readonly RegExp[] = [
   new RegExp(
     `\\bpar(?:ar|a|e|em)\\s+de\\s+(?:mandar|enviar|escrever|ligar|chamar)\\b[^.!?]{0,40}\\b(?:pra|para|pro|ao|a)\\s+` +
       `(?:(?:o|a|meu|minha)\\s+)?(?:${OUTRA_PESSOA})\\b`,
+    "u",
+  ),
+  // Medido de 02 a 25/12/2026, todos calados ou bloqueados por engano:
+  // "a ex dele que não para de perturbar", "essa mulher não para de mandar mensagem"
+  new RegExp(`\\b(?:${OUTRA_PESSOA}|mulher|homem|rapaz|pessoa)\\b${SEM_FALAR_CONOSCO}\\bnao\\s+para\\s+de\\b`, "u"),
+  // "meu ex-marido, que nunca me deixa em paz" — quem pede à empresa diz "me deixa em paz", sem a negação
+  /(?<!\b(?:voces?|vcs?)\s)\b(?:nao|nunca)\s+me\s+deixa\s+(?:em\s+paz|quiet[oa])\b/u,
+  // "ele não me bloqueou mas não me manda mais mensagem". Exige que ELE seja quem mandava: "meu marido viu, não me
+  // manda mais mensagem" é pedido à empresa e continua valendo.
+  new RegExp(
+    `\\b(?:${OUTRA_PESSOA})\\s+(?:nao\\s+)?(?:me\\s+)?(?:manda|mandava|ligava|bloqueou|sumiu)\\b[^.!?]{0,80}` +
+      `\\bnao\\s+me\\s+(?:manda|liga|chama)\\s+mais\\b`,
     "u",
   ),
 ];

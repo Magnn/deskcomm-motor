@@ -361,11 +361,25 @@ describe("quando ela fala de outra pessoa (18/12/2026, medido em produção)", (
     "vou parar de mandar mensagem pra ele",
     "eu já parei de procurar ele",
     "será que devo parar de ligar pro meu ex?",
+    // 02 a 25/12/2026, calados por engano
+    "E a ex dele que não para de perturbar",
+    "essa mulher não para de mandar mensagem",
+    "Tem meu ex-marido também, que nunca me deixa em paz",
+    "Ele nao me bloqueou mas nao me manda mais mensagem",
+    "Ele mandava de primeiro, mandava, mandava, agora está quieto, não me manda mais nada.",
+    "Mais eu sou muito sentimental e ele as vezes fala pra mim para com isso acostuma com meu geito",
+    "ele bebia muito e brigava comigo, e eu falava para ele, para com isso, eu não tenho ninguém, eu te respeito",
+    "Você para de me mandar em áudio, me explicando direitinho?",
   ];
   it.each(FALA_DE_OUTRO)("não bloqueia nem escala: %s", (frase) => {
     expect(ehPedidoDeOptOut(frase)).toBe(false);
     expect(ehOptOutProvavel(frase)).toBe(false);
   });
+
+  it.each(["vocês nunca me deixa em paz", "me deixa em paz", "meu marido não gosta, para com isso", "ela viu que você não para de mandar mensagem, me deixa em paz"])(
+    "continua chamando a equipe: %s",
+    (frase) => expect(ehOptOutProvavel(frase)).toBe(true),
+  );
 
   const PEDIDO_DE_VERDADE = [
     "para de me mandar mensagem",
@@ -375,6 +389,7 @@ describe("quando ela fala de outra pessoa (18/12/2026, medido em produção)", (
     "quero parar de receber",
     "não me ligue mais",
     "PARAR",
+    "meu marido viu, não me manda mais mensagem",
   ];
   it.each(PEDIDO_DE_VERDADE)("continua bloqueando: %s", (frase) => {
     expect(ehPedidoDeOptOut(frase)).toBe(true);
