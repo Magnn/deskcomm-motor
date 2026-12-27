@@ -47,10 +47,10 @@ export function repetePerguntaDoPix(corpo: string, mensagens: readonly Mensagem[
 }
 
 export const LINHA_DA_PERGUNTA_DO_PIX =
-  '- PIX JÁ OFERECIDO: você já perguntou se podia mandar o Pix e ele não saiu. É PROIBIDO perguntar de novo, com estas ou outras palavras. Se ela pediu o trabalho, perguntou sobre ele ou não disse que não quer, responda a dúvida em uma frase e mande a cobrança agora, no valor em vigor, do jeito descrito acima. Se ela disse que não pode ou não quer, responda ao que ela disse e não fale de Pix.';
+  '- PIX JÁ OFERECIDO: você já perguntou se podia mandar o Pix e ele não saiu. É PROIBIDO perguntar de novo, com estas ou outras palavras. Se ela disse sim, pediu para pagar ou perguntou o valor, mande a cobrança agora, no valor em vigor, do jeito descrito acima. Se perguntou sobre o trabalho ou falou de outra coisa, responda em uma frase, SEM a cobrança, e feche com "Prefere no Pix ou no cartão?". Se ela disse que não pode ou não quer, responda ao que ela disse e não fale de Pix.';
 
 export const RECUSA_DA_PERGUNTA_DO_PIX =
-  'Você já perguntou se podia mandar o Pix: esta mensagem repete a pergunta e NÃO foi enviada. Reescreva sem perguntar. Se ela pediu o trabalho, perguntou sobre ele ou não disse que não quer, mande a cobrança agora, no valor em vigor. Se ela disse que não pode ou não quer, responda ao que ela disse sem falar de Pix.';
+  'Você já perguntou se podia mandar o Pix: esta mensagem repete a pergunta e NÃO foi enviada. Reescreva sem essa pergunta. Se ela disse sim, pediu para pagar ou perguntou o valor, mande a cobrança agora, no valor em vigor. Se falou de outra coisa, responda em uma frase, SEM a cobrança, e feche com "Prefere no Pix ou no cartão?". Se ela disse que não pode ou não quer, responda ao que ela disse sem falar de Pix.';
 
 /**
  * "CONSEGUIU FAZER O PIX?" SÓ DEPOIS DA CHAVE, E UMA VEZ. Medido em 14/12/2026:
