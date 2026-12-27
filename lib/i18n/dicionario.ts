@@ -17464,8 +17464,9 @@ export const DICIONARIO: Traducoes = {
   "{guia} te respondeu.": { es: "{guia} te respondió." },
   "Outro sinal": { es: "Otra señal" },
   "Você entrou": { es: "Entraste" },
+  "Continue com {guia} todo mês": { es: "Sigue con {guia} todos los meses" },
   "Tela Hoje redesenhada": { es: "Pantalla Hoy rediseñada" },
-  "Uma ação só na primeira tela, as três perguntas depois da primeira carta, o fim da visita com um laço para amanhã e os sinais mais marcados primeiro.": { es: "Una sola acción en la primera pantalla, las tres preguntas después de la primera carta, el final de la visita con un lazo para mañana y las señales más marcadas primero." },
+  "Uma ação só na primeira tela, as três perguntas depois da primeira carta, o fim da visita com um laço para amanhã, os sinais mais marcados primeiro e, com o Círculo ligado, a oferta do Círculo depois da carta para quem comprou nos últimos 30 dias.": { es: "Una sola acción en la primera pantalla, las tres preguntas después de la primera carta, el final de la visita con un lazo para mañana, las señales más marcadas primero y, con el Círculo activado, la oferta del Círculo después de la carta para quien compró en los últimos 30 días." },
 };
 
 /**

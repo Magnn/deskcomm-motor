@@ -45,7 +45,7 @@ import { AvisoDiario, type TextosDoAviso } from "./_aviso";
 import { PrimeiraSemanaNaArea, type TextosDaPrimeiraSemana } from "./_primeira-semana";
 import { AppNoCelular, InstalarApp, type TextosDoInstalar } from "./_app-no-celular";
 import { CarteiraDeCreditos, type CarteiraInicial, type TextosDaCarteira } from "./_carteira";
-import { CirculoDoCliente } from "./_circulo";
+import { CirculoDoCliente, OfertaDoCirculoNoPico } from "./_circulo";
 import { EntradaDaArea, EntradaDepoisDaCarta, type TextosDaEntrada } from "./_entrada";
 import { GrimorioDaArea, type CartaNoGrimorio, type TextosDoGrimorio } from "./_grimorio";
 import { LuaDoMes, type TextosDaLuaDoMes } from "./_lua-do-mes";
@@ -60,6 +60,7 @@ import { PlanoSemanalDoCliente, type PlanoSemanalNaArea, type TextosDoPlano } fr
 import { MeditacaoDaSemana, type MeditacaoNaArea, type TextosDaMeditacao } from "./_meditacao";
 import { LevarAMesa, MesaDeLeituras, type MesaInicial, type TextosDaMesa } from "./_mesa";
 import { EVENTO_PERGUNTAR } from "@/lib/area-do-cliente/avisos";
+import { EVENTO_ABRIR_CIRCULO } from "@/lib/area-do-cliente/hoje-redesenhado";
 import { LuaDeHoje } from "./_lua";
 import { AnoPessoalDoCliente, PresenteDoCliente, type TextosDasOfertas } from "./_ofertas";
 import { ContribuicaoDoCliente, SimpatiasDoCliente, type PedidoNaArea, type SimpatiaNaArea, type TextosDasSimpatias } from "./_simpatias";
@@ -313,6 +314,8 @@ export interface VistaDaAreaProps {
   redesenho?: boolean;
   respostaNaoLida?: { texto: string } | null;
   ordemDosSinais?: readonly TipoDeSinal[];
+  /** Hoje redesenhado, item 14 (`ofertaDoCirculoNoPico`): o Círculo oferecido logo depois da carta lida. */
+  ofertaDoCirculo?: boolean;
 }
 
 /** "tempo de agir…" → "Tempo de agir…": a frase da lua perde o começo ("Lua crescente:") e não pode começar em minúscula. */
@@ -351,6 +354,15 @@ export function VistaDaArea(p: VistaDaAreaProps) {
   // Quem terminou o trabalho vê um próximo passo; o primeiro da vitrine que ela ainda não tem.
   const proximo = vitrine[0] ? { nome: vitrine[0].nome, descricao: vitrine[0].descricao ?? null } : null;
   const rotulos = { hoje: t("Hoje"), trabalho: t("Você"), conversa: t("Conversa"), explorar: t("Leituras"), catalogo: t("Guias") };
+  const ofertaNoPico =
+    p.ofertaDoCirculo && p.circulo ? (
+      <OfertaDoCirculoNoPico
+        titulo={t("Continue com {guia} todo mês").replace("{guia}", p.guia.nome?.trim() || titulo)}
+        linha={t("Todo mês, um ritual simples e uma pergunta respondida com uma carta.")}
+        preco={`${p.circulo.nome} · ${p.circulo.preco} ${t("por 30 dias")}`}
+        botao={t("Conhecer")}
+      />
+    ) : null;
 
   /** O topo das abas que não são a Hoje: o mesmo céu, mais baixo, com o nome da aba. */
   const topo = (nome: string) => (
@@ -566,6 +578,9 @@ export function VistaDaArea(p: VistaDaAreaProps) {
             />
           }
         />
+
+        {/* O pico é a carta lida: a oferta espera por ela, como as perguntas da entrada. Sem carta do dia, não há pico. */}
+        {ofertaNoPico && p.carta ? p.ritual.cartaJaRevelada ? ofertaNoPico : <EntradaDepoisDaCarta>{ofertaNoPico}</EntradaDepoisDaCarta> : null}
 
         {p.avisos && p.avisoPrimeiro ? (
           <AvisoDiario slug={slug} ta={p.ta} hora={p.avisos.hora} convidarJa={p.avisos.convidarJa} premio={p.avisos.premio} destaque ti={p.ti} />
@@ -1110,6 +1125,7 @@ export function VistaDaArea(p: VistaDaAreaProps) {
                 tom="lilas"
                 sobretitulo={p.circulo.ativo ? t("Ativo") : null}
                 titulo={p.circulo.nome}
+                abreCom={EVENTO_ABRIR_CIRCULO}
                 linha={t("Todo mês, um ritual simples e uma pergunta respondida com uma carta.")}
                 preco={p.circulo.preco}
               >

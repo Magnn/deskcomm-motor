@@ -1106,7 +1106,7 @@ function AbaConfig({ inicial, numeros }: { inicial: ConfigDaArea; numeros: Array
         <div>
           <Label htmlFor="area-hoje-redesenhado">{t("Tela Hoje redesenhada")}</Label>
           <p className="text-xs text-muted-foreground">
-            {t("Uma ação só na primeira tela, as três perguntas depois da primeira carta, o fim da visita com um laço para amanhã e os sinais mais marcados primeiro.")}
+            {t("Uma ação só na primeira tela, as três perguntas depois da primeira carta, o fim da visita com um laço para amanhã, os sinais mais marcados primeiro e, com o Círculo ligado, a oferta do Círculo depois da carta para quem comprou nos últimos 30 dias.")}
           </p>
         </div>
         <Switch id="area-hoje-redesenhado" checked={hojeRedesenhado} onCheckedChange={setHojeRedesenhado} />

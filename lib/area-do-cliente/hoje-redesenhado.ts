@@ -7,8 +7,30 @@
  *
  * Vai para o navegador: só tipos e `TIPOS_DE_SINAL`, nada de servidor.
  */
+import { emSilencio } from "./avisos";
 import type { MensagemDoChat } from "./chat";
 import { TIPOS_DE_SINAL, type TipoDeSinal } from "./sinais";
+
+/** Abre a gaveta do Círculo na aba Leituras: a oferta no pico leva até ela, e é lá que se paga. */
+export const EVENTO_ABRIR_CIRCULO = "area-abrir-circulo";
+
+/** A janela da oferta do Círculo, em dias desde a última compra paga: nem logo depois de pagar, nem para sempre. */
+export const DIAS_DA_OFERTA_DO_CIRCULO = { de: 2, ate: 30 } as const;
+
+/**
+ * Item 14: o Círculo oferecido depois de ela ler a carta, a quem pagou uma leitura nos últimos dias
+ * (`DIAS_DA_OFERTA_DO_CIRCULO`) e ainda não está no Círculo. Respeita o mesmo silêncio dos avisos (22h–8h).
+ */
+export function ofertaDoCirculoNoPico(p: { circuloLigado: boolean; noCirculo: boolean; diasDesdeACompra: number | null; hora: number }): boolean {
+  const naJanela = p.diasDesdeACompra !== null && p.diasDesdeACompra >= DIAS_DA_OFERTA_DO_CIRCULO.de && p.diasDesdeACompra <= DIAS_DA_OFERTA_DO_CIRCULO.ate;
+  return p.circuloLigado && !p.noCirculo && naJanela && !emSilencio(p.hora);
+}
+
+/** Dias inteiros desde a compra paga (não estornada) mais recente; `null` = nunca pagou. */
+export function diasDesdeAUltimaCompra(compras: readonly { quando: string; estornada: boolean }[], agora: Date): number | null {
+  const ultima = Math.max(...compras.filter((c) => !c.estornada).map((c) => Date.parse(c.quando)));
+  return Number.isFinite(ultima) ? Math.floor((agora.getTime() - ultima) / 86_400_000) : null;
+}
 
 /** Quantos sinais ficam à vista antes do "outro sinal". */
 export const SINAIS_A_VISTA = 4;

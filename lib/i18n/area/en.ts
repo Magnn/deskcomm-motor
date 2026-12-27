@@ -1600,4 +1600,5 @@ export const AREA_EN: Record<string, string> = {
   "{guia} te respondeu.": "{guia} replied to you.",
   "Outro sinal": "Another sign",
   "Você entrou": "You came in",
+  "Continue com {guia} todo mês": "Stay with {guia} every month",
 };

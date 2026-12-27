@@ -37,7 +37,7 @@ import { numeroDoDia } from "@/lib/area-do-cliente/numero-do-dia";
 import { ehSigno, horoscopoDoDia } from "@/lib/area-do-cliente/horoscopo";
 import { gracasRecebidas, velaAberta } from "@/lib/area-do-cliente/intencao-servidor";
 import { primeiraSemana } from "@/lib/area-do-cliente/primeira-semana";
-import { respostaNaoLida, sinaisEmOrdemDeUso } from "@/lib/area-do-cliente/hoje-redesenhado";
+import { diasDesdeAUltimaCompra, ofertaDoCirculoNoPico, respostaNaoLida, sinaisEmOrdemDeUso } from "@/lib/area-do-cliente/hoje-redesenhado";
 import { naProvaDaManha, temAManha } from "@/lib/area-do-cliente/manha";
 import { resumoDaLuaDoMes, temLuaDoMes } from "@/lib/area-do-cliente/lua-do-mes";
 import { ehFoco, type Foco } from "@/lib/area-do-cliente/perfil";
@@ -481,6 +481,15 @@ export default async function AreaDoCliente({ params, searchParams }: Props) {
       idioma={idioma}
       redesenho={redesenho}
       respostaNaoLida={redesenho ? respostaNaoLida(chat) : null}
+      ofertaDoCirculo={
+        redesenho &&
+        ofertaDoCirculoNoPico({
+          circuloLigado: circulo !== null,
+          noCirculo,
+          diasDesdeACompra: diasDesdeAUltimaCompra(dados.compras, agora),
+          hora: partesNoFuso(agora, org.fuso).hora,
+        })
+      }
       ordemDosSinais={ordemDosSinais}
       memoria={memoria}
       inicioEnxuto={naProvaDoInicioEnxuto(sessao.contactId)}
