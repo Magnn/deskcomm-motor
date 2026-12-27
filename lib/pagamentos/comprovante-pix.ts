@@ -190,10 +190,19 @@ function citaQuemRecebe(texto: string, chave: ChavePixDaEmpresa): boolean {
   // podem vir juntas: "Arcanum ID Ltda" (19/12/2026 — R$ 65 da Carmen ficou com a equipe).
   if (nomes.length >= 2) {
     const escapar = (t: string) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    const resto = nomes.slice(1).map((n) => `(?:${escapar(n)}|${escapar(n[0]!)}\\.?)`).join("\\s*");
+    // O "I" sozinho sai da leitura da foto como barra, "l" ou "1": "ARCANUM | D LTDA" (26/12/2026, Sicoob — R$ 50 da
+    // Leitura Completa ficou em dúvida).
+    const inicial = (n: string) => (n[0] === "i" ? "[i|l1]" : escapar(n[0]!));
+    const resto = nomes.slice(1).map((n) => `(?:${escapar(n)}|${inicial(n)}\\.?)`).join("\\s*");
     if (new RegExp(`\\b${escapar(nomes[0]!)}\\s+${resto}(?![a-z])`).test(normalizado)) return true;
   }
   const digitos = chave.key.replace(/\D/g, "");
+  // Resto do nome ilegível: o primeiro nome, o ID inteiro do Pix e o pedaço visível do CNPJ que o banco mascarou
+  // ("***.917.956/0001-**"), com 7 dígitos ou mais, têm de bater juntos.
+  if (digitos.length === 14 && new RegExp(`\\b${nomes[0]!.replace(/[^a-z0-9]/g, "")}\\b`).test(normalizado) && idDoPix(texto) !== null) {
+    const pedacos = [...texto.matchAll(/\d[\d. ]*\/\d{4}/g)].map((m) => m[0].replace(/\D/g, ""));
+    if (pedacos.some((p) => p.length >= 7 && digitos.includes(p))) return true;
+  }
   return digitos.length >= 8 && texto.replace(/\D/g, "").includes(digitos.slice(-8));
 }
 
