@@ -112,6 +112,7 @@ import { blocoFixoDaChavePix, chaveParaCopiar, chavePrincipal, pixPelaChaveNoLug
 import { chaveRecusadaNaConversa } from '@/lib/pagamentos/chave-barrada';
 import { fechamentoChamouFerramenta } from './fechamento-pela-vitrine';
 import { recusaDoValorRepetido, valorRepetidoNaPausa } from '@/lib/preco/valor-repetido-na-pausa';
+import { chaveSemSim } from '@/lib/preco/chave-sem-sim';
 import { RECUSA_DA_PERGUNTA_DO_PIX, jaPerguntouDoPix, perguntaSePagouIndevida, repetePerguntaDoPix } from '@/lib/preco/pergunta-do-pix';
 import { pedidoRepetido } from '@/lib/preco/pedido-repetido';
 import { separarBotoesDaMarca } from '@/lib/channels/botoes-de-resposta';
@@ -744,6 +745,7 @@ export const VETOS_DE_CONTEUDO: ReadonlySet<string> = new Set([
   'pagamento_em_duvida_confirmado',
   'pergunta_antes_do_pix_da_entrada',
   'pergunta_do_pix_repetida',
+  'chave_sem_sim',
   'cobrando_o_que_ja_caiu',
   'reenvio_sem_cobranca',
   'carta_fora_do_sorteio',
@@ -5020,6 +5022,18 @@ async function executarTurnoDoAgente(
         // A PERGUNTA DO PIX: quem já perguntou cobra. A recusa volta ao modelo, que reescreve no mesmo turno.
         if (!preview && repetePerguntaDoPix(body, openingContext.context.messages)) {
           return { ok: false, error: { code: 'pergunta_do_pix_repetida', message: RECUSA_DA_PERGUNTA_DO_PIX } };
+        }
+        // A CHAVE DO TRABALHO SÓ DEPOIS DO SIM (`lib/preco/chave-sem-sim.ts`, dono, 27/12/2026). Fora: o degrau que ela ouviu
+        // ao reclamar do valor, o valor combinado com data, o retorno agendado e a hora de cobrar do limite gratuito.
+        if (
+          !preview && liveJob().kind === 'inbound_turn' && combinadoDoTurno === null && !horaDeCobrarNoTurno &&
+          (reclamacoesDeValorNoTurno ?? 0) === 0
+        ) {
+          const semSim = chaveSemSim(body, openingContext.context.messages, linksDePagamentoDaConfig(agentConfig?.pricing));
+          if (semSim !== null) {
+            runLog.warn('chave do trabalho sem o sim dela — envio recusado', { conversation_id: input.conversationId });
+            return { ok: false, error: { code: 'chave_sem_sim', message: semSim } };
+          }
         }
         // "CONSEGUIU FAZER O PIX?" só depois da chave, e uma vez a cada poucas horas (14/12/2026).
         if (!preview) {
