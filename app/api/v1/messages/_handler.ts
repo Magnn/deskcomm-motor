@@ -747,7 +747,7 @@ export async function sendMessageHandler(
   // de contato são coisa do canal e saem sempre por ele.
   const naArea =
     input.type !== "template" && input.type !== "contact"
-      ? await respostaVaiParaAArea(supabase, { organizationId: ctx.organization_id, conversationId: c.id, contactId: c.contact_id, metadata: input.metadata })
+      ? await respostaVaiParaAArea(supabase, { organizationId: ctx.organization_id, conversationId: c.id, contactId: c.contact_id, metadata: input.metadata, body: input.body })
       : false;
   if (acessoAtual && !acessoAtual.permite) {
     const { data: updated, error } = await supabase.from("messages").update({

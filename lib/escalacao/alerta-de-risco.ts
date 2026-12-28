@@ -55,6 +55,8 @@ const SINAL_DE_RISCO = new RegExp(
     "(me|se) matar",
     "(me|se) machucar",
     "quero morrer",
+    // 28/12/2026: "Ontem eu falei pra ele que queria morrer" passou sem alerta.
+    "queria morrer\\b(?! de )",
     "vontade de morrer",
     "nao quero mais viver",
     "sofrimento emocional intenso",
