@@ -139,9 +139,11 @@ function dataNoFuso(em: Date, timezone: string | null): string {
  */
 export function semDinheiroHoje(p: Pick<PessoaParaOferta, "falas" | "falasDatadas">, agora: Date, timezone: string | null): boolean {
   const re = new RegExp(SEM_DINHEIRO_HOJE_PADRAO, "i");
-  if (p.falasDatadas === undefined) return p.falas.some((f) => re.test(f));
+  // "não  recebi meu  salário": espaço repetido é comum em quem digita no celular.
+  const disse = (f: string) => re.test(f.replace(/\s+/g, " "));
+  if (p.falasDatadas === undefined) return p.falas.some(disse);
   const hoje = dataNoFuso(agora, timezone);
-  return p.falasDatadas.some((f) => re.test(f.texto) && dataNoFuso(f.em, timezone) === hoje);
+  return p.falasDatadas.some((f) => disse(f.texto) && dataNoFuso(f.em, timezone) === hoje);
 }
 
 /**
