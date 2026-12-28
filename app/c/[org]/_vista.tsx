@@ -502,7 +502,9 @@ export function VistaDaArea(p: VistaDaAreaProps) {
         </div>
       </header>
 
-      <div className="relative mx-auto -mt-16 max-w-xl space-y-5 px-4">
+      {/* Com o convite do aviso na tela ("Amanhã tem uma carta nova para você."), o fim do ritual não repete a promessa.
+          Por CSS porque só o navegador sabe se o convite aparece (aviso já ligado, "Agora não", iPhone). */}
+      <div className="relative mx-auto -mt-16 max-w-xl space-y-5 px-4 [&:has([data-testid=aviso-convite])_[data-testid=area-ritual-amanha]]:hidden">
         {/* Hoje redesenhado: com resposta esperando, a primeira ação é ler. A área já abre na Conversa nesse caso; isto cobre quem volta ao Hoje. */}
         {p.redesenho && p.respostaNaoLida ? (
           <section className={CARTAO_NOTURNO} data-testid="area-resposta-nao-lida">
