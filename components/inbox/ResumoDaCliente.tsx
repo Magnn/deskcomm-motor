@@ -11,6 +11,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useTagDeIdioma } from "@/hooks/i18n/useLocaleDeData";
 import { useT } from "@/hooks/i18n/useT";
 import { apiClient } from "@/lib/api/client";
+import type { EstadoNoApp } from "@/lib/area-do-cliente/jornada";
+import { rotulosDoEstado } from "@/lib/area-do-cliente/jornada-rotulos";
 import { CalendarCheck, CalendarDots, Cpu, DeviceMobile, Gauge, Gift, Lightbulb } from "@/lib/ui/icons";
 
 import { LucroDaCliente } from "./LucroDaCliente";
@@ -33,7 +35,7 @@ export interface Resumo {
   origem: OrigemDoResumo;
   idade: number | null;
   restante: { valor_cents: number; combinado_para: string | null } | null;
-  app: { ultimo_acesso: string | null } | null;
+  app: { ultimo_acesso: string | null; estado?: EstadoNoApp | null } | null;
   custo_ia: { usd_cents: number; chamadas: number; sem_preco: number } | null;
   temperatura: { faixa: string; probabilidade: number | null; motivo: string | null } | null;
   cliente_desde: string;
@@ -239,6 +241,12 @@ export function ResumoDaCliente({ contactId }: { contactId: string }) {
                 : `${t("Entrou há")} ${diasAtras(r.app.ultimo_acesso)} ${diasAtras(r.app.ultimo_acesso) === 1 ? t("dia") : t("dias")}`}
             </>
           )}
+          {/* "Nunca entrou" já diz o estado de quem só foi convidada. */}
+          {r.app?.estado && r.app.ultimo_acesso ? (
+            <div className="text-xs text-text-muted" title={rotulosDoEstado(t)[r.app.estado].quer_dizer} data-testid="resumo-app-estado">
+              {rotulosDoEstado(t)[r.app.estado].nome}
+            </div>
+          ) : null}
         </Linha>
 
         <Linha rotulo={t("Custo de IA com ela")} icone={<Cpu size={15} />} testId="resumo-custo-ia">
