@@ -14,7 +14,7 @@ import { cobrancaDoTema } from "@/lib/preco/extras";
 import { slugDoProduto } from "@/lib/preco/pos-venda";
 import { reais, type Extra, type PricingConfig } from "@/lib/preco/tipos";
 
-import { NAO_OFERECER_PADRAO, RECUSA_PADRAO, SEM_DINHEIRO_PADRAO, type Oferta, type OfertaProativa } from "./config";
+import { NAO_OFERECER_PADRAO, RECUSA_PADRAO, SEM_DINHEIRO_HOJE_PADRAO, SEM_DINHEIRO_PADRAO, type Oferta, type OfertaProativa } from "./config";
 import { pelaMeta, type MetaDoMes } from "@/lib/venda/meta-do-mes";
 import { valorDaOferta, type DesempenhoDasOfertas } from "./desempenho";
 
@@ -124,6 +124,26 @@ export function pausaDaOferta(
   };
 }
 
+/** A data (AAAA-MM-DD) no fuso da organização. Fuso inválido cai em UTC, como o resto do worker. */
+function dataNoFuso(em: Date, timezone: string | null): string {
+  try {
+    return new Intl.DateTimeFormat("en-CA", { timeZone: timezone ?? "UTC" }).format(em);
+  } catch {
+    return em.toISOString().slice(0, 10);
+  }
+}
+
+/**
+ * Ela disse HOJE que está sem dinheiro: nenhuma oferta proativa até amanhã, nem a de `depois_da_resposta_a`. Decisão do
+ * dono, 28/12/2026: o Mapa do Ano saía para quem tinha acabado de contar que estava sem trabalho. Sem hora nas falas, segura.
+ */
+export function semDinheiroHoje(p: Pick<PessoaParaOferta, "falas" | "falasDatadas">, agora: Date, timezone: string | null): boolean {
+  const re = new RegExp(SEM_DINHEIRO_HOJE_PADRAO, "i");
+  if (p.falasDatadas === undefined) return p.falas.some((f) => re.test(f));
+  const hoje = dataNoFuso(agora, timezone);
+  return p.falasDatadas.some((f) => re.test(f.texto) && dataNoFuso(f.em, timezone) === hoje);
+}
+
 /**
  * O agente disse algo que casa com `padrao` e ela falou DEPOIS. Conta a partir da PRIMEIRA vez: medido em 01/12/2026, o
  * agente repete o valor ao responder a objeção ("a entrada de R$ 50"), e contar da última punha 10 de 12 pessoas que
@@ -180,8 +200,11 @@ export function escolherOferta(
   /** Entre as que ela ainda não ouviu, vai primeiro a do produto mais atrás da meta do mês. */
   meta?: MetaDoMes | null,
   alavanca?: AlavancaDaOferta | null,
+  /** Fuso da organização, para saber o que foi dito hoje. Ausente = UTC. */
+  timezone: string | null = null,
 ): Escolha {
   if (naoOferecer(cfg, p.falas)) return { oferta: null, porque: "recusou_ou_fragil" };
+  if (semDinheiroHoje(p, agora, timezone)) return { oferta: null, porque: "em_pausa" };
   const { emPausa, passoMenor } = pausaDaOferta(cfg, p, agora);
   // Depois da resposta à oferta principal — o não, ou a compra de hoje — só segue o que existe para esse momento
   // (`depois_da_resposta_a`): decisão do dono, 01/12/2026, "vendeu, ou o lead não quis, daí já pode ofertar outra coisa".
