@@ -7,12 +7,14 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  deveInsistir,
   FRASE_DE_QUEM_TRAVOU,
   MAX_AVISOS_EM_24H,
   MENSAGENS_PARA_TRAVAR,
   textoDoAvisoDeQuemTravou,
   travouNaMudanca,
 } from "@/lib/area-do-cliente/canal-da-resposta";
+import { blocoDaConversaPeloApp } from "@/lib/area-do-cliente/conversa-pelo-app";
 import { ondePedirAvisoNoChat } from "@/lib/area-do-cliente/nao-lidas";
 
 describe("FRASE_DE_QUEM_TRAVOU", () => {
@@ -106,5 +108,29 @@ describe("ondePedirAvisoNoChat", () => {
     ];
     expect(ondePedirAvisoNoChat(msgs)).toBe(0);
     expect(ondePedirAvisoNoChat([])).toBe(-1);
+  });
+});
+
+describe("insistir no app (28/12/2026)", () => {
+  const avisadoEm = "2026-12-28T12:00:00Z";
+  const base = { vistoEm: null, avisadoEm, mensagensPeloCanal: 1, avisosNas24h: 1 };
+
+  it("uma mensagem pelo canal sem abrir o app já traz o aviso de novo", () => {
+    expect(deveInsistir(base)).toBe(true);
+    expect(deveInsistir({ ...base, vistoEm: "2026-12-28T11:00:00Z" })).toBe(true);
+  });
+
+  it("não insiste com quem abriu o app, com quem calou, sem aviso anterior nem acima do teto do dia", () => {
+    expect(deveInsistir({ ...base, vistoEm: "2026-12-28T12:05:00Z" })).toBe(false);
+    expect(deveInsistir({ ...base, mensagensPeloCanal: 0 })).toBe(false);
+    expect(deveInsistir({ ...base, avisadoEm: null })).toBe(false);
+    expect(deveInsistir({ ...base, avisosNas24h: MAX_AVISOS_EM_24H })).toBe(false);
+  });
+
+  it("a agente sabe que a resposta fica no app e não segura ninguém no WhatsApp", () => {
+    const bloco = blocoDaConversaPeloApp("so_pelo_app");
+    expect(bloco).toContain("PELO APP");
+    expect(bloco).toContain("Nunca diga");
+    expect(blocoDaConversaPeloApp(null)).toBe("");
   });
 });
