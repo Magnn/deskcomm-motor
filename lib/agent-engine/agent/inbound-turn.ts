@@ -108,7 +108,7 @@ import { JANELA_DIAS as JANELA_DOS_SINAIS, blocoDosSinais, ehSentimento, ehTipoD
 import { blocoDoPedidoDaChave, complementoDaChave, pediuAChave, trazPix } from '@/lib/preco/pediu-a-chave';
 import { blocoDosDadosDoCliente, dadosQueFaltam, dadosValidos, DIAS_PARA_PEDIR, jaPediuOsDados, paragrafoDoPedidoDosDados, type DadoQueFalta } from '@/lib/conversoes/dados-do-cliente';
 import { partesDoNome } from '@/lib/conversoes/identidade-do-cliente';
-import { blocoFixoDaChavePix, chaveParaCopiar, chavePrincipal, pixPelaChaveNoLugarDaMarca, temMarcaDeChavePix, valoresDaChavePixNoTurno } from '@/lib/preco/chave-pix';
+import { blocoFixoDaChavePix, chaveParaCopiar, chavePrincipal, pixPelaChaveNoLugarDaMarca, temMarcaDeChavePix, textoTrazAChave, valoresDaChavePixNoTurno } from '@/lib/preco/chave-pix';
 import { chaveRecusadaNaConversa } from '@/lib/pagamentos/chave-barrada';
 import { fechamentoChamouFerramenta } from './fechamento-pela-vitrine';
 import { recusaDoValorRepetido, valorRepetidoNaPausa } from '@/lib/preco/valor-repetido-na-pausa';
@@ -5081,6 +5081,8 @@ async function executarTurnoDoAgente(
         // A CHAVE PIX DA EMPRESA: a marca `[[CHAVE PIX: valor]]` vira o código, a chave e o nome. Marca sem chave
         // configurada, com valor não liberado ou mal escrita recusa o envio: marca crua não chega à pessoa.
         if (!preview && temMarcaDeChavePix(body)) {
+          // A chave em vigor AGORA (a reserva, se a principal foi barrada nesta conversa).
+          const chaveEmVigor = chavePrincipal(agentConfig?.pricing);
           const comChave = pixPelaChaveNoLugarDaMarca({
             corpo: body,
             chave: agentConfig?.pricing?.pix_key,
@@ -5090,6 +5092,18 @@ async function executarTurnoDoAgente(
             outraFormaJaTentada: openingContext.context.messages.some(
               (m) => m.direction === 'outbound' && /(^|\n)000201|https:\/\/\S*(pay|buy|checkout|boleto)\S*/i.test(m.body ?? ''),
             ),
+            // A chave antes do código (28/12/2026): o copia e cola só para quem já recebeu a chave e não está pedindo de novo.
+            ...(chaveEmVigor
+              ? {
+                  chavePrimeiro:
+                    pediuAChaveNoTurno ||
+                    !openingContext.context.messages.some((m) => m.direction === 'outbound' && textoTrazAChave(m.body, chaveEmVigor)),
+                  outraCobrancaNoCorpo:
+                    linkDePagamentoNoCorpo(body, linksDePagamentoDaConfig(agentConfig?.pricing)) !== null ||
+                    /\[\[\s*PIX\s*:/i.test(body) ||
+                    body.split(/\n{2,}/).some((b) => textoTrazAChave(b, chaveEmVigor)),
+                }
+              : {}),
           });
           if ('recusa' in comChave) {
             runLog.warn('marca da chave Pix recusada — envio recusado', { motivo: comChave.recusa.slice(0, 160) });
