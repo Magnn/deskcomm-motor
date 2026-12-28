@@ -148,7 +148,7 @@ export function RitualDeHoje({
               {redesenho.fimSobreEla}
             </p>
           ) : null}
-          <p className="mt-2 text-[15px] text-[#d9e2d6]">{tr.completoTexto}</p>
+          <p className="mt-2 text-[15px] text-[#d9e2d6]" data-testid="area-ritual-amanha">{tr.completoTexto}</p>
           <BotaoIrParaAba aba="conversa" className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-full border border-[#e7d9b8]/30 px-5 text-sm text-[#e7d9b8]">
             <MessageCircle className="size-4" aria-hidden />{tr.conversar}
           </BotaoIrParaAba>
