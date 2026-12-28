@@ -87,7 +87,7 @@ export async function conversaCobrada(db: SupabaseClient, organizationId: string
  * com o que o aviso precisa para sair (área ligada, endereço público): sem aviso, a resposta guardada no app
  * seria silêncio para ela — aí segue pelo canal, paga. Nunca lança.
  */
-async function vaiProAppPorSerCobrada(db: SupabaseClient, organizationId: string, conversationId: string): Promise<boolean> {
+export async function vaiProAppPorSerCobrada(db: SupabaseClient, organizationId: string, conversationId: string): Promise<boolean> {
   try {
     if (!/^https:\/\//.test((process.env.NEXT_PUBLIC_APP_URL ?? "").trim())) return false;
     const { data: org } = await db.from("organizations").select("slug, settings").eq("id", organizationId).maybeSingle();
@@ -125,10 +125,20 @@ export function travouNaMudanca(s: { vistoEm: string | null; avisadoEm: string |
   return !abriuDepois && s.textosPeloCanal.length >= MENSAGENS_PARA_TRAVAR;
 }
 
+/**
+ * INSISTIR NO APP (28/12/2026, pedido do dono): na conversa cobrada, cada vez que ela escreve pelo canal sem ter aberto o
+ * app desde o último aviso, o aviso sai de novo, até o teto do dia. Medido em 6 dias: abriram o app 23 de 25 pessoas com
+ * 3 avisos ou mais e 11 de 21 com menos. Puro.
+ */
+export function deveInsistir(s: { vistoEm: string | null; avisadoEm: string | null; mensagensPeloCanal: number; avisosNas24h: number }): boolean {
+  if (!s.avisadoEm || s.avisosNas24h >= MAX_AVISOS_EM_24H || s.mensagensPeloCanal === 0) return false;
+  return s.vistoEm === null || new Date(s.vistoEm).getTime() <= new Date(s.avisadoEm).getTime();
+}
+
 /** O aviso de quem travou: mais simples que o de saída, com o link que entra sem senha. Na voz da guia. Puro. */
 export function textoDoAvisoDeQuemTravou(nomeDaPessoa: string | null, link: string): string {
   const nome = nomeDaPessoa?.trim().split(/\s+/)[0];
-  return `${nome ? `${nome}, ` : ""}vi suas mensagens 🌙 Minha resposta está te esperando no app. É só tocar neste link, ele abre direto a nossa conversa, sem senha: ${link}\n\nSe não abrir, me fala aqui que eu te ajudo.`;
+  return `${nome ? `${nome}, ` : ""}vi suas mensagens 🌙 Agora eu só respondo pelo app, e a minha resposta já está lá te esperando. Toca neste link azul que ele abre direto a nossa conversa, sem senha e sem baixar nada: ${link}\n\nSe não abrir, me conta o que apareceu na tela.`;
 }
 
 /** Alerta crítico na Central para alguém da casa olhar a conversa. Um aberto por conversa. Nunca lança. */
@@ -391,6 +401,8 @@ export async function avisoDaResposta(
     const peloCanalDepoisDoAviso = avisadoEm
       ? linhas.filter((l) => l.metadata?.origem !== ORIGEM_DA_AREA && new Date(l.created_at).getTime() > new Date(avisadoEm).getTime())
       : [];
+    const avisosNas24h = datasDosAvisos.filter((d) => Date.now() - new Date(d).getTime() < DIA_MS).length;
+    const insistir = cobrada && !args.entregaDoTrabalho && deveInsistir({ vistoEm, avisadoEm, mensagensPeloCanal: peloCanalDepoisDoAviso.length, avisosNas24h });
     const travou =
       cobrada &&
       !args.entregaDoTrabalho &&
@@ -398,7 +410,7 @@ export async function avisoDaResposta(
         vistoEm,
         avisadoEm,
         textosPeloCanal: peloCanalDepoisDoAviso.map((l) => l.body || l.media_derived_text || ""),
-        avisosNas24h: datasDosAvisos.filter((d) => Date.now() - new Date(d).getTime() < DIA_MS).length,
+        avisosNas24h,
       });
     const sai = deveAvisar(
       {
@@ -411,7 +423,7 @@ export async function avisoDaResposta(
       },
       new Date(),
     );
-    if (!sai && !travou) return null;
+    if (!sai && !travou && !insistir) return null;
 
     const token = gerarToken();
     const { error } = await admin.from("area_convites").insert({
@@ -433,8 +445,8 @@ export async function avisoDaResposta(
         mensagens: peloCanalDepoisDoAviso.length,
         ultima: peloCanalDepoisDoAviso[0]?.body || peloCanalDepoisDoAviso[0]?.media_derived_text || "",
       });
-      return textoDoAvisoDeQuemTravou(nome, link);
     }
+    if (travou || insistir) return textoDoAvisoDeQuemTravou(nome, link);
     if (args.entregaDoTrabalho) return textoDoAvisoDaEntrega(nome, config.titulo ?? null, link);
     return cobrada ? textoDoAvisoDeSaida(nome, link) : textoDoAviso(nome, config.guia?.nome ?? null, link);
   } catch {
