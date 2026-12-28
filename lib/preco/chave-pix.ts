@@ -21,7 +21,7 @@
  *
  * Tudo aqui é puro.
  */
-import { instrucaoDoPixCopiaECola, PEDIDO_DO_COMPROVANTE } from "@/lib/pagamentos/como-pagar-pix";
+import { baloesPelaChave, instrucaoDoPixCopiaECola, PEDIDO_DO_COMPROVANTE } from "@/lib/pagamentos/como-pagar-pix";
 import { codigoPixEstatico, chavePixNormalizada } from "@/lib/pagamentos/pix-estatico";
 
 import type { PricingConfig } from "./tipos";
@@ -84,6 +84,12 @@ export function chavePorExtenso(chave: string): string {
   return d;
 }
 
+/** A chave para copiar (não o código copia e cola, que também a contém) está neste texto? Pura. */
+export function textoTrazAChave(texto: string | null | undefined, chave: ChavePixDaEmpresa): boolean {
+  const copiar = chaveParaCopiar(chave);
+  return !!texto && copiar !== null && !/000201/.test(texto) && texto.replace(/[.\-/\s]/g, "").includes(copiar.replace(/[.\-/\s]/g, ""));
+}
+
 /** O corpo traz alguma marca de chave Pix, bem formada ou não? Quem chama usa para nunca deixá-la passar crua. */
 export const temMarcaDeChavePix = (corpo: string): boolean => QUALQUER_MARCA.test(corpo);
 
@@ -100,6 +106,15 @@ export function pixPelaChaveNoLugarDaMarca(e: {
   identificador: string;
   /** Já saiu, nesta conversa, um Pix do provedor, um link ou um boleto? Sem isso a chave ainda não é a vez. */
   outraFormaJaTentada: boolean;
+  /**
+   * Com a chave principal: a marca manda a CHAVE para copiar, não o código. Vale quando a chave ainda não saiu nesta
+   * conversa ou quando ela pediu a chave de novo; o copia e cola fica para quem já recebeu a chave e não conseguiu.
+   * Medido em 28/12/2026: 22 de 34 conversas com código em 30 dias nunca tinham recebido a chave (o modelo lê "manda a
+   * chave pix" e escreve a marca [[CHAVE PIX]]). Decisão do dono no mesmo dia.
+   */
+  chavePrimeiro?: boolean;
+  /** O corpo já traz a cobrança de sempre (link do produto ou [[PIX: …]]): com `chavePrimeiro`, ela já leva a chave. */
+  outraCobrancaNoCorpo?: boolean;
 }): SaidaDaChavePix {
   if (!temMarcaDeChavePix(e.corpo)) return { corpo: e.corpo };
   if (!e.outraFormaJaTentada && e.chave?.primary !== true) {
@@ -120,7 +135,9 @@ export function pixPelaChaveNoLugarDaMarca(e: {
   const baloes = e.corpo.split(/\n{2,}/);
   const i = baloes.findIndex((b) => b.includes(achadas[0]![0]));
   const resto = baloes[i]!.replace(achadas[0]![0], "").trim();
-  const novos = e.chave.primary === true ? [instrucaoDoPixCopiaECola(reais(cents), e.chave.holder), codigo, PEDIDO_DO_COMPROVANTE] : [
+  const copiar = chaveParaCopiar(e.chave);
+  const chaveNoLugar = e.chave.primary === true && e.chavePrimeiro === true && copiar !== null;
+  const novos = chaveNoLugar ? (e.outraCobrancaNoCorpo ? [] : baloesPelaChave(reais(cents), copiar, e.chave.holder, tipoDaChave(e.chave))) : e.chave.primary === true ? [instrucaoDoPixCopiaECola(reais(cents), e.chave.holder), codigo, PEDIDO_DO_COMPROVANTE] : [
     `Pra pagar pela chave Pix: copia o código abaixo e cola no app do seu banco, na opção *Pix Copia e Cola*. Já vai com o valor de *${reais(cents)}* e o nome *${e.chave.holder}*.`,
     codigo,
     `Se preferir digitar a chave, é o ${chavePorExtenso(e.chave.key)}, no valor de ${reais(cents)}. Depois de pagar, me manda o comprovante aqui.`,
