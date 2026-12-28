@@ -56,6 +56,7 @@ export function PixPaymentNode({ id, data, selected }: NodeProps<RFNode>) {
       subtitle={describeNodeConfig("pix_payment", data.config, t)}
       selected={selected}
       errors={data.errors}
+      simulating={data.simulating}
       customPreview={customPreview}
     />
   );

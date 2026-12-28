@@ -52,6 +52,7 @@ export function WhatsappTemplateNode({ id, data, selected }: NodeProps<RFNode>) 
       subtitle={describeNodeConfig("whatsapp_template", data.config, t)}
       selected={selected}
       errors={data.errors}
+      simulating={data.simulating}
       customPreview={customPreview}
     />
   );

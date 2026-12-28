@@ -45,6 +45,7 @@ export function MetaPixelNode({ id, data, selected }: NodeProps<RFNode>) {
       subtitle={describeNodeConfig("meta_pixel", data.config, t)}
       selected={selected}
       errors={data.errors}
+      simulating={data.simulating}
       customPreview={customPreview}
     />
   );

@@ -55,6 +55,7 @@ export function ExecuteCodeNode({ id, data, selected }: NodeProps<RFNode>) {
       subtitle={describeNodeConfig("execute_code", data.config, t)}
       selected={selected}
       errors={data.errors}
+      simulating={data.simulating}
       customPreview={customPreview}
     />
   );

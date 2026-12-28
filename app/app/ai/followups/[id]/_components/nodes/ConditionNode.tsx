@@ -6,13 +6,16 @@ import { Info } from "lucide-react";
 import type { RFNode } from "@/lib/followup/graph-mappers";
 import { nodeBranches } from "@/lib/followup/graph-schema";
 import { Play } from "@/lib/ui/icons";
+import { fraseDaCondicao } from "@/lib/followup/vocabulario";
 import { useT } from "@/hooks/i18n/useT";
+import { useEtapasDoFluxo } from "../EtapasDoFluxo";
 import type { ConfigOf } from "../forms/shared";
 import { NODE_VISUALS, describeNodeConfig } from "./nodeVisuals";
 import { NodeCard } from "./NodeCard";
 
 export function ConditionNode({ id, data, selected }: NodeProps<RFNode>) {
   const t = useT();
+  const { nomes } = useEtapasDoFluxo();
   const config = data.config as ConfigOf<"condition">;
   const checks = config.checks || [];
   const combinator = config.combinator || "and";
@@ -47,24 +50,11 @@ export function ConditionNode({ id, data, selected }: NodeProps<RFNode>) {
         {checks.length === 0 ? (
           <p className="text-xs text-text-subtle">{t("Sem condições configuradas")}</p>
         ) : (
-          checks.slice(0, 3).map((check, idx) => {
-            const isTag = check.field === "tag";
-            const checkTitle = isTag
-              ? t("O contato possui a etiqueta")
-              : `${t("O contato tem o campo")} ${check.field} ${check.op || "="}`;
-            const badgeValue = String(check.value || (isTag ? "Tag" : "valor"));
-
-            return (
-              <div key={idx} className="flex flex-col items-center gap-1.5 w-full">
-                <span className="text-xs font-medium text-text-muted">
-                  {checkTitle}
-                </span>
-                <span className="rounded-full bg-[#0055ff] text-white px-4 py-1 text-xs font-bold shadow-2xs max-w-[200px] truncate">
-                  {badgeValue}
-                </span>
-              </div>
-            );
-          })
+          checks.slice(0, 3).map((check, idx) => (
+            <span key={check.id ?? idx} className="text-xs font-medium text-text-muted">
+              {fraseDaCondicao(check.field, check.op, check.value, nomes)}
+            </span>
+          ))
         )}
       </div>
 
@@ -96,13 +86,11 @@ export function ConditionNode({ id, data, selected }: NodeProps<RFNode>) {
         <div className="flex w-full flex-col gap-1.5">
           {checks.length > 0 ? (
             checks.slice(0, 3).map((check, i) => (
-              <div key={i} className="flex flex-col items-center justify-center gap-1">
-                <div className="rounded-md border border-dashed border-border bg-surface px-2 py-1 text-[10px] leading-snug font-medium text-text-muted">
-                  {t("Validar se o campo")} <span className="font-bold">{check.field}</span> {t("é igual a")}
-                </div>
-                <div className="rounded-full bg-[#10b981] px-3 py-0.5 text-[10px] font-bold text-white shadow-2xs">
-                  {String(check.value || "vazio")}
-                </div>
+              <div
+                key={check.id ?? i}
+                className="rounded-md border border-dashed border-border bg-surface px-2 py-1 text-[10px] leading-snug font-medium text-text-muted"
+              >
+                {fraseDaCondicao(check.field, check.op, check.value, nomes)}
               </div>
             ))
           ) : (

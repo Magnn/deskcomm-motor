@@ -2315,6 +2315,8 @@ export const DICIONARIO: Traducoes = {
   ". O modelo usado se escolhe em": { es: ". El modelo usado se elige en" },
   "Provedores de IA": { es: "Proveedores de IA" },
   "Modelo padrão": { es: "Modelo predeterminado" },
+  "Pergunta": { es: "Pregunta" },
+  "Objetivo do Agente": { es: "Objetivo del agente" },
   "Vale em todo ponto que você não configurou individualmente — hoje,": {
     es: "Se aplica a todos los puntos que no configuraste por separado — hoy,",
   },

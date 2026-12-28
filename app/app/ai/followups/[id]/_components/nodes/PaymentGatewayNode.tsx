@@ -38,6 +38,7 @@ export function PaymentGatewayNode({ id, data, selected }: NodeProps<RFNode>) {
       subtitle={describeNodeConfig("payment_gateway", data.config, t)}
       selected={selected}
       errors={data.errors}
+      simulating={data.simulating}
       customPreview={customPreview}
     />
   );

@@ -36,15 +36,16 @@ export function formatarTempoEspera(c: ConfigOf<"wait">): string {
   const minMs = c.min_ms;
   const maxMs = c.max_ms;
 
-  if (minMs >= 3_600_000 && maxMs >= 3_600_000 && minMs % 3_600_000 === 0 && maxMs % 3_600_000 === 0) {
-    const minH = minMs / 3_600_000;
-    const maxH = maxMs / 3_600_000;
-    return `${minH} a ${maxH} ${maxH === 1 ? "hora" : "horas"}`;
-  }
+  // Dias antes de horas: na ordem inversa o ramo de dias era inalcançável ("24 a 48 horas").
   if (minMs >= 86_400_000 && maxMs >= 86_400_000 && minMs % 86_400_000 === 0 && maxMs % 86_400_000 === 0) {
     const minD = minMs / 86_400_000;
     const maxD = maxMs / 86_400_000;
     return `${minD} a ${maxD} ${maxD === 1 ? "dia" : "dias"}`;
+  }
+  if (minMs >= 3_600_000 && maxMs >= 3_600_000 && minMs % 3_600_000 === 0 && maxMs % 3_600_000 === 0) {
+    const minH = minMs / 3_600_000;
+    const maxH = maxMs / 3_600_000;
+    return `${minH} a ${maxH} ${maxH === 1 ? "hora" : "horas"}`;
   }
   const minMin = Math.round(minMs / 60_000);
   const maxMin = Math.round(maxMs / 60_000);
