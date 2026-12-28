@@ -15,11 +15,11 @@ import { regraTemTaxa, type RegraDaTaxa } from "@/lib/pagamentos/taxa-da-platafo
 import { conectarStripe } from "@/app/actions/settings/conectarStripe";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { traduzir } from "@/lib/i18n/dicionario";
 import type { Idioma } from "@/lib/i18n/idiomas";
+import { CampoDeChave } from "@/components/ui/campo-de-chave";
 
 export interface EstadoDaStripe {
   conectada: boolean;
@@ -225,10 +225,8 @@ export function ConexaoComAStripe({ estado, idioma }: { estado: EstadoDaStripe; 
 
         <div className="flex flex-col gap-2">
           <Label htmlFor="stripe_key">{t("Chave secreta da Stripe")}</Label>
-          <Input
+          <CampoDeChave
             id="stripe_key"
-            type="password"
-            autoComplete="off"
             value={chave}
             onChange={(e) => setChave(e.target.value)}
             placeholder={

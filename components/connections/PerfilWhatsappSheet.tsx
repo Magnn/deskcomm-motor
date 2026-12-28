@@ -23,6 +23,7 @@ import {
 } from "@/hooks/channels/usePerfilWhatsapp";
 import { useT } from "@/hooks/i18n/useT";
 import { ApiError } from "@/lib/api/types";
+import { CampoDeChave } from "@/components/ui/campo-de-chave";
 
 interface Props {
   channelId: string;
@@ -94,10 +95,8 @@ function TokenDasCompras({ channelId }: { channelId: string }) {
         </p>
       )}
       <Label htmlFor="pw-token-compras" className="sr-only">{t("Token das compras")}</Label>
-      <Input
+      <CampoDeChave
         id="pw-token-compras"
-        type="password"
-        autoComplete="off"
         placeholder={configurado ? t("Colar outro token para trocar") : t("Colar o token")}
         value={token}
         onChange={(e) => setToken(e.target.value)}

@@ -7,7 +7,6 @@ import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useT } from "@/hooks/i18n/useT";
 import { apiClient } from "@/lib/api/client";
@@ -15,6 +14,7 @@ import { Trash } from "@/lib/ui/icons";
 
 import { ChannelAiAccess } from "./ChannelAiAccess";
 import { DesconectarCanalDialog } from "./DesconectarCanalDialog";
+import { CampoDeChave } from "@/components/ui/campo-de-chave";
 
 interface Bot {
   id: string;
@@ -77,10 +77,8 @@ export function TelegramClient() {
         <div className="flex flex-col gap-2">
           <Label htmlFor="telegram-token">{t("Token do bot")}</Label>
           <div className="flex flex-wrap gap-2">
-            <Input
+            <CampoDeChave
               id="telegram-token"
-              type="password"
-              autoComplete="off"
               placeholder="123456789:AA…"
               value={token}
               onChange={(e) => setToken(e.target.value)}

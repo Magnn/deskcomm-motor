@@ -5,13 +5,13 @@ import { useQuery } from "@tanstack/react-query";
 import { useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { apiClient } from "@/lib/api/client";
 import { useT } from "@/hooks/i18n/useT";
 import { ChannelAiAccess } from "./ChannelAiAccess";
+import { CampoDeChave } from "@/components/ui/campo-de-chave";
 
 type Account = {
   id: string;
@@ -125,10 +125,8 @@ export function RedesSociaisClient() {
           <h3 className="font-semibold">{t("Vincular o provedor")}</h3>
           <div className="space-y-2">
             <Label htmlFor="social-api-key">{t("Chave de API")}</Label>
-            <Input
+            <CampoDeChave
               id="social-api-key"
-              type="password"
-              autoComplete="off"
               value={key}
               onChange={(e) => {
                 setKey(e.target.value);

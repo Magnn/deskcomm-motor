@@ -21,6 +21,7 @@ import { channelLabel, useChannelSessions } from "@/hooks/channels/useChannelSes
 import { useAssignableMembers } from "@/hooks/inbox/useAssignableMembers";
 import { apiClient } from "@/lib/api/client";
 import type { FollowupFlowPointerRow } from "@/hooks/followup/useFollowupFlows";
+import { CampoDeChave } from "@/components/ui/campo-de-chave";
 
 export type ActionItem =
   | { type: "create_or_move_lead"; config: { pipeline_id: string; stage_id: string } }
@@ -359,8 +360,7 @@ function CallWebhookForm({
       </div>
       <div className="space-y-1">
         <Label>Segredo (opcional)</Label>
-        <Input
-          type="password"
+        <CampoDeChave
           value={config.secret ?? ""}
           onChange={(e) => {
             const next = e.target.value;

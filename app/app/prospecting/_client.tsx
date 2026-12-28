@@ -14,6 +14,7 @@ import { useT } from "@/hooks/i18n/useT";
 import { safePublicLink, type CampaignConfig, type Prospect } from "@/lib/prospecting/schema";
 import { ProspectingAgentBuilder, type CreatedProspectingAgent } from "./_create-agent";
 import type { ProspectingAgentSetupInput } from "@/lib/prospecting/agent-setup-schema";
+import { CampoDeChave } from "@/components/ui/campo-de-chave";
 
 type Campaign = {
   id: string;
@@ -218,10 +219,8 @@ export function ProspectingClient() {
           >
             <div className="flex-1">
               <Label htmlFor="prospecting-key">{t("Chave da Apify")}</Label>
-              <Input
+              <CampoDeChave
                 id="prospecting-key"
-                type="password"
-                autoComplete="off"
                 value={key}
                 onChange={(e) => setKey(e.target.value)}
                 required

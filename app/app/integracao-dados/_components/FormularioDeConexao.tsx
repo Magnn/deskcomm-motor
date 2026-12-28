@@ -33,6 +33,7 @@ import {
 } from "@/hooks/external-db/useConexoesExternas";
 import { useT } from "@/hooks/i18n/useT";
 import { LIMITE_FILTROS, LIMITE_LINHAS, LIMITE_RESPOSTA_BYTES } from "@/lib/external-db/limites";
+import { CampoDeChave } from "@/components/ui/campo-de-chave";
 
 const MODOS_TLS = [
   { valor: "require", rotulo: "Obrigatório (padrão)" },
@@ -265,12 +266,10 @@ export function FormularioDeConexao({ open, onOpenChange, conexao }: Props) {
             </div>
             <div className="space-y-2">
               <Label htmlFor="ext-password">{t("Senha")}</Label>
-              <Input
+              <CampoDeChave
                 id="ext-password"
-                type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                autoComplete="new-password"
                 placeholder={editando ? t("Guardada — preencha só para trocar") : undefined}
               />
               {erros.password && <p className="text-xs text-destructive">{erros.password}</p>}
