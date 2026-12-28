@@ -84,7 +84,7 @@ export const PUBLIC_PATHS: RegExp[] = [
   // (`lib/campanhas/email.ts`), conferido dentro da rota. Ancorado no formato `<base64url>.<hmac base64url>`.
   /^\/descadastro\/[A-Za-z0-9_-]{20,600}\.[A-Za-z0-9_-]{43}$/,
   /^\/api\/v1\/publico\/descadastro\/[A-Za-z0-9_-]{20,600}\.[A-Za-z0-9_-]{43}$/,
-  /^\/api\/v1\/area\/publica\/[a-z0-9][a-z0-9-]{1,62}\/(codigo|codigo\/confirmar|eventos|email|diario|aniversario|circulo|circulo\/conteudo|circulo\/pergunta|plano-semanal|presente|ano-pessoal|ano-pessoal\/gerar|mensagens|chat|chat\/arquivo|etapas|leituras|creditos|avisos|perfil|manha|manha\/voz|sinais|memoria|simpatias|contribuicao|sinastria|passo|lead|sair|compras-recentes|mapa|mapa\/cidades|google|google\/callback)$/,
+  /^\/api\/v1\/area\/publica\/[a-z0-9][a-z0-9-]{1,62}\/(codigo|codigo\/confirmar|eventos|email|diario|aniversario|circulo|circulo\/conteudo|circulo\/pergunta|plano-semanal|presente|ano-pessoal|ano-pessoal\/gerar|mensagens|chat|chat\/arquivo|conversa|etapas|leituras|creditos|avisos|perfil|manha|manha\/voz|sinais|memoria|simpatias|contribuicao|sinastria|passo|lead|sair|compras-recentes|mapa|mapa\/cidades|google|google\/callback)$/,
   // Os quizzes de uma pessoa (0943): o pedido e o pedido pelo id; o direito é o segredo do pedido, conferido na rota.
   // "par" (O Retrato do Par, 22/10) faltava aqui: o pedido do quiz em destaque levava 401 do proxy até 02/11.
   // `/entrar`: quem pagou entra na área já logada (`lib/area-do-cliente/entrada-pela-compra.ts`).
@@ -137,6 +137,11 @@ export const PUBLIC_PATHS: RegExp[] = [
   // Volta do login do Facebook que conecta a página do Messenger. Mesma natureza:
   // a organização vem do `state` assinado (`lib/channels/messenger/estado.ts`).
   /^\/api\/v1\/messenger\/oauth\/callback$/,
+  // Volta do consentimento do Pinterest (calendário de posts). Mesma natureza: a organização vem do `state`
+  // assinado com a finalidade "pinterest" (`lib/channels/pinterest/app.ts`).
+  /^\/api\/v1\/pinterest\/oauth\/callback$/,
+  // Volta do consentimento do TikTok: a organização vem do `state` com a finalidade "tiktok" (`lib/channels/tiktok/app.ts`).
+  /^\/api\/v1\/tiktok\/oauth\/callback$/,
   // Volta do consentimento do Google Ads. Mesma natureza das duas linhas
   // acima: a identidade vem do `state` assinado
   // (`lib/plataformas-de-anuncio/google/estado.ts`), não da sessão — quem

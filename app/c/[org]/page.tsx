@@ -19,22 +19,25 @@ import { semanaDoAniversario } from "@/lib/area-do-cliente/aniversario";
 import { caminhoDoPresente } from "@/lib/area-do-cliente/presente";
 import { MENSAGEM_DO_DIA, cartaDoDia } from "@/lib/area-do-cliente/carta-do-dia";
 import { DIAS_DO_AVISO_DE_RENOVACAO, assinaturaAtiva, diasRestantes, lerAssinatura, mesDoDia } from "@/lib/area-do-cliente/circulo";
-import { chatDaAreaAberto, lerChat } from "@/lib/area-do-cliente/chat";
+import { chatDaAreaAberto, lerChat, naoLidasNoApp } from "@/lib/area-do-cliente/chat";
 import { guiasDaArea } from "@/lib/area-do-cliente/guias";
 import { passosDoRitual } from "@/lib/area-do-cliente/ritual";
-import { carregarDadosDaArea, diaNoFuso, fotoDaCarta, fotosDasCartas } from "@/lib/area-do-cliente/dados";
+import { carregarDadosDaArea, diaNoFuso, enderecosDasCartas, versoesDasCartas } from "@/lib/area-do-cliente/dados";
 import { CARTAS_NA_MESA, NOME_DA_MODALIDADE } from "@/lib/area-do-cliente/leituras";
-import { configDosAvisos, convidarParaOAviso } from "@/lib/area-do-cliente/avisos";
+import { configDosAvisos, convidarParaOAviso, horaDelaPelasVisitas } from "@/lib/area-do-cliente/avisos";
+import { partesNoFuso } from "@/lib/agenda/fuso";
 import { ORIGEM_DA_AREA } from "@/lib/area-do-cliente/marcas";
 import { jaComprou } from "@/lib/area-do-cliente/link-na-conversa";
 import { ceuDoNascimento } from "@/lib/area-do-cliente/ceu";
 import { bonusDoPacote, creditosDoPreco, pacoteEmDestaque } from "@/lib/area-do-cliente/creditos";
 import { carregarCarteira, codigoDeIndicacao, configDosCreditos } from "@/lib/area-do-cliente/creditos-servidor";
 import { caminhoDaIndicacao } from "@/lib/area-do-cliente/indicacao";
-import { destaqueDeHoje, fraseDoDia, lembrancaDaMesa, naProvaDoInicioEnxuto } from "@/lib/area-do-cliente/hoje";
+import { destaqueDeHoje, fraseDoDia, lembrancaDaMesa, naProvaDaPrimeiraSemana, naProvaDoAvisoPrimeiro, naProvaDoInicioEnxuto } from "@/lib/area-do-cliente/hoje";
 import { numeroDoDia } from "@/lib/area-do-cliente/numero-do-dia";
 import { ehSigno, horoscopoDoDia } from "@/lib/area-do-cliente/horoscopo";
 import { gracasRecebidas, velaAberta } from "@/lib/area-do-cliente/intencao-servidor";
+import { primeiraSemana } from "@/lib/area-do-cliente/primeira-semana";
+import { diasDesdeAUltimaCompra, ofertaDoCirculoNoPico, respostaNaoLida, sinaisEmOrdemDeUso } from "@/lib/area-do-cliente/hoje-redesenhado";
 import { naProvaDaManha, temAManha } from "@/lib/area-do-cliente/manha";
 import { resumoDaLuaDoMes, temLuaDoMes } from "@/lib/area-do-cliente/lua-do-mes";
 import { ehFoco, type Foco } from "@/lib/area-do-cliente/perfil";
@@ -48,7 +51,7 @@ import { fotosHoje, maosDoContato } from "@/lib/area-do-cliente/mao-servidor";
 import { SONHOS_POR_DIA, configDoSonho } from "@/lib/area-do-cliente/sonho";
 import { configDoPlanoSemanal, lerPlanoSemanal, planoAtivo } from "@/lib/area-do-cliente/plano-semanal";
 import { sonhosDoContato, sonhosHoje } from "@/lib/area-do-cliente/sonho-servidor";
-import { abaValida } from "@/lib/area-do-cliente/abas";
+import { abaDeAbertura as escolherAba } from "@/lib/area-do-cliente/abas";
 import { env } from "@/lib/env";
 import { getRequestPool } from "@/lib/agent-engine/db/request-pool";
 import { memoriaDaGuia } from "@/lib/area-do-cliente/memoria";
@@ -74,7 +77,7 @@ import { haVozParaMeditar } from "@/lib/area-do-cliente/meditacao-voz";
 
 import { fontesDaArea } from "./_fonte";
 import { CARTAS_DA_VITRINE } from "./_ilustracoes";
-import { textosDoCompartilhar, textosDaSequencia, textosDaCarteira, textosDaEntrada, textosDaMesa, textosDoAviso, textosDasEtapas, textosDasOfertas, textosDasSimpatias, textosDoGrimorio, textosDaLuaDoMes, textosDoChat, textosDoCatalogo, textosDoNavegador, textosDoRitual, textosDaMao, textosDaManha, textosDosSinais, textosDaMeditacao, textosDaVela, textosDoAconteceu, textosDoSonho, textosDoPlano, textosDoMapa, textosDaLeituraDoMapa } from "./_textos";
+import { textosDoCompartilhar, textosDaSequencia, textosDaPrimeiraSemana, textosDoInstalar, textosDaCarteira, textosDaEntrada, textosDaMesa, textosDoAviso, textosDasEtapas, textosDasOfertas, textosDasSimpatias, textosDoGrimorio, textosDaLuaDoMes, textosDoChat, textosDoCatalogo, textosDoNavegador, textosDoRitual, textosDaMao, textosDaManha, textosDosSinais, textosDaMeditacao, textosDaVela, textosDoAconteceu, textosDoSonho, textosDoPlano, textosDoMapa, textosDaLeituraDoMapa } from "./_textos";
 import { VistaDaArea, VistaDeEntrada } from "./_vista";
 
 export const dynamic = "force-dynamic";
@@ -100,8 +103,16 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-/** Já é hora de convidar para o aviso? Dias distintos de visita e se já revelou carta ou leitura. */
-async function jaMereceConvite(admin: ReturnType<typeof createAdminClient>, org: { id: string; fuso: string }, contactId: string): Promise<boolean> {
+/**
+ * Já é hora de convidar para o aviso? Dias distintos de visita e se já revelou carta ou leitura. E a hora dela
+ * (`horaDela`, a mesma conta da rodada do aviso): é a hora que o convite promete.
+ */
+async function jaMereceConvite(
+  admin: ReturnType<typeof createAdminClient>,
+  org: { id: string; fuso: string },
+  contactId: string,
+  horaDaEmpresa: number,
+): Promise<{ convidar: boolean; hora: number }> {
   const { data } = await admin
     .from("area_eventos")
     .select("tipo, created_at")
@@ -124,12 +135,39 @@ async function jaMereceConvite(admin: ReturnType<typeof createAdminClient>, org:
       .limit(1),
     admin.from("contacts").select("tags").eq("organization_id", org.id).eq("id", contactId).maybeSingle(),
   ]);
-  return convidarParaOAviso({
-    diasDeVisita: dias.size,
-    jaViuValor: eventos.some((e) => e.tipo !== "visitou"),
-    conversaPeloApp: (peloApp ?? []).length > 0,
-    comprou: jaComprou(((contato as { tags?: string[] | null } | null)?.tags ?? []) as string[]),
-  });
+  const visitas = eventos.filter((e) => e.tipo === "visitou").map((e) => e.created_at);
+  return {
+    convidar: convidarParaOAviso({
+      diasDeVisita: dias.size,
+      jaViuValor: eventos.some((e) => e.tipo !== "visitou"),
+      conversaPeloApp: (peloApp ?? []).length > 0,
+      comprou: jaComprou(((contato as { tags?: string[] | null } | null)?.tags ?? []) as string[]),
+    }),
+    hora: horaDelaPelasVisitas(visitas, (iso) => partesNoFuso(new Date(iso), org.fuso).hora, horaDaEmpresa, new Date()),
+  };
+}
+
+/**
+ * O que a jornada da primeira semana precisa saber (`primeira-semana.ts`): os dias distintos de visita, o momento da
+ * primeira e os passos já feitos, tudo de `area_eventos`. Em ordem de chegada: quem passou de 7 dias some da jornada,
+ * então os primeiros eventos bastam.
+ */
+async function eventosDaPrimeiraSemana(admin: ReturnType<typeof createAdminClient>, org: { id: string; fuso: string }, contactId: string) {
+  const { data } = await admin
+    .from("area_eventos")
+    .select("tipo, created_at")
+    .eq("organization_id", org.id)
+    .eq("contact_id", contactId)
+    .in("tipo", ["visitou", "carta_do_dia", "aviso_ligado", "diario_escrito", "sinal_registrado", "leitura_revelada"])
+    .order("created_at", { ascending: true })
+    .limit(1000);
+  const eventos = (data ?? []) as Array<{ tipo: string; created_at: string }>;
+  const visitas = eventos.filter((e) => e.tipo === "visitou");
+  return {
+    diasDeVisita: new Set(visitas.map((e) => diaNoFuso(e.created_at, org.fuso))).size,
+    primeiraVisita: visitas[0]?.created_at ?? null,
+    fez: (tipo: string) => eventos.some((e) => e.tipo === tipo),
+  };
 }
 
 /** O primeiro quiz ligado, na ordem da vitrine (o Par é a porta de entrada da página de vendas); nenhum = sem link. */
@@ -214,15 +252,18 @@ export default async function AreaDoCliente({ params, searchParams }: Props) {
     .eq("autor", "equipe")
     .is("lida_pelo_cliente_at", null);
 
+  const abaDeAbertura = escolherAba(aba, naoLidasNoApp(chat));
+
   const agora = new Date();
   const tag = tagDaArea(idioma);
   const hoje = diaNoFuso(agora.toISOString(), org.fuso);
   const carta = org.config.carta_do_dia ? cartaDoDia(sessao.contactId, hoje) : null;
   // As fotos do baralho existem para quem liga a carta do dia (`config.ts`): os cartões da vitrine mostram a carta de verdade.
-  const [fotoDaCartaDeHoje, cartasDaVitrine] = await Promise.all([
-    carta ? fotoDaCarta(admin, org.id, carta.id) : null,
-    org.config.carta_do_dia ? fotosDasCartas(admin, org.id, CARTAS_DA_VITRINE) : {},
-  ]);
+  // Pelo endereço guardável (`enderecoDaCarta`): o navegador reaproveita a carta na visita seguinte.
+  const caminhoDaArea = caminhoPublicoDaArea(org.slug, org.config.apelido);
+  const versoesDoBaralho = org.config.carta_do_dia ? await versoesDasCartas(admin, org.id) : new Map<number, string>();
+  const fotoDaCartaDeHoje = carta ? (enderecosDasCartas(caminhoDaArea, versoesDoBaralho, [carta.id])[carta.id] ?? null) : null;
+  const cartasDaVitrine = enderecosDasCartas(caminhoDaArea, versoesDoBaralho, CARTAS_DA_VITRINE);
   // O ritual de hoje (`lib/area-do-cliente/ritual.ts`): o que ela já fez hoje, no fuso da empresa.
   const { data: cartasVistas } = await admin
     .from("area_eventos")
@@ -309,9 +350,11 @@ export default async function AreaDoCliente({ params, searchParams }: Props) {
   // "Aconteceu?" (0987): a compra de 7 a 60 dias atrás ainda sem resposta.
   const compraAconteceu = compraParaPerguntar(dados.compras, respondidas, agora);
   const cfgDasLeituras = configDasLeituras(org.config.leituras);
-  const mesa = cfgDasLeituras.ativo ? await carregarMesa(admin, { id: org.id, fuso: org.fuso }, sessao.contactId, cfgDasLeituras, noPlano) : null;
+  const mesa = cfgDasLeituras.ativo
+    ? await carregarMesa(admin, { id: org.id, fuso: org.fuso, caminho: caminhoDaArea }, sessao.contactId, cfgDasLeituras, noPlano)
+    : null;
   // O Grimório só existe com a Mesa ligada: são as cartas das leituras dela.
-  const grimorio = mesa ? await carregarGrimorio(admin, org.id, sessao.contactId) : [];
+  const grimorio = mesa ? await carregarGrimorio(admin, { id: org.id, caminho: caminhoDaArea }, sessao.contactId) : [];
   // "Sua lua do mês": aparece quando o mês já tem uma leitura ou uma página de diário. A conta exata (todas as
   // leituras do mês) é a da imagem; aqui basta saber se há alguma coisa, com o que a página já carregou.
   const luaDoMes = temLuaDoMes(
@@ -360,7 +403,34 @@ export default async function AreaDoCliente({ params, searchParams }: Props) {
   // destaque só.
   const lembranca = mesa ? lembrancaDaMesa(mesa.leituras, hoje, (iso) => diaNoFuso(iso, org.fuso)) : null;
   const aniversarioNestaSemana = dados.contato.nascimento ? semanaDoAniversario(dados.contato.nascimento, hoje) : false;
-  const convidarJa = cfgDosAvisos.ativo ? await jaMereceConvite(admin, { id: org.id, fuso: org.fuso }, sessao.contactId) : false;
+  const convite = cfgDosAvisos.ativo ? await jaMereceConvite(admin, { id: org.id, fuso: org.fuso }, sessao.contactId, cfgDosAvisos.hora) : null;
+  const convidarJa = convite?.convidar ?? false;
+  // A jornada da primeira semana: só na metade em teste (a outra metade não paga a leitura).
+  const semana = naProvaDaPrimeiraSemana(sessao.contactId) ? await eventosDaPrimeiraSemana(admin, { id: org.id, fuso: org.fuso }, sessao.contactId) : null;
+  const primeiraSemanaDela = semana
+    ? primeiraSemana({
+        diasDeVisita: semana.diasDeVisita,
+        disponiveis: {
+          carta: carta !== null,
+          aviso: cfgDosAvisos.ativo && vapidPronto(),
+          diario: true,
+          sinais: Boolean(org.config.carta_do_dia),
+          mesa: mesa !== null,
+          // Acender pede o plano: sem ele o passo seria uma venda disfarçada, então sai da jornada.
+          vela: temAManha({ noPlano, noCirculo }),
+          conversa: true,
+        },
+        feitos: {
+          carta: semana.fez("carta_do_dia"),
+          aviso: semana.fez("aviso_ligado"),
+          diario: semana.fez("diario_escrito") || dados.diario.length > 0,
+          sinais: semana.fez("sinal_registrado"),
+          mesa: semana.fez("leitura_revelada"),
+          vela: velaDela !== null,
+          conversa: semana.primeiraVisita !== null && chat.some((m) => m.de === "voce" && Date.parse(m.quando) >= Date.parse(semana.primeiraVisita!)),
+        },
+      })
+    : null;
   const carteira = cfgDosCreditos.ativo ? await carregarCarteira(admin, org.id, sessao.contactId) : null;
   // A indicação (`lib/area-do-cliente/indicacao.ts`): o link pessoal dela, dentro da carteira. Precisa dos créditos.
   const cfgDaIndicacao = carteira && org.config.indicacao?.ativo ? org.config.indicacao : null;
@@ -386,11 +456,47 @@ export default async function AreaDoCliente({ params, searchParams }: Props) {
     ? await Promise.all([sonhosDoContato(admin, org.id, sessao.contactId), sonhosHoje(admin, { id: org.id, fuso: org.fuso }, sessao.contactId)])
     : [[], 0];
 
+  // O Hoje redesenhado (estudo de 22/12/2026, itens 8 a 15): desligado até a leitura do A/B do Hoje.
+  const redesenho = org.config.hoje_redesenhado === true;
+  // Os sinais mais marcados na empresa nos últimos 90 dias vão à frente. Só o tipo, de todas: a tela não sabe de quem é.
+  // shortcut: lê até 5.000 linhas e conta aqui — sobra com dezenas por mês; com milhares, contar no banco (group by).
+  const ordemDosSinais =
+    redesenho && org.config.carta_do_dia
+      ? sinaisEmOrdemDeUso(
+          (
+            (
+              await admin
+                .from("area_sinais")
+                .select("tipo")
+                .eq("organization_id", org.id)
+                .gte("created_at", new Date(agora.getTime() - 90 * 86_400_000).toISOString())
+                .limit(5000)
+            ).data ?? []
+          ).map((r) => String(r.tipo)),
+        )
+      : undefined;
+
   return (
     <VistaDaArea
       idioma={idioma}
+      redesenho={redesenho}
+      respostaNaoLida={redesenho ? respostaNaoLida(chat) : null}
+      ofertaDoCirculo={
+        redesenho &&
+        ofertaDoCirculoNoPico({
+          circuloLigado: circulo !== null,
+          noCirculo,
+          diasDesdeACompra: diasDesdeAUltimaCompra(dados.compras, agora),
+          hora: partesNoFuso(agora, org.fuso).hora,
+        })
+      }
+      ordemDosSinais={ordemDosSinais}
       memoria={memoria}
       inicioEnxuto={naProvaDoInicioEnxuto(sessao.contactId)}
+      avisoPrimeiro={naProvaDoAvisoPrimeiro(sessao.contactId)}
+      primeiraSemana={primeiraSemanaDela}
+      tps={textosDaPrimeiraSemana(t)}
+      ti={textosDoInstalar(t)}
       google={comGoogle}
       cartas={cartasDaVitrine}
       classeDaFonte={fontesDaArea.variable}
@@ -551,7 +657,7 @@ export default async function AreaDoCliente({ params, searchParams }: Props) {
       }
       creditosDoCirculo={carteira && cfgDosCreditos.circulo_mensal > 0 ? cfgDosCreditos.circulo_mensal : null}
       tc={textosDaCarteira(t)}
-      avisos={cfgDosAvisos.ativo && vapidPronto() ? { hora: cfgDosAvisos.hora, convidarJa, premio: recompensas.aviso } : null}
+      avisos={cfgDosAvisos.ativo && vapidPronto() ? { hora: convite?.hora ?? cfgDosAvisos.hora, convidarJa, premio: recompensas.aviso } : null}
       sequencia={sequencia ? { seguidos: sequencia.seguidos, hojeFeito: sequencia.hojeFeito } : null}
       presenteDaSequencia={recompensas.sete_dias}
       tsq={textosDaSequencia(t)}
@@ -649,7 +755,7 @@ export default async function AreaDoCliente({ params, searchParams }: Props) {
       })()}
       tp={textosDaEntrada(t)}
       guia={{ foto: urlDaMidiaDaArea(org.config.guia?.foto, baseDoStorage()), nome: org.config.guia?.nome ?? null }}
-      abaInicial={abaValida(aba)}
+      abaInicial={abaDeAbertura}
       analise={
         org.config.analise
           ? {
@@ -662,11 +768,12 @@ export default async function AreaDoCliente({ params, searchParams }: Props) {
                 organizacao: org.slug,
                 idioma,
                 inicio_enxuto: naProvaDoInicioEnxuto(sessao.contactId),
+                hoje_redesenhado: redesenho,
                 comprou: dados.compras.some((c) => !c.estornada),
                 no_plano: noPlano,
                 no_circulo: noCirculo,
               },
-              abaInicial: abaValida(aba),
+              abaInicial: abaDeAbertura,
             }
           : null
       }

@@ -28,6 +28,12 @@
  *   4. `objecoes` — BASE: como responder ao que a pessoa levanta para não fechar (aba
  *                   Objeções, definida pelo dono do negócio). Vem depois da oferta, de que
  *                   depende, e ANTES do preço: valor e desconto são do bloco de preço, que vence.
+ *   4b. `catalogo` — BASE: o catálogo das cobranças à parte e a parte fixa da chave Pix. Mesmo texto para
+ *                   toda pessoa (o que é DESTA pessoa — o que ela pagou, os valores liberados — fica no
+ *                   `preco`). Vem ANTES de tudo que muda a cada turno por causa do CACHE do provedor: o
+ *                   prefixo só é lido do cache até o primeiro caractere diferente, e estes ~17 mil
+ *                   caracteres por turno iam a preço cheio quando ficavam depois da leitura e do estilo
+ *                   (medido em 21/12/2026: 72% do gasto com o modelo era entrada fora do cache).
  *   5. `anuncio`  — INFORMATIVO: de que anúncio a pessoa veio.
  *   6. `estilo`   — ESTILO UNIVERSAL: o que a agente já repetiu (abertura, fecho,
  *                   frase feita, emoji). Regra de forma, a mais fraca do prompt.
@@ -65,14 +71,33 @@
  * Sem nenhum bloco (todos ''), o system sai idêntico ao de entrada — o prefixo
  * estável e cacheável não muda.
  */
-export const BLOCOS_DO_TURNO = ['identidade', 'oferta', 'consciencia', 'objecoes', 'anuncio', 'estilo', 'fluxo', 'leitura', 'preco', 'combinado', 'entrega', 'atropelo', 'limites'] as const;
+export const BLOCOS_DO_TURNO = ['identidade', 'oferta', 'consciencia', 'objecoes', 'catalogo', 'anuncio', 'estilo', 'fluxo', 'leitura', 'preco', 'combinado', 'entrega', 'atropelo', 'limites'] as const;
 
 export type NomeDoBlocoDoTurno = (typeof BLOCOS_DO_TURNO)[number];
 
 /** Um texto por bloco; '' quando o bloco não se aplica a este turno. */
 export type BlocosDoTurno = Record<NomeDoBlocoDoTurno, string>;
 
-/** O system do turno: a base + os blocos que se aplicam, na ordem de `BLOCOS_DO_TURNO`. */
+/**
+ * Os blocos que vão no SYSTEM: os de base, iguais para toda pessoa (o mesmo texto turno após turno). O resto
+ * da fila vai na mensagem do turno, DEPOIS da conversa (`instrucoesDoTurno`).
+ *
+ * Por quê (21/12/2026): o provedor só lê do cache até o primeiro caractere diferente. Com a fila inteira no
+ * system, o primeiro bloco que muda (leitura, estilo, atropelo) vinha ANTES da conversa, e a conversa — que
+ * só cresce no fim, turno após turno — era paga a preço cheio em todo turno. Com os blocos que mudam depois
+ * dela, a conversa de um turno é lida do cache no turno seguinte. A ORDEM entre os blocos não muda: os de
+ * base continuam antes dos diretivos, e os limites continuam por último.
+ */
+export const BLOCOS_DO_SYSTEM = ['identidade', 'oferta', 'consciencia', 'objecoes', 'catalogo'] as const satisfies readonly NomeDoBlocoDoTurno[];
+
+const noSystem = (nome: NomeDoBlocoDoTurno): boolean => (BLOCOS_DO_SYSTEM as readonly string[]).includes(nome);
+
+/** O system do turno: a base + os blocos de base que se aplicam, na ordem de `BLOCOS_DO_TURNO`. */
 export function comporSystemDoTurno(system: string, blocos: BlocosDoTurno): string {
-  return BLOCOS_DO_TURNO.reduce((texto, nome) => texto + blocos[nome], system);
+  return BLOCOS_DO_TURNO.filter(noSystem).reduce((texto, nome) => texto + blocos[nome], system);
+}
+
+/** Os blocos que mudam a cada turno, na ordem da fila. Vão na mensagem do turno, depois da conversa. '' sem nenhum. */
+export function instrucoesDoTurno(blocos: BlocosDoTurno): string {
+  return BLOCOS_DO_TURNO.filter((nome) => !noSystem(nome)).reduce((texto, nome) => texto + blocos[nome], '');
 }

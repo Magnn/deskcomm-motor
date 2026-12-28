@@ -13,10 +13,11 @@
  * 20/11/2026: Ana disse por áudio "Não tô conseguindo fazer o pix" e o bloco não armou (faltavam "tô" e o gerúndio);
  * ouviu oito vezes "Pix ou cartão?" e não pagou.
  */
+import { naoDeuComAChave } from "@/lib/pagamentos/chave-barrada";
 import type { MensagemDoHistorico } from "@/lib/preco/pos-venda";
 
 const PROBLEMA_NO_PIX =
-  /inv[aá]lid|n[aã]o encontr|n[aã]o (est[aá] |t[aá] |t[oô] |estou )?(cola|colou|colando|deu|dando|funciona|funcionou|aceita|aceitou|vai|indo|foi|passa|passou|passando|consigo|consegui|conseguindo|acho|achei)|deu erro|trav(?:ou|ando|a)\b|(c[oó]digo|pix) (errado|vencid|expir)|n[aã]o (mandou|mandaste|enviou|recebi|chegou|veio)( (o|a|esse|essa))? ?(pix|c[oó]digo|chave|link)|cad[eê] o (pix|c[oó]digo|link)/i;
+  /inv[aá]lid|n[aã]o (encontr|localiz)|n[aã]o (est[aá] |t[aá] |t[oô] |estou )?(cola|colou|colando|deu|dando|funciona|funcionou|aceita|aceitou|vai|indo|foi|passa|passou|passando|consigo|consegui|conseguindo|acho|achei)|deu erro|trav(?:ou|ando|a)\b|(c[oó]digo|pix) (errado|vencid|expir)|n[aã]o (mandou|mandaste|enviou|recebi|chegou|veio)( (o|a|esse|essa))? ?(pix|c[oó]digo|chave|link)|cad[eê] o (pix|c[oó]digo|link)/i;
 
 /** A fala diz que o Pix não funcionou. */
 export function relatouProblemaNoPix(texto: string): boolean {
@@ -35,7 +36,7 @@ export function blocoDoPixQueNaoColou(mensagens: readonly MensagemDoHistorico[],
     if (m.direction !== "inbound") continue;
     if (ultimaDela === null || !(quando(m) < quando(ultimaDela))) ultimaDela = m;
   }
-  if (ultimaDela === null || !relatouProblemaNoPix(ultimaDela.body ?? "")) return "";
+  if (ultimaDela === null || !(relatouProblemaNoPix(ultimaDela.body ?? "") || naoDeuComAChave(ultimaDela.body ?? ""))) return "";
   const pixRecente = mensagens.some((m) => {
     const corpo = m.body ?? "";
     if (m.direction !== "outbound" || !(CODIGO_PIX.test(corpo) || (opcoes.chaveDaEmpresa && corpo.includes(opcoes.chaveDaEmpresa)))) return false;
@@ -48,7 +49,8 @@ export function blocoDoPixQueNaoColou(mensagens: readonly MensagemDoHistorico[],
       "",
       "PIX QUE NÃO FUNCIONOU (a última mensagem dela diz que o Pix deu erro, não colou ou não chegou):",
       "- Ela QUER pagar. Não desista do pagamento, não ofereça desconto e não troque de assunto.",
-      "- A chave não vence: não diga que expirou. Mande agora a marca [[CHAVE PIX: valor]], sozinha num balão, com o valor que ela está pagando: o sistema manda o Pix copia e cola.",
+      "- A chave não vence: não diga que expirou. Mande agora a marca [[CHAVE PIX: valor]], sozinha num balão, com o valor que ela está pagando: o sistema manda o Pix copia e cola DESTA mesma chave.",
+      "- Mesmo que ela peça outra chave, a primeira resposta é esta mesma chave de novo, com o passo a passo: no app do banco, *Pix Copia e Cola*, colar o código; ou *Pagar com chave*, escolhendo o tipo certo. Não diga que não existe outra forma: se ainda assim não der, diga que ela te avisa que você manda outro jeito.",
     ].join("\n");
   }
   return [

@@ -18,20 +18,154 @@
  * (`MARCA_DA_ENTREGA_DO_TRABALHO`) vai para a área quando a pessoa JÁ USA o app — abriu nos últimos
  * `DIAS_DE_USO_DO_APP` dias —, e o aviso pelo canal diz que chegou a próxima etapa. Quem nunca abriu o app
  * recebe pelo canal, como sempre: ninguém fica sem o trabalho que pagou por causa de um app que não conhece.
+ *
+ * ─── O WhatsApp que cobra (22/12/2026) ──────────────────────────────────────────────────────────
+ * Pedido do dono: a mensagem que o canal cobra não sai mais; quem está nessa situação é chamado para o chat
+ * do app ("esse número vai sair do ar em breve"). Medido em 7 dias: 1.903 mensagens pagas para 57 contatos
+ * (33 por pessoa), contra ~90 mil gratuitas da janela do anúncio. Com `so_app_quando_cobrado` ligado, a
+ * conversa cujo último envio o provedor carimbou como cobrado tem a resposta guardada no app — o turno roda
+ * inteiro (comprovante, pagamento, etiquetas) e nada do que a agente disse se perde — e pelo canal sai só o
+ * aviso, repetido a cada `HORAS_ENTRE_AVISOS_DE_SAIDA` enquanto ela seguir escrevendo por lá sem abrir o app.
+ * shortcut: a previsão é a marca do envio ANTERIOR — a primeira mensagem paga depois que a janela grátis
+ * fecha ainda sai (uma por contato), e quem volta por um anúncio novo segue indo para o app mesmo com a
+ * janela grátis aberta. Trocar por uma conta da janela do anúncio se a perda de uma mensagem pesar.
+ *
+ * ─── Quem travou na mudança (23/12/2026) ────────────────────────────────────────────────────────
+ * Medido nas primeiras 8 h do aviso de saída: das 23 pessoas com a resposta guardada no app, 14 seguiram
+ * escrevendo no WhatsApp, e algumas travaram ("não tô recebendo a sua resposta… vou bloquear", "não estou
+ * conseguindo entrar", 14 mensagens para o vazio). O aviso de 20 em 20 h deixava essas pessoas sem saída. Agora,
+ * na conversa cobrada, quem diz que não consegue (`FRASE_DE_QUEM_TRAVOU`) ou manda `MENSAGENS_PARA_TRAVAR`
+ * mensagens pelo canal sem abrir o app depois do aviso recebe NA HORA um link novo, que abre a conversa sem
+ * senha, e a Central ganha um alerta crítico para alguém da casa olhar. A guia segue respondendo no app: o
+ * alerta não cala ninguém. Teto de `MAX_AVISOS_EM_24H` avisos por conversa em 24 h, porque cada um é pago.
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import { partesNoFuso } from "@/lib/agenda/fuso";
+import { cobradoPorMensagem } from "@/lib/agent-engine/agent/economia-de-mensagem-cobrada";
 import { capabilitiesOf } from "@/lib/channels/capabilities";
 import { nomeDoContato } from "@/lib/contacts/rotulo-do-contato";
 import type { ChannelProvider } from "@/lib/channels/types";
 
 import { lerConfigDaArea } from "./config";
 import { MARCA_DA_ENTREGA_DO_TRABALHO, MARCA_DO_AVISO, ORIGEM_DA_AREA } from "./marcas";
-import { avisoDaRespostaNoApp } from "./avisos";
-import { avisarOContato } from "./avisos-servidor";
+import { avisoDaRespostaNoApp, emSilencio } from "./avisos";
+import { avisarOContato, temAvisoNoCelular } from "./avisos-servidor";
 import { registrarEvento } from "./eventos";
 import { gerarToken, hashDoToken } from "./token";
 import { VALIDADE_DO_CONVITE_DIAS, caminhoPublicoDaArea, origemDaArea } from "./vocabulario";
+
+/** A hora agora no relógio da empresa; fuso inválido = meio-dia (fora do silêncio: nada muda para ela). */
+function horaDaEmpresa(fuso: string | null | undefined): number {
+  try {
+    return partesNoFuso(new Date(), fuso || "America/Sao_Paulo").hora;
+  } catch {
+    return 12;
+  }
+}
+
+/** Quem segue escrevendo pelo canal cobrado sem abrir o app recebe o aviso de novo depois disto: um por dia, não um por resposta. */
+export const HORAS_ENTRE_AVISOS_DE_SAIDA = 20;
+
+/** O canal cobra cada mensagem desta conversa? A última marca do provedor NESTA conversa (a cobrança é por número). */
+export async function conversaCobrada(db: SupabaseClient, organizationId: string, conversationId: string): Promise<boolean> {
+  const { data, error } = await db
+    .from("messages")
+    .select("billing_type")
+    .eq("organization_id", organizationId)
+    .eq("conversation_id", conversationId)
+    .eq("direction", "outbound")
+    .not("billing_type", "is", null)
+    .order("created_at", { ascending: false })
+    .limit(1);
+  if (error) return false;
+  return cobradoPorMensagem(((data ?? [])[0] as { billing_type?: string | null } | undefined)?.billing_type ?? null);
+}
+
+/**
+ * A resposta desta conversa vai para o app porque o canal a cobraria? Só com `so_app_quando_cobrado` ligado e
+ * com o que o aviso precisa para sair (área ligada, endereço público): sem aviso, a resposta guardada no app
+ * seria silêncio para ela — aí segue pelo canal, paga. Nunca lança.
+ */
+async function vaiProAppPorSerCobrada(db: SupabaseClient, organizationId: string, conversationId: string): Promise<boolean> {
+  try {
+    if (!/^https:\/\//.test((process.env.NEXT_PUBLIC_APP_URL ?? "").trim())) return false;
+    const { data: org } = await db.from("organizations").select("slug, settings").eq("id", organizationId).maybeSingle();
+    const config = lerConfigDaArea((org as { settings?: unknown } | null)?.settings);
+    if (!(org as { slug?: string } | null)?.slug || !config.ativo || !config.so_app_quando_cobrado) return false;
+    return await conversaCobrada(db, organizationId, conversationId);
+  } catch {
+    return false;
+  }
+}
+
+/** Mensagens pelo canal, depois do último aviso e sem abrir o app, que mostram que ela não achou o caminho. */
+export const MENSAGENS_PARA_TRAVAR = 3;
+/** Teto de avisos pagos por conversa em 24 h, somando o de saída e o de quem travou. */
+export const MAX_AVISOS_EM_24H = 3;
+
+/**
+ * Ela diz que não chega na resposta: não consegue entrar ou abrir, não recebe, não sabe mexer, vai bloquear.
+ * Só frase sobre o caminho até a resposta: "não consigo esquecer ele" não é trava. `\b` não serve para letra
+ * acentuada em JS, por isso as bordas são espaço ou começo/fim.
+ */
+export const FRASE_DE_QUEM_TRAVOU =
+  /(^|\s)(n[aã]o|nao|num)\s+(t[oô]\s+|estou\s+|to\s+)?(consigo|consegui|conseguindo|conseguida|consigui)\s+(entrar|abrir|acessar|ver|ler|responder)|(^|\s)(n[aã]o|nao)\s+(t[oô]\s+|estou\s+|to\s+)?(recebendo|recebi|recebo|chegou|chega|aparece|apareceu)\b.{0,25}(resposta|nada|mensage)|(^|\s)(n[aã]o|nao)\s+(sei|estou\s+sabendo|t[oô]\s+sabendo)\s+mexer|vou\s+(te\s+)?bloquear|link\s+n[aã]o\s+(abre|abriu|funciona)|n[aã]o\s+(abre|abriu)\s+o\s+link|cad[eê]\s+(a\s+)?(minha\s+|sua\s+)?resposta|(^|\s)(n[aã]o|nao)\s+(entendi|entendir|entendo)(\s+nada)?(\s+n[aã]o)?\s*[.!?…,]*\s*$/i;
+
+/**
+ * Ela travou na mudança para o app? Puro. `vistoEm` = última vez que abriu o app; `avisadoEm` = último aviso pago
+ * desta conversa; `textosPeloCanal` = o que ela escreveu pelo canal DEPOIS desse aviso; `avisosNas24h` = avisos
+ * pagos desta conversa nas últimas 24 h. A frase de trava vale mesmo se ela abriu o app (abriu e não conseguiu);
+ * a contagem de mensagens só vale para quem não abriu desde o aviso.
+ */
+export function travouNaMudanca(s: { vistoEm: string | null; avisadoEm: string | null; textosPeloCanal: readonly string[]; avisosNas24h: number }): boolean {
+  if (!s.avisadoEm || s.avisosNas24h >= MAX_AVISOS_EM_24H) return false;
+  if (s.textosPeloCanal.some((t) => FRASE_DE_QUEM_TRAVOU.test(t))) return true;
+  const abriuDepois = s.vistoEm !== null && new Date(s.vistoEm).getTime() > new Date(s.avisadoEm).getTime();
+  return !abriuDepois && s.textosPeloCanal.length >= MENSAGENS_PARA_TRAVAR;
+}
+
+/** O aviso de quem travou: mais simples que o de saída, com o link que entra sem senha. Na voz da guia. Puro. */
+export function textoDoAvisoDeQuemTravou(nomeDaPessoa: string | null, link: string): string {
+  const nome = nomeDaPessoa?.trim().split(/\s+/)[0];
+  return `${nome ? `${nome}, ` : ""}vi suas mensagens 🌙 Minha resposta está te esperando no app. É só tocar neste link, ele abre direto a nossa conversa, sem senha: ${link}\n\nSe não abrir, me fala aqui que eu te ajudo.`;
+}
+
+/** Alerta crítico na Central para alguém da casa olhar a conversa. Um aberto por conversa. Nunca lança. */
+async function alertarQuemTravou(
+  admin: SupabaseClient,
+  a: { organizationId: string; conversationId: string; nome: string | null; mensagens: number; ultima: string },
+): Promise<void> {
+  try {
+    const titulo = "Cliente travou na mudança para o app";
+    const { data: aberto } = await admin
+      .from("agent_inbox_items")
+      .select("id")
+      .eq("organization_id", a.organizationId)
+      .eq("ref_kind", "conversation")
+      .eq("ref_id", a.conversationId)
+      .eq("title", titulo)
+      .eq("status", "open")
+      .limit(1);
+    if ((aberto ?? []).length > 0) return;
+    // `other`, não `handoff`: a Central fecha sozinha o `handoff` quando a conversa recebe resposta, e a guia segue
+    // respondendo no app — o alerta sumiria antes de alguém ver.
+    await admin.from("agent_inbox_items").insert({
+      organization_id: a.organizationId,
+      kind: "other",
+      severity: "critical",
+      title: titulo,
+      body:
+        `${a.nome?.trim() || "A cliente"} escreveu ${a.mensagens} ${a.mensagens === 1 ? "vez" : "vezes"} pelo WhatsApp sem conseguir seguir no app. ` +
+        `Última mensagem: "${a.ultima.replace(/\s+/g, " ").slice(0, 140)}". Ela recebeu um link novo pelo WhatsApp; a guia segue respondendo no app. ` +
+        "Se ela não entrar, responda pelo Desk.",
+      ref_kind: "conversation",
+      ref_id: a.conversationId,
+    });
+  } catch {
+    // O alerta é ajuda à equipe: falhar não pode derrubar o aviso a ela.
+  }
+}
 
 /** Sem abrir a área há mais que isto, ela não está olhando: a resposta ganha o aviso pelo canal. */
 export const AUSENTE_DEPOIS_DE_MS = 2 * 60_000;
@@ -56,12 +190,40 @@ export function vaiParaAArea(
   return ultimaEntrada?.metadata?.origem === ORIGEM_DA_AREA;
 }
 
+/**
+ * O contato não tem por onde receber pelo canal: sem telefone e sem identidade de WhatsApp. É quem nasceu no app —
+ * pelo anúncio que abre a conversa direto no chat (0999), pelo quiz ou pelo Google — e nunca escreveu por número
+ * nenhum. Para ele tudo fica no app: o envio pelo canal só falharia. Puro.
+ */
+export function semCanalProprio(c: { phone_number?: string | null; wa_identity?: string | null; wa_lid?: string | null } | null): boolean {
+  if (!c) return false;
+  return ![c.phone_number, c.wa_identity, c.wa_lid].some((v) => typeof v === "string" && v.trim() !== "");
+}
+
+async function contatoSemCanal(db: SupabaseClient, organizationId: string, contactId: string): Promise<boolean> {
+  try {
+    const { data, error } = await db
+      .from("contacts")
+      .select("phone_number, wa_identity, wa_lid")
+      .eq("organization_id", organizationId)
+      .eq("id", contactId)
+      .maybeSingle();
+    if (error) return false;
+    return semCanalProprio(data as { phone_number: string | null; wa_identity: string | null; wa_lid: string | null } | null);
+  } catch {
+    return false;
+  }
+}
+
 /** Lê a última entrada da conversa e decide. Na dúvida (erro de leitura), sai pelo canal — como sempre foi. */
 export async function respostaVaiParaAArea(
   db: SupabaseClient,
   args: { organizationId: string; conversationId: string; contactId?: string; metadata?: Record<string, unknown> | null },
 ): Promise<boolean> {
+  // Quem só existe no app recebe no app, até o que pediu o canal: pelo canal não há para onde mandar.
+  if (args.contactId && (await contatoSemCanal(db, args.organizationId, args.contactId))) return true;
   if (args.metadata?.[MARCA_DO_AVISO] === true || args.metadata?.entrega === "canal") return false;
+  if (await vaiProAppPorSerCobrada(db, args.organizationId, args.conversationId)) return true;
   if (args.metadata?.[MARCA_DA_ENTREGA_DO_TRABALHO] === true && args.contactId) {
     try {
       const { data } = await db
@@ -105,6 +267,8 @@ export function deveAvisar(
     ultimaEntradaEm: string | null;
     ultimaEntradaPeloCanalEm: string | null;
     canalExigeJanela: boolean;
+    /** O canal cobra esta conversa: o aviso volta depois de `HORAS_ENTRE_AVISOS_DE_SAIDA` mesmo sem ela abrir o app. */
+    repetirDepoisDeHoras?: number;
   },
   agora: Date,
 ): boolean {
@@ -112,8 +276,11 @@ export function deveAvisar(
   const visto = t(s.vistoEm);
   if (visto !== null && agora.getTime() - visto < AUSENTE_DEPOIS_DE_MS) return false;
   const avisado = t(s.avisadoEm);
-  // Já avisou e ela não voltou à área desde então: um aviso basta.
-  if (avisado !== null && (visto === null || avisado > visto)) return false;
+  // Já avisou e ela não voltou à área desde então: um aviso basta — menos no canal que cobra, em que ela segue
+  // escrevendo por lá e o silêncio seria perder o contato: um aviso a cada `repetirDepoisDeHoras`.
+  if (avisado !== null && (visto === null || avisado > visto)) {
+    if (!s.repetirDepoisDeHoras || agora.getTime() - avisado < s.repetirDepoisDeHoras * 3_600_000) return false;
+  }
   // Só avisa pelo canal quem ESCREVEU PELO CANAL nas últimas 24 h, em qualquer canal: quem só conversa pela
   // área (chegou pelo quiz, pela página, pelo e-mail) nunca recebe mensagem no WhatsApp por causa da área.
   // `canalExigeJanela` fica para quem chama; com esta regra, ele não muda mais o desfecho.
@@ -128,6 +295,15 @@ export function textoDoAvisoDaEntrega(nomeDaPessoa: string | null, nomeDoApp: st
   const nome = nomeDaPessoa?.trim().split(/\s+/)[0];
   const app = nomeDoApp?.trim() ? `no seu app ${nomeDoApp.trim()}` : "no seu app";
   return `${nome ? `${nome}, ` : ""}chegou a próxima etapa do seu trabalho ${app} 🌙 Toca aqui pra abrir: ${link}`;
+}
+
+/**
+ * O aviso de quem está no canal que cobra (22/12/2026): a resposta está no app e este número vai sair do ar.
+ * Na primeira pessoa, na voz da guia. Uma mensagem, sem oferta nem Pix. Puro.
+ */
+export function textoDoAvisoDeSaida(nomeDaPessoa: string | null, link: string): string {
+  const nome = nomeDaPessoa?.trim().split(/\s+/)[0];
+  return `${nome ? `${nome}, ` : ""}te respondi no seu app 🌙 Este número vai sair do ar em breve. Pra gente não perder o contato, continua a conversa comigo por lá: ${link}`;
 }
 
 export function textoDoAviso(nomeDaPessoa: string | null, nomeDeQuemResponde: string | null, link: string): string {
@@ -156,7 +332,7 @@ export async function avisoDaResposta(
     const origem = (args.origem ?? "").replace(/\/+$/, "");
     if (!/^https:\/\//.test(origem)) return null;
     const [{ data: org }, { data: sessoes }, { data: avisos }, { data: entradas }, { data: contato }] = await Promise.all([
-      admin.from("organizations").select("slug, settings").eq("id", args.organizationId).maybeSingle(),
+      admin.from("organizations").select("slug, settings, timezone").eq("id", args.organizationId).maybeSingle(),
       admin
         .from("area_sessoes")
         .select("last_seen_at")
@@ -173,24 +349,29 @@ export async function avisoDaResposta(
         .eq("direction", "outbound")
         .eq(`metadata->>${MARCA_DO_AVISO}`, "true")
         .order("created_at", { ascending: false })
-        .limit(1),
+        .limit(MAX_AVISOS_EM_24H),
       admin
         .from("messages")
-        .select("created_at, metadata")
+        .select("created_at, metadata, body, media_derived_text")
         .eq("organization_id", args.organizationId)
         .eq("conversation_id", args.conversationId)
         .eq("direction", "inbound")
         .order("created_at", { ascending: false })
         .limit(50),
-      admin.from("contacts").select("name, display_name").eq("id", args.contactId).eq("organization_id", args.organizationId).maybeSingle(),
+      admin.from("contacts").select("name, display_name, phone_number, wa_identity, wa_lid").eq("id", args.contactId).eq("organization_id", args.organizationId).maybeSingle(),
     ]);
     const settings = (org as { settings?: unknown } | null)?.settings;
     const config = lerConfigDaArea(settings);
     const slug = (org as { slug?: string } | null)?.slug;
     if (!slug || !config.ativo) return null;
-    const linhas = (entradas ?? []) as Array<{ created_at: string; metadata: Record<string, unknown> | null }>;
+    const linhas = (entradas ?? []) as Array<{ created_at: string; metadata: Record<string, unknown> | null; body?: string | null; media_derived_text?: string | null }>;
     const vistoEm = ((sessoes ?? [])[0] as { last_seen_at?: string } | undefined)?.last_seen_at ?? null;
     if (vistoEm && Date.now() - new Date(vistoEm).getTime() < AUSENTE_DEPOIS_DE_MS) return null;
+    // O silêncio da noite (22h–8h, 22/12/2026): quem tem o aviso no celular não é acordada por ele, nem recebe o
+    // WhatsApp no lugar. A resposta fica no app e o aviso sai na rodada das 8h (`enviarAvisosDoDia`).
+    if (emSilencio(horaDaEmpresa((org as { timezone?: string | null } | null)?.timezone)) && (await temAvisoNoCelular(admin, args.organizationId, args.contactId))) {
+      return null;
+    }
     // Com o aviso do app ligado, a resposta chega como notificação no celular dela e o WhatsApp fica de fora
     // (20/12/2026, atendimento das clientes no app). Sem aparelho inscrito, segue o aviso pelo canal de sempre.
     const pelaNotificacao = await avisarOContato(admin, {
@@ -202,17 +383,35 @@ export async function avisoDaResposta(
       }),
     });
     if (pelaNotificacao > 0) return null;
+    // Sem telefone o aviso pelo canal não tem para onde ir: a notificação acima é o único caminho até ela.
+    if (semCanalProprio(contato as { phone_number: string | null; wa_identity: string | null; wa_lid: string | null } | null)) return null;
+    const cobrada = config.so_app_quando_cobrado === true && (await conversaCobrada(admin, args.organizationId, args.conversationId));
+    const datasDosAvisos = ((avisos ?? []) as { created_at: string }[]).map((x) => x.created_at);
+    const avisadoEm = datasDosAvisos[0] ?? null;
+    const peloCanalDepoisDoAviso = avisadoEm
+      ? linhas.filter((l) => l.metadata?.origem !== ORIGEM_DA_AREA && new Date(l.created_at).getTime() > new Date(avisadoEm).getTime())
+      : [];
+    const travou =
+      cobrada &&
+      !args.entregaDoTrabalho &&
+      travouNaMudanca({
+        vistoEm,
+        avisadoEm,
+        textosPeloCanal: peloCanalDepoisDoAviso.map((l) => l.body || l.media_derived_text || ""),
+        avisosNas24h: datasDosAvisos.filter((d) => Date.now() - new Date(d).getTime() < DIA_MS).length,
+      });
     const sai = deveAvisar(
       {
         vistoEm,
-        avisadoEm: ((avisos ?? [])[0] as { created_at?: string } | undefined)?.created_at ?? null,
+        avisadoEm,
         ultimaEntradaEm: linhas[0]?.created_at ?? null,
         ultimaEntradaPeloCanalEm: linhas.find((l) => l.metadata?.origem !== ORIGEM_DA_AREA)?.created_at ?? null,
         canalExigeJanela: capabilitiesOf(args.provider as ChannelProvider).requiresTemplates,
+        repetirDepoisDeHoras: cobrada ? HORAS_ENTRE_AVISOS_DE_SAIDA : undefined,
       },
       new Date(),
     );
-    if (!sai) return null;
+    if (!sai && !travou) return null;
 
     const token = gerarToken();
     const { error } = await admin.from("area_convites").insert({
@@ -226,9 +425,18 @@ export async function avisoDaResposta(
     await registrarEvento(admin, { organizationId: args.organizationId, contactId: args.contactId, tipo: "convite_criado", ref: "aviso" });
     const link = `${origemDaArea(config.dominio, origem)}${caminhoPublicoDaArea(slug, config.apelido)}/entrar/${token}?para=conversa`;
     const nome = nomeDoContato(contato as { name: string | null; display_name: string | null } | null);
-    return args.entregaDoTrabalho
-      ? textoDoAvisoDaEntrega(nome, config.titulo ?? null, link)
-      : textoDoAviso(nome, config.guia?.nome ?? null, link);
+    if (travou) {
+      await alertarQuemTravou(admin, {
+        organizationId: args.organizationId,
+        conversationId: args.conversationId,
+        nome,
+        mensagens: peloCanalDepoisDoAviso.length,
+        ultima: peloCanalDepoisDoAviso[0]?.body || peloCanalDepoisDoAviso[0]?.media_derived_text || "",
+      });
+      return textoDoAvisoDeQuemTravou(nome, link);
+    }
+    if (args.entregaDoTrabalho) return textoDoAvisoDaEntrega(nome, config.titulo ?? null, link);
+    return cobrada ? textoDoAvisoDeSaida(nome, link) : textoDoAviso(nome, config.guia?.nome ?? null, link);
   } catch {
     return null;
   }

@@ -151,6 +151,11 @@ const FUSO_DO_DDI: ReadonlyArray<[string, string, string]> = [
   ["54", "Argentina", "America/Argentina/Buenos_Aires"],
 ];
 
+/** O número é de fora do Brasil (DDI diferente de 55, com o "+")? Pura. */
+export function numeroDeFora(telefone: string | null | undefined): boolean {
+  return digitosDeFora(telefone) !== null;
+}
+
 export function lugarDoContato(telefone: string | null | undefined): { pais: string; fuso: string } | null {
   const digitos = digitosDeFora(telefone);
   if (digitos === null) return null;

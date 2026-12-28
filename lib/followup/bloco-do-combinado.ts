@@ -52,6 +52,13 @@ function dataLegivel(iso: string, fuso: string): string | null {
   }
 }
 
+const FALA_DE_PAGAMENTO = /r\$|\bpix\b|\bpag|\bentrada\b|\brestante\b|\bboleto|\bdinheiro|\bcobran|\bchave\b/i;
+
+/** Esta pessoa já marcou o dia de pagar, e ele ainda não chegou? Retorno de carinho ("ver como ela está") não conta. */
+export function temDiaDePagarMarcado(c: CombinadoDoContato | null | undefined, agora: Date): boolean {
+  return !!c && new Date(c.prometidoPara ?? c.quando).getTime() > agora.getTime() && FALA_DE_PAGAMENTO.test(`${c.motivo} ${c.promessa ?? ""}`);
+}
+
 /** Uma linha só, sem quebra: o texto vem de um turno anterior do próprio agente. */
 function emUmaLinha(texto: string | null | undefined, teto: number): string {
   return (texto ?? "").replace(/\s+/g, " ").trim().slice(0, teto);

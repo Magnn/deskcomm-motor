@@ -60,10 +60,18 @@ export async function POST(req: NextRequest, { params }: Ctx): Promise<Response>
   if (!c || c.usado_at || c.tentativas >= TENTATIVAS_DO_CODIGO || new Date(c.expires_at).getTime() <= Date.now()) {
     return RECUSADO();
   }
-  if (!codigoConfere(lido.data.codigo, contato.id, c.code_hash)) {
-    await admin.from("area_codigos").update({ tentativas: c.tentativas + 1 }).eq("id", c.id);
-    return RECUSADO();
-  }
+  // A tentativa é gasta ANTES de comparar, e só por quem ainda vê o contador que leu: pedidos simultâneos que leram
+  // o mesmo número disputam a mesma gravação e só um compara. Ler, comparar e depois somar deixava N pedidos
+  // paralelos compararem com o contador ainda em 0 — o teto de 5 virava o teto do limite por IP.
+  const { data: gasta } = await admin
+    .from("area_codigos")
+    .update({ tentativas: c.tentativas + 1 })
+    .eq("id", c.id)
+    .eq("tentativas", c.tentativas)
+    .is("usado_at", null)
+    .select("id");
+  if (!gasta || gasta.length === 0) return RECUSADO();
+  if (!codigoConfere(lido.data.codigo, contato.id, c.code_hash)) return RECUSADO();
   // Uso único: só quem marcar primeiro leva — dois envios do mesmo código não abrem duas sessões.
   const { data: marcado } = await admin
     .from("area_codigos")

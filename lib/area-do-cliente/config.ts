@@ -61,6 +61,22 @@ export const configDaAreaSchema = z.strictObject({
    */
   carta_do_dia: z.boolean().optional(),
   /**
+   * O HOJE REDESENHADO (estudo de 22/12/2026, itens 8 a 15): uma ação só na primeira tela (a resposta não lida ou a
+   * carta, sem nada por cima), a conversa sem o "Opcional", as três perguntas depois da primeira carta, o fim da
+   * visita com um laço para amanhã, a primeira semana com o primeiro passo já marcado, os sinais mais marcados
+   * primeiro, a manhã fora da prateleira para quem não tem o plano e, com o Círculo ligado, a oferta do Círculo depois
+   * da carta lida (`ofertaDoCirculoNoPico`, item 14). Ausente = desligado: liga depois de ler o A/B do Hoje
+   * (#837/#847/#850).
+   */
+  hoje_redesenhado: z.boolean().optional(),
+  /**
+   * O WHATSAPP QUE COBRA VAI PARA O APP (22/12/2026, pedido do dono: "mensagem cobrada não pode mais ser enviada").
+   * Ligado: quando o canal passa a cobrar cada mensagem desta conversa (o provedor carimbou `billing_type = 'regular'`,
+   * ver `economia-de-mensagem-cobrada.ts`), a resposta fica no chat do app e pelo canal sai só o aviso com o link
+   * pessoal, no máximo um a cada `HORAS_ENTRE_AVISOS_DE_SAIDA` (`canal-da-resposta.ts`). Ausente = desligado.
+   */
+  so_app_quando_cobrado: z.boolean().optional(),
+  /**
    * Mostra no Catálogo os números de WhatsApp ativos (nome e foto do perfil de cada um). Ausente = mostra,
    * como sempre foi. Desligar serve a quem tem vários números da MESMA guia: três cartões com nomes e rostos
    * diferentes confundem quem acabou de conhecer a guia no cartão grande.
@@ -323,7 +339,8 @@ export const configDaAreaSchema = z.strictObject({
     .optional(),
   /**
    * O aviso diário no celular (`lib/area-do-cliente/avisos.ts`): quem instalar a área e permitir recebe UM
-   * aviso por dia, na `hora` do relógio da empresa. Desligado por padrão.
+   * aviso por dia, na hora em que ela costuma vir (`horaDela`); `hora` vale para quem ainda não tem visitas. Nunca
+   * das 22h às 8h. Desligado por padrão.
    */
   avisos: z
     .strictObject({
@@ -387,4 +404,4 @@ export function lerConfigDaArea(settings: unknown): ConfigDaArea {
   return lido.success ? lido.data : CONFIG_PADRAO_DA_AREA;
 }
 
-export const COR_PADRAO_DA_AREA = "#7c3aed";
+export const COR_PADRAO_DA_AREA = "#8e2a23";

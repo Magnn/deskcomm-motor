@@ -43,6 +43,7 @@ export async function PATCH(req: NextRequest, { params }: Ctx): Promise<Response
       midia_path: lido.data.midia?.caminho ?? null,
       midia_tipo: lido.data.midia?.tipo ?? null,
       contas: lido.data.contas,
+      detalhes: lido.data.detalhes,
       agendado_para: lido.data.agendado_para,
       updated_at: new Date().toISOString(),
     })

@@ -29,12 +29,17 @@ describe("resumo do turno com o mesmo prefixo da resposta", () => {
     const fonte = readFileSync("lib/agent-engine/agent/inbound-turn.ts", "utf8");
     const chamada = fonte.slice(fonte.indexOf("purpose: 'checkpoint'"), fonte.indexOf("CHECKPOINT_INSTRUCTION }"));
     expect(chamada).toMatch(/\btools,/);
-    expect(chamada).toContain("toolChoice: 'none'");
+    expect(chamada).toContain("toolChoice: escolha");
+    // 21/12/2026: com `tool_choice: none` a DeepSeek tira as tools do prompt e o cache para no system.
+    // O fechamento vai primeiro pela vitrine (automático, sem execute) e só cai no 'none' se o modelo
+    // devolver uma chamada de ferramenta em vez do texto.
+    expect(fonte).toContain("chamarFechamento(respostaRecusada, 'vitrine')");
+    expect(fonte).toMatch(/if \(!fechamentoChamouFerramenta\(tentativa\.result\)\) return tentativa;\s+runLog\.info\([^)]*\);\s+return chamarFechamento\(respostaRecusada, 'none'\);/);
   });
 
-  it("o seam repassa o toolChoice e usa as tools sem execute quando é 'none'", () => {
+  it("o seam usa as tools sem execute em 'none' e 'vitrine', e só manda ao provedor 'none' ou 'auto'", () => {
     const fonte = readFileSync("lib/agent-engine/edge/llm/run-model-call.ts", "utf8");
-    expect(fonte).toContain("input.toolChoice === 'none' ? semExecutar(prefix.tools)");
-    expect(fonte).toContain("toolChoice: input.toolChoice");
+    expect(fonte).toContain("input.toolChoice === 'none' || input.toolChoice === 'vitrine' ? semExecutar(prefix.tools)");
+    expect(fonte).toContain("...(input.toolChoice === 'none' || input.toolChoice === 'auto' ? { toolChoice: input.toolChoice } : {})");
   });
 });

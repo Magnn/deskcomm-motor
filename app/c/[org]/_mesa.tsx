@@ -19,13 +19,14 @@ import { Check, Copy, CreditCard, Gift, Loader2, MessageCircle, Pause, Play, QrC
 
 import { copyToClipboard } from "@/lib/clipboard";
 
-import { EVENTO_DE_VALOR } from "@/lib/area-do-cliente/avisos";
+import { EVENTO_DE_VALOR, EVENTO_PERGUNTAR } from "@/lib/area-do-cliente/avisos";
 
-import { BotaoIrParaAba } from "./_abas";
+import { BotaoIrParaAba, IrParaAba } from "./_abas";
 import { anunciarSaldo, useSaldo } from "./_carteira";
 import { postarJson } from "./_circulo";
+import { CartaoDeProgresso } from "./_progresso";
 import { type TextosDaArea } from "./_client";
-import { BOTAO, BOTAO_CONTORNO, CAMPO, CARTAO, CARTAO_NOTURNO, DETALHE, SERIF, SOBRETITULO, SOBRETITULO_NOTURNO, TEXTO_SUAVE } from "./_tema";
+import { BOTAO, BOTAO_CONTORNO, CAMPO, CARTAO, CARTAO_NOTURNO, DETALHE, LACRE, SERIF, SOBRETITULO, SOBRETITULO_NOTURNO, TEXTO_SUAVE } from "./_tema";
 
 export interface TextosDaMesa {
   gratisSelo: string;
@@ -57,6 +58,9 @@ export interface TextosDaMesa {
   escolhaTres: string;
   escolhidas: string;
   revelar: string;
+  /** Os passos do cartão de progresso enquanto a leitura é escrita (`_progresso.tsx`). */
+  passosDaLeitura: readonly [string, string, string, string];
+  leituraDemorando: string;
   digitando: string;
   sintese: string;
   passo: string;
@@ -122,6 +126,12 @@ type Etapa =
   | { tipo: "revelando"; leituraId: string; modalidade: string; escolhidas: number[] }
   | { tipo: "leitura"; leitura: LeituraNaMesa };
 
+/**
+ * Quando cada passo do cartão começa. Medido em produção (llm_calls `area_leitura`, 30 dias até 22/12/2026): a
+ * escrita leva 4,8 s na mediana e 16 s no p90 — o último passo começa antes da mediana e fica até a leitura chegar.
+ */
+const PASSOS_DA_LEITURA_MS = [0, 900, 2_400, 4_500] as const;
+
 const ANIMACOES = `
 @keyframes mesa-embaralha { 0%,100% { transform: translateX(0) rotate(0) } 25% { transform: translateX(-38px) rotate(-8deg) } 75% { transform: translateX(38px) rotate(8deg) } }
 @keyframes mesa-entra { from { opacity: 0; transform: translateY(14px) scale(.96) } to { opacity: 1; transform: none } }
@@ -139,26 +149,26 @@ const ANIMACOES = `
 function Verso({ ativa = false, numero }: { ativa?: boolean; numero?: number }) {
   return (
     <span
-      className={`relative grid h-full w-full place-items-center rounded-xl border bg-[#1b1433] shadow-md transition ${ativa ? "border-[#e2c47a] ring-2 ring-[#e2c47a]" : "border-[#c9a54e]/50"}`}
+      className={`relative grid h-full w-full place-items-center rounded-xl border bg-[#0f231e] shadow-md transition ${ativa ? "border-[#e7d9b8] ring-2 ring-[#e7d9b8]" : "border-[#e7d9b8]/50"}`}
     >
-      <span className="absolute inset-1.5 rounded-lg border border-[#c9a54e]/30" />
-      {numero ? <span className="text-sm font-bold text-[#e2c47a]">{numero}</span> : <Sparkles className="size-4 text-[#c9a54e]" aria-hidden />}
+      <span className="absolute inset-1.5 rounded-lg border border-[#e7d9b8]/30" />
+      {numero ? <span className="text-sm font-bold text-[#e7d9b8]">{numero}</span> : <Sparkles className="size-4 text-[#e7d9b8]" aria-hidden />}
     </span>
   );
 }
 
 function Frente({ carta }: { carta: CartaNaMesa }) {
   if (carta.foto) {
-    // eslint-disable-next-line @next/next/no-img-element -- foto assinada do Storage da empresa
-    return <img src={carta.foto} alt={carta.nome} className="h-full w-full rounded-xl object-cover shadow-md" />;
+    // eslint-disable-next-line @next/next/no-img-element -- carta pela rota /carta da área, sem otimizador; lazy porque a aba começa escondida
+    return <img src={carta.foto} alt={carta.nome} loading="lazy" className="h-full w-full rounded-xl object-cover shadow-md" />;
   }
   return (
-    <span className="flex h-full w-full flex-col items-center justify-center gap-1 rounded-xl border border-[#c9a54e]/60 bg-[#c9a54e]/[0.08] p-1 text-center shadow-md">
-      <span className="text-[11px] font-semibold text-[#e2c47a]">{carta.id}</span>
+    <span className="flex h-full w-full flex-col items-center justify-center gap-1 rounded-xl border border-[#e7d9b8]/60 bg-[#e7d9b8]/[0.08] p-1 text-center shadow-md">
+      <span className="text-[11px] font-semibold text-[#e7d9b8]">{carta.id}</span>
       <span className="text-3xl" aria-hidden>
         {carta.simbolo ?? "✦"}
       </span>
-      <span className="text-[11px] font-semibold leading-tight text-[#efe7f7]">{carta.nome}</span>
+      <span className="text-[11px] font-semibold leading-tight text-[#f2eadb]">{carta.nome}</span>
     </span>
   );
 }
@@ -187,7 +197,7 @@ function Bolha({ children, atraso }: { children: React.ReactNode; atraso: number
     return () => window.clearTimeout(t);
   }, [atraso]);
   if (!visivel) return null;
-  return <div className="mesa-entra w-fit max-w-[92%] rounded-2xl rounded-tl-sm bg-white/[0.06] px-4 py-3 text-[15px] leading-relaxed text-[#efe7f7]">{children}</div>;
+  return <div className="mesa-entra w-fit max-w-[92%] rounded-2xl rounded-tl-sm bg-white/[0.06] px-4 py-3 text-[15px] leading-relaxed text-[#f2eadb]">{children}</div>;
 }
 
 function Digitando({ ate, texto }: { ate: number; texto: string }) {
@@ -198,7 +208,7 @@ function Digitando({ ate, texto }: { ate: number; texto: string }) {
   }, [ate]);
   if (!ativo) return null;
   return (
-    <p className="flex items-center gap-1 text-xs text-[#9d94b2]" aria-live="polite">
+    <p className="flex items-center gap-1 text-xs text-[#9db5a6]" aria-live="polite">
       {texto}
       <span className="mesa-ponto">•</span>
       <span className="mesa-ponto [animation-delay:.2s]">•</span>
@@ -243,10 +253,10 @@ function OuvirLeitura({ url, tm }: { url: string; tm: TextosDaMesa }) {
       audio.current?.pause();
     };
   }, [url]);
-  if (falhou) return <p className="text-xs text-[#9d94b2]">{tm.vozIndisponivel}</p>;
+  if (falhou) return <p className="text-xs text-[#9db5a6]">{tm.vozIndisponivel}</p>;
   if (preparando) {
     return (
-      <p className="flex items-center gap-2 text-xs text-[#9d94b2]" aria-live="polite" data-testid="mesa-voz-preparando">
+      <p className="flex items-center gap-2 text-xs text-[#9db5a6]" aria-live="polite" data-testid="mesa-voz-preparando">
         <Loader2 className="size-3.5 animate-spin" aria-hidden />
         {tm.vozSendoPreparada}
       </p>
@@ -270,7 +280,7 @@ function OuvirLeitura({ url, tm }: { url: string; tm: TextosDaMesa }) {
       type="button"
       onClick={alternar}
       disabled={!link}
-      className="inline-flex items-center gap-2 rounded-full border border-[#c9a54e]/60 bg-[#1b1433] px-4 py-2 text-sm font-semibold text-[#f0dca8] shadow-sm transition active:scale-[0.97] disabled:opacity-70 motion-reduce:transition-none"
+      className="inline-flex items-center gap-2 rounded-full border border-[#e7d9b8]/60 bg-[#0f231e] px-4 py-2 text-sm font-semibold text-[#efe3c4] shadow-sm transition active:scale-[0.97] disabled:opacity-70 motion-reduce:transition-none"
       data-testid="mesa-ouvir"
     >
       {!link ? <Loader2 className="size-4 animate-spin" aria-hidden /> : tocando ? <Pause className="size-4" aria-hidden /> : <Play className="size-4" aria-hidden />}
@@ -293,7 +303,7 @@ function LeituraNoChat({ l, tm, animar, vozUrl }: { l: LeituraNaMesa; tm: Textos
     l.cartas.forEach((c, i) => {
       bolhas.push(
         <Bolha key={`c${i}`} atraso={animar ? 3200 + i * passo : 0}>
-          <span className="block text-xs font-semibold uppercase tracking-wide text-[#e2c47a]">
+          <span className="block text-xs font-semibold uppercase tracking-wide text-[#e7d9b8]">
             {c.posicao} · {c.nome}
           </span>
           <span className="mt-1 block whitespace-pre-line">{l.leitura?.cartas[i]}</span>
@@ -302,20 +312,20 @@ function LeituraNoChat({ l, tm, animar, vozUrl }: { l: LeituraNaMesa; tm: Textos
     });
     bolhas.push(
       <Bolha key="s" atraso={animar ? 3200 + 3 * passo : 0}>
-        <span className="block text-xs font-semibold uppercase tracking-wide text-[#e2c47a]">{tm.sintese}</span>
+        <span className="block text-xs font-semibold uppercase tracking-wide text-[#e7d9b8]">{tm.sintese}</span>
         <span className="mt-1 block whitespace-pre-line">{l.leitura.sintese}</span>
       </Bolha>,
     );
     bolhas.push(
       <Bolha key="p" atraso={animar ? 3200 + 4 * passo : 0}>
-        <span className="block text-xs font-semibold uppercase tracking-wide text-[#e2c47a]">{tm.passo}</span>
+        <span className="block text-xs font-semibold uppercase tracking-wide text-[#e7d9b8]">{tm.passo}</span>
         <span className="mt-1 block whitespace-pre-line">{l.leitura.passo}</span>
       </Bolha>,
     );
   }
   return (
     <div className="space-y-4">
-      <p className={`${SERIF} text-[19px] leading-snug text-[#efe7f7]`}>“{l.pergunta}”</p>
+      <p className={`${SERIF} text-[19px] leading-snug text-[#f2eadb]`}>“{l.pergunta}”</p>
       {vozUrl && l.leitura ? (
         <div className="flex justify-center">
           <OuvirLeitura url={vozUrl} tm={tm} />
@@ -325,7 +335,7 @@ function LeituraNoChat({ l, tm, animar, vozUrl }: { l: LeituraNaMesa; tm: Textos
         {l.cartas.map((c, i) => (
           <div key={i} className="flex flex-col items-center gap-1.5">
             <CartaQueVira carta={c} virada={viradas > i} />
-            <span className="max-w-24 text-center text-[11px] leading-tight text-[#9d94b2]">{c.posicao}</span>
+            <span className="max-w-24 text-center text-[11px] leading-tight text-[#9db5a6]">{c.posicao}</span>
           </div>
         ))}
       </div>
@@ -334,6 +344,35 @@ function LeituraNoChat({ l, tm, animar, vozUrl }: { l: LeituraNaMesa; tm: Textos
         {bolhas}
       </div>
     </div>
+  );
+}
+
+/**
+ * A pergunta que espera a Mesa montar: a gaveta só monta a Mesa depois de abrir, então o evento sozinho chegaria
+ * antes de haver quem o escute.
+ */
+let perguntaPendente: string | null = null;
+
+/**
+ * O botão que leva à Mesa com a pergunta pronta (ou vazia, para ela escrever): troca para a aba Leituras e abre a
+ * gaveta da Mesa. Sem a Mesa na área, quem desenha não mostra este botão.
+ */
+export function LevarAMesa({ pergunta = "", className, style, children, testId }: { pergunta?: string; className?: string; style?: React.CSSProperties; children: React.ReactNode; testId?: string }) {
+  const ir = React.useContext(IrParaAba);
+  return (
+    <button
+      type="button"
+      className={className}
+      style={style}
+      data-testid={testId}
+      onClick={() => {
+        ir("explorar");
+        perguntaPendente = pergunta;
+        window.dispatchEvent(new CustomEvent<string>(EVENTO_PERGUNTAR, { detail: pergunta }));
+      }}
+    >
+      {children}
+    </button>
   );
 }
 
@@ -357,7 +396,18 @@ export function MesaDeLeituras({
   sugestoes?: readonly string[];
 }) {
   const [etapa, setEtapa] = React.useState<Etapa>({ tipo: "inicio" });
-  const [pergunta, setPergunta] = React.useState("");
+  const [pergunta, setPergunta] = React.useState(() => perguntaPendente ?? "");
+  // A pendente vale uma vez: lida no primeiro desenho, apagada depois (no efeito, não no desenho, que pode repetir).
+  React.useEffect(() => {
+    perguntaPendente = null;
+    const chegou = (e: Event) => {
+      perguntaPendente = null;
+      const q = (e as CustomEvent<string>).detail;
+      if (q) setPergunta(q.slice(0, 400));
+    };
+    window.addEventListener(EVENTO_PERGUNTAR, chegou);
+    return () => window.removeEventListener(EVENTO_PERGUNTAR, chegou);
+  }, []);
   const [enviando, setEnviando] = React.useState(false);
   const [gratis, setGratis] = React.useState(inicial.gratisDaSemana);
   const [erro, setErro] = React.useState<string | null>(null);
@@ -459,8 +509,8 @@ export function MesaDeLeituras({
 
   const topo = (
     <div className="relative">
-      <p className={SOBRETITULO_NOTURNO}>✦ {tm.titulo}</p>
-      <p className="mt-1 text-xs text-[#b7aecb]">{tm.automatica}</p>
+      <p className={SOBRETITULO_NOTURNO}>{tm.titulo}</p>
+      <p className="mt-1 text-xs text-[#b9cbb9]">{tm.automatica}</p>
     </div>
   );
 
@@ -471,7 +521,7 @@ export function MesaDeLeituras({
       <div className="mesa-entra space-y-4">
         <h3 className={`${SERIF} text-[26px] leading-tight`}>{m?.nome}</h3>
         <label className="block">
-          <span className="text-sm font-semibold text-[#f0dca8]">{tm.suaPergunta}</span>
+          <span className="text-sm font-semibold text-[#efe3c4]">{tm.suaPergunta}</span>
           <textarea
             value={pergunta}
             onChange={(e) => setPergunta(e.target.value.slice(0, 400))}
@@ -487,21 +537,21 @@ export function MesaDeLeituras({
                 key={q}
                 type="button"
                 onClick={() => setPergunta(q)}
-                className="rounded-full border border-[#c9a54e]/40 bg-white/[0.05] px-3 py-1.5 text-left text-[13px] text-[#f0dca8] transition hover:bg-white/10"
+                className="rounded-full border border-[#e7d9b8]/40 bg-white/[0.05] px-3 py-1.5 text-left text-[13px] text-[#efe3c4] transition hover:bg-white/10"
               >
                 {q}
               </button>
             ))}
           </div>
         ) : null}
-        <p className="text-xs leading-relaxed text-[#b7aecb]">{tm.dicaDaPergunta}</p>
+        <p className="text-xs leading-relaxed text-[#b9cbb9]">{tm.dicaDaPergunta}</p>
         {/* O QUE ELA RECEBE antes do preço (o modelo Airbnb): o valor vem antes de pedir o pagamento. */}
         <div className="rounded-2xl border border-white/10 bg-white/[0.05] p-4" data-testid="mesa-o-que-recebe">
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#c9a54e]">{tm.recebeTitulo}</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#e7d9b8]">{tm.recebeTitulo}</p>
           <ul className="mt-2 space-y-1.5 text-[14px] leading-snug text-[#f6f0e4]">
             {[tm.recebeCartas, tm.recebeLeitura, ...(inicial.narrar ? [tm.recebeVoz] : []), tm.recebeGuardada].map((item) => (
               <li key={item} className="flex gap-2">
-                <Check className="mt-0.5 size-4 shrink-0 text-[#c9a54e]" aria-hidden />
+                <Check className="mt-0.5 size-4 shrink-0 text-[#e7d9b8]" aria-hidden />
                 <span>{item}</span>
               </li>
             ))}
@@ -514,16 +564,16 @@ export function MesaDeLeituras({
               disabled={enviando || pergunta.trim().length < 3}
               onClick={() => void pedir("gratis", etapa.modalidade)}
               className={`${BOTAO} w-full`}
-              style={{ background: "#c9a54e", color: "#1b1433" }}
+              style={{ background: "#e7d9b8", color: "#0f231e" }}
               data-testid="mesa-usar-gratis"
             >
               <Gift className="size-4" aria-hidden />
               {tm.gratisUsar}
             </button>
-            <p className="text-center text-xs text-[#b7aecb]">{tm.gratisOu}</p>
+            <p className="text-center text-xs text-[#b9cbb9]">{tm.gratisOu}</p>
           </div>
         ) : null}
-        <p className="text-sm text-[#f0dca8]">{m?.primeira ? `${tm.primeiraPor} ${m.preco}` : `${tm.leituraPor} ${m?.preco}`}</p>
+        <p className="text-sm text-[#efe3c4]">{m?.primeira ? `${tm.primeiraPor} ${m.preco}` : `${tm.leituraPor} ${m?.preco}`}</p>
         {comCreditos && m ? (
           <div className="space-y-2">
             {saldo >= m.creditos ? (
@@ -532,19 +582,19 @@ export function MesaDeLeituras({
                 disabled={enviando || pergunta.trim().length < 3}
                 onClick={() => void pedir("creditos", etapa.modalidade)}
                 className={`${BOTAO} w-full`}
-                style={{ background: "#c9a54e", color: "#1b1433" }}
+                style={LACRE}
                 data-testid="mesa-usar-creditos"
               >
                 <WalletCards className="size-4" aria-hidden />
                 {tm.usarCreditos} {m.creditos} {tm.creditos}
               </button>
             ) : (
-              <a href="#carteira" className={`${BOTAO} w-full`} style={{ background: "#c9a54e", color: "#1b1433" }} data-testid="mesa-comprar-creditos">
+              <a href="#carteira" className={`${BOTAO} w-full`} style={LACRE} data-testid="mesa-comprar-creditos">
                 <WalletCards className="size-4" aria-hidden />
                 {tm.comprarCreditos}
               </a>
             )}
-            <p className="text-center text-xs text-[#b7aecb]">
+            <p className="text-center text-xs text-[#b9cbb9]">
               {tm.seusCreditos}: {saldo} · {tm.ouPagueSoEsta}
             </p>
           </div>
@@ -556,10 +606,10 @@ export function MesaDeLeituras({
             onClick={() => void pedir("pix", etapa.modalidade)}
             className={
               comCreditos
-                ? "inline-flex h-12 w-full items-center justify-center gap-2 rounded-full border border-[#c9a54e]/60 px-6 text-[15px] font-semibold text-[#f0dca8] transition hover:bg-white/5 disabled:opacity-45 sm:flex-1"
+                ? "inline-flex h-12 w-full items-center justify-center gap-2 rounded-full border border-[#e7d9b8]/60 px-6 text-[15px] font-semibold text-[#efe3c4] transition hover:bg-white/5 disabled:opacity-45 sm:flex-1"
                 : `${BOTAO} w-full sm:flex-1`
             }
-            style={comCreditos ? undefined : { background: "#c9a54e", color: "#1b1433" }}
+            style={comCreditos ? undefined : LACRE}
             data-testid="mesa-pagar-pix"
           >
             <QrCode className="size-4" aria-hidden />
@@ -569,30 +619,30 @@ export function MesaDeLeituras({
             type="button"
             disabled={enviando || pergunta.trim().length < 3}
             onClick={() => void pedir("cartao", etapa.modalidade)}
-            className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-full border border-[#c9a54e]/60 px-6 text-[15px] font-semibold text-[#f0dca8] transition hover:bg-white/5 disabled:opacity-45 sm:flex-1"
+            className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-full border border-[#e7d9b8]/60 px-6 text-[15px] font-semibold text-[#efe3c4] transition hover:bg-white/5 disabled:opacity-45 sm:flex-1"
           >
             <CreditCard className="size-4" aria-hidden />
             {tm.pagarComCartao}
           </button>
         </div>
-        <button type="button" onClick={() => setEtapa({ tipo: "inicio" })} className="text-sm text-[#b7aecb] underline underline-offset-4">
+        <button type="button" onClick={() => setEtapa({ tipo: "inicio" })} className="text-sm text-[#b9cbb9] underline underline-offset-4">
           {tm.voltar}
         </button>
       </div>
     );
   } else if (etapa.tipo === "pix") {
     conteudo = (
-      <div className="mesa-entra space-y-3 rounded-2xl bg-[#1d1638] p-4 text-[#f6f0e4]" data-testid="mesa-pix">
+      <div className="mesa-entra space-y-3 rounded-2xl bg-[#134238] p-4 text-[#f6f0e4]" data-testid="mesa-pix">
         {etapa.qrPng ? (
           // eslint-disable-next-line @next/next/no-img-element -- QR hospedado pela Stripe
           <img src={etapa.qrPng} alt="QR Pix" className="mx-auto size-44" />
         ) : null}
         <p className="break-all rounded-xl bg-white/[0.06] p-3 font-mono text-xs leading-relaxed">{etapa.copiaECola}</p>
-        <button type="button" onClick={async () => setCopiado(await copyToClipboard(etapa.copiaECola))} className={`${BOTAO} w-full`} style={{ background: cor, color: "#1b1433" }}>
+        <button type="button" onClick={async () => setCopiado(await copyToClipboard(etapa.copiaECola))} className={`${BOTAO} w-full`} style={{ background: cor, color: "#0f231e" }}>
           {copiado ? <Check className="size-4" aria-hidden /> : <Copy className="size-4" aria-hidden />}
           {copiado ? tm.codigoCopiado : tm.copiarCodigo}
         </button>
-        <p className="flex items-center justify-center gap-1 text-sm text-[#c3bad3]">
+        <p className="flex items-center justify-center gap-1 text-sm text-[#c4d3c5]">
           {tm.esperandoPagamento}
           <span className="mesa-ponto">•</span>
           <span className="mesa-ponto [animation-delay:.2s]">•</span>
@@ -606,18 +656,18 @@ export function MesaDeLeituras({
     conteudo = (
       <div className="flex flex-col items-center gap-5 py-6 text-center" aria-live="polite" data-testid="area-mesa-respirando">
         <div className="relative flex size-40 items-center justify-center">
-          <span className="mesa-respira absolute inset-0 rounded-full" style={{ background: "radial-gradient(circle, rgba(240,220,168,.55) 0%, rgba(201,165,78,.18) 55%, transparent 72%)" }} />
-          <span className="relative text-3xl text-[#f0dca8]" aria-hidden>
+          <span className="mesa-respira absolute inset-0 rounded-full" style={{ background: "radial-gradient(circle, rgba(240,220,168,.55) 0%, rgba(231,217,184,.18) 55%, transparent 72%)" }} />
+          <span className="relative text-3xl text-[#efe3c4]" aria-hidden>
             ✦
           </span>
         </div>
         <p className={`${SERIF} text-[22px] leading-snug`}>{tm.respire}</p>
-        {naMente ? <p className="max-w-xs text-[15px] italic text-[#d9d0e6]">“{naMente}”</p> : null}
-        <p className="max-w-xs text-sm text-[#b7aecb]">{tm.respireDica}</p>
+        {naMente ? <p className="max-w-xs text-[15px] italic text-[#d9e2d6]">“{naMente}”</p> : null}
+        <p className="max-w-xs text-sm text-[#b9cbb9]">{tm.respireDica}</p>
         <button
           type="button"
           onClick={() => setEtapa({ tipo: "embaralhando", leituraId: etapa.leituraId, modalidade: etapa.modalidade })}
-          className="text-sm font-semibold text-[#f0dca8] underline underline-offset-4"
+          className="text-sm font-semibold text-[#efe3c4] underline underline-offset-4"
           data-testid="area-mesa-pular-ritual"
         >
           {tm.pularRitual}
@@ -658,7 +708,7 @@ export function MesaDeLeituras({
                 type="button"
                 onClick={() => tocar(i)}
                 disabled={etapa.tipo === "revelando"}
-                className={`aspect-[2/3] transition ${ordem >= 0 ? "-translate-y-1.5" : "hover:-translate-y-0.5"}`}
+                className={`aspect-[2/3] transition duration-500 ${ordem >= 0 ? "-translate-y-1.5" : etapa.tipo === "revelando" ? "opacity-25" : "hover:-translate-y-0.5"}`}
                 aria-pressed={ordem >= 0}
                 aria-label={`${i + 1}`}
               >
@@ -667,26 +717,37 @@ export function MesaDeLeituras({
             );
           })}
         </div>
-        <p className="text-sm text-[#f0dca8]">
-          {escolhidas.length}/3 {tm.escolhidas}
-        </p>
-        <button
-          type="button"
-          disabled={escolhidas.length !== 3 || etapa.tipo === "revelando"}
-          onClick={() => void revelar(etapa.leituraId, etapa.modalidade, escolhidas)}
-          className={`${BOTAO} w-full`}
-          style={{ background: "#c9a54e", color: "#1b1433" }}
-          data-testid="mesa-revelar"
-        >
-          <Sparkles className="size-4" aria-hidden />
-          {etapa.tipo === "revelando" ? tm.embaralhando : tm.revelar}
-        </button>
+        {etapa.tipo === "revelando" ? (
+          // A leitura está sendo escrita (5 a 25 s): os passos no lugar do botão, em vez de uma tela parada.
+          <CartaoDeProgresso
+            passos={PASSOS_DA_LEITURA_MS.map((aPartirDeMs, i) => ({ texto: tm.passosDaLeitura[i]!, aPartirDeMs }))}
+            demorando={tm.leituraDemorando}
+            testid="mesa-progresso"
+          />
+        ) : (
+          <>
+            <p className="text-sm text-[#efe3c4]">
+              {escolhidas.length}/3 {tm.escolhidas}
+            </p>
+            <button
+              type="button"
+              disabled={escolhidas.length !== 3}
+              onClick={() => void revelar(etapa.leituraId, etapa.modalidade, escolhidas)}
+              className={`${BOTAO} w-full`}
+              style={{ background: "#e7d9b8", color: "#0f231e" }}
+              data-testid="mesa-revelar"
+            >
+              <Sparkles className="size-4" aria-hidden />
+              {tm.revelar}
+            </button>
+          </>
+        )}
       </div>
     );
   } else if (etapa.tipo === "leitura") {
     const l = etapa.leitura;
     conteudo = (
-      <div className="space-y-5 rounded-2xl bg-[#1d1638] p-4 text-[#f6f0e4]">
+      <div className="space-y-5 rounded-2xl bg-[#134238] p-4 text-[#f6f0e4]">
         <LeituraNoChat l={l} tm={tm} animar vozUrl={inicial.narrar ? `${base}/${l.id}/voz` : null} />
         {!l.leitura ? (
           <div className="space-y-2">
@@ -709,7 +770,7 @@ export function MesaDeLeituras({
               {tm.falarComCigana}
             </BotaoIrParaAba>
           </div>
-          <button type="button" onClick={() => setEtapa({ tipo: "inicio" })} className="text-sm text-[#c3bad3] underline underline-offset-4">
+          <button type="button" onClick={() => setEtapa({ tipo: "inicio" })} className="text-sm text-[#c4d3c5] underline underline-offset-4">
             {tm.voltarAMesa}
           </button>
         </div>
@@ -721,25 +782,25 @@ export function MesaDeLeituras({
     conteudo = (
       <div className="space-y-4">
         {esperando.map((l) => (
-          <div key={l.id} className="mesa-entra rounded-2xl border border-[#c9a54e]/50 bg-white/5 p-4">
-            <p className="text-sm font-semibold text-[#f0dca8]">{tm.esperandoVoce}</p>
-            <p className="mt-1 text-sm text-[#d9d0e6]">“{l.pergunta}”</p>
+          <div key={l.id} className="mesa-entra rounded-2xl border border-[#e7d9b8]/50 bg-white/5 p-4">
+            <p className="text-sm font-semibold text-[#efe3c4]">{tm.esperandoVoce}</p>
+            <p className="mt-1 text-sm text-[#d9e2d6]">“{l.pergunta}”</p>
             <button
               type="button"
               onClick={() => setEtapa({ tipo: "respirando", leituraId: l.id, modalidade: l.modalidade })}
               className={`${BOTAO} mt-3`}
-              style={{ background: "#c9a54e", color: "#1b1433" }}
+              style={{ background: "#e7d9b8", color: "#0f231e" }}
             >
               {tm.abrirAMesa}
             </button>
           </div>
         ))}
         {gratis && inicial.restamHoje > 0 ? (
-          <div className="flex gap-3 rounded-2xl border border-[#c9a54e]/60 bg-[#c9a54e]/10 p-4" data-testid="mesa-gratis-selo">
-            <Gift className="mt-0.5 size-5 shrink-0 text-[#e2c47a]" aria-hidden />
+          <div className="flex gap-3 rounded-2xl border border-[#e7d9b8]/60 bg-[#e7d9b8]/10 p-4" data-testid="mesa-gratis-selo">
+            <Gift className="mt-0.5 size-5 shrink-0 text-[#e7d9b8]" aria-hidden />
             <div>
-              <p className="text-sm font-semibold text-[#f6e3a8]">{tm.gratisSelo}</p>
-              <p className="mt-0.5 text-xs leading-relaxed text-[#d9d0e6]">{tm.gratisExplica}</p>
+              <p className="text-sm font-semibold text-[#f1e7d0]">{tm.gratisSelo}</p>
+              <p className="mt-0.5 text-xs leading-relaxed text-[#d9e2d6]">{tm.gratisExplica}</p>
             </div>
           </div>
         ) : null}
@@ -754,7 +815,7 @@ export function MesaDeLeituras({
                 setErro(null);
                 setEtapa({ tipo: "pergunta", modalidade: m.id });
               }}
-              className="group rounded-2xl border border-[#c9a54e]/40 bg-white/[0.04] p-4 text-left transition hover:border-[#e2c47a] hover:bg-white/[0.08] disabled:opacity-50"
+              className="group rounded-2xl border border-[#e7d9b8]/40 bg-white/[0.04] p-4 text-left transition hover:border-[#e7d9b8] hover:bg-white/[0.08] disabled:opacity-50"
               data-testid={`mesa-modalidade-${m.id}`}
             >
               <span className="flex items-center gap-3">
@@ -763,9 +824,9 @@ export function MesaDeLeituras({
                 </span>
                 <span>
                   <span className={`${SERIF} block text-[20px] leading-tight text-[#f6f0e4]`}>{m.nome}</span>
-                  <span className="mt-0.5 block text-sm text-[#e2c47a]">{m.primeira ? `${tm.primeiraPor} ${m.preco}` : `${tm.leituraPor} ${m.preco}`}</span>
+                  <span className="mt-0.5 block text-sm text-[#e7d9b8]">{m.primeira ? `${tm.primeiraPor} ${m.preco}` : `${tm.leituraPor} ${m.preco}`}</span>
                   {comCreditos ? (
-                    <span className="block text-xs text-[#b7aecb]">
+                    <span className="block text-xs text-[#b9cbb9]">
                       {m.creditos} {tm.creditos}
                     </span>
                   ) : null}
@@ -774,7 +835,7 @@ export function MesaDeLeituras({
             </button>
           ))}
         </div>
-        <p className="text-xs text-[#b7aecb]">{inicial.restamHoje === 0 ? tm.limiteDoDia : `${tm.restamHoje} ${inicial.restamHoje}`}</p>
+        <p className="text-xs text-[#b9cbb9]">{inicial.restamHoje === 0 ? tm.limiteDoDia : `${tm.restamHoje} ${inicial.restamHoje}`}</p>
       </div>
     );
   }

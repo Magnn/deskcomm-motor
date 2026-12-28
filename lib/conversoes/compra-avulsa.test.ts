@@ -20,6 +20,7 @@ vi.mock("./leitura-da-atribuicao", () => ({ lerAtribuicao: (...a: unknown[]) => 
 vi.mock("./registro-de-envio", () => ({ jaFoiEnviada: (...a: unknown[]) => jaFoiEnviada(...(a as [])), mesmaVendaJaEnviada: (...a: unknown[]) => mesmaVendaJaEnviada(...(a as [])), registraEnvio: (...a: unknown[]) => registraEnvio(...(a as [])) }));
 
 import { idDoEventoDaCompraAvulsa, reportarCompraAvulsa } from "./compra-avulsa";
+import { destinoDaConversaoMeta } from "./destino-de-mensageria";
 
 /** Client mínimo: só a leitura do negócio mais recente do contato. */
 function admin(leadId: string | null) {
@@ -67,6 +68,13 @@ describe("compra avulsa reportada à plataforma de anúncio", () => {
     expect(await reportarCompraAvulsa(admin(null), COMPRA)).toEqual({ status: "skipped", motivo: "sem_negocio" });
     expect(enviar).not.toHaveBeenCalled();
     expect(registraEnvio).not.toHaveBeenCalled();
+  });
+
+  it("⭐ campanha indisponível na Meta: não envia no escuro e deixa a venda para a recuperação", async () => {
+    vi.mocked(destinoDaConversaoMeta).mockResolvedValueOnce({ ok: false, motivo: "campanha_indisponivel", transitorio: true });
+    expect(await reportarCompraAvulsa(admin("lead-1"), COMPRA)).toEqual({ status: "error", motivo: "plataforma_instavel" });
+    expect(enviar).not.toHaveBeenCalled();
+    expect(registraEnvio).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ status: "error", motivo: "plataforma_instavel" }));
   });
 
   it("recusa e instabilidade viram pendência registrada; exceção não sobe", async () => {

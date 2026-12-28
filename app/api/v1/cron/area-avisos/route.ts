@@ -2,8 +2,9 @@
  * O AVISO DIÁRIO DA ÁREA DO CLIENTE — "a sua carta de hoje abriu" na tela do celular de quem pediu.
  *
  * De hora em hora, como o aniversário (`contact-birthdays`), porque quem decide o momento é o relógio de
- * parede de CADA empresa: a rodada só age naquela cujo fuso marca a hora do aviso (`area.avisos.hora`).
- * No máximo um aviso por dia por aparelho (`area_avisos.ultimo_aviso_dia`, marcado antes de mandar).
+ * parede de CADA empresa e a hora de CADA pessoa (quando ela costuma abrir a área; sem visitas, `area.avisos.hora`).
+ * Nunca das 22h às 8h. No máximo um aviso por dia por aparelho (`area_avisos.ultimo_aviso_dia`, marcado antes de
+ * mandar), e a resposta da noite que ela não leu sai às 8h como o aviso do dia.
  *
  * Regra e envio em `lib/area-do-cliente/avisos-servidor.ts`.
  */

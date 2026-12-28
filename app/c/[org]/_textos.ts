@@ -8,6 +8,8 @@ import type { TextosDosSinais } from "./_sinais";
 
 import type { TextosDoAconteceu } from "./_aconteceu";
 import type { TextosDoAviso } from "./_aviso";
+import type { TextosDoInstalar } from "./_app-no-celular";
+import type { TextosDaPrimeiraSemana } from "./_primeira-semana";
 import type { TextosDoMapa } from "./_mapa";
 import type { TextosDaLeituraDoMapa } from "./_leitura-do-mapa";
 import type { TextosDaCarteira } from "./_carteira";
@@ -224,11 +226,52 @@ export function textosDoAviso(t: (s: string) => string): TextosDoAviso {
     agoraNao: t("Agora não"),
     ligado: t("Aviso diário ligado às {hora}"),
     premio: t("Ative e ganhe {n} créditos para as suas leituras."),
-    ganhou: t("✦ {n} créditos na sua carteira"),
+    ganhou: t("{n} créditos na sua carteira"),
     desligar: t("Desligar"),
     bloqueado: t("Os avisos deste site estão bloqueados no seu navegador. Para receber, libere as notificações nas configurações do navegador."),
     iphone: t("No iPhone: toque em Compartilhar, depois em Adicionar à Tela de Início. Abra a área pelo ícone novo e ative o aviso aqui."),
     falhou: t("Não foi possível ativar agora. Tente de novo em instantes."),
+    amanha: t("Amanhã tem uma carta nova para você."),
+    meAvise: t("Me avise amanhã"),
+  };
+}
+
+export function textosDoInstalar(t: (s: string) => string): TextosDoInstalar {
+  return {
+    titulo: t("O app no seu celular"),
+    texto: t("Abre com um toque, direto na sua área, sem procurar o link na conversa."),
+    instalar: t("Instalar o app"),
+    comoInstalar: t("Como instalar"),
+    pronto: t("Pronto! Abra pelo ícone novo na sua tela."),
+    passoCompartilhar: t("Toque em Compartilhar, na barra do Safari"),
+    passoAdicionar: t("Escolha Adicionar à Tela de Início"),
+    passoAbrir: t("Abra a área pelo ícone novo"),
+    android: t("No menu ⋮ do navegador, toque em Instalar app ou Adicionar à tela inicial."),
+    outroApp: t("Este navegador, de dentro de outro app, não instala. Toque em ⋮ ou ••• e escolha Abrir no navegador; depois instale por lá."),
+    copiar: t("Copiar o link"),
+    copiado: t("Link copiado"),
+  };
+}
+
+export function textosDaPrimeiraSemana(t: (s: string) => string): TextosDaPrimeiraSemana {
+  return {
+    sobretitulo: t("Sua primeira semana · Dia {n} de {total}"),
+    feito: t("Feito"),
+    entrou: t("Você entrou"),
+    amanha: t("Amanhã: {passo}"),
+    fazerAgora: t("Fazer agora"),
+    completaTitulo: t("Você completou a sua primeira semana"),
+    completaTexto: t("{guia} já te conhece melhor. O que ela guardou de você fica na aba Você."),
+    verMemoria: t("Ver o que ela lembra"),
+    passos: {
+      carta: { titulo: t("Revele a sua carta do dia"), porque: t("É por ela que {guia} começa a te conhecer: uma carta por dia, a mesma o dia todo.") },
+      aviso: { titulo: t("Ligue o aviso da sua carta"), porque: t("Assim a carta te encontra, sem você precisar lembrar. Um aviso por dia, e você desliga quando quiser.") },
+      diario: { titulo: t("Escreva uma linha no diário"), porque: t("O que a carta de hoje mexeu em você? Uma linha basta, e só você lê.") },
+      sinais: { titulo: t("Anote um sinal"), porque: t("Alguém apareceu, sumiu ou mandou mensagem? Anotar ajuda a enxergar o padrão com calma.") },
+      mesa: { titulo: t("Faça uma pergunta às cartas"), porque: t("Na mesa, você pergunta o que quiser e as cartas respondem na hora.") },
+      vela: { titulo: t("Acenda uma vela por alguém"), porque: t("Uma intenção por 7 dias, por você ou por quem você ama.") },
+      conversa: { titulo: t("Conte para {guia} como foi a sua semana"), porque: t("Ela lê e responde. É assim que o acompanhamento fica do seu jeito.") },
+    },
   };
 }
 
@@ -296,6 +339,13 @@ export function textosDaMesa(t: (s: string) => string, empresa: string): TextosD
     escolhaTres: t("Concentre-se na sua pergunta e toque em três cartas."),
     escolhidas: t("escolhidas"),
     revelar: t("Revelar as cartas"),
+    passosDaLeitura: [
+      t("Suas três cartas estão na mesa"),
+      t("Virando as cartas, uma a uma"),
+      t("Lendo o que elas dizem juntas"),
+      t("Escrevendo a sua leitura"),
+    ],
+    leituraDemorando: t("Leituras com mais camadas levam um pouquinho mais. Pode ficar aqui: ela já está chegando."),
     digitando: t("Lendo as suas cartas"),
     sintese: t("O que as cartas dizem juntas"),
     passo: t("Um passo para os próximos dias"),
@@ -341,6 +391,9 @@ export function textosDoChat(t: (s: string) => string): TextosDoChat {
     copiarCodigo: t("Copiar código Pix"),
     codigoCopiado: t("Código copiado."),
     codigoPix: t("Pix copia e cola"),
+    chavePix: t("Chave Pix"),
+    copiarChave: t("Copiar chave Pix"),
+    chaveCopiada: t("Chave copiada."),
     hoje: t("Hoje"),
     ontem: t("Ontem"),
     voce: t("Você"),
@@ -350,7 +403,19 @@ export function textosDoChat(t: (s: string) => string): TextosDoChat {
     semConexao: t("Sem conexão. Confira a internet e tente de novo."),
     microfoneNegado: t("Não deu para usar o microfone. Libere o microfone para esta página ou escreva a mensagem."),
     naoEnviada: t("Não enviada"),
+    tentarDeNovo: t("Tentar de novo"),
+    descartar: t("Descartar"),
+    enviandoAnexo: t("Enviando"),
     transcricao: t("Ver o que foi dito"),
+    voltar: t("Voltar"),
+    ouvir: t("Ouvir"),
+    pausar: t("Pausar"),
+    velocidade: t("Velocidade do áudio"),
+    avisoTitulo: t("Quer que eu te avise quando responder?"),
+    avisoConvite: t("Receba um aviso no celular quando a resposta chegar, mesmo com o app fechado. Desligue quando quiser."),
+    avisoSim: t("Sim, me avise"),
+    materialEmPdf: t("Material em PDF"),
+    conversaDeAntes: t("A nossa conversa de antes está toda aqui, nada se perdeu. Daqui pra frente eu te respondo por aqui."),
   };
 }
 
@@ -369,6 +434,8 @@ export function textosDoRitual(t: (s: string) => string): TextosDoRitual {
     opcional: t("Opcional"),
     noSeuRitmo: t("Um momento seu. No seu ritmo."),
     passoConcluido: t("Mais um momento guardado"),
+    fimCarta: t("Hoje a sua carta foi {carta}."),
+    respondeu: t("{guia} te respondeu."),
   };
 }
 
@@ -382,7 +449,13 @@ export function textosDaMao(t: (s: string) => string): TextosDaMao {
     dicas: [t("A mão que você mais usa, aberta e esticada."), t("De perto, com boa luz, sem flash."), t("Só a palma na foto, sem anéis no caminho.")],
     privacidade: t("A foto é usada só para a leitura e não fica guardada."),
     lendo: t("Lendo as linhas da sua mão…"),
-    lendoDica: t("Isso leva alguns segundos."),
+    passosDaLeitura: [
+      t("A foto da sua mão chegou"),
+      t("Encontrando a palma e as linhas"),
+      t("Olhando cada uma das linhas"),
+      t("Escrevendo a sua leitura"),
+    ],
+    leituraDemorando: t("Leituras com mais camadas levam um pouquinho mais. Pode ficar aqui: ela já está chegando."),
     automatica: t("Leitura feita na hora a partir da sua foto, como orientação e reflexão."),
     vistoNaFoto: t("Na sua mão:"),
     abrirTudo: t("Abra a leitura inteira da sua mão"),
@@ -427,7 +500,13 @@ export function textosDoSonho(t: (s: string) => string): TextosDoSonho {
     interpretar: t("Interpretar meu sonho"),
     privacidade: t("Só você vê o seu sonho aqui na sua área."),
     lendo: t("Lendo os símbolos do seu sonho…"),
-    lendoDica: t("Isso leva alguns segundos."),
+    passosDaLeitura: [
+      t("O seu sonho chegou"),
+      t("Encontrando os símbolos principais"),
+      t("Lendo o que cada símbolo diz"),
+      t("Escrevendo a sua interpretação"),
+    ],
+    leituraDemorando: t("Leituras com mais camadas levam um pouquinho mais. Pode ficar aqui: ela já está chegando."),
     automatica: t("Interpretação feita na hora a partir do que você contou, como símbolo e reflexão, nunca como previsão."),
     seuSonho: t("O seu sonho"),
     abrirTudo: t("Abra a interpretação inteira"),
@@ -498,6 +577,7 @@ export function textosDosSinais(t: (s: string) => string): TextosDosSinais {
     caindo: t("Caindo"),
     estavel: t("Estável"),
     semSinais: t("Marque o primeiro sinal e o termômetro aparece."),
+    outroSinal: t("Outro sinal"),
     ultimos: t("Últimos sinais"),
     hoje: t("hoje"),
     ontem: t("ontem"),
@@ -578,6 +658,13 @@ export function textosDaLeituraDoMapa(t: (s: string) => string): TextosDaLeitura
     gratis: t("A leitura do seu Sol sai na hora, de graça. A Lua, o Ascendente, Vênus, Marte e a síntese abrem depois."),
     pedir: t("Ler o meu mapa"),
     lendo: t("Lendo o seu céu…"),
+    passosDaLeitura: [
+      t("As posições do seu mapa estão aqui"),
+      t("Lendo o Sol, a Lua e os planetas"),
+      t("Juntando o que o seu céu diz"),
+      t("Escrevendo a sua leitura"),
+    ],
+    leituraDemorando: t("Leituras com mais camadas levam um pouquinho mais. Pode ficar aqui: ela já está chegando."),
     automatica: t("Leitura automática, escrita a partir das posições do seu mapa, como orientação e reflexão."),
     abrirTudo: t("Abra a leitura inteira do seu mapa"),
     abrirTudoTexto: t("A Lua, o Ascendente, Vênus, Marte, a síntese e um passo para os próximos dias"),
@@ -644,7 +731,7 @@ export function textosDaSequencia(t: (s: string) => string): import("./_sequenci
     manter: t("Revele a carta de hoje para manter os seus {n} dias seguidos"),
     comecar: t("Revele a carta de hoje e comece a sua sequência"),
     faltam: t("faltam {n} para ganhar {c} créditos"),
-    ganhou: t("✦ Sete dias seguidos: {c} créditos na sua carteira"),
+    ganhou: t("Sete dias seguidos: {c} créditos na sua carteira"),
   };
 }
 

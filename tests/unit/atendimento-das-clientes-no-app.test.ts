@@ -58,7 +58,8 @@ describe("o aviso da resposta no celular", () => {
   it("uma notificação só (tag fixa) que abre a conversa", () => {
     const a = avisoDaRespostaNoApp({ titulo: "Meu Mistério", slug: "cigana", quem: "Cigana Esmeralda" });
     expect(a).toMatchObject({ title: "Meu Mistério", tag: "area-conversa", href: "/c/cigana?aba=conversa" });
-    expect(a.body).toContain("Cigana Esmeralda te respondeu");
+    // O texto aprovado pelo dono em 22/12/2026, palavra por palavra ("A Cigana te respondeu."), com o nome da guia.
+    expect(a.body).toBe("Cigana Esmeralda te respondeu.");
     expect(avisoDaRespostaNoApp({ titulo: "", slug: "cigana", quem: null, entregaDoTrabalho: true }).body).toMatch(/próxima etapa/);
   });
 

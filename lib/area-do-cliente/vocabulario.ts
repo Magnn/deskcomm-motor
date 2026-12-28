@@ -65,11 +65,15 @@ export const TIPOS_DE_EVENTO_DA_AREA = [
   "sinal_registrado",
   // 0993: a cliente mandou a guia esquecer uma parte do que guarda dela (o QUE, nunca o conteúdo).
   "memoria_esquecida",
+  // 0994: o funil de instalação do app (mostrou como instalar → tocou → o navegador confirmou).
+  "app_oferecido",
+  "app_instalar_tocado",
+  "app_instalado",
 ] as const;
 export type TipoDeEventoDaArea = (typeof TIPOS_DE_EVENTO_DA_AREA)[number];
 
 /** Os eventos que o NAVEGADOR pode mandar. Os demais só o servidor registra. */
-export const EVENTOS_DO_NAVEGADOR = ["servico_visto", "desejo", "carta_do_dia"] as const satisfies readonly TipoDeEventoDaArea[];
+export const EVENTOS_DO_NAVEGADOR = ["servico_visto", "desejo", "carta_do_dia", "app_oferecido", "app_instalar_tocado", "app_instalado"] as const satisfies readonly TipoDeEventoDaArea[];
 export type EventoDoNavegador = (typeof EVENTOS_DO_NAVEGADOR)[number];
 
 /** Mesmo conjunto do CHECK de `area_mensagens.autor` (migration 0930). */
@@ -77,7 +81,7 @@ export const AUTORES_DA_MENSAGEM = ["cliente", "equipe"] as const;
 export type AutorDaMensagem = (typeof AUTORES_DA_MENSAGEM)[number];
 
 /** Mesmo conjunto do CHECK de `area_sessoes.origem`. */
-export const ORIGENS_DE_SESSAO_DA_AREA = ["convite", "codigo", "quiz", "google"] as const;
+export const ORIGENS_DE_SESSAO_DA_AREA = ["convite", "codigo", "quiz", "google", "anuncio"] as const;
 export type OrigemDeSessaoDaArea = (typeof ORIGENS_DE_SESSAO_DA_AREA)[number];
 
 /** O link de acesso vale 30 dias: dá tempo de a pessoa abrir quando puder, em mais de um aparelho. */

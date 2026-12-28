@@ -3,6 +3,7 @@ import { cookieSecure } from "@/lib/supabase/cookie-secure";
 import { NextResponse, type NextRequest } from "next/server";
 import { env } from "@/lib/env";
 import { isPublicPath } from "@/lib/auth/public-paths";
+import { cookiesDeSessaoDaArea, renovaSessaoNesta, SEGUNDOS_DA_SESSAO } from "@/lib/area-do-cliente/sessao-deslizante";
 import {
   verifyImpersonateCookieEdge,
   IMPERSONATE_COOKIE_NAME_EDGE,
@@ -42,6 +43,13 @@ export async function proxy(request: NextRequest) {
   // documentation of the intended deploy topology.
   const host = request.headers.get("host") ?? "";
   const isAdminSurface = host.startsWith("admin.") || pathname.startsWith("/admin");
+
+  // A sessão da área do cliente desliza: o cookie que o navegador já tem ganha a validade inteira de novo.
+  if (renovaSessaoNesta(request.method, pathname)) {
+    for (const c of cookiesDeSessaoDaArea(request.cookies.getAll())) {
+      response.cookies.set(c.name, c.value, { httpOnly: true, secure: cookieSecure(), sameSite: "lax", path: "/", maxAge: SEGUNDOS_DA_SESSAO });
+    }
+  }
 
   if (isPublicPath(pathname)) {
     return response;

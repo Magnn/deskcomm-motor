@@ -744,9 +744,13 @@ export function entradaImediata(
     valorCombinadoNaConversa(c, msgs.slice(0, inicio).filter((m) => m.direction !== "outbound" || !FALA_DA_ENTRADA.test(m.body ?? ""))) ??
     c.list_price_cents;
   // "Faz em 2x?" no Pix é metade agora: Ademir (04/11/2026) pediu, a agente disse que sim e nunca mandou a chave.
-  const leitura = rodadasDeValor(msgs, primeiroPreco, (inicio, texto) =>
-    pedeMetade(texto) ? Math.ceil(totalAntesDe(inicio) / 200) * 100 : null,
-  );
+  // "Só se fosse 50%" é a parte que ela consegue pagar, e vira entrada no mesmo valor (Clarice, 22/12/2026: a agente
+  // tinha acabado de perguntar "quanto você tem hoje?", leu desconto e repetiu "sem desconto" — a venda foi embora).
+  const leitura = rodadasDeValor(msgs, primeiroPreco, (inicio, texto) => {
+    if (pedeMetade(texto)) return Math.ceil(totalAntesDe(inicio) / 200) * 100;
+    const pct = percentualQueConsegue(texto);
+    return pct === null ? null : Math.ceil((totalAntesDe(inicio) * pct) / 10000) * 100;
+  });
   if (leitura === null) return null;
   if (leitura.atual === null && c.min_down_payment_cents !== undefined) {
     const aceito = leitura.aceitoAntes();
@@ -798,6 +802,16 @@ const NEM_A_METADE = /\b(?:nem\s+|n[ãa]o\s+(?:\S+\s+){0,2})(?:a\s+)?metade\b/i;
 function pedeMetade(texto: string): boolean {
   if (EM_DUAS_VEZES.test(texto)) return FALA_DE_PAGAR_EM_PARTES.test(texto) && !/cart[ãa]o|cr[ée]dito/i.test(texto);
   return /\bmetade\b/i.test(texto) && FALA_DA_METADE.test(texto) && !NEM_A_METADE.test(texto);
+}
+/**
+ * Ela diz a parte do valor que consegue em percentual ("só se fosse 50%", "pago 30%"): de 10 a 90. Fica de fora o
+ * percentual que é pergunta sobre a leitura ("50% de chance dele voltar?", "100% de certeza").
+ */
+function percentualQueConsegue(texto: string): number | null {
+  const p = /(?<![\d.,])(\d{1,2})\s*%/.exec(texto);
+  if (!p || /chance|certeza|probabilidade|garant|acert|verdade|possibilidade/i.test(texto)) return null;
+  const n = Number(p[1]);
+  return n >= 10 && n <= 90 ? n : null;
 }
 /** As falas da agente que fecham ou cobram uma entrada: o valor delas não é o preço do trabalho. */
 const FALA_DA_ENTRADA = /\bentrada\b|\bentra\s+com\b|\brestante\b|pagar\s+no\s+pix/i;

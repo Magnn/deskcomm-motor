@@ -385,6 +385,18 @@ beforeAll(() => {
             values (v_org, 'CR-' || upper(substr(md5(v_org::text), 1, 5)), '{}'::jsonb);
         end if;
 
+        -- criativos_raio_x (0997): o raio-x de um vídeo de anúncio da org.
+        if not exists (select 1 from public.criativos_raio_x where organization_id = v_org) then
+          insert into public.criativos_raio_x (organization_id, meta_ad_id, nome)
+            values (v_org, '1234567890', 'RLS invariant');
+        end if;
+
+        -- posts_numeros (1001): os números de um post orgânico da org.
+        if not exists (select 1 from public.posts_numeros where organization_id = v_org) then
+          insert into public.posts_numeros (organization_id, conta_ref, media_id, tipo, publicado_em)
+            values (v_org, 'conta', 'post-' || v_org::text, 'reels', now());
+        end if;
+
         -- piloto de tráfego (0983): a memória — linha do tempo, ficha do dia e decisão em sombra.
         if not exists (select 1 from public.ads_linha_do_tempo where organization_id = v_org) then
           insert into public.ads_linha_do_tempo (organization_id, conta_id, ocorrido_em, evento, chave)
@@ -785,6 +797,10 @@ export const TABLES = [
   // migration 0976 — o calendário de posts.
   "publicacoes",
   "criativos",
+  // migration 0997 — o raio-x do vídeo.
+  "criativos_raio_x",
+  // migration 1001 — os números dos posts orgânicos.
+  "posts_numeros",
   // migration 0983 — a memória do piloto de tráfego.
   "ads_linha_do_tempo",
   "ads_piloto_fichas",

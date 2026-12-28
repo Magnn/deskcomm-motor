@@ -13,7 +13,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { chavePrincipal } from "@/lib/preco/chave-pix";
 import { EXTRA_DO_RESTANTE } from "@/lib/preco/restante";
-import { descricaoDaCobranca, extrasDaConfig, slugDoExtra } from "@/lib/preco/extras";
+import { descricaoDaCobranca, extrasDaConfig, slugDoExtra, totaisDoExtra } from "@/lib/preco/extras";
 import type { PricingConfig } from "@/lib/preco/tipos";
 
 import {
@@ -21,6 +21,7 @@ import {
   cobrancasEnviadas,
   conferirComprovante, entradasCombinadas,
   idDoPix,
+  pagouParaOutro,
   pareceComprovante,
   produtoCitado,
   textoDaMidia,
@@ -229,6 +230,9 @@ export async function comprovanteDoTurno(
         conferencia = segunda;
       }
     }
+    if (conferencia.tipo === "nao_confere" && pagouParaOutro(midia.texto, [principal, ...(principal.reserva ? [{ ...principal.reserva, primary: true as const }] : [])])) {
+      conferencia = { tipo: "nao_confere", motivo: "o pagamento foi para outro recebedor, não para a empresa", outroRecebedor: true };
+    }
     if (conferencia.tipo === "nenhum") return "";
     // Comprovante de rodada anterior: só a confirmação muda o turno. Já registrado ou em dúvida, a rodada dele já
     // respondeu (e a trava `comprovanteSemRegistro` segura o "caiu"); acusar de novo a cada mensagem não.
@@ -259,7 +263,7 @@ export async function comprovanteDoTurno(
     });
     if (conferencia.tipo === "nao_confere") {
       e.aoDuvidar?.(conferencia.motivo);
-      return blocoDaConferencia(conferencia, chave);
+      return blocoDaConferencia(conferencia, chave, undefined, e.agora);
     }
     e.aoConfirmar?.();
 
@@ -272,7 +276,7 @@ export async function comprovanteDoTurno(
     // Já registrado à mão pela equipe: confirma na conversa, sem registrar de novo.
     if (await deps.registradoAMao?.(e.contactId, conferencia.valorCents)) {
       e.log.info("comprovante já registrado à mão pela equipe — sem registro em dobro", { conversation_id: e.conversationId, valor_cents: conferencia.valorCents });
-      return conferencia.tipo === "confere_produto" || conferencia.tipo === "confere_valor" ? blocoDaConferencia(conferencia, chave) : "";
+      return conferencia.tipo === "confere_produto" || conferencia.tipo === "confere_valor" ? blocoDaConferencia(conferencia, chave, undefined, e.agora) : "";
     }
 
     const base = {
@@ -306,17 +310,25 @@ export async function comprovanteDoTurno(
       const citado = produtoCitado(e.mensagens, nomes);
       const produto = citado ? `${citado} (ver o que liberar)` : PRODUTO_DO_VALOR_SOLTO;
       await deps.registrar(e.contactId, { ...base, produto, iniciar_entrega: false } as PagamentoRecebido);
-      return blocoDaConferencia(conferencia, chave);
+      return blocoDaConferencia(conferencia, chave, undefined, e.agora);
     }
     if (conferencia.tipo === "confere_produto") {
+      // Avulsa do mesmo valor citada por último na conversa vence o produto do catálogo (20–21/12/2026: três Pix de R$ 27
+      // da Mesa Só da Pergunta registrados como "Lua Nova do mês", o único produto de R$ 27 do catálogo).
+      const avulsasNoValor = extrasDaConfig(e.pricing).filter((x) => totaisDoExtra(x).includes(conferencia.valorCents)).map((x) => x.name);
+      const citadoNoValor = avulsasNoValor.length > 0 ? produtoCitado(e.mensagens, [conferencia.produto, ...avulsasNoValor]) : null;
+      if (citadoNoValor !== null && citadoNoValor !== conferencia.produto) {
+        await deps.registrar(e.contactId, { ...base, produto: `${citadoNoValor} (ver o que liberar)`, iniciar_entrega: false } as PagamentoRecebido);
+        return blocoDaConferencia({ tipo: "confere_valor", valorCents: conferencia.valorCents, idDoPix: conferencia.idDoPix, pagoEm: conferencia.pagoEm }, chave, undefined, e.agora);
+      }
       // Produto do catálogo pago pela chave começa a entrega pelo fluxo dele, como a compra pelo link. 04/12/2026: o Aroldo
       // pagou a Oração dos Sonhos (R$ 35), ouviu "ela é sua" e a imagem da oração nunca saiu.
       const r = await deps.registrar(e.contactId, { ...base, produto: conferencia.produto, iniciar_entrega: true } as PagamentoRecebido);
-      return blocoDaConferencia(conferencia, chave, { produto: conferencia.produto, entregaSozinha: r.resultado === "registrado" && r.entrega === "iniciada" });
+      return blocoDaConferencia(conferencia, chave, { produto: conferencia.produto, entregaSozinha: r.resultado === "registrado" && r.entrega === "iniciada" }, e.agora);
     }
     const produto = produtoCitado(e.mensagens, (e.pricing.list_product_links ?? []).map((l) => l.name)) ?? "Trabalho espiritual";
     const r = await deps.registrar(e.contactId, { ...base, produto, iniciar_entrega: true } as PagamentoRecebido);
-    return blocoDaConferencia(conferencia, chave, { produto, entregaSozinha: r.resultado === "registrado" && r.entrega === "iniciada" });
+    return blocoDaConferencia(conferencia, chave, { produto, entregaSozinha: r.resultado === "registrado" && r.entrega === "iniciada" }, e.agora);
   } catch (err) {
     e.log.warn("não consegui conferir o comprovante — segue pela equipe", {
       conversation_id: e.conversationId,

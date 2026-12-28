@@ -14,12 +14,14 @@ import { generateObject } from "ai";
 import { z } from "zod";
 
 import { buildModel } from "@/lib/ai/runtime/agent";
+import { licoesDosPosts } from "@/lib/publicacoes/numeros";
 import { resolverModeloDoAgente } from "@/lib/rascunho-ia/gerar";
 import type { createAdminClient } from "@/lib/supabase/admin";
 
+import { blocoDoConcorrente, dissecacaoSchema, trechosCopiados } from "./concorrente";
 import { type Achado, fiscalizar, regrasParaOPrompt } from "./fiscal";
 import { IDS_DOS_GATILHOS, gatilhosParaOPrompt } from "./gatilhos";
-import { aprendizados, type Vencedor, type VozDoCliente, vencedores, vozDoCliente } from "./fontes";
+import { aprendizados, licoesDoRaioX, type Vencedor, type VozDoCliente, vencedores, vozDoCliente } from "./fontes";
 
 type Admin = ReturnType<typeof createAdminClient>;
 
@@ -40,6 +42,8 @@ export const briefingSchema = z.object({
    * no custo por conversa (o gancho decide quem para de rolar a tela) sem jogar fora o que já vende.
    */
   variar: z.string().regex(/^\d{5,30}$/).optional(),
+  /** A ESTRUTURA de um anúncio de concorrente (`lib/criativos/concorrente.ts`): o gerador usa a forma, nunca o texto. */
+  concorrente: dissecacaoSchema.optional(),
 });
 export type Briefing = z.infer<typeof briefingSchema>;
 
@@ -87,7 +91,7 @@ export type Angulo = z.infer<typeof anguloSchema> & { fiscal: Achado[] };
 export interface ResultadoDoEstudio {
   voz: z.infer<typeof saidaSchema>["voz"];
   angulos: Angulo[];
-  fontes: { falasDeQuemComprou: number; falasDeQuemNaoComprou: number; vencedores: Vencedor[] };
+  fontes: { falasDeQuemComprou: number; falasDeQuemNaoComprou: number; vencedores: Vencedor[]; raiosX?: number };
 }
 
 const SISTEMA = `Você é um redator de resposta direta sênior que escreve anúncios para Facebook e Instagram de QUALQUER mercado.
@@ -96,7 +100,7 @@ Seu diferencial: você escreve com as PALAVRAS DOS CLIENTES REAIS desta empresa,
 Método:
 1. Leia as falas de quem comprou (o que faz pagar) e de quem não comprou (o que trava). Extraia dores, desejos, objeções e gatilhos de compra. Copie frases literais fortes sem mudar uma palavra.
 2. Cada ângulo instala UMA crença central e mira um nível de consciência diferente; não repita a mesma ideia com outras palavras.
-3. O gancho nasce de uma fala real ou de um anúncio vencedor (diga qual em "baseado_em").
+3. O gancho nasce de uma fala real ou de um anúncio vencedor (diga qual em "baseado_em"). Prefira gancho de DESEJO (o resultado que a pessoa quer + quem vive isso) a gancho de INFORMAÇÃO ("3 dicas de…", "o segredo de…"): informação junta curioso que não compra. No vídeo, o gancho é a primeira coisa falada E escrita na tela, nos 2 primeiros segundos: é onde a maior parte das pessoas sai.
 4. Escreva como a pessoa fala, frases curtas, sem jargão de marketing, sem emoji em excesso, em português do Brasil.
 5. Roteiro de vídeo: 20 a 40 segundos, cada cena com a fala, o texto/animação na tela e a imagem. Carrossel: gancho → problema → aperto → solução → prova → chamada.
 
@@ -125,7 +129,7 @@ export function blocoDaVariacao(campeao: Vencedor | null, quantidade: number): s
   ].join("\n");
 }
 
-export function contexto(b: Briefing, voz: VozDoCliente, venc: Vencedor[], licoes: readonly string[] = []): string {
+export function contexto(b: Briefing, voz: VozDoCliente, venc: Vencedor[], licoes: readonly string[] = [], raiosX: readonly string[] = [], organico: readonly string[] = []): string {
   const lista = (xs: string[]) => (xs.length ? xs.map((x) => `- ${x}`).join("\n") : "(nenhuma no período)");
   const vencedoresTxt = venc.length
     ? venc.map((v, i) => `${i + 1}. R$ ${(v.receitaCents / 100).toFixed(0)} de ${v.compradores} compradores (${v.contatos} contatos)\nTítulo: ${v.titulo ?? "-"}\nTexto: ${v.texto ?? "-"}`).join("\n\n")
@@ -148,12 +152,29 @@ export function contexto(b: Briefing, voz: VozDoCliente, venc: Vencedor[], licoe
     ...(licoes.length
       ? ["", "O QUE OS TESTES DESTA CONTA JÁ ENSINARAM (receita real; não repita ângulo que perdeu, aprofunde o que venceu):", lista([...licoes])]
       : []),
+    ...(raiosX.length
+      ? [
+          "",
+          "O QUE O RAIO-X DOS VÍDEOS DESTA CONTA MOSTROU (onde as pessoas saíram e por quê; o gancho e as 2 primeiras cenas do roteiro NÃO repetem esse erro):",
+          lista([...raiosX]),
+        ]
+      : []),
+    ...(organico.length
+      ? ["", "O QUE OS POSTS SEM ANÚNCIO DESTA CONTA MOSTRARAM (indício de alcance, não de venda; na dúvida, vale o que vendeu):", lista([...organico])]
+      : []),
     blocoDaVariacao(b.variar ? (venc.find((v) => v.anuncio === b.variar) ?? null) : null, b.quantidade),
+    b.concorrente ? blocoDoConcorrente(b.concorrente) : "",
   ].join("\n");
 }
 
 const textosDoAngulo = (a: z.infer<typeof anguloSchema>): string =>
   [a.gancho, ...a.ganchos_alternativos, a.texto_principal, a.titulo, a.descricao, ...a.roteiro_video.map((c) => `${c.fala} ${c.na_tela}`), ...a.carrossel.map((t) => `${t.titulo} ${t.texto}`)].join("\n");
+
+/** O fiscal da Meta e, quando há concorrente no briefing, a trava contra cópia. Pura. */
+export function conferir(a: z.infer<typeof anguloSchema>, b: Pick<Briefing, "concorrente">): Achado[] {
+  const t = textosDoAngulo(a);
+  return [...fiscalizar(t), ...(b.concorrente ? trechosCopiados(t, b.concorrente) : [])];
+}
 
 export type ResultadoDaGeracao = { ok: true; resultado: ResultadoDoEstudio } | { ok: false; codigo: string };
 
@@ -172,7 +193,13 @@ export async function gerarCriativos(admin: Admin, organizationId: string, b: Br
   const cerebro = await resolverModeloDoAgente(admin, { agentId, organizationId });
   if (!cerebro.ok) return { ok: false, codigo: cerebro.codigo };
 
-  const [voz, venc, licoes] = await Promise.all([vozDoCliente(admin, organizationId, b.dias), vencedores(admin, organizationId, b.dias), aprendizados(admin, organizationId)]);
+  const [voz, venc, licoes, raiosX, organico] = await Promise.all([
+    vozDoCliente(admin, organizationId, b.dias),
+    vencedores(admin, organizationId, b.dias),
+    aprendizados(admin, organizationId),
+    licoesDoRaioX(admin, organizationId),
+    licoesDosPosts(admin, organizationId),
+  ]);
   if (b.variar && !venc.some((v) => v.anuncio === b.variar && v.texto)) return { ok: false, codigo: "campeao_nao_encontrado" };
   const model = buildModel(cerebro.provider, cerebro.apiKey, cerebro.model);
   // Medido no 1º teste real (14/12/2026): a mesma chamada falhou uma vez e passou na seguinte. Uma nova tentativa.
@@ -187,14 +214,14 @@ export async function gerarCriativos(admin: Admin, organizationId: string, b: Br
 
   let saida;
   try {
-    saida = await pedir(contexto(b, voz, venc, licoes));
+    saida = await pedir(contexto(b, voz, venc, licoes, raiosX, organico));
     const reprovados = saida.angulos
-      .map((a, i) => ({ i, achados: fiscalizar(textosDoAngulo(a)).filter((x) => x.gravidade === "bloqueia") }))
+      .map((a, i) => ({ i, achados: conferir(a, b).filter((x) => x.gravidade === "bloqueia") }))
       .filter((r) => r.achados.length > 0);
     if (reprovados.length > 0) {
       const motivo = reprovados.map((r) => `Ângulo ${r.i + 1} ("${saida!.angulos[r.i]!.nome}"): ${r.achados.map((a) => `"${a.trecho}" — ${a.porque}`).join("; ")}`).join("\n");
       const refeita = await pedir(
-        `${contexto(b, voz, venc, licoes)}\n\nVERSÃO ANTERIOR (reprovada pelo fiscal da Meta):\n${JSON.stringify(saida.angulos)}\n\nO FISCAL REPROVOU:\n${motivo}\n\nDevolva todos os ângulos de novo, mantendo os aprovados e reescrevendo os reprovados sem esses trechos.`,
+        `${contexto(b, voz, venc, licoes, raiosX, organico)}\n\nVERSÃO ANTERIOR (reprovada pelo fiscal):\n${JSON.stringify(saida.angulos)}\n\nO FISCAL REPROVOU (regra da Meta ou cópia do concorrente):\n${motivo}\n\nDevolva todos os ângulos de novo, mantendo os aprovados e reescrevendo os reprovados sem esses trechos.`,
       );
       saida = refeita;
     }
@@ -206,8 +233,8 @@ export async function gerarCriativos(admin: Admin, organizationId: string, b: Br
     ok: true,
     resultado: {
       voz: saida.voz,
-      angulos: saida.angulos.map((a) => ({ ...a, fiscal: fiscalizar(textosDoAngulo(a)) })),
-      fontes: { falasDeQuemComprou: voz.compraram.length, falasDeQuemNaoComprou: voz.naoCompraram.length, vencedores: venc },
+      angulos: saida.angulos.map((a) => ({ ...a, fiscal: conferir(a, b) })),
+      fontes: { falasDeQuemComprou: voz.compraram.length, falasDeQuemNaoComprou: voz.naoCompraram.length, vencedores: venc, raiosX: raiosX.length },
     },
   };
 }

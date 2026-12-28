@@ -22,6 +22,7 @@
  *
  * Pura.
  */
+import { tagDeIdioma } from "@/lib/i18n/datas";
 import { cobrancaNoTexto } from "@/lib/pagamentos/como-pagar-pix";
 import { slugDoExtra, totaisDoExtra, valorDaCobranca } from "@/lib/preco/extras";
 import type { ChavePixDaEmpresa } from "@/lib/preco/chave-pix";
@@ -39,9 +40,9 @@ const ID_INTEIRO = /^E[0-9A-Z]{8}(\d{12})[0-9A-Za-z]{11}$/;
 const ID_CORTADO = /\bE[0-9A-Z]{8}(\d{12})[0-9A-Za-z]{4,10}\b/;
 /**
  * Começo de ID seguido de pedaços que levam dígito, separados por espaço, quebra de linha ou " / ". O primeiro pedaço
- * pode parar no meio da data: o OCR quebra onde a tela quebra ("E1823612020261130 1217s007c9cae53", 30/11/2026).
+ * pode parar no meio da data: o OCR quebra onde a tela quebra ("E1823612020261130 1217s007c9cae53", 30/11/2026; "E182361202 0261223…", 23/12/2026).
  */
-const ID_EM_PEDACOS = /\bE[0-9A-Z]{8}\d{4,12}[0-9A-Za-z]*(?:[ \t]*[\n/]?[ \t]*(?=[0-9A-Za-z]*\d)[0-9A-Za-z]+)+/g;
+const ID_EM_PEDACOS = /\bE[0-9A-Z]{8}\d{1,12}[0-9A-Za-z]*(?:[ \t]*[\n/]?[ \t]*(?=[0-9A-Za-z]*\d)[0-9A-Za-z]+)+/g;
 
 /**
  * O ID do Pix no texto, inteiro ou quebrado em pedaços pela transcrição ("E0036…221281 / 635bc5c11", Caixa, 22/11/2026).
@@ -147,7 +148,7 @@ function emUtc(ano: number, mes: number, dia: number, hora: string | undefined, 
 
 export type Conferencia =
   | { tipo: "nenhum" }
-  | { tipo: "nao_confere"; motivo: string }
+  | { tipo: "nao_confere"; motivo: string; outroRecebedor?: true }
   | { tipo: "confere_extra"; extra: Extra; quantidade: number; valorCents: number; idDoPix: string; pagoEm: Date }
   | { tipo: "confere_principal"; valorCents: number; idDoPix: string; pagoEm: Date }
   | { tipo: "confere_produto"; produto: string; valorCents: number; idDoPix: string; pagoEm: Date }
@@ -189,11 +190,34 @@ function citaQuemRecebe(texto: string, chave: ChavePixDaEmpresa): boolean {
   // podem vir juntas: "Arcanum ID Ltda" (19/12/2026 — R$ 65 da Carmen ficou com a equipe).
   if (nomes.length >= 2) {
     const escapar = (t: string) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    const resto = nomes.slice(1).map((n) => `(?:${escapar(n)}|${escapar(n[0]!)}\\.?)`).join("\\s*");
+    // O "I" sozinho sai da leitura da foto como barra, "l" ou "1": "ARCANUM | D LTDA" (26/12/2026, Sicoob — R$ 50 da
+    // Leitura Completa ficou em dúvida).
+    const inicial = (n: string) => (n[0] === "i" ? "[i|l1]" : escapar(n[0]!));
+    const resto = nomes.slice(1).map((n) => `(?:${escapar(n)}|${inicial(n)}\\.?)`).join("\\s*");
     if (new RegExp(`\\b${escapar(nomes[0]!)}\\s+${resto}(?![a-z])`).test(normalizado)) return true;
   }
   const digitos = chave.key.replace(/\D/g, "");
+  // Resto do nome ilegível: o primeiro nome, o ID inteiro do Pix e o pedaço visível do CNPJ que o banco mascarou
+  // ("***.917.956/0001-**"), com 7 dígitos ou mais, têm de bater juntos.
+  if (digitos.length === 14 && new RegExp(`\\b${nomes[0]!.replace(/[^a-z0-9]/g, "")}\\b`).test(normalizado) && idDoPix(texto) !== null) {
+    const pedacos = [...texto.matchAll(/\d[\d. ]*\/\d{4}/g)].map((m) => m[0].replace(/\D/g, ""));
+    if (pedacos.some((p) => p.length >= 7 && digitos.includes(p))) return true;
+  }
   return digitos.length >= 8 && texto.replace(/\D/g, "").includes(digitos.slice(-8));
+}
+
+/**
+ * O comprovante mostra quem recebeu, e não é a empresa: nenhuma das chaves dela, nem os meios por onde ela cobra por link
+ * (Stripe, com o CNPJ que sai no boleto, e Cakto). 25/12/2026: R$ 47 pagos à loja de outra pessoa que usa o nome da casa
+ * viraram "a equipe está conferindo" por 14 horas. Nome parecido com o da empresa (leitura torta) não conta como outro.
+ */
+export function pagouParaOutro(texto: string, chaves: readonly ChavePixDaEmpresa[]): boolean {
+  if (chaves.length === 0 || !pareceComprovante(texto)) return false;
+  const t = semAcento(texto);
+  if (!/recebedor|quem (?:recebeu|vai receber)|favorecido|beneficiari|\bdestino\b/.test(t)) return false;
+  if (/nao (?:consta|informad|identificad|visivel|aparece)/.test(t)) return false;
+  if (/stripe|cakto|acassia/.test(t) || texto.replace(/\D/g, "").includes("22121209")) return false;
+  return !chaves.some((c) => citaQuemRecebe(texto, c) || t.includes(semAcento(c.holder).trim().slice(0, 5)));
 }
 
 /** A fala traz a chave da empresa: os 8 últimos dígitos (celular, CPF, CNPJ) ou a chave inteira (e-mail, aleatória). */
@@ -527,7 +551,39 @@ export function comprovanteSemRegistro(
 }
 
 /** O bloco do turno. Vazio quando o bloco de PAGAMENTO CONFIRMADO já diz tudo, ou quando não há comprovante. */
-export function blocoDaConferencia(c: Conferencia, chave: ChavePixDaEmpresa, venda?: { produto: string; entregaSozinha: boolean }): string {
+/**
+ * Quando o Pix foi feito, como o banco imprime no comprovante (hora de Brasília): "de hoje, às 14:02", "de ontem, às
+ * 09:15", "de 18/12, às 10:00". A agente repete isso ao confirmar: a cliente vê na hora que foi lido o comprovante certo.
+ */
+export function quandoFoiPago(pagoEm: Date, agora: Date): string {
+  const dia = (d: Date) => new Intl.DateTimeFormat(tagDeIdioma("pt-BR"), { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", year: "numeric" }).format(d);
+  const hora = new Intl.DateTimeFormat(tagDeIdioma("pt-BR"), { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" }).format(pagoEm);
+  if (dia(pagoEm) === dia(agora)) return `de hoje, às ${hora}`;
+  if (dia(pagoEm) === dia(new Date(agora.getTime() - 86_400_000))) return `de ontem, às ${hora}`;
+  return `de ${dia(pagoEm).slice(0, 5)}, às ${hora}`;
+}
+
+/** A frase de confirmação com o valor e a hora lidos do comprovante. */
+const confirmeComOQueLeu = (c: { valorCents: number; pagoEm: Date }, agora: Date) =>
+  `- Na confirmação, repita o que leu do comprovante, para ela saber que chegou o certo: o Pix de ${reais(c.valorCents)} ${quandoFoiPago(c.pagoEm, agora)}. Ex.: "Recebi seu Pix de ${reais(c.valorCents)} ${quandoFoiPago(c.pagoEm, agora)} 🙏".`;
+
+export function blocoDaConferencia(
+  c: Conferencia,
+  chave: ChavePixDaEmpresa,
+  venda?: { produto: string; entregaSozinha: boolean },
+  agora: Date = new Date(),
+): string {
+  if (c.tipo === "nao_confere" && c.outroRecebedor) {
+    return [
+      "",
+      "",
+      "PAGAMENTO PARA OUTRO RECEBEDOR (o sistema leu o comprovante; esta regra vence o roteiro)",
+      `- O comprovante mostra que o dinheiro foi para outro nome, não para ${chave.holder}. Ele NÃO chegou aqui e a equipe não tem como confirmá-lo: não diga que caiu, que está em conferência, que é a mesma empresa nem que o material vai chegar, e não marque horário para dar resposta.`,
+      `- Diga com carinho, em um ou dois balões: que viu o comprovante, o nome de quem recebeu como está nele, que esse pagamento não foi feito para nós, e que o nosso Pix sai sempre no nome de ${chave.holder}.`,
+      "- Oriente a pessoa a procurar quem vendeu (o e-mail ou a página da compra) e, se não reconhecer, a falar com o banco dela. Não chame de golpe, não acuse ninguém, não cobre e não ofereça nada agora.",
+      `- Chame o atendimento humano com o motivo "Pagou para outro recebedor: ver o comprovante".`,
+    ].join("\n");
+  }
   if (c.tipo === "nao_confere") {
     return [
       "",
@@ -545,6 +601,7 @@ export function blocoDaConferencia(c: Conferencia, chave: ChavePixDaEmpresa, ven
       `- ${reais(c.valorCents)} para ${chave.holder}: conferido e registrado no faturamento. NÃO cobre de novo e NÃO diga que o Pix não caiu.`,
       "- O valor não fecha sozinho com um produto desta conversa: não comece entrega que ainda não estava liberada.",
       `- Agradeça e diga que o pagamento de ${reais(c.valorCents)} caiu. Se não estiver claro a que ele se refere, chame o atendimento humano com o motivo "Pix de ${reais(c.valorCents)} conferido: ver o que liberar".`,
+      confirmeComOQueLeu(c, agora),
     ].join("\n");
   }
   if ((c.tipo === "confere_principal" || c.tipo === "confere_produto") && venda) {
@@ -556,6 +613,7 @@ export function blocoDaConferencia(c: Conferencia, chave: ChavePixDaEmpresa, ven
       venda.entregaSozinha
         ? "- Diga que o pagamento caiu e que a entrega já começa."
         : '- Diga que o pagamento caiu e siga o roteiro de quem pagou. Se o roteiro não disser como entregar, chame o atendimento humano com o motivo "Pix conferido: iniciar a entrega".',
+      confirmeComOQueLeu(c, agora),
     ].join("\n");
   }
   return "";

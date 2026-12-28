@@ -44,6 +44,7 @@ import {
   type Termometro,
   type TipoDeSinal,
 } from "@/lib/area-do-cliente/sinais";
+import { SINAIS_A_VISTA } from "@/lib/area-do-cliente/hoje-redesenhado";
 
 import { BotaoIrParaAba } from "./_abas";
 
@@ -99,6 +100,8 @@ export interface TextosDosSinais {
   /** "há {n} dias" */
   haDias: string;
   aviso: string;
+  /** "Outro sinal": abre os sinais que não estão à vista (Hoje redesenhado). */
+  outroSinal: string;
   /** O rótulo de cada sinal, já traduzido. */
   rotulos: Record<TipoDeSinal, string>;
   /** "E você, como ficou com isso?" */
@@ -118,7 +121,23 @@ interface Dados {
 
 const COR_DA_FAIXA: Record<FaixaDoTermometro, string> = { frio: "#7aa7ff", morno: "#c9b36b", aquecendo: "#f0a35e", quente: "#ff6b8b" };
 
-export function SinaisDele({ slug, cor, tx, ts }: { slug: string; cor: string; tx: TextosDaArea; ts: TextosDosSinais }) {
+export function SinaisDele({
+  slug,
+  cor,
+  tx,
+  ts,
+  ordem,
+}: {
+  slug: string;
+  cor: string;
+  tx: TextosDaArea;
+  ts: TextosDosSinais;
+  /** O Hoje redesenhado: os sinais em ordem de uso, os primeiros `SINAIS_A_VISTA` à vista e o resto em "outro sinal". */
+  ordem?: readonly TipoDeSinal[];
+}) {
+  const [todos, setTodos] = React.useState(false);
+  const aVista = ordem && !todos ? ordem.slice(0, SINAIS_A_VISTA) : (ordem ?? TIPOS_DE_SINAL);
+  const escondidos = (ordem ?? TIPOS_DE_SINAL).length - aVista.length;
   const [dados, setDados] = React.useState<Dados | null>(null);
   const [enviando, setEnviando] = React.useState<TipoDeSinal | null>(null);
   const [erro, setErro] = React.useState<string | null>(null);
@@ -168,7 +187,7 @@ export function SinaisDele({ slug, cor, tx, ts }: { slug: string; cor: string; t
   return (
     <section className={CARTAO} data-testid="area-sinais">
       <p className={SOBRETITULO}>{ts.sobretitulo}</p>
-      <p className={`${SERIF} mt-1 text-[18px] leading-snug text-[#efe7f7]`}>{ts.pergunta}</p>
+      <p className={`${SERIF} mt-1 text-[18px] leading-snug text-[#f2eadb]`}>{ts.pergunta}</p>
 
       {t && t.sinais > 0 ? (
         <div className="mt-4" data-testid="area-sinais-termometro">
@@ -188,25 +207,35 @@ export function SinaisDele({ slug, cor, tx, ts }: { slug: string; cor: string; t
       ) : null}
 
       <div className="mt-4 grid grid-cols-2 gap-2">
-        {TIPOS_DE_SINAL.map((tipo) => (
+        {aVista.map((tipo) => (
           <button
             key={tipo}
             type="button"
             onClick={() => void registrar(tipo)}
             disabled={enviando !== null}
-            className="flex min-h-11 items-center gap-2 rounded-2xl bg-white/5 px-3 py-2 text-left text-[14px] leading-tight text-[#efe7f7] ring-1 ring-white/10 transition hover:bg-white/10 disabled:opacity-60"
+            className="flex min-h-11 items-center gap-2 rounded-2xl bg-white/5 px-3 py-2 text-left text-[14px] leading-tight text-[#f2eadb] ring-1 ring-white/10 transition hover:bg-white/10 disabled:opacity-60"
             data-testid={`area-sinal-${tipo}`}
           >
             {enviando === tipo ? <Loader2 aria-hidden className="h-4 w-4 shrink-0 animate-spin" style={{ color: cor }} /> : <IconeDoSinal tipo={tipo} cor={cor} />}
             <span>{ts.rotulos[tipo]}</span>
           </button>
         ))}
+        {escondidos > 0 ? (
+          <button
+            type="button"
+            onClick={() => setTodos(true)}
+            className="flex min-h-11 items-center justify-center rounded-2xl px-3 py-2 text-[14px] font-semibold text-[#e7d9b8] ring-1 ring-[#e7d9b8]/30 transition hover:bg-white/5"
+            data-testid="area-sinal-outro"
+          >
+            {ts.outroSinal}
+          </button>
+        ) : null}
       </div>
       {erro ? <p className={`mt-2 ${DETALHE}`}>{erro}</p> : null}
 
       {aberto && !aberto.sentimento ? (
-        <div className="mt-4 rounded-2xl bg-white/[0.04] p-4 ring-1 ring-[#c9a54e]/30" data-testid="area-sinais-como-ficou">
-          <p className={`${SERIF} text-[17px] leading-snug text-[#efe7f7]`}>{ts.comoFicou}</p>
+        <div className="mt-4 rounded-2xl bg-white/[0.04] p-4 ring-1 ring-[#e7d9b8]/30" data-testid="area-sinais-como-ficou">
+          <p className={`${SERIF} text-[17px] leading-snug text-[#f2eadb]`}>{ts.comoFicou}</p>
           <div className="mt-3 flex flex-wrap gap-2">
             {SENTIMENTOS.map((s) => (
               <button
@@ -214,7 +243,7 @@ export function SinaisDele({ slug, cor, tx, ts }: { slug: string; cor: string; t
                 type="button"
                 onClick={() => void sentir(s)}
                 disabled={salvandoSentimento !== null}
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-white/5 px-3.5 text-[14px] text-[#efe7f7] ring-1 ring-white/15 transition hover:bg-white/10 disabled:opacity-60"
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-white/5 px-3.5 text-[14px] text-[#f2eadb] ring-1 ring-white/15 transition hover:bg-white/10 disabled:opacity-60"
                 data-testid={`area-sentimento-${s}`}
               >
                 {salvandoSentimento === s ? <Loader2 aria-hidden className="h-4 w-4 animate-spin" style={{ color: cor }} /> : <IconeDoSentimento s={s} cor={cor} />}
@@ -229,15 +258,15 @@ export function SinaisDele({ slug, cor, tx, ts }: { slug: string; cor: string; t
       ) : null}
 
       {aberto?.sentimento ? (
-        <div className="mt-4 rounded-2xl bg-white/[0.04] p-4 ring-1 ring-[#c9a54e]/30" data-testid="area-sinais-devolucao" aria-live="polite">
-          <p className={`${SERIF} text-[17px] leading-snug text-[#efe7f7]`}>
+        <div className="mt-4 rounded-2xl bg-white/[0.04] p-4 ring-1 ring-[#e7d9b8]/30" data-testid="area-sinais-devolucao" aria-live="polite">
+          <p className={`${SERIF} text-[17px] leading-snug text-[#f2eadb]`}>
             <IconeDoSentimento s={aberto.sentimento} cor={cor} />{" "}
             {ts.sentimentos[aberto.sentimento].devolucao}
           </p>
           <BotaoIrParaAba
             aba="conversa"
             className="mt-3 inline-flex h-11 items-center rounded-full px-5 text-[15px] font-semibold"
-            style={{ background: cor, color: "#1b1433" }}
+            style={{ background: cor, color: "#0f231e" }}
           >
             {ts.conversarSobre}
           </BotaoIrParaAba>
@@ -249,19 +278,19 @@ export function SinaisDele({ slug, cor, tx, ts }: { slug: string; cor: string; t
           <p className={`${DETALHE} font-semibold uppercase tracking-wide`}>{ts.ultimos}</p>
           <ul className="mt-1 space-y-1">
             {dados.sinais.slice(0, 5).map((s, i) => (
-              <li key={`${s.em}-${i}`} className="flex justify-between text-[14px] text-[#d9cfe6]">
+              <li key={`${s.em}-${i}`} className="flex justify-between text-[14px] text-[#d9cba8]">
                 <span>
                   <IconeDoSinal tipo={s.tipo} cor={cor} />{" "}
                   {ts.rotulos[s.tipo]}
-                  {s.sentimento ? <span className="text-[#a99fbc]"> · {ts.sentimentos[s.sentimento].rotulo.toLowerCase()}</span> : null}
+                  {s.sentimento ? <span className="text-[#a9bfb0]"> · {ts.sentimentos[s.sentimento].rotulo.toLowerCase()}</span> : null}
                 </span>
-                <span className="text-[#a99fbc]">{quando(s.dias)}</span>
+                <span className="text-[#a9bfb0]">{quando(s.dias)}</span>
               </li>
             ))}
           </ul>
         </div>
       ) : null}
-      <p className={`mt-3 text-[12px] leading-snug text-[#a99fbc]`}>{ts.aviso}</p>
+      <p className={`mt-3 text-[12px] leading-snug text-[#a9bfb0]`}>{ts.aviso}</p>
     </section>
   );
 }

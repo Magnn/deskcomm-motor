@@ -20,9 +20,10 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { ORIGEM_DA_ENTRADA_PELA_AREA, aplicarEfeitosPosEntrada } from "@/lib/channels/pos-entrada";
 import { marcarConversaComMensagem } from "@/lib/channels/marcar-conversa";
-import { LINHA_SEM_BOTAO } from "@/lib/channels/botoes-de-resposta";
+import { LINHA_SEM_BOTAO, ehSaidaDoAtendimento, lerBotoesDeResposta } from "@/lib/channels/botoes-de-resposta";
 import type { createAdminClient } from "@/lib/supabase/admin";
 
+import { nomeDoMaterial } from "./dados";
 import { MARCA_DO_AVISO, ORIGEM_DA_AREA } from "./marcas";
 import { numerosDoAgente, numerosExtrasPorAgente } from "@/lib/ai/agents/numeros-do-agente";
 
@@ -44,8 +45,12 @@ export interface MensagemDoChat {
   tipo: TipoNoChat;
   /** O texto do balão: a mensagem, a legenda, ou (no Pix) a frase antes do código. */
   texto: string;
-  /** O código Pix copia e cola, quando a mensagem traz um. */
+  /** O código Pix copia e cola, quando a mensagem traz um — ou a chave Pix, quando ela veio sozinha no balão. */
   pix: string | null;
+  /** `pix` é a CHAVE (CNPJ, CPF, telefone, e-mail ou aleatória), não o código copia e cola. */
+  pixEhChave: boolean;
+  /** As respostas de tocar que o WhatsApp mostraria como botões (`metadata.reply_buttons`). */
+  botoes: string[] | null;
   /** O endereço assinado da mídia, quando há. */
   midia: string | null;
   /** A transcrição do áudio, quando já existe. */
@@ -53,7 +58,17 @@ export interface MensagemDoChat {
   quando: string;
   /** `lida`: a empresa respondeu depois (das suas) ou você já abriu o chat depois (das dela). */
   status: "enviada" | "entregue" | "lida" | "falhou";
+  /** A resposta da empresa foi entregue NO APP (`metadata.entrega = 'area'`, `_handler.ts`), e não pelo canal. */
+  noApp: boolean;
+  /**
+   * A mensagem passou pelo app (ela escreveu aqui, `metadata.origem = 'area'`, ou a resposta ficou aqui,
+   * `metadata.entrega = 'area'`). `false` é conversa de antes, pelo canal — é o que acende o recado do topo.
+   */
+  peloApp: boolean;
 }
+
+
+export { naoLidasNoApp } from "./nao-lidas";
 
 export interface LinhaDaMensagem {
   id: string;
@@ -70,6 +85,12 @@ export interface LinhaDaMensagem {
 
 /** O código Pix copia e cola dentro de um texto: começa em `000201` e vai até o fim da linha. */
 const CODIGO_PIX = /(?:^|\s)(000201\S{20,})/;
+/**
+ * A chave Pix SOZINHA no balão, como a agente manda depois de "Pra pagar no Pix": CNPJ, CPF, telefone, e-mail ou
+ * chave aleatória. No WhatsApp ela segura o dedo e copia; no app vira o cartão com o botão de copiar.
+ */
+const CHAVE_PIX_SOZINHA =
+  /^(?:\d{2}\.?\d{3}\.?\d{3}\/?\d{4}-?\d{2}|\d{3}\.?\d{3}\.?\d{3}-?\d{2}|\+?55\s?\(?\d{2}\)?\s?9?\d{4}-?\d{4}|[^\s@]+@[^\s@]+\.[a-z]{2,}|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i;
 
 const TIPO_NO_CHAT: Record<string, TipoNoChat> = {
   text: "texto",
@@ -99,8 +120,11 @@ export function mensagensDoChat(linhas: readonly LinhaDaMensagem[], urls: Readon
     const midia = l.media_storage_path ? (urls.get(l.id) ?? null) : null;
     if (base !== "texto" && !midia && corpo === "" && !(l.media_derived_text ?? "").trim()) continue;
     if (base === "texto" && corpo === "") continue;
-    const pix = base === "texto" ? (CODIGO_PIX.exec(corpo)?.[1] ?? null) : null;
     const de = l.direction === "inbound" ? "voce" : "empresa";
+    const codigo = base === "texto" ? (CODIGO_PIX.exec(corpo)?.[1] ?? null) : null;
+    const chave = base === "texto" && !codigo && de === "empresa" && CHAVE_PIX_SOZINHA.test(corpo) ? corpo : null;
+    const pix = codigo ?? chave;
+    const botoes = de === "empresa" ? lerBotoesDeResposta(l.metadata) : null;
     const status: MensagemDoChat["status"] =
       l.status === "failed"
         ? "falhou"
@@ -117,12 +141,18 @@ export function mensagensDoChat(linhas: readonly LinhaDaMensagem[], urls: Readon
       id: l.id,
       de,
       tipo: pix ? "pix" : base,
-      texto: pix ? corpo.replace(pix, "").trim() : corpo,
+      // O documento leva o nome do material (a legenda ou o nome legível do arquivo), não só "PDF" (22/12/2026).
+      texto: pix ? corpo.replace(pix, "").trim() : base === "documento" ? (nomeDoMaterial({ body: corpo, media_storage_path: l.media_storage_path }) ?? "") : corpo,
       pix,
+      pixEhChave: chave !== null,
+      // Os de saída ("Parar atendimento") ficam de fora: no app a conversa não se encerra por botão.
+      botoes: botoes && botoes.length > 0 && !ehSaidaDoAtendimento(botoes) ? botoes.map((b) => b.title) : null,
       midia,
       transcricao: base === "audio" ? ((l.media_derived_text ?? "").trim() || null) : null,
       quando: l.created_at,
       status,
+      noApp: de === "empresa" && l.metadata?.entrega === "area",
+      peloApp: de === "empresa" ? l.metadata?.entrega === "area" : l.metadata?.origem === ORIGEM_DA_AREA,
     });
   }
   return saida;
@@ -319,10 +349,31 @@ export type ConteudoDaArea =
   | { tipo: "arquivo"; bytes: Uint8Array; mime: string; legenda: string | null };
 
 /** O tipo da mensagem pelo MIME do arquivo que veio da área. `null` = não aceito. */
-export function tipoDoArquivo(mime: string): "audio" | "image" | null {
+export function tipoDoArquivo(mime: string): "audio" | "image" | "document" | null {
   const m = mime.toLowerCase().split(";")[0]!.trim();
+  // O comprovante que o banco exporta em PDF: o leitor de comprovante já lê PDF (`lib/messaging/media/derive.ts`).
+  if (m === "application/pdf") return "document";
   if (m.startsWith("audio/")) return "audio";
   if (m === "image/jpeg" || m === "image/png" || m === "image/webp" || m === "image/heic") return "image";
+  return null;
+}
+
+/**
+ * O tipo REAL do arquivo, pelos primeiros bytes — o MIME que o navegador declara é dado da cliente e pode mentir
+ * (um executável chamado `foto.jpg` chega com `image/jpeg`). Só os formatos que a área aceita; `null` = nenhum.
+ * Áudio vale pela assinatura e não pelo subtipo declarado: o Safari grava `audio/mp4` e há navegador que diz `webm`.
+ */
+export function mimePelosBytes(b: Uint8Array): string | null {
+  const ascii = (de: number, ate: number) => String.fromCharCode(...b.subarray(de, ate));
+  if (b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return "image/jpeg";
+  if (ascii(0, 5) === "%PDF-") return "application/pdf";
+  if (ascii(0, 8) === "\x89PNG\r\n\x1a\n") return "image/png";
+  if (ascii(0, 4) === "RIFF" && ascii(8, 12) === "WEBP") return "image/webp";
+  if (ascii(0, 4) === "RIFF" && ascii(8, 12) === "WAVE") return "audio/wav";
+  if (ascii(4, 8) === "ftyp") return /^(heic|heix|heim|heis|mif1|msf1)/.test(ascii(8, 12)) ? "image/heic" : "audio/mp4";
+  if (b[0] === 0x1a && b[1] === 0x45 && b[2] === 0xdf && b[3] === 0xa3) return "audio/webm";
+  if (ascii(0, 4) === "OggS") return "audio/ogg";
+  if (ascii(0, 3) === "ID3" || (b[0] === 0xff && (b[1]! & 0xe0) === 0xe0)) return (b[1]! & 0x06) === 0 ? "audio/aac" : "audio/mpeg";
   return null;
 }
 
@@ -336,12 +387,16 @@ const EXTENSAO: Record<string, string> = {
   "image/png": "png",
   "image/webp": "webp",
   "image/heic": "heic",
+  "audio/wav": "wav",
+  "application/pdf": "pdf",
 };
 
 /** A prévia da conversa no Desk para o que chegou pela área. */
 export function previaDaArea(c: ConteudoDaArea): string {
   if (c.tipo === "texto") return c.texto.slice(0, 120);
-  return tipoDoArquivo(c.mime) === "audio" ? "🎤 Áudio (pela área)" : `📷 ${c.legenda ?? "Foto"} (pela área)`.slice(0, 120);
+  const t = tipoDoArquivo(c.mime);
+  if (t === "audio") return "🎤 Áudio (pela área)";
+  return `${t === "document" ? "📄" : "📷"} ${c.legenda ?? (t === "document" ? "PDF" : "Foto")} (pela área)`.slice(0, 120);
 }
 
 /**
@@ -358,7 +413,7 @@ export async function receberDaArea(
   const agora = new Date().toISOString();
   const id = crypto.randomUUID();
 
-  let tipo: "text" | "audio" | "image" = "text";
+  let tipo: "text" | "audio" | "image" | "document" = "text";
   let corpo: string | null = null;
   let caminho: string | null = null;
   let mime: string | null = null;
@@ -367,11 +422,13 @@ export async function receberDaArea(
     corpo = args.conteudo.texto;
   } else {
     const t = tipoDoArquivo(args.conteudo.mime);
-    if (!t || args.conteudo.bytes.byteLength === 0 || args.conteudo.bytes.byteLength > TETO_DO_ARQUIVO_BYTES) {
+    const real = mimePelosBytes(args.conteudo.bytes);
+    if (!t || !real || tipoDoArquivo(real) !== t || args.conteudo.bytes.byteLength > TETO_DO_ARQUIVO_BYTES) {
       return { ok: false, motivo: "arquivo_recusado" };
     }
     tipo = t;
-    mime = args.conteudo.mime.split(";")[0]!.trim().toLowerCase();
+    // Grava com o tipo dos bytes: é ele que o bucket serve e que a transcrição/visão recebe.
+    mime = real;
     tamanho = args.conteudo.bytes.byteLength;
     corpo = args.conteudo.legenda;
     // O caminho é o da conversa: é o que o envio e a área conferem (`isMediaPathOwnedBy`).

@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 
 import { ehCodigoDoPix, splitIntoBubbles } from "@/lib/agent-engine/agent/split-message";
 
-import { blocoDaChavePix, chavePorExtenso, pixPelaChaveNoLugarDaMarca, temMarcaDeChavePix } from "./chave-pix";
+import { blocoDaChavePix, blocoFixoDaChavePix, chavePorExtenso, valoresDaChavePixNoTurno, pixPelaChaveNoLugarDaMarca, temMarcaDeChavePix, textoTrazAChave } from "./chave-pix";
 
 const CHAVE = { key: "62.917.956/0001-00", holder: "Arcanum Imperium Digital" };
 const base = { chave: CHAVE, valoresPermitidosCents: [13000, 9000, 500], identificador: "conv1234", outraFormaJaTentada: true };
@@ -69,5 +69,58 @@ describe("blocoDaChavePix e chavePorExtenso", () => {
     expect(chavePorExtenso("62917956000100")).toBe("CNPJ 62.917.956/0001-00");
     expect(chavePorExtenso("12345678909")).toBe("CPF 123.456.789-09");
     expect(chavePorExtenso("financeiro@exemplo.com.br")).toBe("financeiro@exemplo.com.br");
+  });
+});
+
+describe("a chave antes do código (28/12/2026)", () => {
+  const principal = { ...base, chave: { ...CHAVE, primary: true as const } };
+  const corpo = "Perfeito, meu bem.\n\n[[CHAVE PIX: 130]]";
+  const texto = (s: ReturnType<typeof pixPelaChaveNoLugarDaMarca>) => ("corpo" in s ? s.corpo : s.recusa);
+
+  it("⭐ com chavePrimeiro, a marca manda a chave para copiar, sem copia e cola", () => {
+    const saida = texto(pixPelaChaveNoLugarDaMarca({ ...principal, corpo, chavePrimeiro: true }));
+    expect(saida).not.toMatch(/000201/);
+    expect(saida.split("\n\n")).toContain("62917956000100");
+    expect(saida).toContain("Pagar com chave");
+    expect(saida).toContain("*R$ 130*");
+    expect(saida.startsWith("Perfeito, meu bem.")).toBe(true);
+  });
+
+  it("⭐ sem chavePrimeiro (já recebeu a chave e não conseguiu), continua o copia e cola", () => {
+    expect(texto(pixPelaChaveNoLugarDaMarca({ ...principal, corpo, chavePrimeiro: false }))).toMatch(/(^|\n)000201/);
+  });
+
+  it("com a cobrança de sempre no mesmo corpo, a marca só sai: a chave não vai duas vezes", () => {
+    const saida = texto(pixPelaChaveNoLugarDaMarca({ ...principal, corpo, chavePrimeiro: true, outraCobrancaNoCorpo: true }));
+    expect(saida).toBe("Perfeito, meu bem.");
+  });
+
+  it("textoTrazAChave reconhece a chave sozinha ou por extenso, nunca o código", () => {
+    const chave = { ...CHAVE, primary: true as const };
+    expect(textoTrazAChave("62917956000100", chave)).toBe(true);
+    expect(textoTrazAChave("o CNPJ 62.917.956/0001-00", chave)).toBe(true);
+    expect(textoTrazAChave("00020126360014br.gov.bcb.pix011462917956000100520400005303986", chave)).toBe(false);
+    expect(textoTrazAChave("Prefere no Pix?", chave)).toBe(false);
+  });
+});
+
+describe("a parte fixa da chave vai para o cache (21/12/2026)", () => {
+  const PRINCIPAL = { ...CHAVE, primary: true as const };
+  it.each([CHAVE, PRINCIPAL])("⭐ é o MESMO texto para pessoas com valores diferentes", (chave) => {
+    const a = blocoFixoDaChavePix(chave, [13000]);
+    expect(a).not.toBe("");
+    expect(blocoFixoDaChavePix(chave, [9000, 13000, 2700])).toBe(a);
+    expect(a).not.toMatch(/R\$ ?\d/);
+  });
+  it("os valores desta pessoa ficam na outra parte, e as duas juntas são o bloco inteiro", () => {
+    const valores = valoresDaChavePixNoTurno(PRINCIPAL, [9000, 13000]);
+    expect(valores).toContain("R$ 130, R$ 90");
+    expect(valores).toContain("[[CHAVE PIX: 130]]");
+    expect(blocoDaChavePix(PRINCIPAL, [9000, 13000])).toBe(blocoFixoDaChavePix(PRINCIPAL, [9000, 13000]) + valores);
+  });
+  it("sem chave ou sem valor, as duas partes somem", () => {
+    expect(blocoFixoDaChavePix(null, [13000])).toBe("");
+    expect(blocoFixoDaChavePix(PRINCIPAL, [])).toBe("");
+    expect(valoresDaChavePixNoTurno(PRINCIPAL, [])).toBe("");
   });
 });

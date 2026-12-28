@@ -15,7 +15,7 @@ import { ok, fail } from "@/lib/api/wrappers";
 import { audit } from "@/lib/audit";
 import { autorizaCron } from "@/lib/auth/cron-auth";
 import { logger } from "@/lib/logger";
-import { processarPublicacao } from "@/lib/publicacoes/motor";
+import { processarPublicacao, type DetalhesDaPublicacao } from "@/lib/publicacoes/motor";
 import type { ResultadoDaConta } from "@/lib/publicacoes/regras";
 import { contasParaPublicar, filaDoMomento, pegarDaFila, urlDaMidia } from "@/lib/publicacoes/servidor";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -44,7 +44,7 @@ async function handle(req: NextRequest): Promise<Response> {
     try {
       const url = p.midia_path ? urlDaMidia(p.midia_path) : null;
       if (p.midia_path && !url) throw new Error("sem o endereço público do Storage (NEXT_PUBLIC_SUPABASE_URL)");
-      const contas = await contasParaPublicar(admin, p.organization_id, p.contas);
+      const contas = await contasParaPublicar(admin, p.organization_id, p.contas, { fetch, agora });
       const r = await processarPublicacao(
         {
           id: p.id,
@@ -53,15 +53,17 @@ async function handle(req: NextRequest): Promise<Response> {
           midia: url && p.midia_tipo ? { tipo: p.midia_tipo, url } : null,
           contas: p.contas,
           resultado: p.resultado as Record<string, ResultadoDaConta>,
+          detalhes: p.detalhes as DetalhesDaPublicacao,
         },
         contas,
         { fetch, agora, gravar },
       );
       await admin.from("publicacoes").update({ status: r.status, resultado: r.resultado, updated_at: new Date().toISOString() }).eq("id", p.id);
       desfechos[r.status] = (desfechos[r.status] ?? 0) + 1;
+      // `a_postar` também audita: o que saía sozinho já saiu (o Kwai espera a pessoa).
       if (r.status !== "processando") {
         void audit({
-          action: r.status === "publicado" ? "publicacao.publicada" : "publicacao.falhou",
+          action: r.status === "publicado" || r.status === "a_postar" ? "publicacao.publicada" : "publicacao.falhou",
           organizationId: p.organization_id,
           bypassedRls: true,
           resourceType: "publicacao",

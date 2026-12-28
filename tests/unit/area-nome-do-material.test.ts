@@ -13,4 +13,10 @@ describe("nome do material na área", () => {
     expect(nomeDoMaterial({ body: "", media_storage_path: "o/c/x/1234.pdf" })).toBeNull();
     expect(nomeDoMaterial({ body: null, media_storage_path: null })).toBeNull();
   });
+  it("⭐ arquivo guardado pelo id (UUID, hash) não vira nome: cai no rótulo genérico", () => {
+    expect(nomeDoMaterial({ body: null, media_storage_path: "o/c/x/60ade05d-a095-4bc6-98ed-658ccaddb3c8.bin" })).toBeNull();
+    expect(nomeDoMaterial({ body: "", media_storage_path: "o/c/x/7355fcf1-9008-40e8-8af1-334e435c9271.pdf" })).toBeNull();
+    expect(nomeDoMaterial({ body: null, media_storage_path: "o/c/x/O_Codigo_da_Conexao_Ana_Rui.pdf" })).toBe("O Codigo da Conexao Ana Rui");
+    expect(nomeDoMaterial({ body: null, media_storage_path: "o/c/x/cafe.pdf" })).toBe("cafe");
+  });
 });

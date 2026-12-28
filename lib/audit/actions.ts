@@ -228,6 +228,8 @@ export const AUDIT_ACTIONS = [
   "cron.saude_da_operacao",
   // O placar da semana (`lib/operacao/placar`): a rodada que mandou placar a alguma organização.
   "cron.placar_semanal",
+  // Os números dos posts do Instagram: a rodada que mediu ou avisou alguém.
+  "cron.numeros_dos_posts",
   // Motivo da perda (`lib/resultado/motivo-da-perda.ts`): a análise pedida por uma
   // pessoa que gravou algum motivo, e a correção manual de um motivo.
   "resultado.perdas_analisadas",
@@ -416,12 +418,22 @@ export const AUDIT_ACTIONS = [
   "criativos.gerados",
   "criativos.na_meta",
   "criativos.video_pedido",
+  "criativos.gravado_enviado",
+  "criativos.raio_x_pedido",
+  "criativos.nota_antes_de_postar",
+  "criativos.concorrente_dissecado",
   /** O calendário de posts (`lib/publicacoes`, migration 0976). */
   "publicacao.criada",
   "publicacao.alterada",
   "publicacao.cancelada",
   "publicacao.publicada",
   "publicacao.falhou",
+  /** Pinterest e Kwai no calendário (migration 0995): conta ligada/tirada e o "postei" do Kwai. */
+  "publicacao.conta_conectada",
+  "publicacao.conta_removida",
+  "publicacao.postada_a_mao",
+  // Os números dos posts (`lib/publicacoes/numeros.ts`): medidos a pedido de uma pessoa.
+  "publicacao.numeros_medidos",
   // Rodada do cron que devolve ao agente o handoff parado além do prazo da
   // organização — só quando devolveu (ou falhou) alguma.
   "conversation.handoff_auto_return_run",

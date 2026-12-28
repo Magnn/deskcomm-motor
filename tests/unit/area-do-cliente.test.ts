@@ -205,6 +205,26 @@ describe("o painel", () => {
     const p = calcularPainel([desejo("ana", "Leitura do trabalho"), desejo("bia", "leitura do trabalho"), desejo("ana", "Leitura do trabalho")], [], servicos);
     expect(p.desejos).toEqual([{ texto: "leitura do trabalho", pessoas: 2 }]);
   });
+
+  it("o app no celular: instalar conta quem o navegador confirmou OU quem abriu pelo ícone (o iPhone não confirma)", () => {
+    const peloIcone = (quem: string): LinhaDeEvento => ({ ...ev(quem, "visitou", "2026-10-11T10:00:00Z"), ref: "app" });
+    const p = calcularPainel(
+      [
+        ev("ana", "app_oferecido", "2026-10-10T10:00:00Z"),
+        ev("bia", "app_oferecido", "2026-10-10T10:00:00Z"),
+        ev("cia", "app_oferecido", "2026-10-10T10:00:00Z"),
+        ev("ana", "app_instalar_tocado", "2026-10-10T10:01:00Z"),
+        ev("bia", "app_instalar_tocado", "2026-10-10T10:01:00Z"),
+        ev("ana", "app_instalado", "2026-10-10T10:02:00Z"),
+        peloIcone("ana"),
+        peloIcone("bia"),
+        ev("bia", "aviso_ligado", "2026-10-11T10:05:00Z"),
+      ],
+      [],
+      servicos,
+    );
+    expect(p.aplicativo).toEqual({ viram: 3, tocaram: 2, instalaram: 2, peloIcone: 2, aviso: 1 });
+  });
 });
 
 describe("o e-mail de quem pagou pela Stripe", () => {

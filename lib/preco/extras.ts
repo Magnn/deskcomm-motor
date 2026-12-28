@@ -366,6 +366,19 @@ export function blocoDosExtras(
   mensagens: ReadonlyArray<{ direction: string; body?: string | null; sent_at?: string | null }> = [],
   agora: Date = new Date(),
 ): string {
+  const catalogo = catalogoDosExtras(extras);
+  if (catalogo === "") return "";
+  const pagamentos = pagamentosDosExtras(extras, pagos, mensagens, agora);
+  return pagamentos === "" ? catalogo : `${catalogo}\n${pagamentos}`;
+}
+
+/**
+ * O CATÁLOGO das cobranças à parte: nome, valor, quando cobrar e como. Depende só da configuração, então é o mesmo
+ * texto para toda pessoa que vê as avulsas — e por isso o turno o põe no começo dos blocos (`catalogo` em
+ * `blocos-do-turno.ts`), onde o provedor o lê do cache. Medido em 21/12/2026: ~12 mil caracteres por turno pagos a
+ * preço cheio porque vinham depois de blocos que mudam a cada turno.
+ */
+export function catalogoDosExtras(extras: readonly Extra[]): string {
   if (extras.length === 0) return "";
   const linhas = [
     "",
@@ -394,10 +407,29 @@ export function blocoDosExtras(
     `- VÁRIAS DE UMA VEZ: se ela tem mais de uma pergunta (ou quer mais de uma unidade da mesma cobrança), ANOTE todas, confirme a lista com ela em um balão e cobre TUDO num Pix só, escrevendo a quantidade na marca: ${marcaDoExtraEmLote("nome", 3)} (até ${MAXIMO_DE_UNIDADES}). O valor é o total da tabela acima. Nunca cobre uma, responda, e cobre a próxima.`,
     "- COMO COBRAR, numa resposta só: 1º um balão curto dizendo o que é e o valor; 2º a marca sozinha no balão seguinte (o sistema troca a marca pela chave do Pix); 3º um balão final: \"Conseguiu fazer o Pix?\"",
     "- Se ela disser que não tem Pix, que só tem cartão ou pedir o link do cartão: mande a marca de novo, sozinha no balão: como ela pediu cartão, o sistema manda só o link do cartão. NUNCA peça nem aceite foto ou número de cartão na conversa: os dados do cartão são digitados só na página do pagamento.",
-    "- NÃO chame atendimento humano para cobrar isto, NÃO peça comprovante e NÃO entregue antes de o pagamento aparecer neste bloco como PAGAMENTO CONFIRMADO.",
+    "- NÃO chame atendimento humano para cobrar isto, NÃO peça comprovante e NÃO entregue antes de o pagamento aparecer, mais abaixo, como PAGAMENTO CONFIRMADO.",
     "- Foto ou comprovante enviado pela pessoa NÃO é pagamento confirmado: NUNCA diga que o pagamento caiu nem cite um valor de comprovante. Diga que está conferindo e que abre assim que o sistema confirmar.",
     "- Dúvida sobre o trabalho principal, sobre o pagamento ou sobre o que você já leu para ela NÃO é cobrança à parte: responda normalmente.",
   );
+  return linhas.join("\n");
+}
+
+/**
+ * Os pagamentos desta pessoa, com o cabeçalho que os liga ao catálogo. No turno, o catálogo fica no começo dos blocos
+ * e isto fica no bloco de preço, mais abaixo: sem o cabeçalho, "PAGAMENTO CONFIRMADO" ficaria solto. '' quando vazio.
+ */
+export function blocoDosPagamentosDosExtras(pagamentos: string): string {
+  return pagamentos === "" ? "" : `\n\nCOBRANÇAS À PARTE — O QUE ESTA PESSOA PAGOU (o catálogo e as regras estão no bloco COBRANÇAS À PARTE, mais acima)\n${pagamentos}`;
+}
+
+/** O que ESTA pessoa pagou das cobranças à parte e como entregar. '' quando nada vale agora. */
+export function pagamentosDosExtras(
+  extras: readonly Extra[],
+  pagos: readonly ExtraPago[],
+  mensagens: ReadonlyArray<{ direction: string; body?: string | null; sent_at?: string | null }> = [],
+  agora: Date = new Date(),
+): string {
+  const linhas: string[] = [];
   for (const p of pagos) {
     const extra = extras.find((e) => slugDoExtra(e.name) === p.slug);
     if (!extra) continue;
@@ -518,4 +550,37 @@ export function perguntaPagaRecente(
     return { extra, pagoEm, chave: `${p.slug}:${p.dia ?? ""}:${p.hora}`, quantidade: p.quantidade ?? 1 };
   }
   return null;
+}
+
+/**
+ * O LINK DO TRABALHO DEPOIS DA OFERTA DE UMA AVULSA. Medido em 20/12/2026 (João): "eu abro a mesa só pra uma pergunta
+ * sua, por *R$ 27*" e, no balão seguinte, o link do trabalho de R$ 130 virou "Pra pagar no Pix (*R$ 130*)". Vale o valor
+ * dito na própria mensagem; sem valor nela, o último "por R$ N" das três falas anteriores da agente nos últimos 30 min.
+ * Devolve as avulsas daquele valor quando ele é de avulsa e não é o do link; senão, nada. Pura.
+ */
+export function avulsaOferecidaNoLugarDoLink(e: {
+  corpo: string;
+  falas: readonly { direction: string; body?: string | null; sent_at?: string | null }[];
+  extras: readonly Extra[];
+  linkCents: number;
+  agora: Date;
+}): { valorCents: number; nomes: string[] } | null {
+  const valores = (texto: string) => [...texto.matchAll(/R\$\s?(\d{1,4})(?:,(\d{2}))?(?![\d.,]\d)/g)].map((m) => Number(m[1]) * 100 + Number(m[2] ?? 0));
+  const daMensagem = valores(e.corpo.replace(/Pra pagar no Pix \(\*[^)]*\)?\*?\)/gi, ""));
+  let oferecido: number | null = null;
+  if (daMensagem.length > 0) {
+    if (daMensagem.includes(e.linkCents)) return null;
+    oferecido = daMensagem[daMensagem.length - 1]!;
+  } else {
+    const recentes = e.falas
+      .filter((f) => f.direction === "outbound" && (!f.sent_at || e.agora.getTime() - new Date(f.sent_at).getTime() <= 30 * 60_000))
+      .slice(-3);
+    for (const f of recentes.reverse()) {
+      const m = [...(f.body ?? "").matchAll(/\bpor\s+\*?R\$\s?(\d{1,4})(?:,(\d{2}))?/gi)].pop();
+      if (m) { oferecido = Number(m[1]) * 100 + Number(m[2] ?? 0); break; }
+    }
+  }
+  if (oferecido === null || oferecido === e.linkCents) return null;
+  const nomes = e.extras.filter((x) => totaisDoExtra(x).includes(oferecido!)).map((x) => x.name);
+  return nomes.length > 0 ? { valorCents: oferecido, nomes } : null;
 }

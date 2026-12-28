@@ -7,7 +7,7 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("@/lib/channels/pos-entrada", () => ({ aplicarEfeitosPosEntrada: vi.fn() }));
 vi.mock("@/lib/channels/marcar-conversa", () => ({ marcarConversaComMensagem: vi.fn() }));
 
-import { MARCA_DO_AVISO, mensagensDoChat, previaDaArea, sessaoParaAArea, tipoDoArquivo, type LinhaDaMensagem } from "@/lib/area-do-cliente/chat";
+import { MARCA_DO_AVISO, mensagensDoChat, mimePelosBytes, previaDaArea, sessaoParaAArea, tipoDoArquivo, type LinhaDaMensagem } from "@/lib/area-do-cliente/chat";
 import { LINHA_SEM_BOTAO } from "@/lib/channels/botoes-de-resposta";
 import { AUSENTE_DEPOIS_DE_MS, deveAvisar, textoDoAviso, vaiParaAArea } from "@/lib/area-do-cliente/canal-da-resposta";
 
@@ -70,6 +70,53 @@ describe("mensagensDoChat", () => {
     expect(r[1]).toMatchObject({ tipo: "audio", midia: "https://x/a", transcricao: "olá" });
     expect(r.map((m) => m.id)).toEqual(["1", "2"]);
   });
+
+  it("⭐ o documento leva o nome do material: a legenda, o nome legível do arquivo, ou nada (a tela põe o rótulo)", () => {
+    const doc = (id: string, body: string | null, arquivo: string) =>
+      linha({ id, created_at: `2026-12-22T10:0${id}:00Z`, direction: "outbound", type: "document", body, media_storage_path: `o/c/${arquivo}` });
+    const urls = new Map(["1", "2", "3"].map((id) => [id, `https://x/${id}`]));
+    const r = mensagensDoChat([doc("1", "📜 O Código da Conexão", "x.pdf"), doc("2", null, "Bonus_02_15_Tiragens_Prontas.pdf"), doc("3", null, "60ade05d-a095-4bc6-98ed-658ccaddb3c8.bin")], urls);
+    expect(r.map((m) => m.texto)).toEqual(["📜 O Código da Conexão", "Bônus: 15 Tiragens Prontas", ""]);
+  });
+
+  it("a chave Pix sozinha no balão da empresa vira o cartão de copiar; o mesmo texto dela não", () => {
+    const r = mensagensDoChat([
+      linha({ id: "1", created_at: "2026-12-22T10:00:00Z", direction: "outbound", body: "Pra pagar no Pix (*R$ 130*): copie a chave abaixo." }),
+      linha({ id: "2", created_at: "2026-12-22T10:00:01Z", direction: "outbound", body: "62917956000100" }),
+      linha({ id: "3", created_at: "2026-12-22T10:00:02Z", direction: "outbound", body: "62.917.956/0001-00" }),
+      linha({ id: "4", created_at: "2026-12-22T10:00:03Z", direction: "outbound", body: "pix@templo.com.br" }),
+      linha({ id: "5", created_at: "2026-12-22T10:01:00Z", body: "62917956000100" }),
+      linha({ id: "6", created_at: "2026-12-22T10:02:00Z", direction: "outbound", body: "Seu número da sorte é 62917956000100, meu bem" }),
+    ]);
+    const por = Object.fromEntries(r.map((m) => [m.id, m]));
+    expect(por["1"]).toMatchObject({ tipo: "texto", pix: null, pixEhChave: false });
+    expect(por["2"]).toMatchObject({ tipo: "pix", pix: "62917956000100", pixEhChave: true, texto: "" });
+    expect(por["3"]).toMatchObject({ tipo: "pix", pixEhChave: true });
+    expect(por["4"]).toMatchObject({ tipo: "pix", pixEhChave: true });
+    expect(por["5"]).toMatchObject({ tipo: "texto", pix: null });
+    expect(por["6"]).toMatchObject({ tipo: "texto", pix: null });
+  });
+
+  it("os botões de resposta do envio aparecem no app; os de sair do atendimento não", () => {
+    const r = mensagensDoChat([
+      linha({
+        id: "1",
+        created_at: "2026-12-22T10:00:00Z",
+        direction: "outbound",
+        body: "Prefere no Pix ou no cartão?",
+        metadata: { reply_buttons: [{ id: "opcao_1", title: "Pix" }, { id: "opcao_2", title: "Cartão" }] },
+      }),
+      linha({
+        id: "2",
+        created_at: "2026-12-22T10:01:00Z",
+        direction: "outbound",
+        body: "Quer seguir?",
+        metadata: { reply_buttons: [{ id: "continuar_atendimento", title: "Quero continuar" }, { id: "parar_atendimento", title: "Parar atendimento" }] },
+      }),
+      linha({ id: "3", created_at: "2026-12-22T10:02:00Z", body: "oi", metadata: { reply_buttons: [{ id: "x", title: "Não é dela" }] } }),
+    ]);
+    expect(r.map((m) => m.botoes)).toEqual([["Pix", "Cartão"], null, null]);
+  });
 });
 
 describe("para onde vai a resposta", () => {
@@ -113,12 +160,32 @@ describe("textos e arquivos", () => {
     );
     expect(textoDoAviso(null, null, "https://a/x")).toBe("A gente te respondeu na sua área 🌙 Toca aqui pra ver: https://a/x");
   });
-  it("aceita áudio e foto; recusa o resto", () => {
+  it("aceita áudio, foto e o comprovante em PDF; recusa o resto", () => {
     expect(tipoDoArquivo("audio/webm;codecs=opus")).toBe("audio");
     expect(tipoDoArquivo("audio/mp4")).toBe("audio");
     expect(tipoDoArquivo("image/jpeg")).toBe("image");
-    expect(tipoDoArquivo("application/pdf")).toBeNull();
+    expect(tipoDoArquivo("application/pdf")).toBe("document");
+    expect(tipoDoArquivo("application/zip")).toBeNull();
     expect(tipoDoArquivo("image/svg+xml")).toBeNull();
+  });
+  it("o tipo do arquivo vem dos bytes, não do que o navegador declara", () => {
+    const b = (...xs: (number | string)[]) =>
+      Uint8Array.from(xs.flatMap((x) => (typeof x === "string" ? [...x].map((c) => c.charCodeAt(0)) : [x])));
+    expect(mimePelosBytes(b(0xff, 0xd8, 0xff, 0xe0))).toBe("image/jpeg");
+    expect(mimePelosBytes(b(0x89, "PNG\r\n", 0x1a, "\n"))).toBe("image/png");
+    expect(mimePelosBytes(b("RIFF", 0, 0, 0, 0, "WEBP"))).toBe("image/webp");
+    expect(mimePelosBytes(b(0, 0, 0, 0x18, "ftypheic"))).toBe("image/heic");
+    expect(mimePelosBytes(b(0, 0, 0, 0x18, "ftypM4A "))).toBe("audio/mp4");
+    expect(mimePelosBytes(b(0x1a, 0x45, 0xdf, 0xa3))).toBe("audio/webm");
+    expect(mimePelosBytes(b("OggS"))).toBe("audio/ogg");
+    expect(mimePelosBytes(b("ID3", 4))).toBe("audio/mpeg");
+    expect(mimePelosBytes(b(0xff, 0xf1))).toBe("audio/aac");
+    // O PDF é reconhecido pelos bytes — e um PDF com nome de foto não passa, porque o tipo dos bytes (documento)
+    // não bate com o declarado (imagem) em `receberDaArea`. Executável e arquivo vazio não passam.
+    expect(mimePelosBytes(b("%PDF-1.7"))).toBe("application/pdf");
+    expect(tipoDoArquivo(mimePelosBytes(b("%PDF-1.7"))!)).not.toBe(tipoDoArquivo("image/jpeg"));
+    expect(mimePelosBytes(b("MZ", 0x90, 0))).toBeNull();
+    expect(mimePelosBytes(new Uint8Array())).toBeNull();
   });
   it("a prévia no Desk diz que veio pela área", () => {
     expect(previaDaArea({ tipo: "arquivo", bytes: new Uint8Array(1), mime: "audio/webm", legenda: null })).toContain("pela área");

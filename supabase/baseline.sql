@@ -13254,6 +13254,22 @@ begin
   where id = p_contact
     and organization_id = p_org
     and source_metadata->>'ad_platform' is null;
+
+  -- O clique mais recente anda à parte do primeiro toque: só o envio da venda à plataforma o lê. Mensagem reentregue
+  -- traz o mesmo clique e não regrava.
+  update public.contacts
+  set
+    source_metadata = source_metadata || jsonb_build_object('ad_last', jsonb_build_object(
+      'ad_platform', p_platform,
+      'ad_source_id', p_metadata->>'ad_source_id',
+      'ad_id', p_metadata->>'ad_id',
+      'ad_captured_at', p_metadata->>'ad_captured_at'
+    )),
+    updated_at = now()
+  where id = p_contact
+    and organization_id = p_org
+    and coalesce(p_metadata->>'ad_source_id', '') <> ''
+    and source_metadata->'ad_last'->>'ad_source_id' is distinct from p_metadata->>'ad_source_id';
 end;
 $$;
 
@@ -40506,7 +40522,9 @@ alter table public.area_eventos add constraint area_eventos_tipo_check check (ti
   -- migration 0989 (o clique no link pessoal de indicação).
   'indicacao_clicada',
   -- migration 0990 (os sinais dele).
-  'sinal_registrado', 'memoria_esquecida'
+  'sinal_registrado', 'memoria_esquecida',
+  -- migration 0994 (o funil de instalação do app).
+  'app_oferecido', 'app_instalar_tocado', 'app_instalado'
 ));
 
 -- ---- A conexão com a Stripe aceita a conta conectada — Stripe Connect (migration 0935) ----
@@ -40715,7 +40733,7 @@ revoke all on public.area_sinastrias from anon;
 revoke insert, update, delete, truncate on public.area_sinastrias from authenticated;
 
 alter table public.area_sessoes drop constraint if exists area_sessoes_origem_check;
-alter table public.area_sessoes add constraint area_sessoes_origem_check check (origem in ('convite', 'codigo', 'quiz', 'google')); -- 'google' desde a 0978
+alter table public.area_sessoes add constraint area_sessoes_origem_check check (origem in ('convite', 'codigo', 'quiz', 'google', 'anuncio')); -- 'google' desde a 0978, 'anuncio' desde a 0999
 
 -- ---- os quizzes de uma pessoa: prosperidade e caminhos (migration 0943) ----
 -- Aditiva: tabela nova (só o servidor escreve, a equipe lê). Os tipos `quiz_*` foram acrescentados ao bloco único
@@ -41642,3 +41660,128 @@ comment on column public.area_sinais.sentimento is
   'O que ela sentiu com o sinal (migration 0992): em_paz, com_esperanca, com_ansiedade, com_tristeza, com_raiva, sem_entender. Nulo = não disse. Não entra no termômetro; o agente acolhe isto antes de falar da outra pessoa.';
 
 -- ---- o que a guia lembra de você (migration 0993): `memoria_esquecida` entrou no bloco de area_eventos_tipo_check acima (um bloco por constraint). ----
+-- ---- o app no celular (migration 0994): `app_oferecido`, `app_instalar_tocado` e `app_instalado` entraram no mesmo bloco de area_eventos_tipo_check. ----
+-- ---- Pinterest e Kwai no calendário de posts (migration 0995) ----
+create table if not exists public.contas_de_publicacao (
+  id uuid primary key default gen_random_uuid(),
+  organization_id uuid not null references public.organizations(id) on delete cascade,
+  rede text not null check (rede in ('pinterest', 'kwai')),
+  -- Pinterest: o usuário (@); Kwai: o @ ou o nome que a pessoa deu.
+  ref text not null check (char_length(ref) between 1 and 200),
+  nome text not null check (char_length(nome) between 1 and 200),
+  foto text check (foto is null or char_length(foto) <= 1000),
+  -- Cifrados com fn_encrypt_oauth (encryptWebhookSecret); só o servidor lê.
+  access_token_encrypted text,
+  refresh_token_encrypted text,
+  token_expira_em timestamptz,
+  conectado_por uuid references auth.users(id) on delete set null,
+  archived_at timestamptz,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  constraint contas_de_publicacao_pinterest_tem_token
+    check (rede <> 'pinterest' or archived_at is not null or (access_token_encrypted is not null and refresh_token_encrypted is not null))
+);
+create unique index if not exists contas_de_publicacao_unica
+  on public.contas_de_publicacao (organization_id, rede, lower(ref)) where archived_at is null;
+
+alter table public.contas_de_publicacao enable row level security;
+-- Nenhuma policy de propósito: a tela lê pela API (service role, filtrando organization_id), e o token cifrado
+-- não tem por que chegar ao navegador pela REST.
+revoke all on public.contas_de_publicacao from anon, authenticated;
+
+comment on table public.contas_de_publicacao is
+  'Contas do calendário de posts fora da Meta (migration 0995): Pinterest (tokens cifrados, publica pelo cron api/v1/cron/publicacoes) e Kwai (sem API: lembrete para postar à mão). Só o servidor lê e escreve.';
+
+-- O que cada rede precisa além do texto: { "pinterest": { "titulo", "link", "alt" }, "pastas": { "<conta>": "<board_id>" } }.
+alter table public.publicacoes add column if not exists detalhes jsonb not null default '{}'::jsonb;
+
+-- `a_postar`: o que saía sozinho já saiu, e falta a pessoa postar no Kwai.
+alter table public.publicacoes drop constraint if exists publicacoes_status_check;
+alter table public.publicacoes add constraint publicacoes_status_check
+  check (status in ('agendado', 'publicando', 'processando', 'publicado', 'parcial', 'falhou', 'cancelado', 'a_postar'));
+
+-- ---- TikTok no calendário de posts (migration 0996) ----
+alter table public.contas_de_publicacao drop constraint if exists contas_de_publicacao_rede_check;
+alter table public.contas_de_publicacao add constraint contas_de_publicacao_rede_check
+  check (rede in ('pinterest', 'kwai', 'tiktok'));
+alter table public.contas_de_publicacao drop constraint if exists contas_de_publicacao_pinterest_tem_token;
+alter table public.contas_de_publicacao add constraint contas_de_publicacao_pinterest_tem_token
+  check (rede not in ('pinterest', 'tiktok') or archived_at is not null or (access_token_encrypted is not null and refresh_token_encrypted is not null));
+
+-- ---- raio-x do vídeo (migration 0997) ----
+create table if not exists public.criativos_raio_x (
+  id uuid primary key default gen_random_uuid(),
+  organization_id uuid not null references public.organizations(id) on delete cascade,
+  meta_ad_id text not null check (meta_ad_id ~ '^[0-9]{5,30}$'),
+  nome text not null default '',
+  -- A curva e o segundo da queda no momento do pedido: o diagnóstico fala da curva que a pessoa estava vendo.
+  curva jsonb not null default '[]'::jsonb,
+  segundo_da_queda integer check (segundo_da_queda is null or segundo_da_queda between 0 and 60),
+  status text not null default 'pendente' check (status in ('pendente', 'pronto', 'falhou')),
+  resultado jsonb,
+  erro text,
+  pedido_por uuid references auth.users(id) on delete set null,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index if not exists criativos_raio_x_org_anuncio_idx on public.criativos_raio_x (organization_id, meta_ad_id, created_at desc);
+
+alter table public.criativos_raio_x enable row level security;
+drop policy if exists criativos_raio_x_select on public.criativos_raio_x;
+create policy criativos_raio_x_select on public.criativos_raio_x
+  for select using ((organization_id in (select public.fn_user_org_ids())) or public.fn_is_platform_admin());
+revoke all on public.criativos_raio_x from anon;
+revoke insert, update, delete, truncate on public.criativos_raio_x from authenticated;
+
+comment on table public.criativos_raio_x is
+  'O raio-x do vídeo (migration 0997): por que cada vídeo de anúncio perde gente onde perde — quadros e fala do começo, lidos pela visão da organização. Escrita só pelo servidor.';
+
+-- ---- nota antes de postar (migration 0998) ----
+-- 0998 — nota antes de postar: o raio-x também de um vídeo ENVIADO, que ainda não foi ao ar.
+-- O vídeo não fica guardado (a rota processa na memória e descarta); a linha registra o pedido e a análise.
+-- `origem='anuncio'` exige o anúncio; `origem='envio'` não tem anúncio.
+alter table public.criativos_raio_x alter column meta_ad_id drop not null;
+alter table public.criativos_raio_x add column if not exists origem text not null default 'anuncio';
+
+alter table public.criativos_raio_x drop constraint if exists criativos_raio_x_origem_check;
+alter table public.criativos_raio_x add constraint criativos_raio_x_origem_check
+  check (origem in ('anuncio', 'envio'));
+
+alter table public.criativos_raio_x drop constraint if exists criativos_raio_x_alvo_check;
+alter table public.criativos_raio_x add constraint criativos_raio_x_alvo_check
+  check (origem = 'envio' or meta_ad_id is not null);
+
+comment on column public.criativos_raio_x.origem is
+  'anuncio = raio-x de um vídeo de anúncio com curva real; envio = nota antes de postar de um vídeo enviado (estimativa).';
+
+-- ---- números dos posts (migration 1001) ----
+-- 1001 — os números dos posts orgânicos do Instagram (lib/publicacoes/numeros.ts): o que a Meta mede de cada post da
+-- conta conectada, tenha saído pelo calendário ou pelo celular. A lição da semana é calculada daqui.
+create table if not exists public.posts_numeros (
+  id uuid primary key default gen_random_uuid(),
+  organization_id uuid not null references public.organizations(id) on delete cascade,
+  -- O id da conta na rede, e não a conexão: reconectar troca a conexão e não pode apagar o histórico.
+  conta_ref text not null check (char_length(conta_ref) between 1 and 100),
+  media_id text not null check (char_length(media_id) between 1 and 100),
+  tipo text not null check (tipo in ('reels', 'feed')),
+  legenda text not null default '' check (char_length(legenda) <= 2200),
+  link text,
+  publicado_em timestamptz not null,
+  -- { views, alcance, curtidas, comentarios, salvos, compartilhamentos, segundos_assistidos }; ausente na Meta = null.
+  numeros jsonb not null default '{}'::jsonb,
+  -- A foto aos 7 dias: compara posts na mesma idade (o acumulado favorece o post antigo).
+  numeros_7d jsonb,
+  medido_em timestamptz not null default now(),
+  constraint posts_numeros_um_por_post unique (organization_id, media_id)
+);
+create index if not exists posts_numeros_org_data_idx on public.posts_numeros (organization_id, publicado_em desc);
+
+alter table public.posts_numeros enable row level security;
+drop policy if exists posts_numeros_select on public.posts_numeros;
+create policy posts_numeros_select on public.posts_numeros
+  for select using ((organization_id in (select public.fn_user_org_ids())) or public.fn_is_platform_admin());
+revoke all on public.posts_numeros from anon;
+revoke insert, update, delete, truncate on public.posts_numeros from authenticated;
+
+comment on table public.posts_numeros is
+  'Os números dos posts orgânicos do Instagram (migration 1001), lidos da Meta pelo cron api/v1/cron/numeros-dos-posts. Escrita só pelo servidor.';

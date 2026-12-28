@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { diasEntre, planoDaMeta } from "./meta-de-receita";
 import type { PainelDeEscala } from "./painel-de-escala";
-import { linhasPorProduto, textoDoRelatorioDoDia } from "./relatorio-da-meta";
+import { compradorasNovasDoRelatorio, linhasPorProduto, textoDoRelatorioDoDia } from "./relatorio-da-meta";
 
 const reais = (c: number) => `R$ ${(c / 100).toFixed(0)}`;
 const UNIFORME = [1, 1, 1, 1, 1, 1, 1];
@@ -26,7 +26,7 @@ function painel(comMeta: boolean): PainelDeEscala {
     assinaturasAtivas: 0,
     alavanca: comMeta ? "receita" : null,
     ofertas: null,
-    porDia: [...receita].map(([dia, r]) => ({ dia, receita: r, meta: null })),
+    porDia: [...receita].map(([dia, r]) => ({ dia, receita: r, meta: null, novas: dia >= "2026-11-20" ? 3 : 7 })),
   };
 }
 
@@ -61,5 +61,15 @@ describe("relatório do dia da meta", () => {
     const r = textoDoRelatorioDoDia(p, reais, linhas)!;
     expect(r.corpo).toContain("Por produto (vendas até ontem):\n• Pergunta nova");
     expect(r.corpo.trimEnd().endsWith("O painel completo está em Escalar.")).toBe(true);
+  });
+});
+
+describe("compradoras novas no relatório do dia", () => {
+  it("ontem e as médias de 7 e 28 dias até ontem, sem contar hoje", () => {
+    const p = painel(true);
+    // 20–26/11 têm 3 por dia; 01–19/11 têm 7. Os 28 dias até ontem são 30/10–26/11: só 26 deles existem.
+    expect(compradorasNovasDoRelatorio(p)).toEqual({ ontem: 3, media7: 3, media28: Math.round(((19 * 7 + 7 * 3) / 28) * 10) / 10 });
+    const r = textoDoRelatorioDoDia(p, reais)!;
+    expect(r.corpo).toContain("Compradoras novas (primeira compra): ontem 3 · média de 3 por dia nos últimos 7 dias");
   });
 });

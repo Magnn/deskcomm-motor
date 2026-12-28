@@ -63,8 +63,11 @@ export interface PainelDeEscala {
   alavanca: "receita" | "variedade" | null;
   /** Quanto cada oferta proativa rendeu (receita até 3 dias depois), de 33 a 3 dias atrás. */
   ofertas: { media: number; linhas: { id: string; ofertas: number; receita: number; valor: number }[] } | null;
-  /** Receita por dia dos últimos 60 dias, com a meta do dia quando há meta. */
-  porDia: { dia: string; receita: number; meta: number | null }[];
+  /**
+   * Receita por dia dos últimos 60 dias, com a meta do dia quando há meta, e quantas pessoas compraram pela
+   * PRIMEIRA vez naquele dia (`novas`): a régua que não cai só porque o volume de contatos subiu.
+   */
+  porDia: { dia: string; receita: number; meta: number | null; novas: number }[];
 }
 
 interface Venda {
@@ -89,6 +92,25 @@ export function faixasDeValor(vendas: readonly { centavos: number }[]): PainelDe
     const dela = vendas.filter((v) => v.centavos >= piso && v.centavos < teto);
     return { faixa, vendas: dela.length, receita: dela.reduce((s, v) => s + v.centavos, 0) };
   });
+}
+
+/**
+ * Compradoras novas por dia: o dia da primeira compra de cada contato na janela, sem quem já tinha comprado
+ * antes dela. Pura.
+ */
+export function compradorasNovasPorDia(
+  vendas: readonly { contato: string | null; dia: string }[],
+  jaCompraram: ReadonlySet<string>,
+): Map<string, number> {
+  const primeira = new Map<string, string>();
+  for (const v of vendas) {
+    if (!v.contato || jaCompraram.has(v.contato)) continue;
+    const d = primeira.get(v.contato);
+    if (d === undefined || v.dia < d) primeira.set(v.contato, v.dia);
+  }
+  const porDia = new Map<string, number>();
+  for (const dia of primeira.values()) porDia.set(dia, (porDia.get(dia) ?? 0) + 1);
+  return porDia;
 }
 
 function funilDe(vendas: readonly Venda[], contatos: number): FunilDoMes {
@@ -157,7 +179,8 @@ export async function lerPainelDeEscala(
   const doMesPassado = vendas.filter((v) => v.dia >= diaDoMesPassado && v.dia < diaDoMes);
   const de30 = vendas.filter((v) => v.dia >= ha30);
 
-  const [contatos, numeros, conversasDasVendas, assinaturas, gasto, desempenho] = await Promise.all([
+  const contatosDasVendas = [...new Set(vendas.map((v) => v.contato).filter((c): c is string => c !== null))];
+  const [contatos, numeros, conversasDasVendas, assinaturas, gasto, desempenho, compraramAntes] = await Promise.all([
     pool.query<{ mes: string; passado: string }>(
       `select count(*) filter (where created_at >= $2) as mes,
               count(*) filter (where created_at >= $3 and created_at < $2) as passado
@@ -193,7 +216,17 @@ export async function lerPainelDeEscala(
       .gt("valido_ate", agora.toISOString()),
     opcoes.podeVerGasto ? lerGastoDeAnuncios(admin, orgId, inicioDoMes, agora, fuso).catch(() => ({ estado: "indisponivel" as const })) : null,
     lerDesempenhoDasOfertas(pool, orgId, agora),
+    // Quem já tinha comprado antes da janela não é compradora nova (a mesma régua: cobrança ou comanda fechada).
+    pool.query<{ contact_id: string }>(
+      `select contact_id from revenue_ledger
+        where organization_id = $1 and event_type = 'charge' and amount_cents > 0 and occurred_at < $2 and contact_id = any($3::uuid[])
+       union
+       select contact_id from sales
+        where organization_id = $1 and status = 'finalized' and total_cents > 0 and created_at < $2 and contact_id = any($3::uuid[])`,
+      [orgId, desde.toISOString(), contatosDasVendas],
+    ),
   ]);
+  const novasPorDia = compradorasNovasPorDia(vendas, new Set(compraramAntes.rows.map((r) => r.contact_id)));
 
   const canalDaConversa = new Map<string, string | null>();
   const canalDoContato = new Map<string, string | null>();
@@ -251,6 +284,7 @@ export async function lerPainelDeEscala(
     porDia: diasEntre(somarDias(hoje, -59), hoje).map((dia) => ({
       dia,
       receita: receitaPorDia.get(dia) ?? 0,
+      novas: novasPorDia.get(dia) ?? 0,
       meta: metas && plano ? Math.round(metaDoDia(dia, metas.receita_mensal_cents, pesos)) : null,
     })),
   };

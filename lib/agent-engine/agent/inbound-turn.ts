@@ -108,9 +108,11 @@ import { JANELA_DIAS as JANELA_DOS_SINAIS, blocoDosSinais, ehSentimento, ehTipoD
 import { blocoDoPedidoDaChave, complementoDaChave, pediuAChave, trazPix } from '@/lib/preco/pediu-a-chave';
 import { blocoDosDadosDoCliente, dadosQueFaltam, dadosValidos, DIAS_PARA_PEDIR, jaPediuOsDados, paragrafoDoPedidoDosDados, type DadoQueFalta } from '@/lib/conversoes/dados-do-cliente';
 import { partesDoNome } from '@/lib/conversoes/identidade-do-cliente';
-import { blocoDaChavePix, chaveParaCopiar, chavePrincipal, pixPelaChaveNoLugarDaMarca, temMarcaDeChavePix } from '@/lib/preco/chave-pix';
+import { blocoFixoDaChavePix, chaveParaCopiar, chavePrincipal, pixPelaChaveNoLugarDaMarca, temMarcaDeChavePix, textoTrazAChave, valoresDaChavePixNoTurno } from '@/lib/preco/chave-pix';
 import { chaveRecusadaNaConversa } from '@/lib/pagamentos/chave-barrada';
+import { fechamentoChamouFerramenta } from './fechamento-pela-vitrine';
 import { recusaDoValorRepetido, valorRepetidoNaPausa } from '@/lib/preco/valor-repetido-na-pausa';
+import { chaveSemSim } from '@/lib/preco/chave-sem-sim';
 import { RECUSA_DA_PERGUNTA_DO_PIX, jaPerguntouDoPix, perguntaSePagouIndevida, repetePerguntaDoPix } from '@/lib/preco/pergunta-do-pix';
 import { pedidoRepetido } from '@/lib/preco/pedido-repetido';
 import { separarBotoesDaMarca } from '@/lib/channels/botoes-de-resposta';
@@ -118,7 +120,9 @@ import { separarReacaoDaMarca } from '@/lib/messaging/reacao';
 import { blocoDoBoletoPronto, temMarcaDeBoleto, valoresDoBoleto } from '@/lib/preco/boleto-pronto';
 import {
   blocoDaEntregaPendente,
-  blocoDosExtras,
+  blocoDosPagamentosDosExtras,
+  catalogoDosExtras,
+  pagamentosDosExtras,
   blocoDoQueJaComprou,
   cobrancaDoTema,
   type ExtraJaComprado,
@@ -127,6 +131,7 @@ import {
   cobrancaDeExtraNaoOfertado,
   conversaFalouDeExtra,
   elaPediuPerguntaNova,
+  avulsaOferecidaNoLugarDoLink,
   extrasDaConfig,
   totaisDoExtra,
   janelaDeLeituraDosExtras,
@@ -180,7 +185,8 @@ import { blocoDoAcompanhamentoIncluso } from '@/lib/entrega/acompanhamento-inclu
 import { blocoDaCompraConfirmadaSemGuia, blocoDaEntregaDaEntrada, carregarGuiaDeEntrega, guiaDoProdutoDoCatalogo, trabalhoPagoDasTags } from '@/lib/entrega/guia-de-entrega';
 import { blocoDaLeitura } from '@/lib/leitura/bloco-do-prompt';
 import { blocoDoAnuncio, carregarAnuncioDoContato } from '@/lib/anuncio/contexto-do-anuncio';
-import { comporSystemDoTurno } from './blocos-do-turno';
+import { aberturaComCache, mensagensDaConversa } from './abertura-com-cache';
+import { comporSystemDoTurno, instrucoesDoTurno, type BlocosDoTurno } from './blocos-do-turno';
 import { blocoDoNomeNoNumero, lerIdentidadeDoNumero, trocarMeuNome } from '@/lib/channels/identidade-do-numero';
 import { nuncaOuviuPreco } from '@/lib/preco/preco-nunca-dito';
 import { blocoDeVariacao } from '@/lib/estilo/variacao-do-agente';
@@ -191,6 +197,7 @@ import { blocoDeLimites } from '@/lib/limites/bloco-do-prompt';
 import { blocoDeObjecoes } from '@/lib/objecoes/bloco-do-prompt';
 import { blocoDeOferta } from '@/lib/oferta/bloco-do-prompt';
 import { MARCA_CARTA, passoDaLeitura, recusaDaCartaForaDoSorteio } from '@/lib/leitura/estado-da-leitura';
+import { blocoDaLeituraPagaSemRegistro, leituraPagaSemRegistro, recusaDaCartaSemRegistro } from '@/lib/leitura/leitura-paga-sem-registro';
 import { destinoNaConversa, fotoDaLeitura, imagemDaLeitura, mesaJaMostrada } from '@/lib/leitura/imagens';
 import {
   combinadoEmVigor,
@@ -212,14 +219,30 @@ import {
   valorCombinadoNaConversa,
 } from '@/lib/preco/estado-da-negociacao';
 import { reais, type Extra } from '@/lib/preco/tipos';
-import { blocoDoCombinado } from '@/lib/followup/bloco-do-combinado';
+import { blocoDoCombinado, temDiaDePagarMarcado } from '@/lib/followup/bloco-do-combinado';
 import { PAUSA_ANTES_DA_PRIMEIRA, RITMO_PADRAO, pausaEntreBolhas, sinalizaDigitandoEntreBolhas, type Ritmo } from '@/lib/ritmo/tipos';
 import { buscaRestanteCombinado, buscaValorCombinado, criaRetornoDbPg, falasDesdeORetorno } from '@/lib/followup/retorno-pg';
 import { anunciaCobrancaSemCobranca, RECUSA_DA_COBRANCA_ANUNCIADA, RECUSA_DA_COBRANCA_NO_TOQUE, trazCobranca } from '@/lib/pagamentos/cobranca-anunciada';
-import { anunciaPagamentoRecebido, pagamentoNaoConfere, RECUSA_DO_PAGAMENTO_ANUNCIADO, ultimaCobrancaOuOferta } from '@/lib/pagamentos/pagamento-anunciado';
+import {
+  abreAMesaAgora,
+  anunciaPagamentoRecebido,
+  pagamentoNaoConfere,
+  RECUSA_DA_MESA_SEM_PAGAMENTO,
+  RECUSA_DO_PAGAMENTO_ANUNCIADO,
+  ultimaCobrancaOuOferta,
+  ultimaCobrancaReal,
+} from '@/lib/pagamentos/pagamento-anunciado';
 import { blocoDoPagamentoDaEquipe, recusaSemAvisoDoPagamento, pagamentoDaEquipeSemAviso } from '@/lib/pagamentos/pagamento-da-equipe';
 import { lerRaizesDitas, registrarRaizDita, semAMarcaDaRaiz, temMarcaDaRaiz } from '@/lib/leitura/raiz-registrada';
-import { MARCA_DO_RESTANTE, blocoDoRestante, temMarcaDoRestante } from '@/lib/preco/restante';
+import {
+  MARCA_DO_RESTANTE,
+  anunciaRestantePago,
+  blocoDoRestante,
+  degrausSemEntradaDita,
+  recusaDoRestanteAnunciado,
+  restanteDitoNaMensagem,
+  temMarcaDoRestante,
+} from '@/lib/preco/restante';
 import { blocoDaEntregaNaConversa, blocoDaOfertaDoCatalogo } from '@/lib/catalogo/bloco-do-prompt';
 import { produtoCriado } from '@/lib/preco/produto-criado';
 import { idDaOfertaDoCatalogo } from '@/lib/oferta-proativa/decisao';
@@ -241,6 +264,7 @@ import {
   temMarcaDaArea,
 } from '@/lib/area-do-cliente/link-na-conversa';
 import { blocoDaEntregaPeloApp, etapasDoTrabalhoNoApp } from '@/lib/area-do-cliente/entrega-no-app';
+import { blocoDaConversaPeloApp, ondeElaEsta } from '@/lib/area-do-cliente/conversa-pelo-app';
 import { produtosComFluxoDeEntrega } from '@/lib/catalogo/fluxos-de-entrega';
 import { valorErradoDeProduto } from '@/lib/catalogo/valor-do-produto';
 import { blocoDoPixQueNaoColou } from '@/lib/pagamentos/pix-que-nao-colou';
@@ -721,6 +745,7 @@ export const VETOS_DE_CONTEUDO: ReadonlySet<string> = new Set([
   'pagamento_em_duvida_confirmado',
   'pergunta_antes_do_pix_da_entrada',
   'pergunta_do_pix_repetida',
+  'chave_sem_sim',
   'cobrando_o_que_ja_caiu',
   'reenvio_sem_cobranca',
   'carta_fora_do_sorteio',
@@ -1695,6 +1720,10 @@ export function parseCheckpointText(text: string): CheckpointContent {
  * o turno inbound e o follow-up (F3-03) — checkpoint + resumo + estado do funil +
  * contexto curado. Só o CABEÇALHO e o RODAPÉ mudam entre os dois tipos de turno.
  */
+// As mensagens vão na conversa, no começo da mensagem do turno (`abertura-com-cache.ts`): aqui sairiam em dobro.
+const semAsMensagens = ({ messages: _mensagens, ...resto }: LeadContext) => resto;
+const semAsMensagensProjetadas = ({ mensagens: _mensagens, ...resto }: ContextoProjetado) => resto;
+
 export function ritualBlocks(
   previous: LeadCheckpointRow | null,
   leadState: LeadStateRow | null,
@@ -1751,7 +1780,7 @@ export function ritualBlocks(
     // acabou de mandar. Sem dizer isso, um checkpoint desatualizado vence o
     // histórico que o contradiz. (issue #510)
     '## Checkpoint anterior — escrito ANTES da última mensagem do cliente',
-    '(Se o histórico abaixo já responde o que este bloco pede, o histórico manda.)',
+    '(Se o histórico da conversa, acima, já responde o que este bloco pede, o histórico manda.)',
     checkpointBlock,
     '',
     '## Resumo acumulado da conversa',
@@ -1781,7 +1810,7 @@ export function ritualBlocks(
     ...(areaDoClienteBlock.trim() !== ''
       ? ['## O que ela já viveu na área do cliente (memória da guia)', areaDoClienteBlock, '']
       : []),
-    '## Contexto do lead (contato + últimas mensagens)',
+    '## Contexto do lead (contato; as mensagens estão na conversa, no começo desta mensagem)',
     // Campo de cadastro VAZIO não é prova de que a informação não existe.
     //
     // `contact.email: null` chegava como fato, e o modelo o lia com autoridade
@@ -1793,7 +1822,7 @@ export function ritualBlocks(
     ...(context.contact?.email == null
       ? [
           '(O e-mail não está confirmado no cadastro. Isso NÃO quer dizer que o ' +
-            'cliente não tenha dado: ele pode já ter sido dito no histórico abaixo. ' +
+            'cliente não tenha dado: ele pode já ter sido dito na conversa acima. ' +
             'Confira lá antes de pedir de novo.)',
         ]
       : []),
@@ -1802,7 +1831,7 @@ export function ritualBlocks(
     // cru na tela do cliente foi MEDIDO. Ela só arma quando o turno não tem
     // ferramenta de catálogo (ver `turnoProjeta`), porque é aí que esses ids
     // não têm uso nenhum. Nos demais, quem cobre é o gate de saída.
-    JSON.stringify(projeta ? projetarContexto(context) : context),
+    JSON.stringify(projeta ? semAsMensagensProjetadas(projetarContexto(context)) : semAsMensagens(context)),
   ];
 }
 
@@ -1850,7 +1879,7 @@ export function buildOpeningMessage(
           'Não há texto utilizável na mensagem mais recente. Consulte o histórico antes de responder.',
         ];
   return [
-    'Novo turno de atendimento: o lead enviou uma mensagem (a última inbound do histórico abaixo).',
+    'Novo turno de atendimento: o lead enviou uma mensagem (a última dele na conversa acima).',
     '',
     ...ritualBlocks(previous, leadState, context, notesIndexBlock, projeta, compromissosBlock, areaDoClienteBlock),
     '',
@@ -3043,6 +3072,10 @@ async function executarTurnoDoAgente(
     posVendaDoTurno === null && !faltaParaOEssencialNoTurno
       ? entradaImediata(agentConfig.pricing, openingContext.context.messages, referenciaDaEntrada)
       : null;
+  // Os degraus da escada fecham a venda naquele valor — menos o degrau que a conversa chamou de ENTRADA, com o valor
+  // (`degrausSemEntradaDita`, Pedro, 19/12/2026: "entrada de R$ 50, ficam R$ 80", e os R$ 50 eram um degrau).
+  const degrausDoRestante = (steps: readonly { price_cents: number }[]): number[] =>
+    degrausSemEntradaDita(openingContext.context.messages, agentConfig?.pricing?.list_price_cents ?? 0, steps.map((d) => d.price_cents));
   // O comprovante do Pix pela chave (`lib/pagamentos/comprovante-no-turno.ts`): vem antes da entrada e da leitura dos
   // pagamentos. Quem já pagou a entrada que disse não recebe outra cobrança dela (04/11/2026: R$ 67 pagos, cobrados de novo).
   let comprovanteConfirmado = false;
@@ -3058,7 +3091,7 @@ async function executarTurnoDoAgente(
         entradaDoTurnoCents: entradaImediataLida?.entradaCents ?? null,
         restante: async () =>
           agentConfig?.pricing?.enabled
-            ? buscaRestanteCombinado(pool, tenantId, leadId, agentConfig.pricing.list_price_cents, agentConfig.pricing.steps.map((d) => d.price_cents))
+            ? buscaRestanteCombinado(pool, tenantId, leadId, agentConfig.pricing.list_price_cents, degrausDoRestante(agentConfig.pricing.steps))
             : null,
         aoConfirmar: () => {
           comprovanteConfirmado = true;
@@ -3122,17 +3155,25 @@ async function executarTurnoDoAgente(
   // "CAIU" SÓ COM PAGAMENTO NOVO (`lib/pagamentos/pagamento-anunciado.ts`): sem pagamento depois da última cobrança ou
   // oferta, e sem comprovante conferido agora, a fala que diz que caiu é recusada. Falha ao ler o registro não liga a trava.
   let pagamentoNaoConfereNoTurno = false;
+  // A trava da mesa (`abreAMesaAgora`) mede contra a COBRANÇA de verdade: o valor repetido depois do pagamento não conta.
+  let mesaSemPagamentoNoTurno = false;
+  let cobrancaRealPendenteNoTurno = false;
   if (!semBlocosDePreco && !comprovanteConfirmado && !pagamentoDaEquipeNoTurno && agentConfig?.pricing?.enabled) {
     try {
       const { rows } = await pool.query<{ em: Date | null }>(
         `select max(greatest(occurred_at, created_at)) as em from revenue_ledger where organization_id = $1 and contact_id = $2 and event_type = 'charge'`,
         [tenantId, leadId],
       );
+      const ultimoPagamento = rows[0]?.em ? new Date(rows[0].em) : null;
       pagamentoNaoConfereNoTurno = pagamentoNaoConfere({
-        ultimoPagamento: rows[0]?.em ? new Date(rows[0].em) : null,
+        ultimoPagamento,
         ultimaCobranca: ultimaCobrancaOuOferta(openingContext.context.messages),
         comprovanteConfirmado,
       });
+      const cobrancaReal = ultimaCobrancaReal(openingContext.context.messages);
+      mesaSemPagamentoNoTurno = pagamentoNaoConfere({ ultimoPagamento, ultimaCobranca: cobrancaReal, comprovanteConfirmado });
+      // Um Pix de verdade saiu depois do último pagamento e não caiu. Sem ele, a trava só vale depois da leitura grátis.
+      cobrancaRealPendenteNoTurno = cobrancaReal !== null && (ultimoPagamento === null || ultimoPagamento.getTime() < cobrancaReal.getTime());
     } catch (err) {
       runLog.warn('registro de pagamento não lido — a trava do "caiu" sem pagamento novo fica de fora', {
         error: (err instanceof Error ? err.message : String(err)).slice(0, 160),
@@ -3171,7 +3212,7 @@ async function executarTurnoDoAgente(
   // O RESTANTE DE QUEM JÁ PAGOU A ENTRADA (`lib/preco/restante.ts`): com ele, o link do produto cobraria o valor cheio.
   const restanteDoTurno =
     !semBlocosDePreco && agentConfig?.pricing?.enabled && internacionalDoTurno === null && entradaDoTurno === null && entradaImediataDoTurno === null
-      ? await buscaRestanteCombinado(pool, tenantId, leadId, agentConfig.pricing.list_price_cents, agentConfig.pricing.steps.map((d) => d.price_cents)).catch((err: unknown) => {
+      ? await buscaRestanteCombinado(pool, tenantId, leadId, agentConfig.pricing.list_price_cents, degrausDoRestante(agentConfig.pricing.steps)).catch((err: unknown) => {
           runLog.warn('restante não lido — o turno segue sem ele', { error: err instanceof Error ? err.message : String(err) });
           return null;
         })
@@ -3281,7 +3322,7 @@ async function executarTurnoDoAgente(
   const blocoDosExtrasDoTurno =
     blocoDoRelatorioAguardando(relatoriosAguardandoNoTurno) +
     blocoDosSinaisDoTurno +
-    blocoDosExtras(extrasDoTurno, extrasPagosNoTurno, openingContext.context.messages, new Date()) +
+    blocoDosPagamentosDosExtras(pagamentosDosExtras(extrasDoTurno, extrasPagosNoTurno, openingContext.context.messages, new Date())) +
     blocoDoQueJaComprou(extrasDoTurno, extrasJaCompradosNoTurno) +
     blocoDoComprovante +
     blocoDoAcompanhamentoIncluso({ comprou: tagsDoContato.includes('pago'), diasDesdeACompra, extras: extrasDoTurno, pagos: extrasPagosNoTurno });
@@ -3320,8 +3361,12 @@ async function executarTurnoDoAgente(
     if (comprouPoucoDesde) runLog.info('comprou pouco — a conversa gratuita conta desde a última compra', {});
   }
   const falasDaRegua = falasDesde(openingContext.context.messages, comprouPoucoDesde);
+  // O retorno que esta pessoa já tem marcado. Falha na leitura = sem retorno: o turno segue como sempre.
+  const retornoVivoNoTurno = preview ? null : await criaRetornoDbPg(pool).buscaRetornoVivo(tenantId, leadId).catch(() => null);
+  // QUEM MARCOU O DIA DE PAGAR NÃO FICA MUDO (dono, 25/12/2026): a Roseli (entrada na segunda) e a Mariana (dia 30)
+  // perguntaram e caíram no silêncio até o pagamento. Até a data vale o `blocoDoCombinado`: resposta curta, sem oferta.
   const limiteDaConversaGratuitaNoTurno =
-    !riscoDeVidaRecente && !semBlocosDePreco && agentConfig?.pricing?.enabled === true && internacionalDoTurno === null &&
+    !temDiaDePagarMarcado(retornoVivoNoTurno, new Date()) && !riscoDeVidaRecente && !semBlocosDePreco && agentConfig?.pricing?.enabled === true && internacionalDoTurno === null &&
     (!tagsDoContato.includes('pago') || comprouPoucoDesde !== null) && !temExtraValendo &&
     conversaGratuitaEsgotada(falasDaRegua, agentConfig.pricing.free_replies_after_offer);
   // PRIMEIRO A COBRANÇA (11/12/2026): o limite pelo valor dito só leva à cobrança; a despedida e o silêncio contam as
@@ -3395,7 +3440,9 @@ async function executarTurnoDoAgente(
   })();
   // BOLETO PRONTO (`lib/preco/boleto-pronto.ts`): os mesmos valores, para quem paga na lotérica.
   const blocoDaChavePixDoTurno =
-    blocoDoBoletoPronto(valoresCobraveisNoTurno) + blocoDaChavePix(agentConfig?.pricing?.pix_key, valoresDaChavePix);
+    blocoDoBoletoPronto(valoresCobraveisNoTurno) + valoresDaChavePixNoTurno(agentConfig?.pricing?.pix_key, valoresDaChavePix);
+  // O que é igual para toda pessoa vai no começo dos blocos, onde o provedor lê do cache (`catalogo`, blocos-do-turno.ts).
+  const blocoDoCatalogoDoTurno = catalogoDosExtras(extrasDoTurno) + blocoFixoDaChavePix(agentConfig?.pricing?.pix_key, valoresDaChavePix);
   // Com entrada proposta, o piso do turno desce até ela: sem isso a trava vetaria o valor e o link da entrada.
   const promiseMinPriceCents =
     (entradaDoTurno ?? propostaDeEntradaDoTurno) !== null && promiseMinPriceCentsDaEscada !== undefined
@@ -3459,6 +3506,11 @@ async function executarTurnoDoAgente(
   // Produto do catálogo entregue NA CONVERSA: o que ela pagou e o que pedir antes entram no bloco de
   // entrega, depois do guia (se houver).
   blocoDaEntrega += blocoDaEntregaNaConversa(entregaNaConversaNoTurno);
+  // ELA ESTÁ NO APP (`lib/area-do-cliente/conversa-pelo-app.ts`): sem "salva o contato", sem "o número vai sair do ar",
+  // sem convite para o app — e, para quem chegou pelo anúncio do app sem telefone, o pagamento inteiro acontece no chat.
+  const ondeElaEstaNoTurno = preview ? null : await ondeElaEsta(deps.crmCfg.supabase, tenantId, leadId, input.conversationId);
+  blocoDaEntrega += blocoDaConversaPeloApp(ondeElaEstaNoTurno);
+  if (ondeElaEstaNoTurno) runLog.info('conversa pelo app', { onde: ondeElaEstaNoTurno });
   // O trabalho com etapas no app é entregue LÁ: a agente personaliza e manda o link (`lib/area-do-cliente/entrega-no-app.ts`).
   if (trabalhoPago !== null && blocoDaEntrega !== '' && !preview) {
     const etapasNoApp = await etapasDoTrabalhoNoApp(deps.crmCfg.supabase, tenantId, trabalhoPago.nome);
@@ -3467,8 +3519,10 @@ async function executarTurnoDoAgente(
       runLog.info('entrega do trabalho pelo app', { trabalho: trabalhoPago.slug, etapas: etapasNoApp });
     }
   }
-  // Pagou só a entrada: a primeira noite agora, o resto com o restante (`blocoDaEntregaDaEntrada`).
-  if (trabalhoPago !== null) blocoDaEntrega += blocoDaEntregaDaEntrada(restanteDoTurno);
+  // Pagou só a entrada: a primeira noite agora, o resto com o restante (`blocoDaEntregaDaEntrada`). Vale também sem
+  // trabalho com nome ("Trabalho espiritual", Pix pela chave): em 18/12/2026 a Barbara pagou R$ 10 de entrada e recebeu
+  // as três noites, porque o bloco só entrava para os trabalhos com guia.
+  if (trabalhoPago !== null || restanteDoTurno !== null) blocoDaEntrega += blocoDaEntregaDaEntrada(restanteDoTurno);
   // Quem quer pagar e o Pix não funcionou: código novo + o link que tem o Pix com botão de copiar
   // (`lib/pagamentos/pix-que-nao-colou.ts`).
   if (!semBlocosDePreco) blocoDaEntrega += blocoDoPixQueNaoColou(openingContext.context.messages, new Date(), { chaveDaEmpresa: agentConfig?.pricing?.pix_key?.primary ? chaveParaCopiar(agentConfig.pricing.pix_key) : null });
@@ -3511,10 +3565,17 @@ async function executarTurnoDoAgente(
   const raizesDitasNoTurno = await lerRaizesDitas(pool, { organizationId: tenantId, conversationId: input.conversationId });
   // Quantas cartas a rodada tem: a leitura simples, 3; a de uma cobrança que abre leitura maior, `reading_cards`.
   const cartasDaRodada = perguntaPagaNoTurno?.extra.reading_cards ?? 3;
-  const passoDaLeituraNoTurno = perguntaPagaNoTurno
+  // LEITURA PAGA COM O COMPROVANTE EM DÚVIDA: sem registro não há rodada paga, e os números dela cairiam na leitura grátis.
+  const leituraPresaNoTurno = perguntaPagaNoTurno
+    ? null
+    : leituraPagaSemRegistro(openingContext.context.messages, extrasDoTurno, comprovanteEmDuvida || comprovanteSemRegistroNoTurno);
+  if (leituraPresaNoTurno) runLog.info('leitura paga com comprovante em dúvida — a mesa espera o registro', { extra: leituraPresaNoTurno.name });
+  const passoDaLeituraNoTurno = leituraPresaNoTurno
+    ? null
+    : perguntaPagaNoTurno
     ? passoDaLeitura(`${tenantId}:${leadId}:${perguntaPagaNoTurno.chave}`, openingContext.context.messages, perguntaPagaNoTurno.pagoEm, raizesDitasNoTurno, cartasDaRodada)
     : passoDaLeitura(`${tenantId}:${leadId}`, openingContext.context.messages, undefined, raizesDitasNoTurno);
-  const blocoDaLeituraDoTurno = blocoDaLeitura(
+  const blocoDaLeituraDoTurno = leituraPresaNoTurno ? blocoDaLeituraPagaSemRegistro(leituraPresaNoTurno) : blocoDaLeitura(
     passoDaLeituraNoTurno,
     perguntaPagaNoTurno ? { nome: perguntaPagaNoTurno.extra.name, quantidade: perguntaPagaNoTurno.quantidade } : null,
     job?.kind === 'followup_turn' && (job.payload as { recovery?: unknown } | null)?.recovery !== undefined,
@@ -3642,11 +3703,10 @@ async function executarTurnoDoAgente(
   let blocoDoCombinadoDoTurno = '';
   if (!preview) {
     try {
-      const retornoVivo = await criaRetornoDbPg(pool).buscaRetornoVivo(tenantId, leadId);
-      const { rows: fusoRows } = retornoVivo
+      const { rows: fusoRows } = retornoVivoNoTurno
         ? await pool.query<{ timezone: string | null }>('select timezone from organizations where id = $1', [tenantId])
         : { rows: [] };
-      blocoDoCombinadoDoTurno = blocoDoCombinado(retornoVivo, new Date(), fusoRows[0]?.timezone ?? 'America/Sao_Paulo');
+      blocoDoCombinadoDoTurno = blocoDoCombinado(retornoVivoNoTurno, new Date(), fusoRows[0]?.timezone ?? 'America/Sao_Paulo');
     } catch {
       blocoDoCombinadoDoTurno = '';
     }
@@ -3837,6 +3897,7 @@ async function executarTurnoDoAgente(
     oferta: blocoDeOfertaDoTurno.length,
     consciencia: blocoDeConscienciaDoTurno.length,
     objecoes: blocoDeObjecoesDoTurno.length,
+    catalogo: blocoDoCatalogoDoTurno.length,
     anuncio: blocoDoAnuncioDoTurno.length,
     estilo: blocoDeVariacaoDoTurno.length,
     fluxo: blocoDoFluxoDoTurno.length,
@@ -3850,11 +3911,12 @@ async function executarTurnoDoAgente(
     atropelo: blocoDoAtropeloDoTurno.length,
     limites: blocoDeLimitesDoTurno.length,
   });
-  const systemDoTurno = trocarMeuNome(comporSystemDoTurno(system, {
+  const blocosDoTurno: BlocosDoTurno = {
     identidade: blocoDeIdentidadeDoTurno,
     oferta: blocoDeOfertaDoTurno,
     consciencia: blocoDeConscienciaDoTurno,
     objecoes: blocoDeObjecoesDoTurno,
+    catalogo: blocoDoCatalogoDoTurno,
     anuncio: blocoDoAnuncioDoTurno,
     estilo: blocoDeVariacaoDoTurno,
     fluxo: blocoDoFluxoDoTurno,
@@ -3864,7 +3926,12 @@ async function executarTurnoDoAgente(
     entrega: blocoDaEntrega,
     atropelo: blocoDoAtropeloDoTurno,
     limites: blocoDeLimitesDoTurno,
-  }), identidadeDoNumero.nome ?? agentConfig?.agentName ?? '');
+  };
+  // A base vai no system; os blocos que mudam a cada turno vão na mensagem, DEPOIS da conversa (cache: ver
+  // `BLOCOS_DO_SYSTEM` em blocos-do-turno.ts).
+  const meuNomeNoTurno = identidadeDoNumero.nome ?? agentConfig?.agentName ?? '';
+  const systemDoTurno = trocarMeuNome(comporSystemDoTurno(system, blocosDoTurno), meuNomeNoTurno);
+  const instrucoesDoTurnoTexto = trocarMeuNome(instrucoesDoTurno(blocosDoTurno), meuNomeNoTurno).trim();
   const currentInboundText =
     input.inboundMessageId === undefined
       ? null
@@ -4956,6 +5023,18 @@ async function executarTurnoDoAgente(
         if (!preview && repetePerguntaDoPix(body, openingContext.context.messages)) {
           return { ok: false, error: { code: 'pergunta_do_pix_repetida', message: RECUSA_DA_PERGUNTA_DO_PIX } };
         }
+        // A CHAVE DO TRABALHO SÓ DEPOIS DO SIM (`lib/preco/chave-sem-sim.ts`, dono, 27/12/2026). Fora: o degrau que ela ouviu
+        // ao reclamar do valor, o valor combinado com data, o retorno agendado e a hora de cobrar do limite gratuito.
+        if (
+          !preview && liveJob().kind === 'inbound_turn' && combinadoDoTurno === null && !horaDeCobrarNoTurno &&
+          (reclamacoesDeValorNoTurno ?? 0) === 0
+        ) {
+          const semSim = chaveSemSim(body, openingContext.context.messages, linksDePagamentoDaConfig(agentConfig?.pricing));
+          if (semSim !== null) {
+            runLog.warn('chave do trabalho sem o sim dela — envio recusado', { conversation_id: input.conversationId });
+            return { ok: false, error: { code: 'chave_sem_sim', message: semSim } };
+          }
+        }
         // "CONSEGUIU FAZER O PIX?" só depois da chave, e uma vez a cada poucas horas (14/12/2026).
         if (!preview) {
           const recusaSePagou = perguntaSePagouIndevida(body, [
@@ -5002,6 +5081,8 @@ async function executarTurnoDoAgente(
         // A CHAVE PIX DA EMPRESA: a marca `[[CHAVE PIX: valor]]` vira o código, a chave e o nome. Marca sem chave
         // configurada, com valor não liberado ou mal escrita recusa o envio: marca crua não chega à pessoa.
         if (!preview && temMarcaDeChavePix(body)) {
+          // A chave em vigor AGORA (a reserva, se a principal foi barrada nesta conversa).
+          const chaveEmVigor = chavePrincipal(agentConfig?.pricing);
           const comChave = pixPelaChaveNoLugarDaMarca({
             corpo: body,
             chave: agentConfig?.pricing?.pix_key,
@@ -5011,6 +5092,18 @@ async function executarTurnoDoAgente(
             outraFormaJaTentada: openingContext.context.messages.some(
               (m) => m.direction === 'outbound' && /(^|\n)000201|https:\/\/\S*(pay|buy|checkout|boleto)\S*/i.test(m.body ?? ''),
             ),
+            // A chave antes do código (28/12/2026): o copia e cola só para quem já recebeu a chave e não está pedindo de novo.
+            ...(chaveEmVigor
+              ? {
+                  chavePrimeiro:
+                    pediuAChaveNoTurno ||
+                    !openingContext.context.messages.some((m) => m.direction === 'outbound' && textoTrazAChave(m.body, chaveEmVigor)),
+                  outraCobrancaNoCorpo:
+                    linkDePagamentoNoCorpo(body, linksDePagamentoDaConfig(agentConfig?.pricing)) !== null ||
+                    /\[\[\s*PIX\s*:/i.test(body) ||
+                    body.split(/\n{2,}/).some((b) => textoTrazAChave(b, chaveEmVigor)),
+                }
+              : {}),
           });
           if ('recusa' in comChave) {
             runLog.warn('marca da chave Pix recusada — envio recusado', { motivo: comChave.recusa.slice(0, 160) });
@@ -5018,6 +5111,47 @@ async function executarTurnoDoAgente(
           }
           runLog.info('pix pela chave da empresa enviado', { conversation_id: input.conversationId });
           body = comChave.corpo;
+        }
+        // O LINK DO TRABALHO DEPOIS DA OFERTA DE UMA AVULSA (20/12/2026, João): a mesa de R$ 27 saía como Pix de R$ 130.
+        if (!preview) {
+          const linkDoCorpo = linkDePagamentoNoCorpo(body, linksDePagamentoDaConfig(agentConfig?.pricing));
+          const avulsa =
+            linkDoCorpo === null
+              ? null
+              : avulsaOferecidaNoLugarDoLink({
+                  corpo: body,
+                  falas: openingContext.context.messages,
+                  extras: extrasDaConfig(agentConfig?.pricing),
+                  linkCents: linkDoCorpo.valorCentavos,
+                  agora: new Date(),
+                });
+          if (linkDoCorpo !== null && avulsa !== null) {
+            const reaisDe = (c: number) => (c / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+            runLog.warn('link do trabalho depois da oferta de avulsa — envio recusado', { oferecido_cents: avulsa.valorCents, link_cents: linkDoCorpo.valorCentavos });
+            return {
+              ok: false,
+              error: {
+                code: 'link_do_trabalho_no_lugar_da_avulsa',
+                message: `Você ofereceu ${reaisDe(avulsa.valorCents)}, mas o link anexado é do trabalho de ${reaisDe(linkDoCorpo.valorCentavos)}. Se ela aceitou a avulsa, tire o link e escreva sozinha num balão a marca da avulsa combinada: ${avulsa.nomes.slice(0, 6).map((n) => `[[PIX: ${n}]]`).join(' ou ')}. Se ela escolheu o trabalho, diga o valor ${reaisDe(linkDoCorpo.valorCentavos)} na mensagem.`,
+              },
+            };
+          }
+        }
+        // O RESTANTE DITO SEM RESTANTE NO REGISTRO (21/12/2026, Nicinha): "restante de R$ 40" com o link de R$ 130 saía
+        // como Pix de R$ 130. Cobrança de valor diferente do que a mensagem diz não sai; a equipe confere o valor.
+        if (!preview && restanteDoTurno === null) {
+          const dito = restanteDitoNaMensagem(body);
+          const linkDoCorpo = dito === null ? null : linkDePagamentoNoCorpo(body, linksDePagamentoDaConfig(agentConfig?.pricing));
+          if (dito !== null && linkDoCorpo !== null && linkDoCorpo.valorCentavos !== dito) {
+            runLog.warn('restante dito com link de outro valor — envio recusado', { dito_cents: dito, link_cents: linkDoCorpo.valorCentavos });
+            return {
+              ok: false,
+              error: {
+                code: 'restante_com_link_de_outro_valor',
+                message: `A mensagem fala do restante de ${(dito / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}, mas o link anexado cobra ${(linkDoCorpo.valorCentavos / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}. Tire o link: NÃO mande cobrança de outro valor. Diga em uma frase que você confere o restante e já manda a chave, e chame o atendimento humano com o motivo "cobrar o restante de ${(dito / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}".`,
+              },
+            };
+          }
         }
         // O RESTANTE: o valor sai da marca, e link de outro valor é recusado para o modelo reescrever.
         if (!preview && restanteDoTurno !== null) {
@@ -5311,6 +5445,25 @@ async function executarTurnoDoAgente(
             runLog.warn('a mensagem diz que o pagamento caiu, sem pagamento novo — envio recusado', {});
             return { ok: false, error: { code: 'pagamento_anunciado_sem_pagamento', message: RECUSA_DO_PAGAMENTO_ANUNCIADO } };
           }
+          // O RESTANTE ANUNCIADO SEM PAGAMENTO (20/12/2026, Carmen): a entrada de R$ 65 registrada à mão foi lida como o
+          // restante de R$ 65. Com restante em aberto no registro, dizer que ele caiu é recusado (comprovante do turno não).
+          if (!preview && restanteDoTurno !== null && !comprovanteConfirmado && anunciaRestantePago(corpoDaAgente)) {
+            runLog.warn('a mensagem diz que o restante caiu, com o restante em aberto — envio recusado', { restante_cents: restanteDoTurno });
+            return { ok: false, error: { code: 'restante_anunciado_sem_pagamento', message: recusaDoRestanteAnunciado(restanteDoTurno) } };
+          }
+          // ABRIR A MESA SEM O PAGAMENTO CAIR (21/12/2026, Elaine): a agente não diz que caiu, só lê a mesa cobrada.
+          // Pago há pouco (entrega pendente ou cobrança paga recente) não trava: ali abrir a mesa é a entrega certa. Nem a
+          // rodada de leitura em andamento (a grátis ou a da pergunta paga): ali as cartas saem pelo passo da leitura.
+          // Antes da leitura grátis encerrada, "eu abro a sua mesa agora" é a leitura grátis — só um Pix em aberto trava ali.
+          const leituraEmAndamento = passoDaLeituraNoTurno !== null && passoDaLeituraNoTurno.passo !== 'encerrada';
+          const leituraGratisFeita = passoDaLeituraNoTurno?.passo === 'encerrada';
+          if (
+            mesaSemPagamentoNoTurno && !comprovanteConfirmado && entregaPendenteDoTurno === null && pagoRecenteDoTurno === null &&
+            !leituraEmAndamento && (leituraGratisFeita || cobrancaRealPendenteNoTurno) && abreAMesaAgora(corpoDaAgente)
+          ) {
+            runLog.warn('a mensagem abre a mesa sem pagamento novo — envio recusado', {});
+            return { ok: false, error: { code: 'mesa_aberta_sem_pagamento', message: RECUSA_DA_MESA_SEM_PAGAMENTO } };
+          }
           const perguntaAntesDoPix = preview ? null : perguntaAntesDoPixDaEntrada(body, entradaImediataDoTurno, corposEnviados);
           if (perguntaAntesDoPix) {
             runLog.warn('pergunta antes do Pix da entrada — envio recusado', { entrada_cents: entradaImediataDoTurno?.entradaCents });
@@ -5452,6 +5605,11 @@ async function executarTurnoDoAgente(
         // CARTA SÓ A SORTEADA: sem os 3 números reconhecidos, ou fora da ordem, a revelação não sai.
         if (!preview) {
           // A carta que JÁ SAIU neste turno (balão entregue, não só aprovado): os seguintes podem comentá-la, e não revelá-la de novo.
+          const semRegistro = recusaDaCartaSemRegistro(body, leituraPresaNoTurno);
+          if (semRegistro !== null) {
+            runLog.warn('carta de leitura paga sem o pagamento registrado — envio recusado', {});
+            return { ok: false, error: { code: 'leitura_paga_sem_registro', message: semRegistro } };
+          }
           const cartaJaSaiu = corposEnviados.some((b) => MARCA_CARTA.test(b));
           const recusa = recusaDaCartaForaDoSorteio(body, passoDaLeituraNoTurno, cartaJaSaiu, cartasDaRodada);
           if (recusa !== null) {
@@ -5607,6 +5765,9 @@ async function executarTurnoDoAgente(
               tags: openingContext.context.contact.tags ?? [],
               origem: process.env.NEXT_PUBLIC_APP_URL,
               semCompraLiberado: semCompraNoTurno,
+              // Quem comprou recebe "o seu atendimento comigo fica no seu app": o link abre no chat. O de quem não
+              // comprou promete a carta e os sinais, que moram no Hoje.
+              paraConversa: !semCompraNoTurno,
             });
             if ('corpo' in comArea) {
               body = comArea.corpo;
@@ -6981,10 +7142,14 @@ Nasceu numa conversa com um cliente. Para mudar o valor, o texto ou desligar: Ag
       // Última coisa antes da resposta: no system, o aviso perdia para a despedida com que a conversa terminou (Elaine, 14/12, três "até segunda").
       blocoDoPagamentoDaEquipe(pagamentoDaEquipeNoTurno).trim(),
     ].filter((b) => b !== '');
-    const openingText =
-      openingSuffixes.length === 0
-        ? openingBase
-        : `${openingBase}\n\n${openingSuffixes.join('\n\n')}`;
+    // A conversa primeiro, depois as instruções do turno, a abertura e os sufixos (`abertura-com-cache.ts`).
+    const mensagensDoTurno = mensagensDaConversa(effectiveContext, projetaContexto);
+    const openingText = aberturaComCache({
+      mensagens: mensagensDoTurno,
+      instrucoes: instrucoesDoTurnoTexto,
+      abertura: openingBase,
+      sufixos: openingSuffixes,
+    });
     // Onda 3 (aprimoramento): mídia inbound recente vira part nativa (image/file) SÓ para
     // provider+modelo capazes (T2 modelCapabilities) — modelo incapaz/desconhecido → [] e o
     // derivado textual (já embutido em openingText via LeadContextMessage) cobre sozinho.
@@ -7025,8 +7190,9 @@ Nasceu numa conversa com um cliente. Para mudar o valor, o texto ou desligar: Ag
     runLog.info('contexto do turno: tamanho das partes (caracteres)', medirContextoDoTurno({
       residente: system,
       roteiro: agentConfig?.systemPrompt ?? '',
-      sistemaDoTurno: systemDoTurno,
-      contexto: openingBase,
+      // As instruções do turno saíram do system para a mensagem; somadas aqui, a medida segue comparável.
+      sistemaDoTurno: `${systemDoTurno}${instrucoesDoTurnoTexto}`,
+      contexto: `${JSON.stringify(mensagensDoTurno)}${openingBase}`,
       sufixos: openingSuffixes.join('\n\n'),
       ferramentas: Object.keys(tools).length,
     }));
@@ -7252,7 +7418,7 @@ Nasceu numa conversa com um cliente. Para mudar o valor, o texto ou desligar: Ag
     //
     // `respostaRecusada` = a SEGUNDA tentativa do fechamento: a resposta anterior volta como fala do
     // assistente, seguida do pedido de conserto. Só o fechamento é repetido — nunca o turno.
-    const pedirFechamento = (respostaRecusada: string | null) =>
+    const chamarFechamento = (respostaRecusada: string | null, escolha: 'vitrine' | 'none') =>
       runModelCall(
         pool,
         deps.llmCfg,
@@ -7264,8 +7430,10 @@ Nasceu numa conversa com um cliente. Para mudar o valor, o texto ou desligar: Ag
           // As MESMAS tools da resposta, sem uso: o pedido começa idêntico ao último passo
           // dela e o provedor lê do cache. Sem elas, abertura + conversa (~4 mil tokens)
           // pagavam preço cheio em todo resumo (medido 08/11: 90% de cache x 94% da resposta).
+          // 'vitrine', e não 'none': a DeepSeek tira as tools do prompt com `tool_choice: none`,
+          // e o fechamento perdia o cache de tudo depois do system (mediana 4,5 mil tokens; 21/12).
           tools,
-          toolChoice: 'none',
+          toolChoice: escolha,
           ...(agentConfig !== null
             ? {
                 model: agentConfig.model,
@@ -7292,6 +7460,14 @@ Nasceu numa conversa com um cliente. Para mudar o valor, o texto ou desligar: Ag
         },
         { registry: deps.registry, log: runLog },
       );
+    // Com 'vitrine' o modelo pode devolver uma chamada de ferramenta (nada executa) em vez do texto: aí o
+    // fechamento é pedido de novo com 'none', que não deixa chamar — paga sem cache só nesse caso raro.
+    const pedirFechamento = async (respostaRecusada: string | null) => {
+      const tentativa = await chamarFechamento(respostaRecusada, 'vitrine');
+      if (!fechamentoChamouFerramenta(tentativa.result)) return tentativa;
+      runLog.info('o fechamento chamou uma ferramenta em vez de escrever — pedindo de novo sem ferramentas', {});
+      return chamarFechamento(respostaRecusada, 'none');
+    };
     const lerFechamento = (texto: string): CheckpointContent =>
       parseCheckpointText(
         texto.replace(/https:\/\/meet\.google\.com\/[a-zA-Z0-9-]+/g, '[link da reunião disponível na Agenda]'),

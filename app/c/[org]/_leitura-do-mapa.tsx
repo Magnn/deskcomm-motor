@@ -15,6 +15,7 @@ import { copyToClipboard } from "@/lib/clipboard";
 import { anunciarSaldo, useSaldo } from "./_carteira";
 import { postarJson } from "./_circulo";
 import { type TextosDaArea } from "./_client";
+import { CartaoDeProgresso } from "./_progresso";
 import { BOTAO, SERIF, SOBRETITULO_NOTURNO } from "./_tema";
 
 export interface TextosDaLeituraDoMapa {
@@ -23,6 +24,8 @@ export interface TextosDaLeituraDoMapa {
   gratis: string;
   pedir: string;
   lendo: string;
+  passosDaLeitura: readonly [string, string, string, string];
+  leituraDemorando: string;
   automatica: string;
   abrirTudo: string;
   abrirTudoTexto: string;
@@ -66,6 +69,10 @@ export interface LeituraDoMapaInicial {
 }
 
 const mesmoNascimento = (a: Nascimento, b: Nascimento) => a.data === b.data && (a.hora ?? null) === (b.hora ?? null) && a.cidade_id === b.cidade_id;
+
+/** Quando cada passo da espera começa. Uma leitura medida em produção até 22/12/2026 (`llm_calls` area_mapa: 5,3 s);
+ *  o texto é maior que o da Mesa (até cinco partes, síntese e passo), então o ritmo é um pouco mais lento que o dela. */
+const PASSOS_DO_MAPA_MS = [0, 1_000, 3_000, 6_000] as const;
 
 type Etapa = { tipo: "pedir" } | { tipo: "lendo" } | { tipo: "leitura"; l: LeituraDoMapaNaArea } | { tipo: "pix"; l: LeituraDoMapaNaArea; copiaECola: string; qrPng: string | null };
 
@@ -152,15 +159,15 @@ export function LeituraDoMapa({
   };
 
   const contorno =
-    "inline-flex h-11 w-full items-center justify-center gap-2 rounded-full border border-[#c9a54e]/60 px-5 text-sm font-semibold text-[#f0dca8] transition hover:bg-white/5 disabled:opacity-45 sm:flex-1";
+    "inline-flex h-11 w-full items-center justify-center gap-2 rounded-full border border-[#e7d9b8]/60 px-5 text-sm font-semibold text-[#efe3c4] transition hover:bg-white/5 disabled:opacity-45 sm:flex-1";
 
   let conteudo: React.ReactNode;
   if (etapa.tipo === "pedir") {
     conteudo = (
       <div className="space-y-3 text-center">
         <p className={`${SERIF} text-[20px] leading-snug`}>{tl.chamada}</p>
-        <p className="mx-auto max-w-sm text-sm text-[#cfc6de]">{tl.gratis}</p>
-        <button type="button" onClick={() => void pedir()} className={`${BOTAO} w-full`} style={{ background: cor, color: "#1b1433" }} data-testid="area-mapa-ler">
+        <p className="mx-auto max-w-sm text-sm text-[#d3ddd0]">{tl.gratis}</p>
+        <button type="button" onClick={() => void pedir()} className={`${BOTAO} w-full`} style={{ background: cor, color: "#0f231e" }} data-testid="area-mapa-ler">
           <Sparkles className="size-4" aria-hidden />
           {tl.pedir}
         </button>
@@ -168,29 +175,34 @@ export function LeituraDoMapa({
     );
   } else if (etapa.tipo === "lendo") {
     conteudo = (
-      <p className="flex items-center justify-center gap-2 py-6 text-[15px] text-[#f0dca8]" aria-live="polite" data-testid="area-mapa-lendo">
-        <Loader2 className="size-4 animate-spin" aria-hidden />
-        {tl.lendo}
-      </p>
+      // A leitura sendo escrita: os passos no lugar do giro parado. O cartão anuncia o passo ao leitor de tela.
+      <div className="space-y-4 py-2 text-center" data-testid="area-mapa-lendo">
+        <p className={`${SERIF} text-[20px] text-[#efe3c4]`}>{tl.lendo}</p>
+        <CartaoDeProgresso
+          passos={PASSOS_DO_MAPA_MS.map((aPartirDeMs, i) => ({ texto: tl.passosDaLeitura[i]!, aPartirDeMs }))}
+          demorando={tl.leituraDemorando}
+          testid="mapa-progresso"
+        />
+      </div>
     );
   } else {
     const l = etapa.l;
     conteudo = (
       <div className="space-y-3" data-testid="area-mapa-leitura">
-        <p className="text-center text-xs text-[#b7aecb]">{tl.automatica}</p>
+        <p className="text-center text-xs text-[#b9cbb9]">{tl.automatica}</p>
         <ol className="space-y-3">
           {l.partes.map((p) => (
             <li key={p.parte} className="rounded-2xl border border-white/10 bg-white/[0.04] p-4" data-testid={`area-mapa-parte-${p.parte}`}>
               <div className="flex items-center justify-between gap-2">
                 <p className="font-semibold text-[#f6f0e4]">
                   {tl.nomes[p.parte]} {tl.em} {signo(p.signo)}
-                  {p.casa && p.parte !== "ascendente" ? <span className="font-normal text-[#9d94b2]"> · {tl.casa} {p.casa}</span> : null}
+                  {p.casa && p.parte !== "ascendente" ? <span className="font-normal text-[#9db5a6]"> · {tl.casa} {p.casa}</span> : null}
                 </p>
-                {p.leitura === null ? <Lock className="size-4 shrink-0 text-[#c9a54e]" aria-hidden /> : null}
+                {p.leitura === null ? <Lock className="size-4 shrink-0 text-[#e7d9b8]" aria-hidden /> : null}
               </div>
-              <p className="text-[12px] uppercase tracking-wider text-[#8f86a6]">{tl.temas[p.parte]}</p>
+              <p className="text-[12px] uppercase tracking-wider text-[#8fa898]">{tl.temas[p.parte]}</p>
               {p.leitura !== null ? (
-                <p className="mt-2 text-[15px] leading-relaxed text-[#ece6f5]">{p.leitura}</p>
+                <p className="mt-2 text-[15px] leading-relaxed text-[#f0e8da]">{p.leitura}</p>
               ) : (
                 <div className="mt-2 space-y-1.5" aria-hidden>
                   <div className="h-2.5 w-full rounded-full bg-white/10" />
@@ -202,41 +214,41 @@ export function LeituraDoMapa({
           ))}
         </ol>
         {l.paga ? (
-          <div className="space-y-3 rounded-2xl bg-[#241a45] p-4 text-[#f6f0e4]" data-testid="area-mapa-sintese">
+          <div className="space-y-3 rounded-2xl bg-[#174538] p-4 text-[#f6f0e4]" data-testid="area-mapa-sintese">
             <p className={SOBRETITULO_NOTURNO}>{tl.sintese}</p>
             <p className="text-[15px] leading-relaxed">{l.sintese}</p>
             <p className={SOBRETITULO_NOTURNO}>{tl.passo}</p>
             <p className="text-[15px] leading-relaxed">{l.passo}</p>
           </div>
         ) : etapa.tipo === "pix" ? (
-          <div className="space-y-3 rounded-2xl bg-[#1d1638] p-4 text-[#f6f0e4]" data-testid="area-mapa-pix">
+          <div className="space-y-3 rounded-2xl bg-[#134238] p-4 text-[#f6f0e4]" data-testid="area-mapa-pix">
             {etapa.qrPng ? (
               // eslint-disable-next-line @next/next/no-img-element -- QR hospedado pela Stripe
               <img src={etapa.qrPng} alt="QR Pix" className="mx-auto size-44" />
             ) : null}
             <p className="break-all rounded-xl bg-white/[0.06] p-3 font-mono text-xs leading-relaxed">{etapa.copiaECola}</p>
-            <button type="button" onClick={async () => setCopiado(await copyToClipboard(etapa.copiaECola))} className={`${BOTAO} w-full`} style={{ background: cor, color: "#1b1433" }}>
+            <button type="button" onClick={async () => setCopiado(await copyToClipboard(etapa.copiaECola))} className={`${BOTAO} w-full`} style={{ background: cor, color: "#0f231e" }}>
               {copiado ? <Check className="size-4" aria-hidden /> : <Copy className="size-4" aria-hidden />}
               {copiado ? tl.codigoCopiado : tl.copiarCodigo}
             </button>
-            <p className="flex items-center justify-center gap-2 text-sm text-[#c3bad3]">
+            <p className="flex items-center justify-center gap-2 text-sm text-[#c4d3c5]">
               <Loader2 className="size-4 animate-spin" aria-hidden />
               {tl.esperandoPagamento}
             </p>
           </div>
         ) : (
-          <div className="space-y-3 rounded-2xl border border-[#c9a54e]/40 bg-[#1d1638] p-4 text-center" data-testid="area-mapa-liberar">
+          <div className="space-y-3 rounded-2xl border border-[#e7d9b8]/40 bg-[#134238] p-4 text-center" data-testid="area-mapa-liberar">
             <p className={`${SERIF} text-[20px] text-[#f6f0e4]`}>{tl.abrirTudo}</p>
-            <p className="text-sm text-[#cfc6de]">
+            <p className="text-sm text-[#d3ddd0]">
               {tl.abrirTudoTexto} · {inicial.preco}
             </p>
             {comCreditos ? (
               <>
-                <button type="button" disabled={enviando} onClick={() => void liberar(l, "creditos")} className={`${BOTAO} w-full`} style={{ background: cor, color: "#1b1433" }}>
+                <button type="button" disabled={enviando} onClick={() => void liberar(l, "creditos")} className={`${BOTAO} w-full`} style={{ background: cor, color: "#0f231e" }}>
                   {enviando ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <WalletCards className="size-4" aria-hidden />}
                   {tl.usarCreditos} · {inicial.creditos} {tl.creditos}
                 </button>
-                <p className="text-xs text-[#b7aecb]">
+                <p className="text-xs text-[#b9cbb9]">
                   {tl.seusCreditos}: {saldo}
                 </p>
               </>
@@ -247,7 +259,7 @@ export function LeituraDoMapa({
                 disabled={enviando}
                 onClick={() => void liberar(l, "pix")}
                 className={comCreditos ? contorno : `${BOTAO} w-full sm:flex-1`}
-                style={comCreditos ? undefined : { background: cor, color: "#1b1433" }}
+                style={comCreditos ? undefined : { background: cor, color: "#0f231e" }}
                 data-testid="area-mapa-pix-botao"
               >
                 <QrCode className="size-4" aria-hidden />
@@ -265,8 +277,8 @@ export function LeituraDoMapa({
   }
 
   return (
-    <section className="space-y-4 rounded-3xl bg-gradient-to-b from-[#1b1433] to-[#140f27] p-5 text-[#f6f0e4] shadow-xl" data-testid="area-mapa-leitura-bloco">
-      <p className={SOBRETITULO_NOTURNO}>✦ {tl.titulo}</p>
+    <section className="space-y-4 rounded-3xl bg-gradient-to-b from-[#0f231e] to-[#0d3229] p-5 text-[#f6f0e4] shadow-xl" data-testid="area-mapa-leitura-bloco">
+      <p className={SOBRETITULO_NOTURNO}>{tl.titulo}</p>
       {conteudo}
       {erro ? (
         <p role="alert" className="rounded-xl bg-[#3a1f2e] p-3 text-center text-sm text-[#ffd5dc]">

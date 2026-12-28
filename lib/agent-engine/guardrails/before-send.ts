@@ -68,6 +68,7 @@ import type { PromiseClassification } from './promise/semantic';
 import {
   bodyContainsDisclosure,
   countPriorAcceptedSends,
+  avisoDevidoAoContato,
   loadDisclosureTemplate,
   prependDisclosure,
 } from './disclosure/template';
@@ -161,7 +162,9 @@ export interface GateContext {
   /**
    * Disclosure "assistente virtual" (F4-05; blueprint 5.7) — carregado por ponteiro sob o
    * lock. `template` null = org não configurou disclosure (gate no-op). `isFirstOutbound`
-   * = não há envio `accepted` prévio a ESTE contato (send_ledger F2-06). `mode` (knob) decide o
+   * = o aviso é devido nesta mensagem: no escopo 'todos', não há envio `accepted` prévio a ESTE
+   * contato (send_ledger F2-06); no 'fora_do_brasil', o número é de fora e o texto do aviso não
+   * chegou a ele desde que entrou no ar (`avisoDevidoAoContato`). `mode` (knob) decide o
    * que fazer quando a 1ª mensagem sai sem disclosure: 'veto' (bloqueia + ensina) ou 'inject'
    * (o gate devolve `amendBody` com o disclosure prependado).
    */
@@ -673,6 +676,9 @@ export const disclosureGate: Gate = {
   evaluate: (ctx) => {
     const template = ctx.disclosure.template;
     if (template === null || !ctx.disclosure.isFirstOutbound) return { pass: true };
+    // Template aprovado da Meta não pode ser emendado: o aviso colado só sujaria o registro da
+    // mensagem com um texto que não saiu. Ele vai na próxima mensagem livre.
+    if (ctx.messagingWindow?.isTemplate === true) return { pass: true };
     if (bodyContainsDisclosure(ctx.body, template)) return { pass: true };
     if (ctx.disclosure.mode === 'inject') {
       return { pass: true, amendBody: prependDisclosure(ctx.body, template) };
@@ -1352,6 +1358,14 @@ async function enviarSobOLock(
       disclosure !== null || args.lgpd !== undefined
         ? (await countPriorAcceptedSends(client, args.tenantId, args.leadId)) === 0
         : false;
+    // O aviso pode ter escopo próprio (só número de fora, desde que entrou no ar); o "1º envio"
+    // da LGPD segue sendo o de sempre.
+    const avisoDevido =
+      disclosure === null
+        ? false
+        : disclosure.escopo === 'todos'
+          ? isFirstOutbound
+          : await avisoDevidoAoContato(client, args.tenantId, args.leadId, disclosure);
 
     const lastInboundAt = await readLastInboundAt(
       client,
@@ -1384,7 +1398,7 @@ async function enviarSobOLock(
       disclosure: {
         template: disclosure?.body ?? null,
         ...(disclosure?.versionId !== undefined ? { versionId: disclosure.versionId } : {}),
-        isFirstOutbound,
+        isFirstOutbound: avisoDevido,
         mode: args.disclosureMode ?? 'inject',
       },
       lgpd: args.lgpd !== undefined ? { ...args.lgpd, isFirstOutbound } : null,

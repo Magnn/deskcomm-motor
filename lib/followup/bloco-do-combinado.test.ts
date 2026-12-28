@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { blocoDoCombinado } from "./bloco-do-combinado";
+import { blocoDoCombinado, temDiaDePagarMarcado } from "./bloco-do-combinado";
 
 const AGORA = new Date("2026-10-08T15:00:00Z");
 const FUSO = "America/Sao_Paulo";
@@ -58,5 +58,19 @@ describe("blocoDoCombinado", () => {
 
   it("fuso desconhecido não derruba o turno", () => {
     expect(blocoDoCombinado(combinado, AGORA, "Fuso/Inexistente")).toContain("RETORNO COMBINADO");
+  });
+});
+
+describe("temDiaDePagarMarcado", () => {
+  const agora = new Date("2026-12-25T21:00:00Z");
+  const retorno = (motivo: string, quando = "2026-12-28T13:00:00Z") => ({ prometidoPara: quando, quando, promessa: null, motivo });
+
+  it("⭐ 25/12: quem escolheu segunda para a entrada tem dia marcado", () => {
+    expect(temDiaDePagarMarcado(retorno("Roseli escolheu segunda para fazer a entrada de R$ 65"), agora)).toBe(true);
+  });
+  it("retorno de carinho, data vencida ou nenhum retorno não contam", () => {
+    expect(temDiaDePagarMarcado(retorno("saber como ela está depois do Natal"), agora)).toBe(false);
+    expect(temDiaDePagarMarcado(retorno("mandar a chave do Pix", "2026-12-24T13:00:00Z"), agora)).toBe(false);
+    expect(temDiaDePagarMarcado(null, agora)).toBe(false);
   });
 });

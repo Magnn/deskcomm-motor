@@ -69,6 +69,12 @@ export interface Painel {
   circulo: { abriramPagamento: number; pagaram: number; perguntaram: number };
   /** Presentes e Ano Pessoal no período: quem comprou e quantos presentes já foram usados. */
   ofertas: { presentesComprados: number; presentesUsados: number; anoPessoalComprado: number };
+  /**
+   * O app no celular (0994), em pessoas: a tela mostrou como instalar, ela tocou, instalou (o navegador confirmou ou
+   * ela já abriu pelo ícone), abriu pelo ícone e ligou o aviso. No iPhone o navegador não confirma: lá, instalar = abrir
+   * pelo ícone.
+   */
+  aplicativo: { viram: number; tocaram: number; instalaram: number; peloIcone: number; aviso: number };
 }
 
 const ORDEM_DO_AVANCO: Record<string, number> = {
@@ -101,6 +107,7 @@ export function calcularPainel(
     visitasPorPessoa.set(e.contact_id, dias);
   }
   const voltaram = [...visitasPorPessoa.values()].filter((d) => d.size >= 2).length;
+  const peloIcone = new Set(eventos.filter((e) => e.tipo === "visitou" && e.ref === "app").map((e) => e.contact_id));
 
   // Atribuição: cada compra vai para o clique mais recente da mesma pessoa,
   // anterior a ela e dentro da janela — no serviço de mesmo nome, se houver.
@@ -199,6 +206,13 @@ export function calcularPainel(
       pagaram: pessoasCom("circulo_ativado").size,
       perguntaram: pessoasCom("pergunta_enviada").size,
     },
+    aplicativo: {
+      viram: pessoasCom("app_oferecido").size,
+      tocaram: pessoasCom("app_instalar_tocado").size,
+      instalaram: new Set([...pessoasCom("app_instalado"), ...peloIcone]).size,
+      peloIcone: peloIcone.size,
+      aviso: pessoasCom("aviso_ligado").size,
+    },
     ofertas: {
       presentesComprados: eventos.filter((e) => e.tipo === "presente_pago").length,
       presentesUsados: eventos.filter((e) => e.tipo === "presente_usado").length,
@@ -212,7 +226,7 @@ const MAX_LINHAS = 20_000;
 const PAGINA = 1000;
 
 /** Busca página a página até acabar ou chegar ao teto — o corte de 1.000 não pode virar número menor calado. */
-async function todas<T>(
+export async function todas<T>(
   pagina: (de: number, ate: number) => PromiseLike<{ data: unknown[] | null; error: { message: string } | null }>,
 ): Promise<{ linhas: T[]; truncado: boolean }> {
   const linhas: T[] = [];

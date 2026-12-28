@@ -69,6 +69,35 @@ describe("não consigo com essa chave (18/12/2026)", () => {
         chave,
         agora,
       ),
-    ).toBe(true);
+    ).toBe(false);
+  });
+});
+
+describe("repete a chave antes de trocar (21/12/2026)", () => {
+  const agora = new Date("2026-12-21T20:30:00Z");
+  const chave = "62917956000100";
+  const copiaECola = `00020126360014br.gov.bcb.pix0114${chave}520400005303986540567.005802BR`;
+  const m = (direction: string, body: string, hora: string) => ({ direction, body, sent_at: `2026-12-21T${hora}:00Z` });
+  // A conversa da Glaci, com as falas dela como vieram.
+  const glaci = [
+    m("outbound", chave, "12:31"),
+    m("inbound", "Olá. Vc tem outra chave Pix?", "19:57"),
+    m("inbound", "Essa não dá certo", "19:58"),
+    m("inbound", "Tá como chave não localizada", "19:58"),
+  ];
+
+  it.each(["Essa não dá certo", "Tá como chave não localizada", "Chave não localizada"])("pega: %s", (f) => expect(naoDeuComAChave(f)).toBe(true));
+
+  it("⭐ a primeira reclamação NÃO troca: a chave ainda não foi repetida", () => {
+    expect(chaveRecusadaNaConversa(glaci, chave, agora)).toBe(false);
+  });
+  it("⭐ repetiu a chave (copia e cola) e ela reclamou de novo → troca", () => {
+    expect(chaveRecusadaNaConversa([...glaci, m("outbound", copiaECola, "20:00"), m("inbound", "Chave não localizada", "20:02")], chave, agora)).toBe(true);
+  });
+  it("respondeu sem repetir a chave: a segunda reclamação ainda não troca", () => {
+    expect(chaveRecusadaNaConversa([...glaci, m("outbound", "Me diz o que aparece na tela", "20:00"), m("inbound", "Chave não localizada", "20:02")], chave, agora)).toBe(false);
+  });
+  it("banco alertou golpe: troca na hora, sem repetir", () => {
+    expect(chaveRecusadaNaConversa([m("outbound", chave, "12:31"), m("inbound", "deu alerta de golpe", "19:57")], chave, agora)).toBe(true);
   });
 });

@@ -17,7 +17,7 @@ import { PACING_DEFAULTS } from '../pacing/defaults';
 import { SPINNING_DEFAULTS } from '../spinning/defaults';
 import { loadRecentCopies, loadSpinningKnobs } from '../spinning/store';
 import { loadPromiseTable } from '../guardrails/promise/table';
-import { loadDisclosureTemplate, countPriorAcceptedSends } from '../guardrails/disclosure/template';
+import { loadDisclosureTemplate, countPriorAcceptedSends, avisoDevidoAoContato } from '../guardrails/disclosure/template';
 import { DEFAULT_CHANNEL_PROVIDER } from '@/lib/channels/capabilities';
 import { getToolByName } from '@/lib/mcp/tools';
 import type { Logger } from '../obs/logger';
@@ -78,6 +78,15 @@ export async function previewGateContext(
   const promise = await loadPromiseTable(db, org),
     disclosure = await loadDisclosureTemplate(db, org);
   const first = p.contactId ? (await countPriorAcceptedSends(db, org, p.contactId)) === 0 : true;
+  // Sem contato (cenário), o escopo 'fora_do_brasil' não tem DDI para ler: o aviso não é devido.
+  const avisoDevido =
+    disclosure === null
+      ? false
+      : disclosure.escopo === 'todos'
+        ? first
+        : p.contactId
+          ? await avisoDevidoAoContato(db, org, p.contactId, disclosure)
+          : false;
   let lastInbound: Date | null = null;
   if (p.contactId && channel) {
     const { rows } = await db.query<{ last_inbound_at: Date | null }>(
@@ -113,7 +122,7 @@ export async function previewGateContext(
     },
     promise: { table: promise?.table ?? null },
     semanticPromise: null,
-    disclosure: { template: disclosure?.body ?? null, isFirstOutbound: first, mode: 'inject' },
+    disclosure: { template: disclosure?.body ?? null, isFirstOutbound: avisoDevido, mode: 'inject' },
     lgpd: { ...p.context.lgpd, isFirstOutbound: first },
     casesEnabled: p.agent.casesEnabled,
     hasOpenCase:

@@ -169,8 +169,11 @@ async function handle(row: EventRow): Promise<HandlerResult> {
   let credencialDoEnvio = credencial.credencial;
   if (plataforma === "meta_ads") {
     // Fora de número oficial, a venda vai para o pixel do site (`destinoDaConversaoMeta`).
-    const destino = await destinoDaConversaoMeta(admin, row.organization_id, lead.contact_id as string, credencial.credencial, fetch, leitura.atribuicao.doSite);
+    const destino = await destinoDaConversaoMeta(admin, row.organization_id, lead.contact_id as string, credencial.credencial, fetch, leitura.atribuicao.doSite, leitura.atribuicao.adId);
     if (!destino.ok) {
+      if (destino.transitorio) {
+        return { consumer_key: CONSUMER_KEY, status: "retry", retry_at: new Date(Date.now() + ESPERA_PADRAO_MS).toISOString(), detail: destino.detalhe };
+      }
       await registra("skipped", destino.motivo, destino.detalhe);
       return ok("skipped", destino.motivo);
     }

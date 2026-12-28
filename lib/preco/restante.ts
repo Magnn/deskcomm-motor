@@ -76,6 +76,52 @@ export function restanteSemRetorno(
   return pago > 0 && falta > 0 ? falta : null;
 }
 
+/**
+ * Os degraus que a conversa chamou de ENTRADA, amarrados ao valor: "entrada de R$ 50", "R$ 50 (Entrada)", "entra com
+ * R$ 50" ou "restante de R$ 80" (lista − degrau). Esses deixam de fechar a venda. Medido em 19/12/2026 (Pedro): "uma
+ * entrada de R$ 50 … ficam R$ 80 de restante", e os R$ 50 caíam no degrau de R$ 50 — sem restante, as três noites saíram
+ * pela entrada. A menção solta ("dá pra começar com uma entrada e o restante depois") não tira degrau nenhum: em 30 dias,
+ * 6 de 25 conversas com degrau pago só tinham essa oferta genérica. Pura.
+ */
+export function degrausSemEntradaDita(
+  falas: ReadonlyArray<{ direction: string; body?: string | null }>,
+  listPriceCents: number,
+  degrausCents: readonly number[],
+): number[] {
+  const dela = falas.filter((f) => f.direction === "outbound").map((f) => f.body ?? "");
+  const valor = (cents: number) => `\\*?R\\$\\s?${cents / 100}(?:,00)?\\*?(?![\\d,])`;
+  return degrausCents.filter((d) => {
+    if (d % 100 !== 0 || (listPriceCents - d) % 100 !== 0 || d >= listPriceCents) return true;
+    const pago = valor(d);
+    const falta = valor(listPriceCents - d);
+    const dita = new RegExp(
+      `\\bentrada\\s+de\\s+${pago}|${pago}\\s*\\(\\s*entrada\\s*\\)|\\bentra\\s+com\\s+${pago}|\\brestante\\s+(?:de\\s+)?${falta}|${falta}\\s+de\\s+restante\\b|${falta}\\s*\\(\\s*restante\\s*\\)`,
+      "i",
+    );
+    return !dela.some((b) => dita.test(b));
+  });
+}
+
+/**
+ * A fala diz que o RESTANTE foi pago ("o seu pagamento do restante caiu aqui"). Medido em 20/12/2026 (Carmen): a entrada de
+ * R$ 65 registrada à mão foi lida como o restante de R$ 65, e a segunda noite e o fechamento saíram sem o restante. Pura.
+ */
+const RESTANTE_PAGO =
+  /\brestante\b[^.!?\n]{0,40}\b(?:caiu|chegou|entrou|compensou|foi pago|est[áa] pago|foi acertado|est[áa] acertado|quitad[oa]|confirmad[oa])\b|\b(?:caiu|chegou|entrou|recebi|confirmei)\b[^.!?\n]{0,30}\brestante\b/i;
+const RESTANTE_ESPERA = /\b(?:assim que|quando|se|ainda n[ãa]o|n[ãa]o|depois que|logo que)\b[^.!?\n]{0,40}\b(?:caiu|cair|chegou|chegar|entrou|entrar|pago|pagar|acertad[oa]|acertar|confirm)/i;
+
+export function anunciaRestantePago(corpo: string): boolean {
+  return corpo.split(/(?<=[.!?\n])/).some((frase) => !RESTANTE_ESPERA.test(frase) && RESTANTE_PAGO.test(frase));
+}
+
+export function recusaDoRestanteAnunciado(restanteCents: number): string {
+  return (
+    `Envio recusado: o restante de ${reais(restanteCents)} NÃO foi pago — o registro de pagamentos ainda mostra esse valor em aberto. ` +
+    `O pagamento que entrou foi a ENTRADA. NÃO diga que o restante caiu e NÃO passe a próxima noite nem o fechamento. ` +
+    `Se ela disse que pagou o restante, peça o comprovante para conferir.`
+  );
+}
+
 export function blocoDoRestante(restanteCents: number | null): string {
   if (restanteCents === null) return "";
   const r = reais(restanteCents);
@@ -88,4 +134,15 @@ export function blocoDoRestante(restanteCents: number | null): string {
     `NÃO envie link de pagamento do trabalho, NÃO fale do valor cheio e NÃO ofereça desconto.`,
     `Se ela disser que não pode pagar agora, acolha e combine outro dia, sem pressão.`,
   ].join("\n");
+}
+
+/**
+ * O valor do restante que a própria mensagem diz ("a cobrança do restante de *R$ 40*"). Medido em 21/12/2026 (Nicinha):
+ * a mensagem dizia restante de R$ 40 e levava o link do trabalho de R$ 130, que virou "Pra pagar no Pix (*R$ 130*)".
+ * Sem restante no registro, a trava do link do valor cheio não valia. Pura.
+ */
+export function restanteDitoNaMensagem(corpo: string): number | null {
+  const achado = /\brestante\s+(?:de\s+)?\*?R\$\s?(\d{1,3}(?:\.\d{3})*|\d+)(?:,(\d{2}))?/i.exec(corpo);
+  if (!achado) return null;
+  return Number(achado[1]!.replace(/\./g, "")) * 100 + Number(achado[2] ?? 0);
 }

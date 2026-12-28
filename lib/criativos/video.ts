@@ -38,6 +38,8 @@ export function cenasDoRoteiro(
 export const geradorDeVideoConfigurado = (): boolean => env.GERADOR_DE_VIDEO_URL.trim() !== "";
 
 export class VideoIndisponivel extends Error {}
+/** O produtor não tem o que foi pedido (404). */
+class NaoEncontrado extends VideoIndisponivel {}
 
 async function chamar<T>(caminho: string, corpo?: unknown): Promise<T> {
   const base = env.GERADOR_DE_VIDEO_URL.trim().replace(/\/+$/, "");
@@ -51,6 +53,7 @@ async function chamar<T>(caminho: string, corpo?: unknown): Promise<T> {
     signal: AbortSignal.timeout(20_000),
   });
   const j = (await r.json().catch(() => ({}))) as { erro?: string } & T;
+  if (r.status === 404) throw new NaoEncontrado(j.erro ?? "não encontrado");
   if (!r.ok) throw new VideoIndisponivel(j.erro ?? `O produtor de vídeo respondeu ${r.status}.`);
   return j;
 }
@@ -79,6 +82,45 @@ export async function lerVideo(producao: string): Promise<EstadoDoVideo> {
     falhou: j.etapa === "erro",
     etapa: j.status ?? j.etapa,
     erro: j.erro,
+    video: j.video ? `${base}${j.video}` : null,
+    capa: j.capa ? `${base}${j.capa}` : null,
+  };
+}
+
+/**
+ * O VÍDEO GRAVADO (fase 2 do Estúdio): o editor do produtor corta pausa, "ãh" e tomada errada e monta legenda, zoom e
+ * efeitos. O arquivo (até 300 MB) vai do navegador DIRETO ao produtor, com um bilhete de uso único: o proxy deste app
+ * só segura ~50 MB de corpo (`proxyClientMaxBodySize`). O id da edição nasce no bilhete, e é ele que fica guardado na
+ * organização — o navegador não diz qual edição é de quem.
+ */
+export async function pedirBilheteDoGravado(e: { nome: string; cta: string; proporcao: "9:16" | "4:5" | "1:1" }): Promise<{ producao: string; envio: string }> {
+  const j = await chamar<{ id: string; envio: string }>("/integracao/edicoes/bilhete", e);
+  const base = env.GERADOR_DE_VIDEO_URL.trim().replace(/\/+$/, "");
+  return { producao: j.id, envio: `${base}${j.envio}` };
+}
+
+export interface EstadoDaEdicao extends EstadoDoVideo {
+  plano: { original: number; duracao: number; cortado: number; tomadasRefeitas: number } | null;
+}
+
+/** `null` enquanto o arquivo não chegou ao produtor (o bilhete existe, a edição ainda não). */
+export async function lerEdicaoDoGravado(id: string): Promise<EstadoDaEdicao | null> {
+  let j;
+  try {
+    j = await chamar<{ etapa: string; erro: string | null; plano: EstadoDaEdicao["plano"]; video: string | null; capa: string | null }>(
+      `/integracao/edicoes/${encodeURIComponent(id)}`,
+    );
+  } catch (err) {
+    if (err instanceof NaoEncontrado) return null;
+    throw err;
+  }
+  const base = env.GERADOR_DE_VIDEO_URL.trim().replace(/\/+$/, "");
+  return {
+    pronto: j.etapa === "pronto" && j.video !== null,
+    falhou: j.etapa === "erro",
+    etapa: j.etapa,
+    erro: j.erro,
+    plano: j.plano,
     video: j.video ? `${base}${j.video}` : null,
     capa: j.capa ? `${base}${j.capa}` : null,
   };

@@ -14,6 +14,12 @@ describe("gatilhos do estúdio (18/12/2026)", () => {
     expect(nomeDoGatilho("inexistente")).toBe("inexistente");
   });
 
+  it("gancho de desejo não deixa a personagem fingir ser cliente nem prometer desfecho", () => {
+    const g = GATILHOS.find((x) => x.id === "gancho_de_desejo")!;
+    expect(g.limite).toMatch(/cliente real/);
+    expect(g.limite).toMatch(/garantido/);
+  });
+
   it("identidade avisa a regra da Meta de atributo pessoal", () => {
     expect(GATILHOS.find((g) => g.id === "identidade")!.limite).toMatch(/atributo pessoal/);
   });

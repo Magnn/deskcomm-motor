@@ -28,11 +28,18 @@ describe("lerAtribuicao", () => {
 
   it("clique de mensageria (ctwa) continua mandando, mesmo com fbclid junto", async () => {
     const r = await lerAtribuicao(
-      admin({ phone_number: "5511999990000", source_metadata: { ad_platform: "meta_ads", ad_source_id: "ctwa-1", fbclid: "x" } }),
+      admin({ phone_number: "5511999990000", source_metadata: { ad_platform: "meta_ads", ad_source_id: "ctwa-1", ad_id: "1202", fbclid: "x" } }),
       "org",
       "contato",
     );
-    expect(r).toMatchObject({ temAtribuicao: true, atribuicao: { cliqueDeOrigem: "ctwa-1", plataforma: "meta_ads" } });
+    expect(r).toMatchObject({ temAtribuicao: true, atribuicao: { cliqueDeOrigem: "ctwa-1", adId: "1202", plataforma: "meta_ads" } });
+  });
+
+  it("⭐ voltou por outro anúncio: a venda leva o clique e o anúncio MAIS RECENTES", async () => {
+    const primeiro = { ad_platform: "meta_ads", ad_source_id: "ctwa-velho", ad_id: "1" };
+    const ler = (ad_last: unknown) => lerAtribuicao(admin({ phone_number: "5511999990000", source_metadata: { ...primeiro, ad_last } }), "org", "contato");
+    expect(await ler({ ad_platform: "meta_ads", ad_source_id: "ctwa-novo", ad_id: "2" })).toMatchObject({ atribuicao: { cliqueDeOrigem: "ctwa-novo", adId: "2" } });
+    expect(await ler({ ad_platform: "meta_ads", ad_source_id: null, ad_id: "2" })).toMatchObject({ atribuicao: { cliqueDeOrigem: "ctwa-velho", adId: "1" } });
   });
 
   it("sem clique nenhum (contato orgânico): sem atribuição, como antes", async () => {

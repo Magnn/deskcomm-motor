@@ -38,25 +38,25 @@ export function BotaoEsquecer({ slug, oQue, rotulo, te, tx }: { slug: string; oQ
   if (estado === "pronto") return <p className={`${DETALHE} mt-2`} aria-live="polite">{te.pronto}</p>;
   if (estado === "parado") {
     return (
-      <button type="button" onClick={() => setEstado("confirmando")} className="mt-1 min-h-11 text-[13px] font-semibold text-[#e2c47a] underline underline-offset-4" data-testid={`area-esquecer-${oQue}`}>
+      <button type="button" onClick={() => setEstado("confirmando")} className="mt-1 min-h-11 text-[13px] font-semibold text-[#e7d9b8] underline underline-offset-4" data-testid={`area-esquecer-${oQue}`}>
         {rotulo}
       </button>
     );
   }
   return (
     <div className="mt-2 rounded-2xl bg-white/[0.04] p-3 ring-1 ring-[#f0b070]/40" role="group" aria-label={rotulo}>
-      <p className="text-[14px] text-[#efe7f7]">{te.certeza}</p>
+      <p className="text-[14px] text-[#f2eadb]">{te.certeza}</p>
       <div className="mt-2 flex gap-2">
         <button
           type="button"
           onClick={() => void esquecer()}
           disabled={estado === "enviando"}
-          className="min-h-11 rounded-full bg-[#f0b070] px-4 text-[14px] font-semibold text-[#1b1433] disabled:opacity-60"
+          className="min-h-11 rounded-full bg-[#f0b070] px-4 text-[14px] font-semibold text-[#0f231e] disabled:opacity-60"
           data-testid={`area-esquecer-${oQue}-sim`}
         >
           {te.sim}
         </button>
-        <button type="button" onClick={() => setEstado("parado")} disabled={estado === "enviando"} className="min-h-11 rounded-full px-4 text-[14px] text-[#c3bad3] ring-1 ring-white/15">
+        <button type="button" onClick={() => setEstado("parado")} disabled={estado === "enviando"} className="min-h-11 rounded-full px-4 text-[14px] text-[#c4d3c5] ring-1 ring-white/15">
           {te.cancelar}
         </button>
       </div>

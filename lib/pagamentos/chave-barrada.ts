@@ -51,25 +51,43 @@ export function chaveBarradaNaConversa(mensagens: readonly MensagemDoHistorico[]
  * repetia ou pulava para o cartão. Pura.
  */
 const NAO_DEU_COM_A_CHAVE =
-  /\b(tem|t[eé]m|teria|manda|me (passa|manda|envia)|n[aã]o tem)\b[^.!?\n]{0,15}\boutra chave|outra (chave|forma de pag|op[cç][aã]o de pag)|n[aã]o (consigo|consegui|t[oô] conseguindo|estou conseguindo)\b[^.!?\n]{0,30}\b(chave|pix)\b|chave\b[^.!?\n]{0,20}\bn[aã]o (aparece|encontrad|funciona|vai|aceita|existe|deu)|n[aã]o (aceita|aceitou|foi|vai|deu)\b[^.!?\n]{0,20}\b(essa|esta|a) chave|n[aã]o (est[aá] |t[aá] )?(dando certo|funcionando)\b[^.!?\n]{0,15}\b(essa|esta|a|com essa|com esta|com a) chave/i;
+  /\b(tem|t[eé]m|teria|manda|me (passa|manda|envia)|n[aã]o tem)\b[^.!?\n]{0,15}\boutra chave|outra (chave|forma de pag|op[cç][aã]o de pag)|n[aã]o (consigo|consegui|t[oô] conseguindo|estou conseguindo)\b[^.!?\n]{0,30}\b(chave|pix)\b|chave\b[^.!?\n]{0,20}\bn[aã]o (aparece|encontrad|localizad|funciona|vai|aceita|existe|deu)|\b(essa|esta)\b[^.!?\n]{0,10}\bn[aã]o (d[aá]|deu|vai|t[aá] dando|est[aá] dando) certo|n[aã]o (aceita|aceitou|foi|vai|deu)\b[^.!?\n]{0,20}\b(essa|esta|a) chave|n[aã]o (est[aá] |t[aá] )?(dando certo|funcionando)\b[^.!?\n]{0,15}\b(essa|esta|a|com essa|com esta|com a) chave/i;
 
 export function naoDeuComAChave(texto: string): boolean {
   return NAO_DEU_COM_A_CHAVE.test(umEspaco(texto));
 }
 
 /**
- * A chave (`chave`, como vai no balão) saiu e, depois dela, a pessoa disse que o banco barrou OU que não consegue pagar com
- * ela — nos últimos 7 dias. É a régua da troca para a chave reserva (e, sem reserva, para o provedor).
+ * A chave (`chave`, como vai no balão) foi RECUSADA nesta conversa, nos últimos 7 dias. É a régua da troca para a
+ * chave reserva (e, sem reserva, para o provedor).
+ *
+ * - O banco barrou ou alertou golpe depois de a chave sair → recusada na hora: repetir chave marcada como golpe não
+ *   adianta (13/12/2026).
+ * - "Não consigo com essa chave", "tem outra chave?" → só na SEGUNDA vez. A primeira marca; a agente repete a mesma
+ *   chave com o copia e cola (`pix-que-nao-colou.ts`); se a pessoa reclamar de novo DEPOIS dessa repetição, aí troca.
+ *   Decisão do dono em 21/12/2026: "ela repete o cnpj, e depois envia outra caso a cliente ainda não conseguiu".
+ *   Visto no mesmo dia: Glaci disse "tem outra chave? chave não localizada" e no turno seguinte já recebeu a chave do
+ *   celular (marcada como golpe desde 13/12); o problema era só que ela não sabia colar o código.
  */
 export function chaveRecusadaNaConversa(mensagens: readonly MensagemDoHistorico[], chave: string | null, agora: Date): boolean {
   if (!chave) return false;
   let chaveSaiu = false;
+  let reclamou = false;
+  let repetiu = false;
   for (const m of mensagens) {
     const t = m.sent_at ? Date.parse(m.sent_at) : Number.NaN;
     if (!Number.isNaN(t) && agora.getTime() - t > JANELA_MS) continue;
     const corpo = m.body ?? "";
-    if (m.direction === "outbound" && corpo.includes(chave)) chaveSaiu = true;
-    else if (chaveSaiu && m.direction === "inbound" && (bancoBarrouAChave(corpo) || naoDeuComAChave(corpo))) return true;
+    if (m.direction === "outbound" && corpo.includes(chave)) {
+      chaveSaiu = true;
+      if (reclamou) repetiu = true;
+    } else if (chaveSaiu && m.direction === "inbound") {
+      if (bancoBarrouAChave(corpo)) return true;
+      if (naoDeuComAChave(corpo)) {
+        if (repetiu) return true;
+        reclamou = true;
+      }
+    }
   }
   return false;
 }

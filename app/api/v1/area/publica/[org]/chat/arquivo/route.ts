@@ -28,7 +28,7 @@ export async function POST(req: NextRequest, { params }: Ctx): Promise<Response>
   const form = await req.formData().catch(() => null);
   const arquivo = form?.get("arquivo");
   if (!(arquivo instanceof Blob) || !tipoDoArquivo(arquivo.type) || arquivo.size > TETO_DO_ARQUIVO_BYTES) {
-    return ERRO(422, "arquivo_recusado", "Mande um áudio ou uma foto de até 16 MB.");
+    return ERRO(422, "arquivo_recusado", "Mande um áudio, uma foto ou um PDF de até 16 MB.");
   }
   const legenda = form?.get("legenda");
   const r = await receberDaArea(admin, {
@@ -46,7 +46,7 @@ export async function POST(req: NextRequest, { params }: Ctx): Promise<Response>
     return r.motivo === "sem_conversa"
       ? ERRO(409, "sem_conversa", "O chat ainda não está disponível. Tente de novo mais tarde.")
       : r.motivo === "arquivo_recusado"
-        ? ERRO(422, "arquivo_recusado", "Mande um áudio ou uma foto de até 16 MB.")
+        ? ERRO(422, "arquivo_recusado", "Mande um áudio, uma foto ou um PDF de até 16 MB.")
         : ERRO(500, "internal_error", "Não foi possível enviar agora. Tente de novo.");
   }
   await marcarChatVisto(admin, org.id, sessao.contactId, sessao.sessaoId);

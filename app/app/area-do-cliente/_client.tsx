@@ -25,10 +25,12 @@ import { apiClient } from "@/lib/api/client";
 import { copyToClipboard } from "@/lib/clipboard";
 import type { ConfigDaArea } from "@/lib/area-do-cliente/config";
 import { MAXIMO_DE_ETAPAS } from "@/lib/area-do-cliente/etapas";
+import type { Habito } from "@/lib/area-do-cliente/habito";
 import type { Painel } from "@/lib/area-do-cliente/metricas";
 import { Copy, PencilSimple, Plus, Trash, WhatsappLogo } from "@/lib/ui/icons";
 
 import { AbaDepoimentos } from "./_depoimentos";
+import { CartaoDoHabito } from "./_habito";
 import { JornadaNoApp } from "./_jornada";
 import { AbaQuizzes } from "./_quizzes";
 import { AbaSimpatias, useFilaDeSimpatias } from "./_simpatias";
@@ -180,7 +182,9 @@ function AbaPainel() {
   const q = useQuery({
     queryKey: ["area", "painel", dias],
     queryFn: () =>
-      apiClient.get<{ data: Painel & { dias: number; truncado: boolean; assinantesAtivos: number } }>(`/api/v1/area/painel?dias=${dias}`),
+      apiClient.get<{ data: Painel & { dias: number; truncado: boolean; assinantesAtivos: number; habito: Habito & { truncado: boolean } } }>(
+        `/api/v1/area/painel?dias=${dias}`,
+      ),
   });
   const p = q.data?.data;
   const rotulo: Record<string, string> = {
@@ -215,7 +219,7 @@ function AbaPainel() {
         <Card className="p-6 text-sm text-error-fg">{t("Erro ao carregar o painel.")}</Card>
       ) : (
         <>
-          {p.truncado ? (
+          {p.truncado || p.habito.truncado ? (
             <Card className="p-3 text-sm text-warning-fg">{t("Período grande demais: o painel leu só parte dos eventos. Escolha um período menor.")}</Card>
           ) : null}
           <div className="grid gap-4 lg:grid-cols-2">
@@ -276,8 +280,26 @@ function AbaPainel() {
                   <span className="tabular-nums">{p.engajamento.aniversarios}</span>
                 </li>
               </ul>
+              {/* O funil do app no celular (0994): no iPhone, sem instalar, não há aviso. */}
+              <h3 className="mt-4 border-t border-border pt-3 text-sm font-semibold">{t("O app no celular")}</h3>
+              <ul className="mt-2 space-y-1 text-sm" data-testid="area-app-no-celular">
+                {([
+                  [t("Viram como instalar"), p.aplicativo.viram],
+                  [t("Tocaram em instalar"), p.aplicativo.tocaram],
+                  [t("Instalaram"), p.aplicativo.instalaram],
+                  [t("Abriram pelo ícone"), p.aplicativo.peloIcone],
+                  [t("Ligaram o aviso"), p.aplicativo.aviso],
+                ] as const).map(([rotulo, n]) => (
+                  <li key={rotulo} className="flex justify-between">
+                    <span>{rotulo}</span>
+                    <span className="tabular-nums">{n}</span>
+                  </li>
+                ))}
+              </ul>
             </Card>
           </div>
+
+          <CartaoDoHabito habito={p.habito} />
 
           <Card className="p-4" data-testid="area-servicos-desempenho">
             <h2 className="font-semibold">{t("Serviços")}</h2>
@@ -864,7 +886,9 @@ function AbaConfig({ inicial, numeros }: { inicial: ConfigDaArea; numeros: Array
   const [dominio, setDominio] = useState(inicial.dominio ?? "");
   const [cor, setCor] = useState(inicial.cor ?? "");
   const [cartaDoDia, setCartaDoDia] = useState(inicial.carta_do_dia ?? false);
+  const [soAppQuandoCobrado, setSoAppQuandoCobrado] = useState(inicial.so_app_quando_cobrado ?? false);
   const [catalogoWhatsapp, setCatalogoWhatsapp] = useState(inicial.catalogo_whatsapp ?? true);
+  const [hojeRedesenhado, setHojeRedesenhado] = useState(inicial.hoje_redesenhado ?? false);
   const [circuloAtivo, setCirculoAtivo] = useState(inicial.circulo?.ativo ?? false);
   const [planoAtivo, setPlanoAtivo] = useState(inicial.plano_semanal?.ativo ?? false);
   const [planoNome, setPlanoNome] = useState(inicial.plano_semanal?.nome ?? "Plano da Semana");
@@ -930,7 +954,9 @@ function AbaConfig({ inicial, numeros }: { inicial: ConfigDaArea; numeros: Array
         ...inicial,
         ativo,
         carta_do_dia: cartaDoDia,
+        so_app_quando_cobrado: soAppQuandoCobrado,
         catalogo_whatsapp: catalogoWhatsapp,
+        hoje_redesenhado: hojeRedesenhado,
         presente: { ativo: presenteAtivo, preco_cents: centavos(presentePreco, 1700) },
         ano_pessoal: { ativo: anoAtivo, preco_cents: centavos(anoPreco, 4700) },
         simpatias: { ativo: simpatiasAtivas, preco_feita_cents: centavos(simpatiaPreco, 2700), so_assinantes: simpatiasSoAssinantes },
@@ -1064,10 +1090,28 @@ function AbaConfig({ inicial, numeros }: { inicial: ConfigDaArea; numeros: Array
       </div>
       <div className="flex items-center justify-between">
         <div>
+          <Label htmlFor="area-so-app-quando-cobrado">{t("Mensagem paga do WhatsApp vai para o app")}</Label>
+          <p className="text-xs text-muted-foreground">
+            {t("Quando o WhatsApp oficial passa a cobrar cada mensagem de um contato, a resposta fica no chat do app e pelo WhatsApp sai só um aviso por dia com o link dela.")}
+          </p>
+        </div>
+        <Switch id="area-so-app-quando-cobrado" checked={soAppQuandoCobrado} onCheckedChange={setSoAppQuandoCobrado} />
+      </div>
+      <div className="flex items-center justify-between">
+        <div>
           <Label htmlFor="area-catalogo-whatsapp">{t("Números de WhatsApp no Catálogo")}</Label>
           <p className="text-xs text-muted-foreground">{t("Mostra um cartão por número ativo, com o nome e a foto do perfil. Desligue se forem números da mesma guia.")}</p>
         </div>
         <Switch id="area-catalogo-whatsapp" checked={catalogoWhatsapp} onCheckedChange={setCatalogoWhatsapp} />
+      </div>
+      <div className="flex items-center justify-between">
+        <div>
+          <Label htmlFor="area-hoje-redesenhado">{t("Tela Hoje redesenhada")}</Label>
+          <p className="text-xs text-muted-foreground">
+            {t("Uma ação só na primeira tela, as três perguntas depois da primeira carta, o fim da visita com um laço para amanhã, os sinais mais marcados primeiro e, com o Círculo ligado, a oferta do Círculo depois da carta para quem comprou nos últimos 30 dias.")}
+          </p>
+        </div>
+        <Switch id="area-hoje-redesenhado" checked={hojeRedesenhado} onCheckedChange={setHojeRedesenhado} />
       </div>
       {catalogoWhatsapp && numeros.length > 0 ? (
         <div className="space-y-3 rounded-md border border-border p-3" data-testid="area-perfis-das-guias">

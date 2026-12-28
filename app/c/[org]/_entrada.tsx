@@ -17,6 +17,7 @@ import { Sparkles } from "@/components/area/icones";
 
 import type { CeuDoNascimento } from "@/lib/area-do-cliente/ceu";
 import { FOCOS, type Foco } from "@/lib/area-do-cliente/perfil";
+import { EVENTO_CARTA_LIDA } from "@/lib/area-do-cliente/ritual";
 
 import { postarJson } from "./_circulo";
 import { type TextosDaArea } from "./_client";
@@ -107,16 +108,16 @@ export function EntradaDaArea({
     etapa === "foco" || etapa === "peso" || etapa === "nascimento" ? (
       <div className="flex items-center justify-between">
         <p className={SOBRETITULO_NOTURNO}>{te.passo.replace("{n}", String(numero)).replace("{total}", String(total))}</p>
-        <button type="button" onClick={pularTudo} className="text-sm text-[#b7aecb] underline underline-offset-4" data-testid="entrada-pular">
+        <button type="button" onClick={pularTudo} className="text-sm text-[#b9cbb9] underline underline-offset-4" data-testid="entrada-pular">
           {te.pular}
         </button>
       </div>
     ) : null;
 
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto bg-[#140f26] text-[#f6f0e4]" role="dialog" aria-modal="true" data-testid="entrada-da-area">
+    <div className="fixed inset-0 z-50 overflow-y-auto bg-[#0d3229] text-[#f6f0e4]" role="dialog" aria-modal="true" data-testid="entrada-da-area">
       <style>{ANIMACAO}</style>
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(201,165,78,0.18),transparent_60%)]" />
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(231,217,184,0.18),transparent_60%)]" />
       <div className="relative mx-auto flex min-h-full max-w-md flex-col justify-center px-6 py-10">
         {cabecalho}
 
@@ -135,10 +136,10 @@ export function EntradaDaArea({
                     setFoco(f);
                     setEtapa("peso");
                   }}
-                  className="flex flex-col items-start gap-1 rounded-2xl border border-[#c9a54e]/35 bg-white/[0.05] p-4 text-left transition hover:border-[#e2c47a] hover:bg-white/10 active:scale-[0.98]"
+                  className="flex flex-col items-start gap-1 rounded-2xl border border-[#e7d9b8]/35 bg-white/[0.05] p-4 text-left transition hover:border-[#e7d9b8] hover:bg-white/10 active:scale-[0.98]"
                   data-testid={`entrada-foco-${f}`}
                 >
-                  <span className="text-xl text-[#e2c47a]" aria-hidden>
+                  <span className="text-xl text-[#e7d9b8]" aria-hidden>
                     {te.focos[f].simbolo}
                   </span>
                   <span className="text-[15px] font-semibold leading-snug">{te.focos[f].nome}</span>
@@ -151,7 +152,7 @@ export function EntradaDaArea({
         {etapa === "peso" ? (
           <div key="peso" className="entrada-surge mt-6">
             <h2 className={`${SERIF} text-[30px] leading-tight`}>{te.perguntaDoPeso}</h2>
-            <p className="mt-2 text-sm text-[#b7aecb]">{te.dicaDoPeso}</p>
+            <p className="mt-2 text-sm text-[#b9cbb9]">{te.dicaDoPeso}</p>
             <textarea
               value={peso}
               onChange={(e) => setPeso(e.target.value.slice(0, 300))}
@@ -162,7 +163,7 @@ export function EntradaDaArea({
             <button
               type="button"
               onClick={() => (jaSabeONascimento ? concluir(null) : setEtapa("nascimento"))}
-              className="mt-4 inline-flex h-12 w-full items-center justify-center rounded-full bg-[#c9a54e] text-[15px] font-semibold text-[#1b1433]"
+              className="mt-4 inline-flex h-12 w-full items-center justify-center rounded-full bg-[#e7d9b8] text-[15px] font-semibold text-[#0f231e]"
               data-testid="entrada-continuar"
             >
               {te.continuar}
@@ -173,7 +174,7 @@ export function EntradaDaArea({
         {etapa === "nascimento" ? (
           <div key="nascimento" className="entrada-surge mt-6">
             <h2 className={`${SERIF} text-[30px] leading-tight`}>{te.perguntaDoNascimento}</h2>
-            <p className="mt-2 text-sm text-[#b7aecb]">{te.dicaDoNascimento}</p>
+            <p className="mt-2 text-sm text-[#b9cbb9]">{te.dicaDoNascimento}</p>
             <input
               type="date"
               value={nascimento}
@@ -185,7 +186,7 @@ export function EntradaDaArea({
             <button
               type="button"
               onClick={() => concluir(nascimento || null)}
-              className="mt-4 inline-flex h-12 w-full items-center justify-center rounded-full bg-[#c9a54e] text-[15px] font-semibold text-[#1b1433]"
+              className="mt-4 inline-flex h-12 w-full items-center justify-center rounded-full bg-[#e7d9b8] text-[15px] font-semibold text-[#0f231e]"
               data-testid="entrada-concluir"
             >
               {te.continuar}
@@ -195,30 +196,30 @@ export function EntradaDaArea({
 
         {etapa === "preparando" ? (
           <div className="entrada-surge flex flex-col items-center gap-5 text-center" aria-live="polite">
-            <Sparkles className="entrada-gira size-10 text-[#e2c47a]" aria-hidden />
+            <Sparkles className="entrada-gira size-10 text-[#e7d9b8]" aria-hidden />
             <p className={`${SERIF} text-[24px]`}>{te.preparando}</p>
           </div>
         ) : null}
 
         {etapa === "pronta" ? (
           <div className="entrada-surge flex flex-col items-center gap-4 text-center" data-testid="entrada-pronta">
-            <Sparkles className="size-9 text-[#e2c47a]" aria-hidden />
+            <Sparkles className="size-9 text-[#e7d9b8]" aria-hidden />
             <h2 className={`${SERIF} text-[30px] leading-tight`}>{te.pronta}</h2>
             {ceu ? (
-              <p className="rounded-full border border-[#c9a54e]/40 bg-white/[0.06] px-4 py-2 text-[15px]">
+              <p className="rounded-full border border-[#e7d9b8]/40 bg-white/[0.06] px-4 py-2 text-[15px]">
                 ☉ {te.solEm} {ceu.sol} · ☾ {te.luaEm} {ceu.lua}
                 {ceu.luaOutra ? ` ${te.ou} ${ceu.luaOutra}` : ""}
               </p>
             ) : null}
             {foco ? (
-              <p className="text-[15px] text-[#d9d0e6]">
+              <p className="text-[15px] text-[#d9e2d6]">
                 {te.paraCuidarDe} {te.focos[foco].tema}.
               </p>
             ) : null}
             <button
               type="button"
               onClick={entrar}
-              className="mt-3 inline-flex h-12 items-center justify-center rounded-full bg-[#c9a54e] px-8 text-[15px] font-semibold text-[#1b1433]"
+              className="mt-3 inline-flex h-12 items-center justify-center rounded-full bg-[#e7d9b8] px-8 text-[15px] font-semibold text-[#0f231e]"
               data-testid="entrada-entrar"
             >
               {te.entrar}
@@ -234,4 +235,19 @@ export function EntradaDaArea({
       </div>
     </div>
   );
+}
+
+/**
+ * HOJE REDESENHADO (item 10 do estudo de 22/12/2026): as três perguntas depois da primeira carta, como continuação, e não
+ * antes de qualquer valor ("mais um cadastro"). Aparece quando ela segue da carta ("Continuar", `EVENTO_CARTA_LIDA`);
+ * quem não segue vê as perguntas na próxima visita, com a carta já revelada.
+ */
+export function EntradaDepoisDaCarta({ children }: { children: React.ReactNode }) {
+  const [lida, setLida] = React.useState(false);
+  React.useEffect(() => {
+    const aoLer = () => setLida(true);
+    window.addEventListener(EVENTO_CARTA_LIDA, aoLer);
+    return () => window.removeEventListener(EVENTO_CARTA_LIDA, aoLer);
+  }, []);
+  return lida ? children : null;
 }

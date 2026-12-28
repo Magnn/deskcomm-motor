@@ -373,6 +373,14 @@ const PROVA_PROPRIA: readonly Excecao[] = [
       "no turno do contato.",
   },
   {
+    tabela: "contas_de_publicacao",
+    razao:
+      "tests/invariants/credencial-de-anuncios-e-server-side.test.ts — mesmo " +
+      "`describe.each` das server-side (0995): privilégio NENHUM para anon e " +
+      "authenticated, RLS ligada, zero policies. Guarda o token cifrado do " +
+      "Pinterest; a tela do calendário lê pela API, filtrando a organização.",
+  },
+  {
     tabela: "conversation_milestones",
     razao:
       "tests/invariants/credencial-de-anuncios-e-server-side.test.ts — mesmo " +

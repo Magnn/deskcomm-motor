@@ -88,6 +88,9 @@ CRONS="
 # O PLACAR DA SEMANA. Segunda, 11:13 UTC (08:13 no Brasil): os mesmos numeros toda semana contra a media das
 # 4 anteriores, por e-mail, WhatsApp da equipe e Central. Um por semana.
 13 11 * * 1|120|api/v1/cron/placar-semanal
+# OS NUMEROS DOS POSTS. Todo dia, 09:37 UTC (06:37 no Brasil): visualizacoes, salvos e tempo assistido dos posts do
+# Instagram conectado; na segunda, a licao da semana vira aviso na Central. Vazio para quem nao conectou.
+37 9 * * *|300|api/v1/cron/numeros-dos-posts
 # O PILOTO DE TRAFEGO (modo sombra). De hora em hora: puxa as mudancas da conta de anuncios para a
 # linha do tempo e, uma vez por dia a partir das 7 h locais, abre a ficha viva com o que o piloto
 # faria. Barato para quem nao ligou: uma consulta vazia.
