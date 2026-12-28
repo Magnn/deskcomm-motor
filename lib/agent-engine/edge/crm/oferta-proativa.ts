@@ -22,7 +22,7 @@
  * bloqueio), quem recebeu QUALQUER retorno automático e não falou desde então (um por silêncio, compromisso
  * com a Meta de 07/12/2026), e quem recebeu oferta há menos de
  * `horas_entre_ofertas` (0 = sem esse relógio). Depois de um não, de "sem dinheiro" ou de uma compra nas últimas 24 h,
- * só as ofertas com `depois_da_resposta_a` (`escolherOferta`).
+ * só as ofertas com `depois_da_resposta_a` (`escolherOferta`); quem disse HOJE que está sem dinheiro não recebe nenhuma.
  */
 import type pg from 'pg';
 
@@ -307,7 +307,7 @@ export async function oferecerAQuemCabe(
     for (const c of rows) {
       const automaticas = automaticasDaCandidata(c, pricing, catalogo, produtosComFluxo, cfg, agora, meta);
       const pessoa = pessoaDaCandidata(c);
-      const escolha = escolherOferta(pessoa, cfg, agora, automaticas, meta, alavanca);
+      const escolha = escolherOferta(pessoa, cfg, agora, automaticas, meta, alavanca, ag.timezone);
       if (escolha.oferta === null) continue;
       const idDaOferta = escolha.oferta.id;
       const jaOuviu = pessoa.ofertasFeitas.some((f) => f.id === idDaOferta);
@@ -408,7 +408,7 @@ export async function sugestaoDeOfertaParaContato(
   ]);
   const automaticas = automaticasDaCandidata(c, pricing, catalogo, produtosComFluxo, cfg, agora, meta);
   const pessoa = pessoaDaCandidata(c);
-  const escolha = escolherOferta(pessoa, cfg, agora, automaticas, meta, { receita: ritmoDoMes === 'atrasada', desempenho });
+  const escolha = escolherOferta(pessoa, cfg, agora, automaticas, meta, { receita: ritmoDoMes === 'atrasada', desempenho }, ag.timezone);
   if (escolha.oferta === null) return { produto: null, porque: escolha.porque };
   const produto = produtoDaOferta(escolha.oferta);
   const preco = pricing?.extras?.find((e) => normalizar(e.name) === normalizar(produto))?.price_cents ?? null;
