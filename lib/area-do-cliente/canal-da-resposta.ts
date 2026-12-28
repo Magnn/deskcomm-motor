@@ -46,6 +46,7 @@ import { cobradoPorMensagem } from "@/lib/agent-engine/agent/economia-de-mensage
 import { capabilitiesOf } from "@/lib/channels/capabilities";
 import { nomeDoContato } from "@/lib/contacts/rotulo-do-contato";
 import type { ChannelProvider } from "@/lib/channels/types";
+import { ehRiscoDeVida } from "@/lib/escalacao/alerta-de-risco";
 
 import { lerConfigDaArea } from "./config";
 import { MARCA_DA_ENTREGA_DO_TRABALHO, MARCA_DO_AVISO, ORIGEM_DA_AREA } from "./marcas";
@@ -93,10 +94,34 @@ export async function vaiProAppPorSerCobrada(db: SupabaseClient, organizationId:
     const { data: org } = await db.from("organizations").select("slug, settings").eq("id", organizationId).maybeSingle();
     const config = lerConfigDaArea((org as { settings?: unknown } | null)?.settings);
     if (!(org as { slug?: string } | null)?.slug || !config.ativo || !config.so_app_quando_cobrado) return false;
-    return await conversaCobrada(db, organizationId, conversationId);
+    if (!(await conversaCobrada(db, organizationId, conversationId))) return false;
+    return !(await emRiscoDeVida(db, organizationId, conversationId));
   } catch {
     return false;
   }
+}
+
+/**
+ * RISCO DE VIDA NÃO ESPERA O APP (28/12/2026, pedido do dono): quem falou em tirar a própria vida nas últimas 72 h, ou
+ * a quem a guia passou o CVV, recebe pelo canal, mesmo pago. Medido em 7 dias: 8 pessoas tiveram o 188 guardado só no
+ * app, e nenhuma tinha dito uma frase que `ehRiscoDeVida` reconhece — quem percebeu foi a guia.
+ */
+const PASSA_O_CVV = /\bcvv\b|(?<![\d.,])188(?![\d.,]*\d)/i;
+
+async function emRiscoDeVida(db: SupabaseClient, organizationId: string, conversationId: string): Promise<boolean> {
+  const { data, error } = await db
+    .from("messages")
+    .select("direction, body, media_derived_text")
+    .eq("organization_id", organizationId)
+    .eq("conversation_id", conversationId)
+    .gte("created_at", new Date(Date.now() - 72 * 3_600_000).toISOString())
+    .order("created_at", { ascending: false })
+    .limit(200);
+  // Sem saber, sai pelo canal: uma mensagem paga custa menos que um pedido de socorro sem resposta à vista.
+  if (error) return true;
+  return ((data ?? []) as { direction?: string; body?: string | null; media_derived_text?: string | null }[]).some((m) =>
+    m.direction === "outbound" ? PASSA_O_CVV.test(m.body ?? "") : ehRiscoDeVida(m.body || m.media_derived_text),
+  );
 }
 
 /** Mensagens pelo canal, depois do último aviso e sem abrir o app, que mostram que ela não achou o caminho. */
@@ -228,12 +253,13 @@ async function contatoSemCanal(db: SupabaseClient, organizationId: string, conta
 /** Lê a última entrada da conversa e decide. Na dúvida (erro de leitura), sai pelo canal — como sempre foi. */
 export async function respostaVaiParaAArea(
   db: SupabaseClient,
-  args: { organizationId: string; conversationId: string; contactId?: string; metadata?: Record<string, unknown> | null },
+  args: { organizationId: string; conversationId: string; contactId?: string; metadata?: Record<string, unknown> | null; body?: string | null },
 ): Promise<boolean> {
   // Quem só existe no app recebe no app, até o que pediu o canal: pelo canal não há para onde mandar.
   if (args.contactId && (await contatoSemCanal(db, args.organizationId, args.contactId))) return true;
   if (args.metadata?.[MARCA_DO_AVISO] === true || args.metadata?.entrega === "canal") return false;
-  if (await vaiProAppPorSerCobrada(db, args.organizationId, args.conversationId)) return true;
+  // Esta mensagem passa o CVV: não pode ficar guardada esperando ela abrir o app.
+  if (!PASSA_O_CVV.test(args.body ?? "") && (await vaiProAppPorSerCobrada(db, args.organizationId, args.conversationId))) return true;
   if (args.metadata?.[MARCA_DA_ENTREGA_DO_TRABALHO] === true && args.contactId) {
     try {
       const { data } = await db

@@ -12,10 +12,11 @@ import {
   respostaVaiParaAArea,
   textoDoAvisoDeSaida,
 } from "@/lib/area-do-cliente/canal-da-resposta";
+import { ehRiscoDeVida } from "@/lib/escalacao/alerta-de-risco";
 import { MARCA_DO_AVISO } from "@/lib/area-do-cliente/marcas";
 
 /** Banco de mentira: cada tabela devolve as linhas dadas; a consulta encadeada é ignorada, só o resultado importa. */
-function banco(t: { settings: unknown; ultimaMarca: string | null; ultimaEntrada?: Record<string, unknown> | null; contato?: Record<string, unknown> | null }): SupabaseClient {
+function banco(t: { settings: unknown; ultimaMarca: string | null; ultimaEntrada?: Record<string, unknown> | null; contato?: Record<string, unknown> | null; fala?: string; direcao?: string }): SupabaseClient {
   const consulta = (tabela: string) => {
     let soCobranca = false;
     const q: Record<string, unknown> = {};
@@ -23,7 +24,7 @@ function banco(t: { settings: unknown; ultimaMarca: string | null; ultimaEntrada
       if (tabela === "organizations") return { data: { slug: "mm", settings: t.settings }, error: null };
       if (tabela === "contacts") return { data: t.contato === undefined ? { phone_number: "5511999990000", wa_identity: null, wa_lid: null } : t.contato, error: null };
       if (tabela === "messages" && soCobranca) return { data: t.ultimaMarca ? [{ billing_type: t.ultimaMarca }] : [], error: null };
-      if (tabela === "messages") return { data: t.ultimaEntrada ? [{ metadata: t.ultimaEntrada }] : [], error: null };
+      if (tabela === "messages") return { data: t.ultimaEntrada || t.fala ? [{ metadata: t.ultimaEntrada ?? null, body: t.fala ?? null, direction: t.direcao ?? "inbound" }] : [], error: null };
       return { data: [], error: null };
     };
     for (const m of ["select", "eq", "is", "order", "limit", "gte"]) q[m] = () => q;
@@ -41,6 +42,13 @@ function banco(t: { settings: unknown; ultimaMarca: string | null; ultimaEntrada
 const LIGADO = { area: { ativo: true, so_app_quando_cobrado: true } };
 const args = { organizationId: "o", conversationId: "c", contactId: "k" };
 
+describe("ehRiscoDeVida", () => {
+  it("\"queria morrer\" conta; \"queria morrer de rir\" não", () => {
+    expect(ehRiscoDeVida("Ontem eu falei pra ele que queria morrer")).toBe(true);
+    expect(ehRiscoDeVida("eu queria morrer de rir")).toBe(false);
+  });
+});
+
 describe("respostaVaiParaAArea com o canal cobrando", () => {
   const antes = process.env.NEXT_PUBLIC_APP_URL;
   beforeEach(() => {
@@ -52,6 +60,16 @@ describe("respostaVaiParaAArea com o canal cobrando", () => {
 
   it("último envio cobrado e a chave ligada: a resposta fica no app, mesmo ela tendo escrito pelo WhatsApp", async () => {
     expect(await respostaVaiParaAArea(banco({ settings: LIGADO, ultimaMarca: "regular" }), args)).toBe(true);
+  });
+  it("falou em tirar a própria vida: a resposta sai pelo WhatsApp, mesmo cobrada (28/12/2026)", async () => {
+    expect(await respostaVaiParaAArea(banco({ settings: LIGADO, ultimaMarca: "regular", fala: "eu quero morrer" }), args)).toBe(false);
+    expect(await respostaVaiParaAArea(banco({ settings: LIGADO, ultimaMarca: "regular", fala: "ele sumiu de novo" }), args)).toBe(true);
+  });
+  it("a guia passou o CVV, agora ou há pouco: sai pelo WhatsApp (28/12/2026)", async () => {
+    const cobrada = { settings: LIGADO, ultimaMarca: "regular" };
+    expect(await respostaVaiParaAArea(banco(cobrada), { ...args, body: "Se apertar, liga no 188, de graça." })).toBe(false);
+    expect(await respostaVaiParaAArea(banco({ ...cobrada, fala: "chama o *CVV 188* agora", direcao: "outbound" }), args)).toBe(false);
+    expect(await respostaVaiParaAArea(banco({ ...cobrada, fala: "o valor é R$ 1.188", direcao: "outbound" }), { ...args, body: "Oi, meu bem" })).toBe(true);
   });
   it("janela grátis (anúncio) ou provedor calado: segue pelo WhatsApp", async () => {
     expect(await respostaVaiParaAArea(banco({ settings: LIGADO, ultimaMarca: "free_entry_point" }), args)).toBe(false);
