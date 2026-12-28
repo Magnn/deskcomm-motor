@@ -103,7 +103,7 @@ describe("o único relógio: um tempo depois do não ou do sem dinheiro", () => 
 
   it("sem dinheiro há pouco: espera; passada a pausa, volta a oferecer, com o passo menor", () => {
     expect(escolherOferta(comFala("to sem dinheiro agora", 2), so, AGORA)).toEqual({ oferta: null, porque: "em_pausa" });
-    const depois = escolherOferta(comFala("to sem dinheiro agora", 13), so, AGORA);
+    const depois = escolherOferta(comFala("to sem dinheiro agora", 16), so, AGORA); // ontem: o dia do aperto segura inteiro
     expect(depois.oferta?.id).toBe("barata");
     expect(depois.oferta && depois.passoMenor).toBe(true);
   });
@@ -137,4 +137,42 @@ describe("sem dinheiro com palavra no meio (27/11/2026)", async () => {
   it.each(["não tenho dúvida", "não tenho cartão"])("não confunde: %s", (f) => {
     expect(ehSemDinheiro(f)).toBe(false);
   });
+});
+
+describe("sem dinheiro hoje: nenhuma oferta por conta própria até amanhã (28/12/2026)", () => {
+  const MANAUS = "America/Manaus";
+  const agora = new Date("2026-12-28T20:18:00Z"); // 16h18 em Manaus
+  const mapa = { ...cfg, pausa_apos_recusa_horas: 6, ofertas: [{ ...cfg.ofertas[0]!, id: "mapa_do_ano", na_frente: true, depois_da_resposta_a: "R\\$ ?\\d" }] };
+  const escolhe = (texto: string, em: string) =>
+    escolherOferta(
+      {
+        ...pessoa(),
+        falas: [texto],
+        falasDatadas: [{ texto, em: new Date(em) }],
+        saidas: [{ texto: "Fica em R$ 130", em: new Date("2026-12-20T12:00:00Z") }],
+      },
+      mapa, agora, [], null, null, MANAUS,
+    );
+
+  it.each([
+    "Estou sem trabalhar",
+    "Quero não tô sem trabalho",
+    "Ultimamente não tem dinheiro pra nada",
+    "no momento eu não tô tendo o dinheiro, entendeu?",
+    "Pode deixar estou sem um real",
+    "Não tenho condições no momento",
+    "Eu não recebi meu salário ainda",
+    "sem condições agora, tô sem faxina ainda",
+  ])("segura até a oferta que sai depois da resposta: %s", (f) => {
+    expect(escolhe(f, "2026-12-28T13:08:00Z")).toEqual({ oferta: null, porque: "em_pausa" });
+  });
+
+  it("disse ontem à noite em Manaus (já hoje em UTC): a oferta volta a sair", () => {
+    expect(escolhe("Estou sem trabalhar", "2026-12-28T02:00:00Z").oferta?.id).toBe("mapa_do_ano");
+  });
+
+  it.each(["A questão não é o dinheiro", "Muito bom esse trabalho", "não recebi a resposta", "não quero mais"])(
+    "não segura quem não falou de aperto: %s",
+    (f) => expect(escolhe(f, "2026-12-28T13:08:00Z").oferta?.id).toBe("mapa_do_ano"),
+  );
 });
