@@ -46,6 +46,7 @@ import { cobradoPorMensagem } from "@/lib/agent-engine/agent/economia-de-mensage
 import { capabilitiesOf } from "@/lib/channels/capabilities";
 import { nomeDoContato } from "@/lib/contacts/rotulo-do-contato";
 import type { ChannelProvider } from "@/lib/channels/types";
+import { ehRiscoDeVida } from "@/lib/escalacao/alerta-de-risco";
 
 import { lerConfigDaArea } from "./config";
 import { MARCA_DA_ENTREGA_DO_TRABALHO, MARCA_DO_AVISO, ORIGEM_DA_AREA } from "./marcas";
@@ -87,16 +88,40 @@ export async function conversaCobrada(db: SupabaseClient, organizationId: string
  * com o que o aviso precisa para sair (área ligada, endereço público): sem aviso, a resposta guardada no app
  * seria silêncio para ela — aí segue pelo canal, paga. Nunca lança.
  */
-async function vaiProAppPorSerCobrada(db: SupabaseClient, organizationId: string, conversationId: string): Promise<boolean> {
+export async function vaiProAppPorSerCobrada(db: SupabaseClient, organizationId: string, conversationId: string): Promise<boolean> {
   try {
     if (!/^https:\/\//.test((process.env.NEXT_PUBLIC_APP_URL ?? "").trim())) return false;
     const { data: org } = await db.from("organizations").select("slug, settings").eq("id", organizationId).maybeSingle();
     const config = lerConfigDaArea((org as { settings?: unknown } | null)?.settings);
     if (!(org as { slug?: string } | null)?.slug || !config.ativo || !config.so_app_quando_cobrado) return false;
-    return await conversaCobrada(db, organizationId, conversationId);
+    if (!(await conversaCobrada(db, organizationId, conversationId))) return false;
+    return !(await emRiscoDeVida(db, organizationId, conversationId));
   } catch {
     return false;
   }
+}
+
+/**
+ * RISCO DE VIDA NÃO ESPERA O APP (28/12/2026, pedido do dono): quem falou em tirar a própria vida nas últimas 72 h, ou
+ * a quem a guia passou o CVV, recebe pelo canal, mesmo pago. Medido em 7 dias: 8 pessoas tiveram o 188 guardado só no
+ * app, e nenhuma tinha dito uma frase que `ehRiscoDeVida` reconhece — quem percebeu foi a guia.
+ */
+const PASSA_O_CVV = /\bcvv\b|(?<![\d.,])188(?![\d.,]*\d)/i;
+
+async function emRiscoDeVida(db: SupabaseClient, organizationId: string, conversationId: string): Promise<boolean> {
+  const { data, error } = await db
+    .from("messages")
+    .select("direction, body, media_derived_text")
+    .eq("organization_id", organizationId)
+    .eq("conversation_id", conversationId)
+    .gte("created_at", new Date(Date.now() - 72 * 3_600_000).toISOString())
+    .order("created_at", { ascending: false })
+    .limit(200);
+  // Sem saber, sai pelo canal: uma mensagem paga custa menos que um pedido de socorro sem resposta à vista.
+  if (error) return true;
+  return ((data ?? []) as { direction?: string; body?: string | null; media_derived_text?: string | null }[]).some((m) =>
+    m.direction === "outbound" ? PASSA_O_CVV.test(m.body ?? "") : ehRiscoDeVida(m.body || m.media_derived_text),
+  );
 }
 
 /** Mensagens pelo canal, depois do último aviso e sem abrir o app, que mostram que ela não achou o caminho. */
@@ -125,10 +150,20 @@ export function travouNaMudanca(s: { vistoEm: string | null; avisadoEm: string |
   return !abriuDepois && s.textosPeloCanal.length >= MENSAGENS_PARA_TRAVAR;
 }
 
+/**
+ * INSISTIR NO APP (28/12/2026, pedido do dono): na conversa cobrada, cada vez que ela escreve pelo canal sem ter aberto o
+ * app desde o último aviso, o aviso sai de novo, até o teto do dia. Medido em 6 dias: abriram o app 23 de 25 pessoas com
+ * 3 avisos ou mais e 11 de 21 com menos. Puro.
+ */
+export function deveInsistir(s: { vistoEm: string | null; avisadoEm: string | null; mensagensPeloCanal: number; avisosNas24h: number }): boolean {
+  if (!s.avisadoEm || s.avisosNas24h >= MAX_AVISOS_EM_24H || s.mensagensPeloCanal === 0) return false;
+  return s.vistoEm === null || new Date(s.vistoEm).getTime() <= new Date(s.avisadoEm).getTime();
+}
+
 /** O aviso de quem travou: mais simples que o de saída, com o link que entra sem senha. Na voz da guia. Puro. */
 export function textoDoAvisoDeQuemTravou(nomeDaPessoa: string | null, link: string): string {
   const nome = nomeDaPessoa?.trim().split(/\s+/)[0];
-  return `${nome ? `${nome}, ` : ""}vi suas mensagens 🌙 Minha resposta está te esperando no app. É só tocar neste link, ele abre direto a nossa conversa, sem senha: ${link}\n\nSe não abrir, me fala aqui que eu te ajudo.`;
+  return `${nome ? `${nome}, ` : ""}vi suas mensagens 🌙 Agora eu só respondo pelo app, e a minha resposta já está lá te esperando. Toca neste link azul que ele abre direto a nossa conversa, sem senha e sem baixar nada: ${link}\n\nSe não abrir, me conta o que apareceu na tela.`;
 }
 
 /** Alerta crítico na Central para alguém da casa olhar a conversa. Um aberto por conversa. Nunca lança. */
@@ -218,12 +253,13 @@ async function contatoSemCanal(db: SupabaseClient, organizationId: string, conta
 /** Lê a última entrada da conversa e decide. Na dúvida (erro de leitura), sai pelo canal — como sempre foi. */
 export async function respostaVaiParaAArea(
   db: SupabaseClient,
-  args: { organizationId: string; conversationId: string; contactId?: string; metadata?: Record<string, unknown> | null },
+  args: { organizationId: string; conversationId: string; contactId?: string; metadata?: Record<string, unknown> | null; body?: string | null },
 ): Promise<boolean> {
   // Quem só existe no app recebe no app, até o que pediu o canal: pelo canal não há para onde mandar.
   if (args.contactId && (await contatoSemCanal(db, args.organizationId, args.contactId))) return true;
   if (args.metadata?.[MARCA_DO_AVISO] === true || args.metadata?.entrega === "canal") return false;
-  if (await vaiProAppPorSerCobrada(db, args.organizationId, args.conversationId)) return true;
+  // Esta mensagem passa o CVV: não pode ficar guardada esperando ela abrir o app.
+  if (!PASSA_O_CVV.test(args.body ?? "") && (await vaiProAppPorSerCobrada(db, args.organizationId, args.conversationId))) return true;
   if (args.metadata?.[MARCA_DA_ENTREGA_DO_TRABALHO] === true && args.contactId) {
     try {
       const { data } = await db
@@ -391,6 +427,8 @@ export async function avisoDaResposta(
     const peloCanalDepoisDoAviso = avisadoEm
       ? linhas.filter((l) => l.metadata?.origem !== ORIGEM_DA_AREA && new Date(l.created_at).getTime() > new Date(avisadoEm).getTime())
       : [];
+    const avisosNas24h = datasDosAvisos.filter((d) => Date.now() - new Date(d).getTime() < DIA_MS).length;
+    const insistir = cobrada && !args.entregaDoTrabalho && deveInsistir({ vistoEm, avisadoEm, mensagensPeloCanal: peloCanalDepoisDoAviso.length, avisosNas24h });
     const travou =
       cobrada &&
       !args.entregaDoTrabalho &&
@@ -398,7 +436,7 @@ export async function avisoDaResposta(
         vistoEm,
         avisadoEm,
         textosPeloCanal: peloCanalDepoisDoAviso.map((l) => l.body || l.media_derived_text || ""),
-        avisosNas24h: datasDosAvisos.filter((d) => Date.now() - new Date(d).getTime() < DIA_MS).length,
+        avisosNas24h,
       });
     const sai = deveAvisar(
       {
@@ -411,7 +449,7 @@ export async function avisoDaResposta(
       },
       new Date(),
     );
-    if (!sai && !travou) return null;
+    if (!sai && !travou && !insistir) return null;
 
     const token = gerarToken();
     const { error } = await admin.from("area_convites").insert({
@@ -433,8 +471,8 @@ export async function avisoDaResposta(
         mensagens: peloCanalDepoisDoAviso.length,
         ultima: peloCanalDepoisDoAviso[0]?.body || peloCanalDepoisDoAviso[0]?.media_derived_text || "",
       });
-      return textoDoAvisoDeQuemTravou(nome, link);
     }
+    if (travou || insistir) return textoDoAvisoDeQuemTravou(nome, link);
     if (args.entregaDoTrabalho) return textoDoAvisoDaEntrega(nome, config.titulo ?? null, link);
     return cobrada ? textoDoAvisoDeSaida(nome, link) : textoDoAviso(nome, config.guia?.nome ?? null, link);
   } catch {
