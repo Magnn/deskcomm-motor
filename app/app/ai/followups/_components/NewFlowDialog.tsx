@@ -22,6 +22,7 @@ import { useT } from "@/hooks/i18n/useT";
 import { Check, ShareNetwork, X } from "@/lib/ui/icons";
 import { cn } from "@/lib/utils";
 import { configDoInicioDoNovoFluxo, paramsDoInicio } from "@/lib/followup/gatilho-do-inicio";
+import { EVENTOS_DA_CAKTO, ROTULOS_DOS_EVENTOS_DA_CAKTO } from "@/lib/pagamentos/eventos-da-cakto";
 
 interface Props {
   open: boolean;
@@ -214,18 +215,12 @@ const PROVIDERS: Provider[] = [
     ),
   },
   {
+    // Os valores são os nomes que a Cakto manda no aviso: é por eles que o motor procura o fluxo
+    // (`lib/pagamentos/compra-cakto.ts`). Antes eram nomes inventados, que nenhum aviso casaria.
     id: "cakto",
     name: "Cakto",
-    defaultEvent: "boleto_gerado",
-    events: [
-      { value: "boleto_gerado", label: "Boleto gerado" },
-      { value: "pix_gerado", label: "Pix gerado" },
-      { value: "picpay_gerado", label: "Picpay gerado" },
-      { value: "compra_aprovada", label: "Compra aprovada" },
-      { value: "carrinho_abandonado", label: "Carrinho abandonado" },
-      { value: "reembolso", label: "Reembolso" },
-      { value: "chargeback", label: "Chargeback" },
-    ],
+    defaultEvent: "purchase_approved",
+    events: EVENTOS_DA_CAKTO.map((e) => ({ value: e, label: ROTULOS_DOS_EVENTOS_DA_CAKTO[e] })),
     renderIcon: () => (
       <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#365314] shadow-xs">
         {/* Ícone cacto estilizado Cakto */}
@@ -300,6 +295,7 @@ export function NewFlowDialog({ open, onOpenChange }: Props) {
   const [selectedProvider, setSelectedProvider] = useState("whatsapp");
   const [selectedEvent, setSelectedEvent] = useState("mensagem_recebida");
   const [keyword, setKeyword] = useState("");
+  const [produtos, setProdutos] = useState("");
   const [erro, setErro] = useState<string | null>(null);
 
   const create = useCreateFollowupFlow();
@@ -332,10 +328,12 @@ export function NewFlowDialog({ open, onOpenChange }: Props) {
             provedor: selectedProvider,
             evento: selectedEvent || provider.defaultEvent,
             palavraChave: keyword,
+            produtos,
           }),
         );
         setName("");
         setKeyword("");
+        setProdutos("");
         setErro(null);
         onOpenChange(false);
         if (created?.id && typeof window !== "undefined") {
@@ -515,6 +513,23 @@ export function NewFlowDialog({ open, onOpenChange }: Props) {
                 placeholder={t("Ex: EU QUERO, QUERO SABER MAIS")}
                 className="h-10 rounded-lg border-border-strong text-sm focus:border-cat-violet focus:ring-1 focus:ring-cat-violet"
                 maxLength={60}
+              />
+            </div>
+          )}
+
+          {/* Campo: Produtos (quando o gatilho é a Cakto) */}
+          {selectedProvider === "cakto" && (
+            <div className="space-y-1">
+              <Label htmlFor="flow-produtos" className="text-xs font-bold text-text">
+                {t("Produtos")} <span className="text-[11px] font-normal text-text-subtle">({t("Opcional")})</span>
+              </Label>
+              <Input
+                id="flow-produtos"
+                value={produtos}
+                onChange={(e) => setProdutos(e.target.value)}
+                placeholder={t("ID ou parte do nome, separados por vírgula — vazio = todos")}
+                className="h-10 rounded-lg border-border-strong text-sm focus:border-cat-violet focus:ring-1 focus:ring-cat-violet"
+                maxLength={300}
               />
             </div>
           )}

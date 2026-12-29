@@ -282,7 +282,8 @@ export async function aplicarAvisoDePagamentoDaStripe(
   }
 
   try {
-    const base = depsReais(admin, conexao.organizationId, requestId, conexao.id);
+    // Sem `fluxosDoEvento`: o fluxo cuja caixa "Início" é a Cakto não dispara num pagamento da Stripe.
+    const { fluxosDoEvento: _soDaCakto, ...base } = depsReais(admin, conexao.organizationId, requestId, conexao.id);
     const efeito = await aplicarEventoDaCakto(
       {
         ...base,

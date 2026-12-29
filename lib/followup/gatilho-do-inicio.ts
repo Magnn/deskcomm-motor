@@ -17,6 +17,7 @@ import {
   type OrigemDoInicio,
   type TriggerNodeConfig,
 } from "./graph-schema";
+import { EVENTOS_DA_CAKTO, type EventoDaCakto } from "@/lib/pagamentos/eventos-da-cakto";
 
 /** Minúsculas, sem acento, espaços colapsados — "Quero  COMPRAR" casa "quero comprar". */
 export function normalizarParaGatilho(texto: string): string {
@@ -69,6 +70,25 @@ export function mensagemAbreOFluxo(
     : { entra: false, motivo: "palavra_chave_nao_casou" };
 }
 
+/**
+ * O evento da Cakto que a caixa pede. `null` quando a origem não é a Cakto ou o evento não é um
+ * dos que a Cakto manda (caixa que nunca dispararia — a publicação recusa).
+ */
+export function eventoCaktoDoInicio(config: TriggerNodeConfig | undefined): EventoDaCakto | null {
+  if (config?.integration !== "cakto") return null;
+  return EVENTOS_DA_CAKTO.find((e) => e === config.event) ?? null;
+}
+
+/** Produtos separados por vírgula ou linha, sem vazios nem repetidos, no limite do schema. */
+export function produtosDoTexto(texto: string): string[] {
+  const vistos = new Set<string>();
+  for (const parte of texto.split(/[,\n]/)) {
+    const p = parte.trim().slice(0, 120);
+    if (p !== "") vistos.add(p);
+  }
+  return [...vistos].slice(0, 20);
+}
+
 /** A configuração da caixa "Início" de um grafo (o primeiro gatilho; o publish garante que é um só). */
 export function configDoInicio(graph: Pick<FlowGraph, "nodes">): TriggerNodeConfig | undefined {
   const inicio = graph.nodes.find((n) => n.type === "trigger");
@@ -90,8 +110,14 @@ export function configDoInicioDoNovoFluxo(escolha: {
   provedor: string;
   evento: string;
   palavraChave: string;
+  /** Origem Cakto: produtos separados por vírgula; vazio = todos. */
+  produtos?: string;
 }): TriggerNodeConfig {
   const palavra = escolha.palavraChave.trim();
+  if (escolha.provedor === "cakto") {
+    const products = produtosDoTexto(escolha.produtos ?? "");
+    return { integration: "cakto", event: escolha.evento.slice(0, 40), ...(products.length > 0 ? { products } : {}) };
+  }
   if (escolha.provedor === "whatsapp") {
     if (palavra !== "") return { integration: "whatsapp", event: "keyword", keyword: palavra.slice(0, 200) };
     if (escolha.evento === "inicio_conversa") return { integration: "whatsapp", event: "inicio_conversa" };
@@ -109,6 +135,7 @@ export function paramsDoInicio(config: TriggerNodeConfig): string {
   if (config.integration) q.set("origem", config.integration);
   if (config.event) q.set("evento", config.event);
   if (config.keyword) q.set("palavra", config.keyword);
+  if (config.products?.length) q.set("produtos", config.products.join(","));
   return q.toString();
 }
 
@@ -120,10 +147,12 @@ export function configDoInicioDaUrl(params: { get(nome: string): string | null }
   const origem = params.get("origem");
   const evento = params.get("evento");
   const palavra = params.get("palavra");
+  const produtos = produtosDoTexto(params.get("produtos") ?? "");
   const candidata = {
     ...(origem ? { integration: origem } : {}),
     ...(evento ? { event: evento } : {}),
     ...(palavra ? { keyword: palavra } : {}),
+    ...(produtos.length > 0 ? { products: produtos } : {}),
   };
   const lida = triggerNodeConfigSchema.safeParse(candidata);
   return lida.success ? lida.data : {};

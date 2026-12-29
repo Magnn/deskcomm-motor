@@ -4,7 +4,8 @@ import { useState } from "react";
 import { Handle, Position, NodeToolbar, type NodeProps } from "@xyflow/react";
 import { Hash, SquarePen } from "lucide-react";
 
-import { eventoWhatsappDoInicio } from "@/lib/followup/gatilho-do-inicio";
+import { eventoCaktoDoInicio, eventoWhatsappDoInicio } from "@/lib/followup/gatilho-do-inicio";
+import { ROTULOS_DOS_EVENTOS_DA_CAKTO } from "@/lib/pagamentos/eventos-da-cakto";
 import type { RFNode } from "@/lib/followup/graph-mappers";
 import type { TriggerNodeConfig } from "@/lib/followup/graph-schema";
 import { ORIGENS_DO_INICIO_ROTULO } from "@/lib/followup/vocabulario";
@@ -34,27 +35,39 @@ export function TriggerNode({ id, data, selected }: NodeProps<RFNode>) {
   const origem = cfg.integration ?? "whatsapp";
   const evento = eventoWhatsappDoInicio(cfg);
   const palavra = (cfg.keyword ?? "").trim();
+  const eventoCakto = eventoCaktoDoInicio(cfg);
+  const produtos = cfg.products ?? [];
 
   const titulo = origem === "whatsapp" ? t("Mensagem recebida") : t(ORIGENS_DO_INICIO_ROTULO[origem]);
   const descricao =
-    evento === "keyword"
-      ? t("Ao receber uma palavra-chave")
-      : evento === "message_received"
-        ? t("Ao receber qualquer mensagem")
-        : evento === "inicio_conversa"
-          ? t("No primeiro contato")
-          : t("Esta origem ainda não dispara o fluxo");
+    eventoCakto !== null
+      ? t(ROTULOS_DOS_EVENTOS_DA_CAKTO[eventoCakto])
+      : origem === "cakto"
+        ? t("Escolha o evento da Cakto")
+        : evento === "keyword"
+          ? t("Ao receber uma palavra-chave")
+          : evento === "message_received"
+            ? t("Ao receber qualquer mensagem")
+            : evento === "inicio_conversa"
+              ? t("No primeiro contato")
+              : t("Esta origem ainda não dispara o fluxo");
   const resumo =
-    evento === "keyword"
-      ? palavra || t("Palavra-chave em branco")
-      : evento === "message_received"
-        ? t("Qualquer mensagem")
-        : evento === "inicio_conversa"
-          ? t("Primeira mensagem do contato")
-          : t("Use a origem WhatsApp");
-  // Só a palavra-chave em branco e a origem sem motor pedem atenção: são os dois
-  // casos em que a publicação recusa.
-  const pedeAtencao = evento === null || (evento === "keyword" && palavra === "");
+    eventoCakto !== null
+      ? produtos.length > 0
+        ? produtos.join(", ")
+        : t("Qualquer produto")
+      : origem === "cakto"
+        ? t("Sem evento, o fluxo não publica")
+        : evento === "keyword"
+          ? palavra || t("Palavra-chave em branco")
+          : evento === "message_received"
+            ? t("Qualquer mensagem")
+            : evento === "inicio_conversa"
+              ? t("Primeira mensagem do contato")
+              : t("Use a origem WhatsApp");
+  // Só a palavra-chave em branco, a origem sem motor e a Cakto sem evento pedem atenção:
+  // são os casos em que a publicação recusa.
+  const pedeAtencao = origem === "cakto" ? eventoCakto === null : evento === null || (evento === "keyword" && palavra === "");
 
   return (
     <>
