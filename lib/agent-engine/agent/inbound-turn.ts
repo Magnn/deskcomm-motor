@@ -139,6 +139,7 @@ import {
   slugDoExtra,
   type ExtraPago,
 } from '@/lib/preco/extras';
+import { produtoNomeadoDoValor } from '@/lib/preco/produto-do-valor';
 import { promessaDeReenvioSemCobranca } from '@/lib/preco/promessa-de-reenvio';
 import { recusaDeQuemJaPagou } from '@/lib/preco/pago-mas-cobrando';
 import { comprovanteDoTurno, depsReaisDoComprovante } from '@/lib/pagamentos/comprovante-no-turno';
@@ -4992,22 +4993,37 @@ async function executarTurnoDoAgente(
         // O BOLETO PRONTO: a marca `[[BOLETO: valor | nome | CPF | CEP]]` vira o boleto emitido. A marca traz o CPF
         // de quem paga e nunca passa adiante: ou vira boleto, ou o envio é recusado.
         if (!preview && temMarcaDeBoleto(body)) {
-          const extraDoValor = (cents: number) => extrasDoTurno.find((x) => totaisDoExtra(x).includes(cents) && !valoresDoProdutoPrincipal.includes(cents));
+          // O produto pelo NOME dito na conversa, nunca só pelo preço (28/12/2026: `lib/preco/produto-do-valor.ts`).
+          // Ninguém nomeado: o primeiro avulso do valor, como antes; sem avulso, o produto indicado no turno.
+          const corpoDoBoleto = body;
+          const produtoDoValor = (cents: number): { nome: string; extra: Extra | null } | null => {
+            const avulsos = extrasDoTurno
+              .filter((x) => totaisDoExtra(x).includes(cents) && !valoresDoProdutoPrincipal.includes(cents))
+              .map((x) => ({ nome: x.name, nomes: [x.name, x.report?.title ?? ''], extra: x as Extra | null }));
+            const doCatalogo = [
+              ...linksConhecidosNoTurno.filter((l) => l.valorCentavos === cents && l.produto !== '').map((l) => l.produto),
+              ...(catalogoDoAgente?.enabled ? catalogoDoAgente.produtos.filter((p) => p.ativo && p.preco_cents === cents).map((p) => p.nome) : []),
+            ]
+              .filter((n, i, todos) => todos.indexOf(n) === i && !avulsos.some((a) => a.nome === n))
+              .map((n) => ({ nome: n, nomes: [n], extra: null as Extra | null }));
+            return produtoNomeadoDoValor([...avulsos, ...doCatalogo], corpoDoBoleto, openingContext.context.messages) ?? avulsos[0] ?? null;
+          };
           const comBoleto = await boletoNoLugarDaMarca({
             corpo: body,
             valoresPermitidosCents: valoresDoBoleto(valoresCobraveisNoTurno),
             metadadosDoValor: (cents) => {
-              const extra = extraDoValor(cents);
+              const escolhido = produtoDoValor(cents);
+              const extra = escolhido?.extra ?? null;
               return {
                 organization_id: tenantId,
                 contact_id: leadId,
                 conversation_id: input.conversationId,
-                produto: extra?.name ?? produtoIndicadoNoTurno,
+                produto: escolhido?.nome ?? produtoIndicadoNoTurno,
                 ...(extra ? { extra: slugDoExtra(extra.name) } : {}),
                 ...(extra && totaisDoExtra(extra).indexOf(cents) > 0 ? { quantidade: String(totaisDoExtra(extra).indexOf(cents) + 1) } : {}),
               };
             },
-            descricaoDoValor: (cents) => extraDoValor(cents)?.name ?? (produtoIndicadoNoTurno || 'Pagamento'),
+            descricaoDoValor: (cents) => produtoDoValor(cents)?.nome ?? (produtoIndicadoNoTurno || 'Pagamento'),
             emailPadrao: emailPadraoDoBoleto,
             organizationId: tenantId,
             conversationId: input.conversationId,
