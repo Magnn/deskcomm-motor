@@ -59,6 +59,7 @@ import { restanteDaCliente } from "@/lib/contacts/situacao-da-cliente";
 import { appDoGoogleDaArea } from "@/lib/area-do-cliente/google";
 import { caminhoPublicoDaArea, origemDaArea } from "@/lib/area-do-cliente/vocabulario";
 import { COR_PADRAO_DA_AREA } from "@/lib/area-do-cliente/config";
+import { podeAbrirATravessia } from "@/lib/area-do-cliente/estrela-servidor";
 import { registrarEvento } from "@/lib/area-do-cliente/eventos";
 import { urlDaMidiaDaArea } from "@/lib/area-do-cliente/midia";
 import { NOME_NA_PAGINA } from "@/lib/area-do-cliente/depoimentos";
@@ -731,6 +732,8 @@ export default async function AreaDoCliente({ params, searchParams }: Props) {
         };
       })()}
       tmd={textosDaMeditacao(t)}
+      // A voz da prática é gravada em português: nos outros idiomas ela ainda não aparece.
+      travessia={idioma === "pt-BR" && podeAbrirATravessia(org.config, sessao.contactId) ? `${caminhoDaArea}/travessia` : null}
       manha={!org.config.carta_do_dia ? null : temAManha({ noPlano, noCirculo }) || naProvaDaManha(sessao.contactId) ? "dela" : cfgDoPlano.ativo ? "convite" : null}
       tmanha={textosDaManha(t)}
       sinais={Boolean(org.config.carta_do_dia)}

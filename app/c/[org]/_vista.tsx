@@ -275,6 +275,8 @@ export interface VistaDaAreaProps {
   depoimentos: Array<{ texto: string; nome: string; audio: string | null }>;
   /** A meditação da semana falada (`lib/area-do-cliente/meditacao.ts`); `null` = sem voz no servidor ou fora do português. */
   meditacao: MeditacaoNaArea | null;
+  /** O endereço da prática da Travessia (`lib/area-do-cliente/estrela.ts`); `null` = desligada para esta pessoa. */
+  travessia: string | null;
   tmd: TextosDaMeditacao;
   /** "Sua lua do mês" (`_lua-do-mes.tsx`); `null` = o mês ainda não tem leitura nem diário. `versao` renova a imagem. */
   luaDoMes: { versao: string } | null;
@@ -659,6 +661,24 @@ export function VistaDaArea(p: VistaDaAreaProps) {
             convites:
             (() => {
               const convites = [
+                p.travessia
+                  ? {
+                      chave: "travessia",
+                      titulo: t("A Respiração da Estrela"),
+                      tema: "estrela" as const,
+                      tom: "ouro" as const,
+                      selo: t("3 minutos"),
+                      caixa: (
+                        <section className={CARTAO_NOTURNO} data-testid="area-convite-travessia">
+                          <p className={SOBRETITULO_NOTURNO}>{t("Travessia")}</p>
+                          <p className={`${SERIF} mt-2 text-[22px] leading-snug`}>{t("Você respira, a luz desenha, e a estrela fica guardada na sua mão.")}</p>
+                          <a href={p.travessia} className="mt-4 inline-flex h-11 items-center rounded-full px-5 text-[15px] font-semibold" style={{ background: "#e7d9b8", color: "#0f231e" }}>
+                            {t("Abrir a prática")}
+                          </a>
+                        </section>
+                      ),
+                    }
+                  : null,
                 p.mesa && p.hojeTela.destaque === "mesa"
                   ? {
                       chave: "mesa",
@@ -738,7 +758,7 @@ export function VistaDaArea(p: VistaDaAreaProps) {
             recado: Boolean(recado),
             sinais: Boolean(p.sinais),
             lembranca: p.hojeTela.destaque === "lembranca" && Boolean(p.hojeTela.lembranca),
-            convites: Boolean((p.mesa && p.hojeTela.destaque === "mesa") || p.meditacao || (p.manha && !(p.redesenho && p.manha === "convite"))),
+            convites: Boolean(p.travessia || (p.mesa && p.hojeTela.destaque === "mesa") || p.meditacao || (p.manha && !(p.redesenho && p.manha === "convite"))),
             vela: true,
           });
           return (
