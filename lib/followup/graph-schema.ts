@@ -861,14 +861,16 @@ export type ExecuteCodeConfig = z.infer<typeof executeCodeConfigSchema>;
  * Todos os campos são opcionais — a caixa vazia (`{}`) é a de todo fluxo que já
  * existia, e continua valendo: quem inicia esse fluxo é o gatilho do topo.
  *
- * O que RODA hoje é a origem WhatsApp, e ela vale para os números vinculados ao
+ * O que RODA hoje são duas origens. WhatsApp vale para os números vinculados ao
  * fluxo (`lib/followup/gatilho-do-inicio.ts` decide, na mensagem que chega, se o
- * contato entra). As outras origens são aceitas no rascunho — para a caixa poder
+ * contato entra). Cakto: o aviso de pagamento com o evento escolhido (e, se a caixa
+ * pedir, de um dos produtos) inicia o fluxo para a pessoa que já está no CRM
+ * (`lib/pagamentos/compra-cakto.ts`). As outras origens são aceitas no rascunho — para a caixa poder
  * ser salva enquanto se monta — e recusadas na publicação, com o motivo
  * (`validate-publish.ts`): caixa que promete um gatilho que nada dispara é pior
  * que caixa sem gatilho.
  */
-export const ORIGENS_DO_INICIO = ['whatsapp', 'crm', 'webhook', 'hotmart', 'kiwify', 'asaas', 'stripe'] as const;
+export const ORIGENS_DO_INICIO = ['whatsapp', 'crm', 'webhook', 'hotmart', 'kiwify', 'asaas', 'stripe', 'cakto'] as const;
 export type OrigemDoInicio = (typeof ORIGENS_DO_INICIO)[number];
 /** Eventos da origem WhatsApp — os únicos com motor. */
 export const EVENTOS_WHATSAPP_DO_INICIO = ['keyword', 'message_received', 'inicio_conversa'] as const;
@@ -881,6 +883,8 @@ export const triggerNodeConfigSchema = z.strictObject({
   tag: z.string().max(100).optional(),
   custom_field: z.string().max(100).optional(),
   inactivity_hours: z.number().int().min(1).max(720).optional(),
+  /** Origem Cakto: ID ou parte do nome do produto; ausente/vazio = qualquer produto. */
+  products: z.array(z.string().trim().min(1).max(120)).max(20).optional(),
 });
 export type TriggerNodeConfig = z.infer<typeof triggerNodeConfigSchema>;
 

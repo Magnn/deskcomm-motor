@@ -75,6 +75,23 @@ describe("cartão Início — sem dado inventado", () => {
     expect(c).toMatchObject({ descricao: "No primeiro contato", resumo: "Primeira mensagem do contato" });
   });
 
+  it("Cakto: o cartão mostra o evento e os produtos da caixa, sem aviso", () => {
+    expect(cartao({ integration: "cakto", event: "pix_gerado", products: ["Mapa do Ano"] })).toMatchObject({
+      titulo: "Cakto",
+      descricao: "Pix gerado (aguardando pagamento)",
+      resumo: "Mapa do Ano",
+    });
+    cleanup();
+    expect(cartao({ integration: "cakto", event: "purchase_approved" }).resumo).toBe("Qualquer produto");
+  });
+
+  it("Cakto sem evento válido: o cartão pede o evento", () => {
+    expect(cartao({ integration: "cakto", event: "compra_aprovada" })).toMatchObject({
+      descricao: "Escolha o evento da Cakto",
+      resumo: "Sem evento, o fluxo não publica",
+    });
+  });
+
   it("origem que ainda não dispara: o cartão diz isso, com o nome da origem", () => {
     const c = cartao({ integration: "hotmart", event: "purchase" });
     expect(c).toMatchObject({
