@@ -183,7 +183,7 @@ import {
   ultimoTipoDeCobrancaDoContato,
 } from './economia-de-mensagem-cobrada';
 import { blocoDoAcompanhamentoIncluso } from '@/lib/entrega/acompanhamento-incluso';
-import { blocoDaCompraConfirmadaSemGuia, blocoDaEntregaDaEntrada, carregarGuiaDeEntrega, guiaDoProdutoDoCatalogo, trabalhoPagoDasTags } from '@/lib/entrega/guia-de-entrega';
+import { blocoDaCompraConfirmadaSemGuia, blocoDaEntregaDaEntrada, carregarGuiaDeEntrega, guiaDoProdutoDoCatalogo, trabalhoPagoDasTags, trabalhosPagosDasTags } from '@/lib/entrega/guia-de-entrega';
 import { blocoDaLeitura } from '@/lib/leitura/bloco-do-prompt';
 import { blocoDoAnuncio, carregarAnuncioDoContato } from '@/lib/anuncio/contexto-do-anuncio';
 import { aberturaComCache, mensagensDaConversa } from './abertura-com-cache';
@@ -3458,7 +3458,25 @@ async function executarTurnoDoAgente(
   // pelo código, porque o modelo pequeno não chamava a busca. Sem as duas tags, nada é injetado.
   // Produto do catálogo entregue NA CONVERSA e ainda em aberto: o guia é o material "Entregável: <nome>"
   // dele, como nos trabalhos — e ele vem antes, porque é a compra mais recente.
-  const trabalhoPago = guiaDoProdutoDoCatalogo(entregaNaConversaNoTurno) ?? trabalhoPagoDasTags(openingContext.context.contact.tags);
+  // Mais de um trabalho pago: o livro de receita diz qual foi o último (a ordem das tags não diz). Só aí custa a leitura.
+  let produtosRecentesDoLivro: (string | null)[] = [];
+  if (trabalhosPagosDasTags(openingContext.context.contact.tags).length > 1) {
+    try {
+      const { rows } = await pool.query<{ produto: string | null }>(
+        `select metadata->>'produto' as produto from revenue_ledger
+          where organization_id = $1 and contact_id = $2 and event_type = 'charge' and amount_cents > 0
+          order by occurred_at desc limit 20`,
+        [tenantId, leadId],
+      );
+      produtosRecentesDoLivro = rows.map((r) => r.produto);
+    } catch (err) {
+      runLog.warn('livro de receita não lido — o guia de entrega segue a ordem das tags', {
+        error: (err instanceof Error ? err.message : String(err)).slice(0, 160),
+      });
+    }
+  }
+  const trabalhoPago =
+    guiaDoProdutoDoCatalogo(entregaNaConversaNoTurno) ?? trabalhoPagoDasTags(openingContext.context.contact.tags, produtosRecentesDoLivro);
   const fontesDoAgente = agentConfig?.knowledgeSourceIds ?? [];
   let blocoDaEntrega = '';
   if (trabalhoPago !== null && fontesDoAgente.length > 0) {

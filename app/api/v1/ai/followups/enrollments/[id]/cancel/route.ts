@@ -29,7 +29,9 @@ const UUID_RX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 // encerrá-lo pela fila — antes, a rota devolvia 409 como se já tivesse acabado.
 // `com_agente` (0901) é um agente de IA conversando dentro de um fluxo: encerrar é o
 // botão de emergência de quem vê a conversa indo para onde não devia.
-const LIVE_STATUSES = ["active", "waiting_reply", "paused_handoff", "paused_manual", "coletando", "com_agente"];
+// `dormente` (0308) é a espera longa imune à resposta: tem relógio e vai acordar. Sem ele aqui, a
+// inscrição parada num passo errado não saía pela fila (29/12/2026: cancelada à mão no banco).
+const LIVE_STATUSES = ["active", "waiting_reply", "dormente", "paused_handoff", "paused_manual", "coletando", "com_agente"];
 
 type RouteCtx = { params: Promise<{ id: string }> };
 
