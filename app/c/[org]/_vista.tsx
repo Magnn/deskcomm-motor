@@ -664,16 +664,16 @@ export function VistaDaArea(p: VistaDaAreaProps) {
                 p.travessia
                   ? {
                       chave: "travessia",
-                      titulo: "A Respiração da Estrela",
+                      titulo: t("A Respiração da Estrela"),
                       tema: "estrela" as const,
                       tom: "ouro" as const,
-                      selo: "3 minutos",
+                      selo: t("3 minutos"),
                       caixa: (
                         <section className={CARTAO_NOTURNO} data-testid="area-convite-travessia">
-                          <p className={SOBRETITULO_NOTURNO}>Travessia</p>
-                          <p className={`${SERIF} mt-2 text-[22px] leading-snug`}>Você respira, a luz desenha, e a estrela fica guardada na sua mão.</p>
+                          <p className={SOBRETITULO_NOTURNO}>{t("Travessia")}</p>
+                          <p className={`${SERIF} mt-2 text-[22px] leading-snug`}>{t("Você respira, a luz desenha, e a estrela fica guardada na sua mão.")}</p>
                           <a href={p.travessia} className="mt-4 inline-flex h-11 items-center rounded-full px-5 text-[15px] font-semibold" style={{ background: "#e7d9b8", color: "#0f231e" }}>
-                            Abrir a prática
+                            {t("Abrir a prática")}
                           </a>
                         </section>
                       ),

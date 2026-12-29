@@ -86,3 +86,43 @@ export function andar(s: Pratica, dt: number): "puxa" | "solta" | "fim" | null {
   s.fase = "puxa";
   return "puxa";
 }
+
+/** Os textos da tela, no idioma dela. A voz e a legenda (`_falas.ts`) são gravadas em português. */
+export function textosDaEstrela(t: (texto: string) => string) {
+  return {
+    sobretitulo: t("Travessia"),
+    primeiraNoite: t("Travessia, primeira noite"),
+    nome: t("A Respiração da Estrela"),
+    chamada: t("Você respira. A luz desenha. São 3 minutos."),
+    maoGuardou: t("A sua mão guardou"),
+    maoCompleta: t("A sua mão está completa"),
+    quantas: t("{n} de {total} estrelas."),
+    ultima: t("Sua última palavra foi {palavra}."),
+    fone: t("Estou de fone"),
+    foneLigado: t("Som para fone ligado"),
+    comecar: t("Começar"),
+    abrindo: t("Abrindo…"),
+    cuidado: t("Se ficar tonta, volte a respirar do seu jeito."),
+    voltar: t("Voltar"),
+    pausar: t("Pausar"),
+    continuar: t("Continuar"),
+    parar: t("Parar"),
+    puxe: t("Puxe o ar"),
+    solte: t("Solte devagar"),
+    conta: t("{n} de {total}"),
+    segure: t("Se quiser, segure a tela enquanto puxa o ar."),
+    qualPalavra: t("Que palavra você leva hoje?"),
+    todasNaMao: t("As 22 estrelas estão na sua mão. Que palavra você leva?"),
+    guardando: t("Guardando…"),
+    guardei: t("{palavra}. Guardei. Da próxima vez, eu lembro."),
+    naoGuardei: t("Não consegui guardar agora. Veja a sua internet e tente de novo."),
+    deNovo: t("Tentar de novo"),
+    voltarArea: t("Voltar para a minha área"),
+    podeFechar: t("Pode fechar. A sua estrela já ficou guardada."),
+    paz: t("Paz"),
+    coragem: t("Coragem"),
+    clareza: t("Clareza"),
+    descanso: t("Descanso"),
+  };
+}
+export type TextosDaEstrela = ReturnType<typeof textosDaEstrela>;

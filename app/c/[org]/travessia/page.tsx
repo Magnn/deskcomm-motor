@@ -6,9 +6,12 @@ import type { Metadata, Viewport } from "next";
 import { cookies } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 
+import { textosDaEstrela } from "@/lib/area-do-cliente/estrela";
 import { lerMao, podeAbrirATravessia } from "@/lib/area-do-cliente/estrela-servidor";
 import { nomeDoCookieDaArea, orgDaArea, sessaoDoCookie } from "@/lib/area-do-cliente/sessao";
 import { caminhoPublicoDaArea } from "@/lib/area-do-cliente/vocabulario";
+import { traduzirNaArea } from "@/lib/i18n/area";
+import { idiomaDaArea } from "@/lib/i18n/area-servidor";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 import { fontesDaArea } from "../_fonte";
@@ -28,9 +31,10 @@ export default async function PaginaDaTravessia({ params }: { params: Promise<{ 
   if (!sessao) redirect(area);
   if (!podeAbrirATravessia(org.config, sessao.contactId)) notFound();
   const mao = await lerMao({ admin, org, contactId: sessao.contactId });
+  const idioma = await idiomaDaArea();
   return (
     <div className={fontesDaArea.variable}>
-      <RespiracaoDaEstrela slug={org.slug} area={area} mao={mao} />
+      <RespiracaoDaEstrela slug={org.slug} area={area} mao={mao} tx={textosDaEstrela((s) => traduzirNaArea(s, idioma))} />
     </div>
   );
 }

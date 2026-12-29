@@ -4,18 +4,17 @@
  * A tela da Respiração da Estrela: junta a prática (`estrela.ts`), a cena (`_cena.ts`), o som (`_som.ts`) e a fala
  * (`_falas.ts`) num relógio só. Ela pode só acompanhar ou segurar a tela enquanto puxa o ar, e aí o ritmo é o dela.
  *
- * Em português: a voz é gravada (o convite na área só aparece em pt-BR). Sem oferta nenhuma aqui dentro.
+ * A voz é gravada em português (o convite na área só aparece em pt-BR). Sem oferta nenhuma aqui dentro.
  */
 import * as React from "react";
 
-import { andar, linhasDesenhadas, novaPratica, pousoDeHoje, PALAVRAS, RESPIRACOES, LUGARES_DA_MAO, type MaoDaCliente, type Palavra, type Pratica } from "@/lib/area-do-cliente/estrela";
+import { andar, linhasDesenhadas, novaPratica, pousoDeHoje, PALAVRAS, RESPIRACOES, LUGARES_DA_MAO, type MaoDaCliente, type Palavra, type Pratica, type TextosDaEstrela } from "@/lib/area-do-cliente/estrela";
 
 import { SERIF } from "../_tema";
 import { montarCena } from "./_cena";
 import { FALAS, type Fala } from "./_falas";
 import { abrirAudio, montarSom, type Som } from "./_som";
 
-const NOME: Record<Palavra, string> = { paz: "Paz", coragem: "Coragem", clareza: "Clareza", descanso: "Descanso" };
 const FALA_DA_PALAVRA: Record<Palavra, Fala> = { paz: "lpaz", coragem: "lcoragem", clareza: "lclareza", descanso: "ldescanso" };
 const CONTORNO = "min-h-[54px] w-full max-w-[340px] rounded-full border border-[#a78a5c] px-6 text-[19px] text-[#fbeed3] focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-[#ffd98c]";
 const CAMADA = "absolute inset-0 flex flex-col items-center px-6 pb-[max(26px,env(safe-area-inset-bottom))] pt-[max(22px,env(safe-area-inset-top))] text-center select-none";
@@ -42,7 +41,7 @@ const vibra = (ms: number | number[]) => {
   if ("vibrate" in navigator) navigator.vibrate(ms);
 };
 
-export function RespiracaoDaEstrela({ slug, area, mao: maoInicial }: { slug: string; area: string; mao: MaoDaCliente }) {
+export function RespiracaoDaEstrela({ slug, area, mao: maoInicial, tx }: { slug: string; area: string; mao: MaoDaCliente; tx: TextosDaEstrela }) {
   const [tela, setTela] = React.useState<"capa" | "pratica" | "fim">("capa");
   const [mao, setMao] = React.useState(maoInicial);
   const [gesto, setGesto] = React.useState("");
@@ -110,10 +109,10 @@ export function RespiracaoDaEstrela({ slug, area, mao: maoInicial }: { slug: str
     setSegurando(false);
     setParado(v);
     if (v) {
-      void a.ctx.suspend();
+      void a.ctx.suspend().catch(() => undefined);
       void trava.current?.release().catch(() => undefined);
     } else {
-      void a.ctx.resume();
+      void a.ctx.resume().catch(() => undefined); // ela pode sair no meio
       void acordada();
     }
   }, []);
@@ -175,8 +174,8 @@ export function RespiracaoDaEstrela({ slug, area, mao: maoInicial }: { slug: str
       const t = a.ctx.currentTime + 0.03;
       const puxa = () => {
         a.som.puxa(t);
-        setGesto("Puxe o ar");
-        setConta(`${s.feitas + 1} de ${RESPIRACOES}`);
+        setGesto(tx.puxe);
+        setConta(tx.conta.replace("{n}", String(s.feitas + 1)).replace("{total}", String(RESPIRACOES)));
       };
       if (q.momento === "chega") {
         if (q.cena < CHEGADA_S) return;
@@ -194,7 +193,7 @@ export function RespiracaoDaEstrela({ slug, area, mao: maoInicial }: { slug: str
         }
         if (mudou === "solta") {
           a.som.solta(t);
-          setGesto("Solte devagar");
+          setGesto(tx.solte);
           if (s.feitas === 0) diz("s1");
         } else if (mudou === "puxa") {
           puxa();
@@ -229,7 +228,7 @@ export function RespiracaoDaEstrela({ slug, area, mao: maoInicial }: { slug: str
         void guardar(null);
       }
     },
-    [desligarSom, diz, guardar],
+    [desligarSom, diz, guardar, tx],
   );
 
   // A tela e o relógio: ~30 quadros por segundo bastam e poupam a bateria do celular dela.
@@ -324,15 +323,17 @@ export function RespiracaoDaEstrela({ slug, area, mao: maoInicial }: { slug: str
       {tela === "capa" ? (
         <div className={`${CAMADA} justify-end gap-3 overflow-y-auto`}>
           <a href={area} className="absolute left-5 top-[max(14px,env(safe-area-inset-top))] inline-flex min-h-12 items-center text-[17px] text-[#e6d3ae]">
-            Voltar
+            {tx.voltar}
           </a>
-          <p className="text-[17px] text-[#cbb58d]">{n === 0 ? "Travessia, primeira noite" : "Travessia"}</p>
-          <h1 className="text-[clamp(32px,9vw,44px)] leading-[1.1]">{completa ? "A sua mão está completa" : n ? "A sua mão guardou" : "A Respiração da Estrela"}</h1>
+          <p className="text-[17px] text-[#cbb58d]">{n === 0 ? tx.primeiraNoite : tx.sobretitulo}</p>
+          <h1 className="text-[clamp(32px,9vw,44px)] leading-[1.1]">{completa ? tx.maoCompleta : n ? tx.maoGuardou : tx.nome}</h1>
           <p className="max-w-[24em] text-[#e6d3ae]">
-            {n ? `${n} de ${LUGARES_DA_MAO} estrelas.${mao.palavra ? ` Sua última palavra foi ${mao.palavra}.` : ""}` : "Você respira. A luz desenha. São 3 minutos."}
+            {n === 0
+              ? tx.chamada
+              : [tx.quantas.replace("{n}", String(n)).replace("{total}", String(LUGARES_DA_MAO)), mao.palavra ? tx.ultima.replace("{palavra}", tx[mao.palavra].toLowerCase()) : ""].join(" ")}
           </p>
           <button type="button" className={`${CONTORNO} ${fone ? "border-[#f0c878] bg-[#3b2816]" : ""}`} aria-pressed={fone} onClick={() => setFone(!fone)}>
-            {fone ? "Som para fone ligado" : "Estou de fone"}
+            {fone ? tx.foneLigado : tx.fone}
           </button>
           <button
             type="button"
@@ -341,9 +342,9 @@ export function RespiracaoDaEstrela({ slug, area, mao: maoInicial }: { slug: str
             disabled={abrindo}
             data-testid="travessia-comecar"
           >
-            {abrindo ? "Abrindo…" : "Começar"}
+            {abrindo ? tx.abrindo : tx.comecar}
           </button>
-          <p className="text-[16px] text-[#cbb58d]">Se ficar tonta, volte a respirar do seu jeito.</p>
+          <p className="text-[16px] text-[#cbb58d]">{tx.cuidado}</p>
         </div>
       ) : null}
 
@@ -351,16 +352,16 @@ export function RespiracaoDaEstrela({ slug, area, mao: maoInicial }: { slug: str
         <div className={CAMADA}>
           <div className="flex w-full items-center justify-between text-[#e6d3ae]">
             <button type="button" className="min-h-[52px] min-w-16" onClick={() => pausar(!parado)}>
-              {parado ? "Continuar" : "Pausar"}
+              {parado ? tx.continuar : tx.pausar}
             </button>
             <span className="text-[17px] text-[#cbb58d]">{conta}</span>
             <button type="button" className="min-h-[52px] min-w-16" onClick={paraACapa}>
-              Parar
+              {tx.parar}
             </button>
           </div>
           <button
             type="button"
-            aria-label="Segure enquanto puxa o ar, se quiser"
+            aria-label={tx.segure}
             className="w-full flex-1 touch-none rounded-[28px] focus-visible:outline-3 focus-visible:-outline-offset-6 focus-visible:outline-[#ffd98c]"
             onPointerDown={(e) => {
               e.currentTarget.setPointerCapture(e.pointerId);
@@ -380,7 +381,7 @@ export function RespiracaoDaEstrela({ slug, area, mao: maoInicial }: { slug: str
           <div className="pointer-events-none flex w-full flex-col items-center gap-3">
             <p className="min-h-[46px] text-[32px] leading-[1.4]" data-testid="travessia-gesto">{gesto}</p>
             <p className="flex min-h-14 max-w-[21em] items-center text-[#f3dfb6]" aria-live="polite">{legenda}</p>
-            <p className={`min-h-[50px] text-[17px] ${segurando ? "text-[#ffe6b0]" : "text-[#e6d3ae]"}`}>{gesto ? "Se quiser, segure a tela enquanto puxa o ar." : ""}</p>
+            <p className={`min-h-[50px] text-[17px] ${segurando ? "text-[#ffe6b0]" : "text-[#e6d3ae]"}`}>{gesto ? tx.segure : ""}</p>
           </div>
         </div>
       ) : null}
@@ -389,32 +390,32 @@ export function RespiracaoDaEstrela({ slug, area, mao: maoInicial }: { slug: str
         <div className={`${CAMADA} justify-end gap-3`} data-testid="travessia-fim">
           <p aria-live="polite">
             {guardado === "falhou"
-              ? "Não consegui guardar agora. Veja a sua internet e tente de novo."
+              ? tx.naoGuardei
               : levada
                 ? guardado === "sim"
-                  ? `${NOME[levada]}. Guardei. Da próxima vez, eu lembro.`
-                  : "Guardando…"
+                  ? tx.guardei.replace("{palavra}", tx[levada])
+                  : tx.guardando
                 : completa
-                  ? "As 22 estrelas estão na sua mão. Que palavra você leva?"
-                  : "Que palavra você leva hoje?"}
+                  ? tx.todasNaMao
+                  : tx.qualPalavra}
           </p>
           {guardado === "falhou" ? (
             <button type="button" className={CONTORNO} onClick={() => void guardar(levada)}>
-              Tentar de novo
+              {tx.deNovo}
             </button>
           ) : levada ? null : (
             <div className="grid w-full max-w-[340px] grid-cols-2 gap-2.5">
               {PALAVRAS.map((p) => (
                 <button key={p} type="button" className={CONTORNO} disabled={guardado === "indo"} onClick={() => void guardar(p)}>
-                  {NOME[p]}
+                  {tx[p]}
                 </button>
               ))}
             </div>
           )}
           <a href={area} className={`${CONTORNO} inline-flex items-center justify-center`}>
-            Voltar para a minha área
+            {tx.voltarArea}
           </a>
-          <p className="min-h-6 text-[16px] text-[#cbb58d]">{guardado === "sim" ? "Pode fechar. A sua estrela já ficou guardada." : ""}</p>
+          <p className="min-h-6 text-[16px] text-[#cbb58d]">{guardado === "sim" ? tx.podeFechar : ""}</p>
         </div>
       ) : null}
     </main>
