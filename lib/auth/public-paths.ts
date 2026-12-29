@@ -75,6 +75,8 @@ export const PUBLIC_PATHS: RegExp[] = [
   // responde 404. "Público" aqui é "o proxy não decide", nunca "sem
   // autenticação". Ancorado no slug da organização.
   /^\/c\/[a-z0-9][a-z0-9-]{1,62}(\/.*)?$/,
+  // A voz das práticas guiadas da área: áudio fixo do produto, igual para todas, sem nada de cliente.
+  /^\/area-voz\/[a-z0-9-]+\/[a-z0-9]+\.mp3$/,
   // A PÁGINA DO PIX que vai na conversa (`lib/pagamentos/pagina-do-pix.ts`): quem abre é quem vai pagar,
   // sem conta. O direito é saber o id da cobrança; a página lê a cobrança com a chave da organização do
   // caminho e só mostra o que a própria Stripe mostraria. Ancorado nos dois segmentos.
@@ -84,7 +86,7 @@ export const PUBLIC_PATHS: RegExp[] = [
   // (`lib/campanhas/email.ts`), conferido dentro da rota. Ancorado no formato `<base64url>.<hmac base64url>`.
   /^\/descadastro\/[A-Za-z0-9_-]{20,600}\.[A-Za-z0-9_-]{43}$/,
   /^\/api\/v1\/publico\/descadastro\/[A-Za-z0-9_-]{20,600}\.[A-Za-z0-9_-]{43}$/,
-  /^\/api\/v1\/area\/publica\/[a-z0-9][a-z0-9-]{1,62}\/(codigo|codigo\/confirmar|eventos|email|diario|aniversario|circulo|circulo\/conteudo|circulo\/pergunta|plano-semanal|presente|ano-pessoal|ano-pessoal\/gerar|mensagens|chat|chat\/arquivo|conversa|etapas|leituras|creditos|avisos|perfil|manha|manha\/voz|sinais|memoria|simpatias|contribuicao|sinastria|passo|lead|sair|compras-recentes|mapa|mapa\/cidades|google|google\/callback)$/,
+  /^\/api\/v1\/area\/publica\/[a-z0-9][a-z0-9-]{1,62}\/(codigo|codigo\/confirmar|eventos|email|diario|aniversario|circulo|circulo\/conteudo|circulo\/pergunta|plano-semanal|presente|ano-pessoal|ano-pessoal\/gerar|mensagens|chat|chat\/arquivo|conversa|etapas|leituras|creditos|avisos|perfil|manha|manha\/voz|sinais|memoria|simpatias|contribuicao|sinastria|passo|pratica|lead|sair|compras-recentes|mapa|mapa\/cidades|google|google\/callback)$/,
   // Os quizzes de uma pessoa (0943): o pedido e o pedido pelo id; o direito é o segredo do pedido, conferido na rota.
   // "par" (O Retrato do Par, 22/10) faltava aqui: o pedido do quiz em destaque levava 401 do proxy até 02/11.
   // `/entrar`: quem pagou entra na área já logada (`lib/area-do-cliente/entrada-pela-compra.ts`).

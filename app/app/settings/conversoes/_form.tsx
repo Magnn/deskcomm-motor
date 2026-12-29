@@ -39,6 +39,7 @@ import { Switch } from "@/components/ui/switch";
 import { traduzir } from "@/lib/i18n/dicionario";
 import type { Idioma } from "@/lib/i18n/idiomas";
 import type { EstadoDaConexao } from "@/lib/conversoes/estado-da-conexao";
+import { CampoDeChave } from "@/components/ui/campo-de-chave";
 
 /**
  * Cada recusa vira uma frase que diz O QUE FAZER. `cifra_indisponivel` é a que
@@ -116,10 +117,8 @@ export function FormularioDeConversoes({
 
         <div className="flex flex-col gap-2">
           <Label htmlFor="access_token">{t("Token de acesso")}</Label>
-          <Input
+          <CampoDeChave
             id="access_token"
-            type="password"
-            autoComplete="off"
             value={token}
             onChange={(e) => setToken(e.target.value)}
             placeholder={

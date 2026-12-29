@@ -12,6 +12,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
+import { CampoDeChave } from "@/components/ui/campo-de-chave";
 
 export interface TrunkSettingsRow {
   organization_id: string;
@@ -181,9 +182,8 @@ retry_interval=60`
                 </span>
               ) : null}
             </Label>
-            <Input
+            <CampoDeChave
               id="password"
-              type="password"
               placeholder={trunk ? t("Deixe em branco para manter a atual") : ""}
               value={form.password}
               disabled={!canWrite}

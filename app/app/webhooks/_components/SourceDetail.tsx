@@ -10,7 +10,6 @@ import { formatDistanceToNowStrict } from "date-fns";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import {
@@ -41,6 +40,7 @@ import {
   type WebhookSourceRow,
 } from "@/hooks/webhooks/useWebhookSources";
 import { useT } from "@/hooks/i18n/useT";
+import { CampoDeChave } from "@/components/ui/campo-de-chave";
 
 interface Props {
   source: WebhookSourceRow;
@@ -276,9 +276,7 @@ export function SourceDetail({ source, open, onOpenChange }: Props) {
                 );
               }}
             >
-              <Input
-                type="password"
-                autoComplete="new-password"
+              <CampoDeChave
                 aria-label={t("Segredo da fonte")}
                 value={segredo}
                 onChange={(e) => setSegredo(e.target.value)}

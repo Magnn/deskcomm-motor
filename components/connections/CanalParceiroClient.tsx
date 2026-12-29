@@ -13,6 +13,7 @@ import { copyToClipboard } from "@/lib/clipboard";
 import { useT } from "@/hooks/i18n/useT";
 import { ChannelAiAccess } from "./ChannelAiAccess";
 import { ParaIntegrar } from "./ParaIntegrar";
+import { CampoDeChave } from "@/components/ui/campo-de-chave";
 
 /**
  * Conectar um número por um PROVEDOR PARCEIRO.
@@ -414,13 +415,11 @@ export function CanalParceiroClient() {
 
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="parceiro-chave">{t("Chave de API")}</Label>
-              <Input
+              <CampoDeChave
                 id="parceiro-chave"
-                type="password"
                 value={apiKey}
                 onChange={(e) => setApiKey(e.target.value)}
                 placeholder={reconectando ? t("gravada — preencha para trocar") : t("cole a chave")}
-                autoComplete="off"
               />
               <p className="text-xs text-muted-foreground">
                 {t(

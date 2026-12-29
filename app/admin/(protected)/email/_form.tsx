@@ -13,6 +13,7 @@ import { Label } from "@/components/ui/label";
 import { useT } from "@/hooks/i18n/useT";
 import type { SmtpSecurity } from "@/lib/email/config";
 import type { Idioma } from "@/lib/i18n/idiomas";
+import { CampoDeChave } from "@/components/ui/campo-de-chave";
 
 interface Props {
   readonly host: string;
@@ -180,10 +181,9 @@ export function FormularioDeSmtp({
 
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="smtp-password">{t("Senha")}</Label>
-          <Input
+          <CampoDeChave
             id="smtp-password"
             data-testid="smtp-password"
-            type="password"
             value={form.password}
             onChange={(e) => set("password", e.target.value)}
             placeholder={temSenhaSalva ? "••••••••" : t("Senha do e-mail")}

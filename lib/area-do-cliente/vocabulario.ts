@@ -69,6 +69,8 @@ export const TIPOS_DE_EVENTO_DA_AREA = [
   "app_oferecido",
   "app_instalar_tocado",
   "app_instalado",
+  // 1002: terminou uma prática guiada da Travessia (`ref` = a palavra que ela levou; `estrela.ts`).
+  "pratica_feita",
 ] as const;
 export type TipoDeEventoDaArea = (typeof TIPOS_DE_EVENTO_DA_AREA)[number];
 
