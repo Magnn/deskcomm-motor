@@ -60,6 +60,8 @@ import { lerMetaDoMes, type MetaDoMes } from '@/lib/venda/meta-do-mes';
 export const CHAVE_DA_OFERTA = 'oferta_proativa';
 /** Quantas pessoas a rodada avalia por agente, das que falaram mais recentemente. */
 const LOTE = 300;
+/** Falas com hora: precisam cobrir o dia inteiro, que é o que a pausa lê (máximo visto num dia, 24 a 28/12/2026: 176). */
+const FALAS_DATADAS = 200;
 /** Quem recebeu do agente a última mensagem há menos que isto, e não respondeu, fica de fora. */
 const SEM_RESPOSTA_HORAS = 6;
 
@@ -131,7 +133,7 @@ const SELECAO_DA_CANDIDATA = `
             select coalesce(m.body, m.media_derived_text, '') as t, m.created_at as em from messages m
              where m.organization_id = v.organization_id and m.contact_id = v.contact_id and m.direction = 'inbound'
                and m.created_at > now() - interval '30 days'
-             order by m.created_at desc limit 40) x) as falas_datadas,
+             order by m.created_at desc limit ${FALAS_DATADAS}) x) as falas_datadas,
          (select jsonb_agg(jsonb_build_object('texto', x.t, 'em', x.em)) from (
             select coalesce(m.body, '') as t, m.created_at as em from messages m
              where m.organization_id = v.organization_id and m.contact_id = v.contact_id and m.direction = 'outbound'

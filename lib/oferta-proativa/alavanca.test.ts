@@ -162,6 +162,7 @@ describe("sem dinheiro hoje: nenhuma oferta por conta própria até amanhã (28/
     "Pode deixar estou sem um real",
     "Não tenho condições no momento",
     "Eu não recebi meu salário ainda",
+    "Eu não  recebi meu  salário  ainda",
     "sem condições agora, tô sem faxina ainda",
   ])("segura até a oferta que sai depois da resposta: %s", (f) => {
     expect(escolhe(f, "2026-12-28T13:08:00Z")).toEqual({ oferta: null, porque: "em_pausa" });
