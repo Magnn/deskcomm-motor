@@ -11,6 +11,19 @@
  *   refund / chargeback → marca, anota e PARA os fluxos vivos; nenhum entregável novo sai.
  *   demais eventos → só registrados (Pix gerado, abandono…): não há o que entregar.
  *
+ * ─── O fluxo que escolheu o evento (caixa "Início" com origem Cakto) ────────────────────
+ * O dono pode montar um fluxo que começa num evento da Cakto, e só nele (ex.: "Pix gerado" →
+ * lembrete de pagamento). Sem nenhum fluxo assim, tudo acima segue IDÊNTICO. Com ele:
+ *   - Pix/boleto gerado, abandono, recusa, assinatura… → inscreve a pessoa que já está no CRM,
+ *     uma vez por pedido+evento, e nunca quem já pagou o mesmo pedido (aviso fora de ordem).
+ *   - compra aprovada → o fluxo do evento que DECLARA o produto entrega; senão vale a regra
+ *     de sempre ("Entrega…"); o fluxo do evento sem produto só entra quando ela não achou
+ *     nada e o produto não é entregue na conversa. Inscrição que falha cai no passo seguinte:
+ *     quem pagou nunca fica sem entrega por causa do fluxo novo.
+ *   - reembolso/chargeback → o fluxo do evento começa DEPOIS de os vivos pararem.
+ * A Stripe passa por aqui com a compra aprovada, mas não tem `fluxosDoEvento`: fluxo "Cakto"
+ * não dispara em pagamento de outra origem.
+ *
  * ─── Por que DEPENDÊNCIAS injetadas ─────────────────────────────────────────────────────
  * A orquestração é a parte que erra sem barulho (reenvio duplicado, pagante que continua no
  * follow-up, compra sem contato). Com as pontas injetadas ela se testa sem banco; a fábrica
@@ -33,6 +46,9 @@ import { encontrarContatoPorTelefone } from "@/lib/channels/contato-por-telefone
 import { enrollFollowupFlow } from "@/lib/followup/enroll";
 import { emitLeadActivity } from "@/lib/leads/activity-emitter";
 import { slugDoProduto } from "@/lib/preco/pos-venda";
+import { produtoCasa } from "@/lib/pagamentos/eventos-da-cakto";
+import { configDoInicio, eventoCaktoDoInicio } from "@/lib/followup/gatilho-do-inicio";
+import { flowGraphSchema } from "@/lib/followup/graph-schema";
 import { slugDoTrabalho, type CompraDaCakto } from "@/lib/webhooks/cakto";
 
 export type ResultadoDaCompra =
@@ -41,6 +57,8 @@ export type ResultadoDaCompra =
   | { resultado: "contato_nao_encontrado" }
   | { resultado: "compra_registrada_sem_fluxo"; contatoId: string; motivo: string }
   | { resultado: "reembolso_registrado"; contatoId: string }
+  | { resultado: "fluxo_do_evento_iniciado"; contatoId: string; fluxoId: string }
+  | { resultado: "fluxo_do_evento_nao_iniciado"; contatoId: string; motivo: string }
   | { resultado: "ignorada"; evento: string };
 
 export interface DepsDaCompra {
@@ -62,6 +80,40 @@ export interface DepsDaCompra {
   pararFluxosVivos(contatoId: string, motivo: string): Promise<number>;
   acharFluxoDeEntrega(produtoNome: string | null): Promise<string | null>;
   inscrever(contatoId: string, fluxoId: string): Promise<{ ok: true } | { ok: false; motivo: string }>;
+  /**
+   * Fluxos publicados cuja caixa "Início" é a Cakto com ESTE evento, do mais antigo ao mais novo.
+   * Ausente = a origem não é a Cakto (a Stripe reusa este módulo) e nenhum fluxo de evento roda.
+   */
+  fluxosDoEvento?(evento: CompraDaCakto["evento"]): Promise<FluxoDoEvento[]>;
+  /** O produto é entregue NA CONVERSA pela agente? Então o fluxo de evento sem produto não o entrega. */
+  entregueNaConversa?(produtoNome: string | null): Promise<boolean>;
+  /** Bloqueado (pediu para parar) ou com uma pessoa da equipe no comando: nenhum fluxo de evento começa. */
+  contatoForaDeFluxo?(contatoId: string): Promise<boolean>;
+  /** Acrescenta marcas ao contato sem tocar no resto do cadastro. */
+  adicionarTags?(contatoId: string, tags: string[]): Promise<void>;
+}
+
+export interface FluxoDoEvento {
+  id: string;
+  /** O filtro de produto da caixa; vazio = qualquer produto. */
+  produtos: string[];
+}
+
+/**
+ * QUAL FLUXO DE EVENTO SERVE ESTA COMPRA. Pura. Só cabe uma inscrição viva por contato
+ * (`idx_followup_enrollments_one_live`), então a escolha é uma e determinística: o fluxo que
+ * declara o produto vence o geral; entre iguais, o mais antigo (`fluxos` já vem nessa ordem).
+ * `soComProduto` deixa de fora os gerais (compra aprovada: o geral só entra por último).
+ */
+export function escolherFluxoDoEvento(
+  fluxos: readonly FluxoDoEvento[],
+  produto: { id: string | null; nome: string | null },
+  soComProduto = false,
+): string | null {
+  const doProduto = fluxos.find((f) => f.produtos.length > 0 && produtoCasa(f.produtos, produto));
+  if (doProduto) return doProduto.id;
+  if (soComProduto) return null;
+  return fluxos.find((f) => f.produtos.length === 0)?.id ?? null;
 }
 
 export interface FluxoDeEntrega {
@@ -149,6 +201,32 @@ function unir(tags: string[], novas: string[]): string[] {
   return Array.from(new Set([...tags, ...novas]));
 }
 
+type TentativaDoEvento = { iniciado: true; fluxoId: string } | { iniciado: false; motivo: string };
+
+/**
+ * Inscreve no fluxo de evento escolhido. `null` = nenhum fluxo serve esta compra. Uma vez por
+ * pedido+evento (a Cakto reenvia o aviso, e um fluxo que já terminou não recomeça pelo reenvio).
+ */
+async function tentarFluxoDoEvento(
+  deps: DepsDaCompra,
+  compra: CompraDaCakto,
+  contato: { id: string; tags: string[] },
+  fluxos: readonly FluxoDoEvento[],
+  soComProduto = false,
+): Promise<TentativaDoEvento | null> {
+  const fluxoId = escolherFluxoDoEvento(fluxos, { id: compra.produtoId, nome: compra.produtoNome }, soComProduto);
+  if (fluxoId === null) return null;
+  const marca = `cakto:${compra.evento}:${compra.pedidoId}`;
+  if (contato.tags.includes(marca)) return { iniciado: false, motivo: "evento já aplicado (aviso reenviado)" };
+  if (await deps.contatoForaDeFluxo?.(contato.id)) {
+    return { iniciado: false, motivo: "contato bloqueado ou com uma pessoa da equipe no comando" };
+  }
+  const r = await deps.inscrever(contato.id, fluxoId);
+  if (!r.ok) return { iniciado: false, motivo: r.motivo };
+  await deps.adicionarTags?.(contato.id, [marca]);
+  return { iniciado: true, fluxoId };
+}
+
 export async function aplicarEventoDaCakto(deps: DepsDaCompra, compra: CompraDaCakto): Promise<ResultadoDaCompra> {
   const trabalho = slugDoTrabalho(compra.produtoNome);
   const rotuloDoProduto = compra.produtoNome ?? "produto sem nome";
@@ -162,11 +240,35 @@ export async function aplicarEventoDaCakto(deps: DepsDaCompra, compra: CompraDaC
       ultimaCompra: { pedido: compra.pedidoId, evento: compra.evento },
     });
     await deps.pararFluxosVivos(c.id, `compra_${marca}`);
-    await deps.anotar(c.id, `${marca === "reembolso" ? "Reembolso" : "Chargeback"} na Cakto: ${rotuloDoProduto} (${reaisTexto(compra.valorCentavos)}). Fluxos automáticos parados; uma pessoa deve olhar antes de qualquer nova mensagem.`);
+    // O fluxo escolhido para este evento começa DEPOIS de os vivos pararem — senão a parada o cancelaria.
+    const doEvento = await tentarFluxoDoEvento(deps, compra, c, (await deps.fluxosDoEvento?.(compra.evento)) ?? []);
+    await deps.anotar(
+      c.id,
+      `${marca === "reembolso" ? "Reembolso" : "Chargeback"} na Cakto: ${rotuloDoProduto} (${reaisTexto(compra.valorCentavos)}). Fluxos automáticos parados; ${
+        doEvento?.iniciado ? "começou o fluxo escolhido para este evento." : "uma pessoa deve olhar antes de qualquer nova mensagem."
+      }`,
+    );
     return { resultado: "reembolso_registrado", contatoId: c.id };
   }
 
-  if (compra.evento !== "purchase_approved") return { resultado: "ignorada", evento: compra.evento };
+  if (compra.evento !== "purchase_approved") {
+    // Pix gerado, abandono, recusa, assinatura…: só há o que fazer se um fluxo publicado pediu este evento.
+    const fluxos = (await deps.fluxosDoEvento?.(compra.evento)) ?? [];
+    if (escolherFluxoDoEvento(fluxos, { id: compra.produtoId, nome: compra.produtoNome }) === null) {
+      return { resultado: "ignorada", evento: compra.evento };
+    }
+    const c = await deps.acharContato(compra.cliente);
+    if (c === null) return { resultado: "contato_nao_encontrado" };
+    // Aviso fora de ordem: o "Pix gerado" que chega depois da aprovação não cobra quem já pagou.
+    if (c.tags.includes(`compra:${compra.pedidoId}`)) {
+      return { resultado: "fluxo_do_evento_nao_iniciado", contatoId: c.id, motivo: "o pedido já foi pago" };
+    }
+    const r = await tentarFluxoDoEvento(deps, compra, c, fluxos);
+    if (r === null) return { resultado: "ignorada", evento: compra.evento };
+    return r.iniciado
+      ? { resultado: "fluxo_do_evento_iniciado", contatoId: c.id, fluxoId: r.fluxoId }
+      : { resultado: "fluxo_do_evento_nao_iniciado", contatoId: c.id, motivo: r.motivo };
+  }
 
   const contato = await deps.acharContato(compra.cliente);
   if (contato === null) return { resultado: "contato_nao_encontrado" };
@@ -206,15 +308,34 @@ export async function aplicarEventoDaCakto(deps: DepsDaCompra, compra: CompraDaC
   if (compra.cliente.email !== null) await deps.guardarEmail?.(contato.id, compra.cliente.email);
   await deps.pararFluxosVivos(contato.id, "compra_aprovada");
 
+  // Quem entrega, em ordem, e cada passo que falha cai no seguinte (quem pagou nunca fica sem entrega
+  // por causa de um fluxo de evento): 1) fluxo de evento que declara ESTE produto; 2) a regra de
+  // sempre, "Entrega…" por produto; 3) fluxo de evento sem produto, se o produto não é da conversa.
+  const fluxosDoEvento = (await deps.fluxosDoEvento?.(compra.evento)) ?? [];
+  const motivos: string[] = [];
+  const doProduto = await tentarFluxoDoEvento(deps, compra, contato, fluxosDoEvento, true);
+  if (doProduto?.iniciado) return { resultado: "entrega_iniciada", contatoId: contato.id, trabalho };
+  if (doProduto) motivos.push(doProduto.motivo);
+
   const fluxo = await deps.acharFluxoDeEntrega(compra.produtoNome);
-  if (fluxo === null) {
-    return { resultado: "compra_registrada_sem_fluxo", contatoId: contato.id, motivo: "nenhum fluxo de entrega ativo" };
+  if (fluxo !== null) {
+    const inscricao = await deps.inscrever(contato.id, fluxo);
+    if (inscricao.ok) return { resultado: "entrega_iniciada", contatoId: contato.id, trabalho };
+    motivos.push(inscricao.motivo);
   }
-  const inscricao = await deps.inscrever(contato.id, fluxo);
-  if (!inscricao.ok) {
-    return { resultado: "compra_registrada_sem_fluxo", contatoId: contato.id, motivo: inscricao.motivo };
+
+  const gerais = fluxosDoEvento.filter((f) => f.produtos.length === 0);
+  if (gerais.length > 0 && !(await deps.entregueNaConversa?.(compra.produtoNome))) {
+    const geral = await tentarFluxoDoEvento(deps, compra, contato, gerais);
+    if (geral?.iniciado) return { resultado: "entrega_iniciada", contatoId: contato.id, trabalho };
+    if (geral) motivos.push(geral.motivo);
   }
-  return { resultado: "entrega_iniciada", contatoId: contato.id, trabalho };
+
+  return {
+    resultado: "compra_registrada_sem_fluxo",
+    contatoId: contato.id,
+    motivo: motivos.length > 0 ? motivos.join("; ") : "nenhum fluxo de entrega ativo",
+  };
 }
 
 /**
@@ -402,6 +523,75 @@ export function depsReais(admin: SupabaseClient, organizationId: string, request
         produto: typeof f.trigger_config?.product_name === "string" ? f.trigger_config.product_name : null,
       }));
       return escolherFluxoDeEntrega(fluxos, produtoNome, await entregueNaConversaPorAlgumAgente(admin, organizationId, produtoNome));
+    },
+
+    async fluxosDoEvento(evento) {
+      // ⚠️ Filtro de organização nos dois passos: o client é service-role e ignora RLS. Sem cache: o
+      // aviso de pagamento é raro, e um fluxo recém-publicado tem de valer no aviso seguinte.
+      // Falha de leitura = nenhum fluxo de evento, NUNCA exceção: na compra aprovada a marca do pedido
+      // já foi gravada, e um 500 aqui faria o reenvio da Cakto cair em "já processada", sem entrega.
+      const semFluxos = (motivo: string): FluxoDoEvento[] => {
+        logger.warn("[cakto] leitura dos fluxos de evento falhou — segue sem eles", { organizationId, evento, motivo });
+        return [];
+      };
+      const { data: ponteiros, error } = await admin
+        .from("followup_flow_pointers")
+        .select("id, active_version_id")
+        .eq("organization_id", organizationId)
+        .eq("status", "active")
+        .eq("surface", "followup")
+        .not("active_version_id", "is", null)
+        .order("created_at", { ascending: true })
+        .limit(200);
+      if (error) return semFluxos(error.message);
+      const ativos = (ponteiros ?? []) as Array<{ id: string; active_version_id: string }>;
+      if (ativos.length === 0) return [];
+      const { data: versoes, error: erroDasVersoes } = await admin
+        .from("followup_flow_versions")
+        .select("id, graph")
+        .eq("organization_id", organizationId)
+        .in("id", ativos.map((p) => p.active_version_id));
+      if (erroDasVersoes) return semFluxos(erroDasVersoes.message);
+      const grafoDaVersao = new Map(((versoes ?? []) as Array<{ id: string; graph: unknown }>).map((v) => [v.id, v.graph]));
+      const fluxos: FluxoDoEvento[] = [];
+      for (const p of ativos) {
+        const grafo = flowGraphSchema.safeParse(grafoDaVersao.get(p.active_version_id));
+        if (!grafo.success) continue;
+        const inicio = configDoInicio(grafo.data);
+        if (eventoCaktoDoInicio(inicio) !== evento) continue;
+        fluxos.push({ id: p.id, produtos: inicio?.products ?? [] });
+      }
+      return fluxos;
+    },
+
+    entregueNaConversa(produtoNome) {
+      return entregueNaConversaPorAlgumAgente(admin, organizationId, produtoNome);
+    },
+
+    async contatoForaDeFluxo(contatoId) {
+      const { data } = await admin
+        .from("contacts")
+        .select("is_blocked, force_human")
+        .eq("organization_id", organizationId)
+        .eq("id", contatoId)
+        .maybeSingle();
+      const c = data as { is_blocked?: boolean | null; force_human?: boolean | null } | null;
+      return c?.is_blocked === true || c?.force_human === true;
+    },
+
+    async adicionarTags(contatoId, novas) {
+      const { data } = await admin
+        .from("contacts")
+        .select("tags")
+        .eq("organization_id", organizationId)
+        .eq("id", contatoId)
+        .maybeSingle();
+      const atuais = ((data as { tags?: string[] | null } | null)?.tags ?? []) as string[];
+      await admin
+        .from("contacts")
+        .update({ tags: unir(atuais, novas) })
+        .eq("organization_id", organizationId)
+        .eq("id", contatoId);
     },
 
     async inscrever(contatoId, fluxoId) {

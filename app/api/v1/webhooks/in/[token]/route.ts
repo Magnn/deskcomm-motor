@@ -218,6 +218,8 @@ export async function POST(req: NextRequest, ctx: RouteCtx): Promise<NextRespons
           resultado: efeito.resultado,
           pedido: compra?.pedidoId ?? null,
           trabalho: "trabalho" in efeito ? efeito.trabalho : null,
+          // Por que a entrega ou o fluxo do evento não começou — é aqui que o dono descobre.
+          motivo: "motivo" in efeito ? efeito.motivo : null,
         },
       });
     }

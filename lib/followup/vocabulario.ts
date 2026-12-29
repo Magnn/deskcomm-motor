@@ -539,6 +539,7 @@ export const ORIGENS_DO_INICIO_ROTULO: Record<OrigemDoInicio, string> = {
   kiwify: "Kiwify",
   asaas: "Asaas",
   stripe: "Stripe",
+  cakto: "Cakto",
 };
 
 /** O que o nó Google Sheets faz na planilha — rótulos do formulário e do card. */

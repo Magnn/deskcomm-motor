@@ -4,6 +4,8 @@ import { useState } from "react";
 import { useT } from "@/hooks/i18n/useT";
 import { ORIGENS_DO_INICIO } from "@/lib/followup/graph-schema";
 import { ORIGENS_DO_INICIO_ROTULO } from "@/lib/followup/vocabulario";
+import { produtosDoTexto } from "@/lib/followup/gatilho-do-inicio";
+import { EVENTOS_DA_CAKTO, ROTULOS_DOS_EVENTOS_DA_CAKTO } from "@/lib/pagamentos/eventos-da-cakto";
 
 export function TriggerForm({
   config = {},
@@ -32,20 +34,29 @@ export function TriggerForm({
     typeof config.inactivity_hours === "number" ? config.inactivity_hours : 24
   );
 
+  const [produtos, setProdutos] = useState<string>(
+    Array.isArray(config.products) ? config.products.join(", ") : ""
+  );
+
   const isWhatsApp = integration === "whatsapp";
   const isCrm = integration === "crm";
   const isWebhook = integration === "webhook";
+  const isCakto = integration === "cakto";
 
   const handleIntegrationChange = (val: string) => {
     setIntegration(val);
     let nextEvent = "keyword";
     if (val === "crm") nextEvent = "tag_added";
     else if (val === "webhook") nextEvent = "webhook_payload";
+    else if (val === "cakto") nextEvent = "purchase_approved";
     else if (val !== "whatsapp") nextEvent = "purchase";
 
     setEvent(nextEvent);
+    // O filtro de produto só vale para a Cakto: trocar de origem não o deixa esquecido na caixa.
+    const { products: _semProdutos, ...resto } = config;
+    if (val !== "cakto") setProdutos("");
     onChange({
-      ...config,
+      ...(val === "cakto" ? config : resto),
       integration: val,
       event: nextEvent,
     });
@@ -144,7 +155,14 @@ export function TriggerForm({
             </>
           )}
 
-          {!isWhatsApp && !isCrm && !isWebhook && (
+          {isCakto &&
+            EVENTOS_DA_CAKTO.map((e) => (
+              <option key={e} value={e}>
+                {t(ROTULOS_DOS_EVENTOS_DA_CAKTO[e])}
+              </option>
+            ))}
+
+          {!isWhatsApp && !isCrm && !isWebhook && !isCakto && (
             <>
               <option value="purchase">{t("Compra aprovada")}</option>
               <option value="abandon">{t("Carrinho abandonado")}</option>
@@ -173,6 +191,31 @@ export function TriggerForm({
               updateField({ keyword: e.target.value });
             }}
             placeholder='Ex.: "QUERO_PROPOSTA" ou "COMPRAR"'
+            className="w-full rounded-[10px] border border-border bg-surface px-3 py-2 text-[13px] text-text placeholder:text-text-subtle outline-hidden focus:border-cat-violet focus:ring-2 focus:ring-cat-violet/20 shadow-xs"
+          />
+        </div>
+      )}
+
+      {isCakto && (
+        <div className="space-y-1.5 animate-in fade-in duration-200">
+          <div className="flex items-baseline justify-between">
+            <label htmlFor="inicio-cakto-produtos" className="block text-[12px] font-semibold text-text">
+              {t("Produtos")}
+            </label>
+            <span className="text-[10px] text-text-subtle">{t("opcional")}</span>
+          </div>
+          <input
+            id="inicio-cakto-produtos"
+            type="text"
+            value={produtos}
+            maxLength={300}
+            onChange={(e) => {
+              setProdutos(e.target.value);
+              const lista = produtosDoTexto(e.target.value);
+              const { products: _semProdutos, ...resto } = config;
+              onChange({ ...resto, integration, event, ...(lista.length > 0 ? { products: lista } : {}) });
+            }}
+            placeholder={t("ID ou parte do nome, separados por vírgula — vazio = todos")}
             className="w-full rounded-[10px] border border-border bg-surface px-3 py-2 text-[13px] text-text placeholder:text-text-subtle outline-hidden focus:border-cat-violet focus:ring-2 focus:ring-cat-violet/20 shadow-xs"
           />
         </div>
@@ -249,6 +292,23 @@ export function TriggerForm({
             )}
           </p>
         </div>
+      ) : isCakto ? (
+        <div
+          className="p-3 bg-cat-violet-bg border border-cat-violet/30 rounded-xl space-y-1"
+          data-testid="inicio-como-funciona-cakto"
+        >
+          <p className="text-[11px] text-cat-violet-fg font-medium">{t("Como funciona")}</p>
+          <p className="text-[11px] text-cat-violet leading-relaxed">
+            {t(
+              "O fluxo começa quando a Cakto avisa este evento de uma pessoa que já está no CRM (pelo telefone ou e-mail do checkout). Quem nunca falou com você fica para uma pessoa olhar. O mesmo aviso reenviado não recomeça o fluxo, e quem já pagou o pedido não recebe a cobrança dele."
+            )}
+          </p>
+          <p className="text-[11px] text-cat-violet leading-relaxed">
+            {t(
+              "Em «Compra aprovada», o fluxo com produto escolhido entrega aquele produto. Sem produto, ele só entra quando não houver um fluxo «Entrega» para a compra. A mudança só passa a valer depois de publicar."
+            )}
+          </p>
+        </div>
       ) : (
         <div
           className="p-3 bg-cat-amber-bg border border-cat-amber/30 rounded-xl space-y-1"
@@ -257,7 +317,7 @@ export function TriggerForm({
           <p className="text-[11px] text-cat-amber-fg font-medium">{t("Esta origem ainda não dispara o fluxo")}</p>
           <p className="text-[11px] text-cat-amber-fg leading-relaxed">
             {t(
-              "Por enquanto só a origem WhatsApp inicia o fluxo por esta caixa. Com outra origem aqui o fluxo não publica. Para iniciar por etapa do funil, lead criado ou webhook, use o botão do gatilho, no topo da tela."
+              "Por enquanto só as origens WhatsApp e Cakto iniciam o fluxo por esta caixa. Com outra origem aqui o fluxo não publica. Para iniciar por etapa do funil, lead criado ou webhook, use o botão do gatilho, no topo da tela."
             )}
           </p>
         </div>

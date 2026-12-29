@@ -4,7 +4,7 @@ import type { ConteudoItemType, FlowGraph, FlowEdge, FlowNode, NodeType } from '
 import type { FollowupFlowSurface } from './api-schemas';
 import type { AgenteCitado } from './agentes-citados';
 import { AGENT_NODE_UNSET_ID, PERGUNTA_SEM_PRAZO_MS, nodeBranches, prazoDaPerguntaMs } from './graph-schema';
-import { eventoWhatsappDoInicio, normalizarParaGatilho } from './gatilho-do-inicio';
+import { eventoCaktoDoInicio, eventoWhatsappDoInicio, normalizarParaGatilho } from './gatilho-do-inicio';
 import { rotuloDoRamo } from './rotulo-do-ramo';
 import { saidasComMaisDeUmaLinha } from './uma-linha-por-saida';
 import { TIPOS_DE_ITEM_DE_CONTEUDO, type NomesDeValor } from './vocabulario';
@@ -685,16 +685,25 @@ export function validateFlowForPublish(
 
   const startTrigger = triggers[0];
   // A caixa "Início" só promete o que roda. Origem WhatsApp tem motor (a mensagem
-  // que chega no número vinculado); as outras ainda não disparam nada, e publicar
-  // com elas seria um fluxo no ar esperando um evento que nunca vem.
+  // que chega no número vinculado) e a Cakto também (o aviso de pagamento); as
+  // outras ainda não disparam nada, e publicar com elas seria um fluxo no ar
+  // esperando um evento que nunca vem.
   if (startTrigger?.type === 'trigger') {
     const cfg = startTrigger.config;
     const origem = cfg.integration ?? 'whatsapp';
-    if (origem !== 'whatsapp') {
+    if (origem === 'cakto') {
+      if (eventoCaktoDoInicio(cfg) === null) {
+        errors.push({
+          node_id: startTrigger.id,
+          code: 'inicio_com_origem_em_construcao',
+          message: `A caixa "${startTrigger.label}" está com a origem Cakto, mas sem um evento que a Cakto manda. Edite a caixa e escolha o evento (Compra aprovada, Pix gerado…).`,
+        });
+      }
+    } else if (origem !== 'whatsapp') {
       errors.push({
         node_id: startTrigger.id,
         code: 'inicio_com_origem_em_construcao',
-        message: `A caixa "${startTrigger.label}" está com uma origem que ainda não dispara o fluxo. Edite a caixa e escolha "WhatsApp" — as outras origens (CRM, webhook, plataformas de pagamento) iniciam o fluxo pelo botão do gatilho, no topo.`,
+        message: `A caixa "${startTrigger.label}" está com uma origem que ainda não dispara o fluxo. Edite a caixa e escolha "WhatsApp" ou "Cakto" — as outras origens (CRM, webhook, outras plataformas de pagamento) iniciam o fluxo pelo botão do gatilho, no topo.`,
       });
     } else if (eventoWhatsappDoInicio(cfg) === 'keyword' && normalizarParaGatilho(cfg.keyword ?? '') === '') {
       errors.push({

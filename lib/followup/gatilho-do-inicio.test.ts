@@ -5,6 +5,7 @@ import {
   configDoInicio,
   configDoInicioDaUrl,
   configDoInicioDoNovoFluxo,
+  eventoCaktoDoInicio,
   eventoWhatsappDoInicio,
   mensagemAbreOFluxo,
   normalizarParaGatilho,
@@ -140,9 +141,21 @@ describe("a escolha do diálogo 'Novo fluxo' vira a config da caixa Início", ()
       event: "pagamento_aprovado",
     });
     // Plataforma fora do vocabulário da caixa chega por webhook.
-    expect(configDoInicioDoNovoFluxo({ provedor: "cakto", evento: "boleto_gerado", palavraChave: "x" })).toEqual({
+    expect(configDoInicioDoNovoFluxo({ provedor: "bestfy", evento: "aprovado", palavraChave: "x" })).toEqual({
       integration: "webhook",
-      event: "boleto_gerado",
+      event: "aprovado",
+    });
+  });
+
+  it("Cakto entra como Cakto, com o evento que a Cakto manda e o filtro de produto", () => {
+    expect(configDoInicioDoNovoFluxo({ provedor: "cakto", evento: "pix_gerado", palavraChave: "", produtos: " Curso A, 123 ,, Curso A" })).toEqual({
+      integration: "cakto",
+      event: "pix_gerado",
+      products: ["Curso A", "123"],
+    });
+    expect(configDoInicioDoNovoFluxo({ provedor: "cakto", evento: "purchase_approved", palavraChave: "" })).toEqual({
+      integration: "cakto",
+      event: "purchase_approved",
     });
   });
 
@@ -151,6 +164,26 @@ describe("a escolha do diálogo 'Novo fluxo' vira a config da caixa Início", ()
     const lida = configDoInicioDaUrl(new URLSearchParams(paramsDoInicio(config)));
     expect(lida).toEqual(config);
     expect(rascunhoIncompleto(grafo(lida)).caixas).toEqual([]);
+  });
+
+  it("Cakto: diálogo → URL → caixa → publicação, sem perder evento nem produto", () => {
+    const config = configDoInicioDoNovoFluxo({ provedor: "cakto", evento: "checkout_abandonment", palavraChave: "", produtos: "Mapa do Ano, prod_9" });
+    const lida = configDoInicioDaUrl(new URLSearchParams(paramsDoInicio(config)));
+    expect(lida).toEqual(config);
+    expect(rascunhoIncompleto(grafo(lida)).caixas).toEqual([]);
+    expect(validateFlowForPublish(grafo(lida))).toEqual({ ok: true });
+    expect(eventoCaktoDoInicio(lida)).toBe("checkout_abandonment");
+  });
+
+  it("Cakto sem um evento que a Cakto manda não publica (nunca dispararia), e diz por quê", () => {
+    const r = validateFlowForPublish(grafo({ integration: "cakto", event: "compra_aprovada" }));
+    expect(r.ok).toBe(false);
+    if (!r.ok) {
+      expect(r.errors.map((e) => e.code)).toEqual(["inicio_com_origem_em_construcao"]);
+      expect(r.errors[0]!.message).toContain("Cakto");
+    }
+    expect(eventoCaktoDoInicio({ integration: "cakto", event: "compra_aprovada" })).toBeNull();
+    expect(eventoCaktoDoInicio({ integration: "whatsapp", event: "pix_gerado" })).toBeNull();
   });
 
   it("URL sem nada (fluxo aberto direto): caixa vazia, como sempre foi", () => {
