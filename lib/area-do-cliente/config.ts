@@ -70,6 +70,16 @@ export const configDaAreaSchema = z.strictObject({
    */
   hoje_redesenhado: z.boolean().optional(),
   /**
+   * A TRAVESSIA (`estrela.ts`, 28/12/2026): as práticas guiadas, a começar pela Respiração da Estrela. `ativo` abre
+   * para todas; antes disso só abre para `contatos_de_teste` (ids de contato). Ausente = ninguém vê.
+   */
+  travessia: z
+    .strictObject({
+      ativo: z.boolean().default(false),
+      contatos_de_teste: z.array(z.string().uuid()).max(20).default([]),
+    })
+    .optional(),
+  /**
    * O WHATSAPP QUE COBRA VAI PARA O APP (22/12/2026, pedido do dono: "mensagem cobrada não pode mais ser enviada").
    * Ligado: quando o canal passa a cobrar cada mensagem desta conversa (o provedor carimbou `billing_type = 'regular'`,
    * ver `economia-de-mensagem-cobrada.ts`), a resposta fica no chat do app e pelo canal sai só o aviso com o link

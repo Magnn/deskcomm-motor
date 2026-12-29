@@ -40524,7 +40524,7 @@ alter table public.area_eventos add constraint area_eventos_tipo_check check (ti
   -- migration 0990 (os sinais dele).
   'sinal_registrado', 'memoria_esquecida',
   -- migration 0994 (o funil de instalação do app).
-  'app_oferecido', 'app_instalar_tocado', 'app_instalado'
+  'app_oferecido', 'app_instalar_tocado', 'app_instalado', 'pratica_feita'
 ));
 
 -- ---- A conexão com a Stripe aceita a conta conectada — Stripe Connect (migration 0935) ----
