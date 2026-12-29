@@ -152,6 +152,12 @@ export const NAO_OFERECER_PADRAO =
  */
 export const SEM_DINHEIRO_PADRAO = "n[ãa]o tenho,? (?:sou|t[ôo]|estou) |n[ãa]o posso pagar|n[ãa]o d[áa] pra pagar|(?:rua|venda|vendas|trabalho|servi[çc]o) (?:est[áa] |t[áa] )?frac|(?:fim|final) do m[eê]s|sem dinheiro|n[ãa]o tenho (dinheiro|condi)|n[ãa]o tenho (\\S+ ){0,2}(agora|hoje|no momento)|n[ãa]o tenho (o valor |dinheiro )?dispon[ií]vel|n[ãa]o cab[ea] (no|em) (meu )?bolso|desempregad|sem condi|t[ôo] (dura|liso|lisa|apertad)|sem grana";
 
+/**
+ * O aperto dito de outro jeito ("estou sem trabalhar", "não tô tendo o dinheiro"). Vale só para a trava do dia da oferta
+ * proativa: fora de `SEM_DINHEIRO_PADRAO` porque aquele também libera desconto na conversa. Medido em 28/12/2026.
+ */
+export const SEM_DINHEIRO_HOJE_PADRAO = `${SEM_DINHEIRO_PADRAO}|sem (trabalh|emprego|servi[çc]o|faxina|renda)|sem (um|nenhum) (real|tost[ãa]o|centavo)|n[ãa]o (tem|t[ôo] tendo|tou tendo|estou tendo) (o |esse |mais |tanto )?(dinheiro|grana|condi)|n[ãa]o (t[ôo]|tou|estou) trabalhando|eu n[ãa]o trabalho|n[ãa]o recebi (ainda )?(o |meu )?(sal[áa]rio|pagamento)`;
+
 /** Recusa dita com todas as letras, além do detector de recusa (`ehRecusaDaOferta`). */
 export const RECUSA_PADRAO = "n[ãa]o quero mais|n[ãa]o tenho interesse|agora n[ãa]o|fica pra (outra|depois)";
 

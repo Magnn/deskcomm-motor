@@ -22,7 +22,7 @@
  * bloqueio), quem recebeu QUALQUER retorno automático e não falou desde então (um por silêncio, compromisso
  * com a Meta de 07/12/2026), e quem recebeu oferta há menos de
  * `horas_entre_ofertas` (0 = sem esse relógio). Depois de um não, de "sem dinheiro" ou de uma compra nas últimas 24 h,
- * só as ofertas com `depois_da_resposta_a` (`escolherOferta`).
+ * só as ofertas com `depois_da_resposta_a` (`escolherOferta`); quem disse HOJE que está sem dinheiro não recebe nenhuma.
  */
 import type pg from 'pg';
 
@@ -60,6 +60,8 @@ import { lerMetaDoMes, type MetaDoMes } from '@/lib/venda/meta-do-mes';
 export const CHAVE_DA_OFERTA = 'oferta_proativa';
 /** Quantas pessoas a rodada avalia por agente, das que falaram mais recentemente. */
 const LOTE = 300;
+/** Falas com hora: precisam cobrir o dia inteiro, que é o que a pausa lê (máximo visto num dia, 24 a 28/12/2026: 176). */
+const FALAS_DATADAS = 200;
 /** Quem recebeu do agente a última mensagem há menos que isto, e não respondeu, fica de fora. */
 const SEM_RESPOSTA_HORAS = 6;
 
@@ -131,7 +133,7 @@ const SELECAO_DA_CANDIDATA = `
             select coalesce(m.body, m.media_derived_text, '') as t, m.created_at as em from messages m
              where m.organization_id = v.organization_id and m.contact_id = v.contact_id and m.direction = 'inbound'
                and m.created_at > now() - interval '30 days'
-             order by m.created_at desc limit 40) x) as falas_datadas,
+             order by m.created_at desc limit ${FALAS_DATADAS}) x) as falas_datadas,
          (select jsonb_agg(jsonb_build_object('texto', x.t, 'em', x.em)) from (
             select coalesce(m.body, '') as t, m.created_at as em from messages m
              where m.organization_id = v.organization_id and m.contact_id = v.contact_id and m.direction = 'outbound'
@@ -307,7 +309,7 @@ export async function oferecerAQuemCabe(
     for (const c of rows) {
       const automaticas = automaticasDaCandidata(c, pricing, catalogo, produtosComFluxo, cfg, agora, meta);
       const pessoa = pessoaDaCandidata(c);
-      const escolha = escolherOferta(pessoa, cfg, agora, automaticas, meta, alavanca);
+      const escolha = escolherOferta(pessoa, cfg, agora, automaticas, meta, alavanca, ag.timezone);
       if (escolha.oferta === null) continue;
       const idDaOferta = escolha.oferta.id;
       const jaOuviu = pessoa.ofertasFeitas.some((f) => f.id === idDaOferta);
@@ -408,7 +410,7 @@ export async function sugestaoDeOfertaParaContato(
   ]);
   const automaticas = automaticasDaCandidata(c, pricing, catalogo, produtosComFluxo, cfg, agora, meta);
   const pessoa = pessoaDaCandidata(c);
-  const escolha = escolherOferta(pessoa, cfg, agora, automaticas, meta, { receita: ritmoDoMes === 'atrasada', desempenho });
+  const escolha = escolherOferta(pessoa, cfg, agora, automaticas, meta, { receita: ritmoDoMes === 'atrasada', desempenho }, ag.timezone);
   if (escolha.oferta === null) return { produto: null, porque: escolha.porque };
   const produto = produtoDaOferta(escolha.oferta);
   const preco = pricing?.extras?.find((e) => normalizar(e.name) === normalizar(produto))?.price_cents ?? null;
