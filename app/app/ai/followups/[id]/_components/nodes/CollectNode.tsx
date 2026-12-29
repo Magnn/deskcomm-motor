@@ -22,7 +22,7 @@ export function CollectNode({ id, data, selected }: NodeProps<RFNode>) {
   };
 
   const questionText = config.question || config.label || t("Enviar pergunta para o lead");
-  const fieldKey = config.key || "resposta";
+  const fieldKey = config.key;
   const fieldType = config.type || "text";
 
   const customPreview = (
@@ -47,10 +47,12 @@ export function CollectNode({ id, data, selected }: NodeProps<RFNode>) {
 
       {/* Badges de Saída: Salvar em Campo + Confirmação */}
       <div className="flex items-center justify-between gap-1 text-[10px] pt-0.5">
-        <span className="inline-flex items-center gap-1 rounded-md bg-cat-amber-bg px-1.5 py-0.5 font-mono font-semibold text-cat-amber-fg truncate max-w-[130px]">
-          <Tag size={10} className="shrink-0" />
-          <span>&#123;&#123;{fieldKey}&#125;&#125;</span>
-        </span>
+        {fieldKey && (
+          <span className="inline-flex items-center gap-1 rounded-md bg-cat-amber-bg px-1.5 py-0.5 font-mono font-semibold text-cat-amber-fg truncate max-w-[130px]">
+            <Tag size={10} className="shrink-0" />
+            <span>&#123;&#123;{fieldKey}&#125;&#125;</span>
+          </span>
+        )}
 
         {config.permite_correcao && (
           <span className="inline-flex items-center gap-1 text-text-muted text-[9.5px]">
@@ -66,7 +68,7 @@ export function CollectNode({ id, data, selected }: NodeProps<RFNode>) {
     <NodeCard
       id={id}
       visual={NODE_VISUALS.collect}
-      label={data.label || "Pergunta"}
+      label={data.label || t("Pergunta")}
       subtitle={describeNodeConfig("collect", data.config, t)}
       selected={selected}
       errors={data.errors}

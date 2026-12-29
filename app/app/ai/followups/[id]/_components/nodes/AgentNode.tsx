@@ -29,7 +29,7 @@ export function AgentNode({ id, data, selected }: NodeProps<RFNode>) {
       <div className="rounded-lg border border-cat-violet/30 bg-cat-violet-bg p-2.5 text-xs font-medium text-text">
         <div className="flex items-center gap-1.5 mb-1 text-[10px] font-bold text-cat-violet-fg uppercase tracking-wider">
           <Sparkle size={12} weight="fill" className="text-cat-violet" />
-          <span>Objetivo do Agente</span>
+          <span>{t("Objetivo do Agente")}</span>
         </div>
         <p className="line-clamp-3 text-[11px] leading-relaxed text-text-muted">
           {objetivo}

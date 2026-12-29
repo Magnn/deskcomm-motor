@@ -13,7 +13,8 @@ export function AiGenericNode({ id, data, selected }: NodeProps<RFNode>) {
   const t = useT();
   const config = data.config as ConfigOf<"ai_generic">;
   const prompt = config.prompt || t("Resuma em uma frase o que o cliente disse sobre a necessidade dele.");
-  const modelName = config.modelo_gpt || "gpt-4o-mini";
+  // Sem escolha, o motor usa o modelo da organização (modeloEfetivo); o cartão não inventa um.
+  const modelName = config.modelo_gpt || t("Modelo padrão");
   const saveKey =
     config.save_to?.kind === "contact_name"
       ? "nome_do_contato"

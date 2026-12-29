@@ -54,6 +54,7 @@ export function ApiCallNode({ id, data, selected }: NodeProps<RFNode>) {
       subtitle={describeNodeConfig("api_call", data.config, t)}
       selected={selected}
       errors={data.errors}
+      simulating={data.simulating}
       customPreview={customPreview}
     />
   );

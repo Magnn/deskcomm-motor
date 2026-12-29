@@ -48,6 +48,7 @@ export function VoiceStudioNode({ id, data, selected }: NodeProps<RFNode>) {
       subtitle={describeNodeConfig("voice_studio", data.config, t)}
       selected={selected}
       errors={data.errors}
+      simulating={data.simulating}
       customPreview={customPreview}
     />
   );

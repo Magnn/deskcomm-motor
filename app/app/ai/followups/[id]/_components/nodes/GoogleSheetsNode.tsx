@@ -64,6 +64,7 @@ export function GoogleSheetsNode({ id, data, selected }: NodeProps<RFNode>) {
       subtitle={describeNodeConfig("google_sheets", data.config, t)}
       selected={selected}
       errors={data.errors}
+      simulating={data.simulating}
       customPreview={customPreview}
     />
   );
