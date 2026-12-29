@@ -10,7 +10,6 @@ import {
 } from "@/app/actions/settings/updateAdInsightsConnection";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
   Select,
@@ -22,6 +21,7 @@ import {
 import { useMetaAdAccounts } from "@/hooks/ads/useMetaAds";
 import { traduzir } from "@/lib/i18n/dicionario";
 import type { Idioma } from "@/lib/i18n/idiomas";
+import { CampoDeChave } from "@/components/ui/campo-de-chave";
 
 /**
  * Cada recusa vira uma frase que diz O QUE FAZER — mesma regra do formulário de
@@ -118,10 +118,8 @@ export function FormularioDeMetaAds({
     <form onSubmit={salvar} className="flex flex-col gap-5">
       <div className="flex flex-col gap-2">
         <Label htmlFor="access_token">{t("Token de acesso")}</Label>
-        <Input
+        <CampoDeChave
           id="access_token"
-          type="password"
-          autoComplete="off"
           value={token}
           onChange={(e) => setToken(e.target.value)}
           placeholder={conectada ? t("Guardado — preencha só para trocar") : "EAA…"}

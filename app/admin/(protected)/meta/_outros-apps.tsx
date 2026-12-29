@@ -16,6 +16,7 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useT } from "@/hooks/i18n/useT";
+import { CampoDeChave } from "@/components/ui/campo-de-chave";
 
 export interface OutroApp {
   readonly appId: string;
@@ -157,11 +158,9 @@ export function OutrosAppsDaMeta({
         </div>
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="meta-outro-app-secret">{t("Chave secreta do aplicativo")}</Label>
-          <Input
+          <CampoDeChave
             id="meta-outro-app-secret"
             data-testid="meta-outro-app-secret"
-            type="password"
-            autoComplete="off"
             value={chave}
             onChange={(e) => setChave(e.target.value)}
             placeholder={t("32 letras e números")}

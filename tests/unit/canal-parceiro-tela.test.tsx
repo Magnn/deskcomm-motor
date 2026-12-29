@@ -116,7 +116,8 @@ describe("estado inicial", () => {
       expect(campo).toHaveAttribute("placeholder", expect.stringMatching(/gravada/i)),
     );
     expect((campo as HTMLInputElement).value).toBe("");
-    expect(campo).toHaveAttribute("type", "password");
+    // Escondido por CSS (CampoDeChave), não por type=password: assim o navegador não o preenche com a senha salva.
+    expect(campo.className).toContain("[-webkit-text-security:disc]");
   });
 
   it("falha ao ler o estado não trava a tela — o formulário continua servindo", async () => {

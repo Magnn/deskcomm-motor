@@ -6,13 +6,13 @@ import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { apiClient } from "@/lib/api/client";
 import { copyToClipboard } from "@/lib/clipboard";
 import { nomeDoCanal } from "@/lib/channels/estado";
 import { useT } from "@/hooks/i18n/useT";
 import { ChannelAiAccess } from "./ChannelAiAccess";
+import { CampoDeChave } from "@/components/ui/campo-de-chave";
 
 /**
  * Conectar um número pelo parceiro que espelha a Cloud API — recorte do PR
@@ -153,13 +153,11 @@ export function CanalGraphParceiroClient() {
 
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="graph-parceiro-token">{t("Token de acesso")}</Label>
-          <Input
+          <CampoDeChave
             id="graph-parceiro-token"
-            type="password"
             value={token}
             onChange={(e) => setToken(e.target.value)}
             placeholder={estado?.has_token ? t("gravada — preencha para trocar") : "sk_live_…"}
-            autoComplete="off"
           />
           <p className="text-xs text-muted-foreground">
             {t(
@@ -208,13 +206,11 @@ export function CanalGraphParceiroClient() {
 
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="graph-parceiro-segredo">{t("Segredo de assinatura")}</Label>
-            <Input
+            <CampoDeChave
               id="graph-parceiro-segredo"
-              type="password"
               value={segredo}
               onChange={(e) => setSegredo(e.target.value)}
               placeholder={estado.has_signing_secret ? t("gravada — preencha para trocar") : "whsec_…"}
-              autoComplete="off"
             />
           </div>
           <div>

@@ -20,6 +20,7 @@ import { useT } from "@/hooks/i18n/useT";
 import { ChannelAiAccess } from "./ChannelAiAccess";
 import { ConectarComFacebook } from "./ConectarComFacebook";
 import { ParaIntegrar } from "./ParaIntegrar";
+import { CampoDeChave } from "@/components/ui/campo-de-chave";
 
 /** Campo somente-leitura com botão de copiar — o que o operador cola na Meta. */
 function ParaColar({
@@ -431,9 +432,8 @@ export function CanalOficialClient({
           </div>
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="tok">{t("Token de acesso")}</Label>
-            <Input
+            <CampoDeChave
               id="tok"
-              type="password"
               value={form.token}
               onChange={(e) => setForm((f) => ({ ...f, token: e.target.value }))}
               placeholder={

@@ -28,6 +28,7 @@ import { Label } from "@/components/ui/label";
 import { useT } from "@/hooks/i18n/useT";
 import { linksDoPainel, PERMISSOES_PARA_ACESSO_AVANCADO, type ChaveDoPasso } from "@/lib/channels/meta/ativar-app";
 import { copyToClipboard } from "@/lib/clipboard";
+import { CampoDeChave } from "@/components/ui/campo-de-chave";
 
 interface Props {
   /**
@@ -235,11 +236,9 @@ export function FormularioDaMeta({
 
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="meta-app-secret">{t("Chave secreta do aplicativo")}</Label>
-          <Input
+          <CampoDeChave
             id="meta-app-secret"
             data-testid="meta-app-secret"
-            type="password"
-            autoComplete="off"
             value={chave}
             onChange={(e) => setChave(e.target.value)}
             placeholder={temSegredoSalvo ? t("••••••••  (já cadastrada)") : t("32 letras e números")}

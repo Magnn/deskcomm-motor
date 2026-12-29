@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { CampoDeChave } from "@/components/ui/campo-de-chave";
 
 interface Props {
   readonly clientIdSalvo: string | null;
@@ -85,10 +86,9 @@ export function FormularioDoGoogle({
 
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="client-secret">{t("Chave secreta do cliente")}</Label>
-          <Input
+          <CampoDeChave
             id="client-secret"
             data-testid="google-client-secret"
-            type="password"
             value={clientSecret}
             onChange={(e) => setClientSecret(e.target.value)}
             placeholder={temSegredoSalvo ? "••••••••  (já cadastrada)" : "GOCSPX-…"}

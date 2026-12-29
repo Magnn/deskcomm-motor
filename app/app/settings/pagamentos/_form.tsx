@@ -15,12 +15,12 @@ import { toast } from "sonner";
 import { updatePaymentGatewayConnection } from "@/app/actions/settings/updatePaymentGatewayConnection";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { traduzir } from "@/lib/i18n/dicionario";
 import type { Idioma } from "@/lib/i18n/idiomas";
 import type { EstadoDaCobranca } from "@/lib/pagamentos/estado-da-conexao";
+import { CampoDeChave } from "@/components/ui/campo-de-chave";
 
 const ERRO_EM_PORTUGUES: Record<string, string> = {
   validation_failed: "Confira os campos: algum valor não está no formato esperado.",
@@ -86,10 +86,8 @@ export function FormularioDeCobranca({ estado, idioma }: { estado: EstadoDaCobra
 
         <div className="flex flex-col gap-2">
           <Label htmlFor="api_key">{t("Chave de API do Asaas")}</Label>
-          <Input
+          <CampoDeChave
             id="api_key"
-            type="password"
-            autoComplete="off"
             value={chave}
             onChange={(e) => setChave(e.target.value)}
             placeholder={estado.temChave ? t("Gravada. Deixe em branco para manter.") : t("Cole a chave gerada no Asaas")}
