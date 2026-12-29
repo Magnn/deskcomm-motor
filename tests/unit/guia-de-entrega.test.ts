@@ -37,6 +37,20 @@ describe("trabalhoPagoDasTags — quem pagou e o quê", () => {
       expect(trabalhoPagoDasTags(["pago", `produto:${slug}`])?.slug).toBe(slug);
     }
   });
+
+  it("⭐ dois trabalhos pagos: vale o mais recente no livro, não o primeiro das tags (caso de 29/12)", () => {
+    const tags = ["produto:abertura-do-coracao", "pago", "produto:oracao-dos-sonhos", "produto:limpeza-e-protecao"];
+    const livro = ["Oração dos Sonhos", "Limpeza e Proteção", "Abertura do Coração (ver o que liberar)", "Abertura do Coração"];
+    expect(trabalhoPagoDasTags(tags, livro)?.slug).toBe("limpeza-e-protecao");
+  });
+
+  it("livro sem trabalho reconhecido, ou com trabalho sem a tag, fica o primeiro das tags", () => {
+    const tags = ["pago", "produto:abertura-do-coracao", "produto:limpeza-e-protecao"];
+    expect(trabalhoPagoDasTags(tags, [null, "Oração dos Sonhos"])?.slug).toBe("abertura-do-coracao");
+    // Desbloqueio no livro mas sem `produto:desbloqueio-dos-caminhos`: não vira trabalho pago.
+    expect(trabalhoPagoDasTags(tags, ["Desbloqueio dos Caminhos"])?.slug).toBe("abertura-do-coracao");
+    expect(trabalhoPagoDasTags(["produto:limpeza-e-protecao"], ["Limpeza e Proteção"])).toBeNull();
+  });
 });
 
 describe("montarBlocoDoGuia", () => {
@@ -150,7 +164,7 @@ describe("a fiação no turno", () => {
   it("o turno anexa o guia da entrega ao prompt, depois do bloco de preço, quando o contato pagou", async () => {
     const { readFileSync } = await import("node:fs");
     const turno = readFileSync("lib/agent-engine/agent/inbound-turn.ts", "utf8");
-    expect(turno).toContain("trabalhoPagoDasTags(openingContext.context.contact.tags)");
+    expect(turno).toContain("trabalhoPagoDasTags(openingContext.context.contact.tags, produtosRecentesDoLivro)");
     expect(turno).toContain("carregarGuiaDeEntrega(");
     // A ordem mora em `blocos-do-turno.ts` (o guia vem DEPOIS do preço); a ligação de cada chave ao seu
     // bloco é afirmada por inteiro em `blocos-do-turno.test.ts`. Aqui só o que é DESTE guia.

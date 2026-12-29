@@ -15,6 +15,7 @@
  * materiais do agente ficam de fora), e o bloco tem teto de tamanho: é custo de token por turno.
  */
 
+import { slugDoProduto } from "@/lib/preco/pos-venda";
 import { reais } from "@/lib/preco/tipos";
 
 export const TRABALHOS_DA_ENTREGA: Readonly<Record<string, string>> = {
@@ -31,17 +32,36 @@ export interface TrabalhoPago {
   nome: string;
 }
 
-/** O trabalho pago, lido das tags. `null` se não pagou, ou se o produto não é um dos trabalhos. */
-export function trabalhoPagoDasTags(tags: readonly string[] | null | undefined): TrabalhoPago | null {
+/** Todos os trabalhos pagos, lidos das tags, na ordem das tags. Vazio se não pagou. */
+export function trabalhosPagosDasTags(tags: readonly string[] | null | undefined): TrabalhoPago[] {
   const t = tags ?? [];
-  if (!t.includes("pago")) return null;
+  if (!t.includes("pago")) return [];
+  const pagos: TrabalhoPago[] = [];
   for (const tag of t) {
     if (!tag.startsWith("produto:")) continue;
     const slug = tag.slice("produto:".length);
     const nome = TRABALHOS_DA_ENTREGA[slug];
-    if (nome !== undefined) return { slug, nome };
+    if (nome !== undefined && !pagos.some((p) => p.slug === slug)) pagos.push({ slug, nome });
   }
-  return null;
+  return pagos;
+}
+
+/**
+ * O trabalho pago a entregar. Com mais de um pago, vale o mais recente em `produtosRecentes` (nomes do livro de
+ * receita, do mais novo ao mais velho): a ordem das tags não diz qual veio por último. Medido em 29/12/2026: quem
+ * comprou Abertura do Coração em 16/12 e Limpeza e Proteção em 28/12 recebia sempre o guia da Abertura, já entregue,
+ * e a agente não começava a Limpeza. Sem nome reconhecido no livro, fica o primeiro das tags, como antes.
+ */
+export function trabalhoPagoDasTags(
+  tags: readonly string[] | null | undefined,
+  produtosRecentes: readonly (string | null)[] = [],
+): TrabalhoPago | null {
+  const pagos = trabalhosPagosDasTags(tags);
+  for (const produto of produtosRecentes) {
+    const doLivro = produto === null ? undefined : pagos.find((p) => p.slug === slugDoProduto(produto));
+    if (doLivro !== undefined) return doLivro;
+  }
+  return pagos[0] ?? null;
 }
 
 /**
