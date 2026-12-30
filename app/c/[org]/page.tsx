@@ -590,6 +590,8 @@ export default async function AreaDoCliente({ params, searchParams }: Props) {
         cfgDaMao.ativo
           ? {
               preco: dinheiro(cfgDaMao.preco_cents, "BRL"),
+              precoCents: cfgDaMao.preco_cents,
+              adicionais: cfgDaMao.adicionais,
               creditos: creditosDoPreco(cfgDaMao.preco_cents),
               saldo: carteira ? carteira.saldo : null,
               restamHoje: Math.max(0, FOTOS_POR_DIA - fotosDeHoje),

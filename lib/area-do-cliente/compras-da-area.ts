@@ -20,7 +20,7 @@ import { focoDoPerfil, type FocoDaEntrada } from "./entrada";
 import { creditarBoasVindas, creditarCirculo, moverCreditos } from "./creditos-servidor";
 import { EXTRA_DA_LEITURA } from "./leituras";
 import { EXTRA_DA_LEITURA_DO_MAPA } from "./leitura-do-mapa";
-import { EXTRA_DA_MAO } from "./mao";
+import { COLUNA_DO_ADICIONAL, EXTRA_DA_MAO, adicionaisEscolhidos } from "./mao";
 import { EXTRA_DO_SONHO } from "./sonho";
 import { EXTRA_DO_PLANO_SEMANAL, ativarPlanoSemanal, type CartaoGuardado } from "./plano-semanal";
 import { registrarEvento } from "./eventos";
@@ -160,6 +160,20 @@ export async function liberarCompraDaArea(
   if (extra === EXTRA_DA_MAO) {
     const maoId = meta.mao_id;
     if (!maoId || !UUID.test(maoId)) return;
+    // Os adicionais (1004) vêm DESTE pagamento, cada um com a sua trava: duas cobranças abertas não se apagam, e o
+    // aviso repetido não regrava. E antes do `pago_at`: a tela para de perguntar assim que vê a leitura paga.
+    const adicionais = adicionaisEscolhidos(meta.adicionais);
+    for (const a of adicionais) {
+      const coluna = COLUNA_DO_ADICIONAL[a];
+      const { error } = await admin
+        .from("area_maos")
+        .update({ [coluna]: new Date().toISOString() })
+        .eq("id", maoId)
+        .eq("organization_id", organizationId)
+        .eq("contact_id", contactId)
+        .is(coluna, null);
+      if (error) throw new Error(error.message);
+    }
     const { data, error } = await admin
       .from("area_maos")
       .update({ pago_at: new Date().toISOString(), pagamento: pagamentoId })
@@ -170,7 +184,7 @@ export async function liberarCompraDaArea(
       .select("id");
     if (error) throw new Error(error.message);
     if (data && data.length > 0) {
-      await registrarEvento(admin, { organizationId, contactId, tipo: "mao_paga", props: { metodo } });
+      await registrarEvento(admin, { organizationId, contactId, tipo: "mao_paga", props: { metodo, ...(adicionais.length ? { adicionais: adicionais.join(",") } : {}) } });
     }
     return;
   }

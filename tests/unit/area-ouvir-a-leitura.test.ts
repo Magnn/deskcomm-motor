@@ -26,6 +26,6 @@ describe("ouvir a leitura", () => {
     expect(isPublicPath(`/api/v1/area/publica/magno/quiz/par/${id}/voz`)).toBe(true);
     expect(isPublicPath(`/api/v1/area/publica/magno/sinastria/${id}/voz`)).toBe(true);
     expect(isPublicPath(`/api/v1/area/publica/magno/mao/${id}/voz`)).toBe(true);
-    expect(isPublicPath(`/api/v1/area/publica/magno/mao/${id}/outra`)).toBe(false);
+    expect(isPublicPath(`/api/v1/area/publica/magno/mao/${id}/qualquer`)).toBe(false);
   });
 });

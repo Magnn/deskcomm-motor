@@ -4,16 +4,20 @@
  * linhas — a do coração aberta de graça, as outras com o que foi VISTO na foto e a leitura fechada até pagar
  * (créditos com um toque, Pix ali mesmo ou cartão).
  *
+ * Os adicionais (migration 1004) aparecem desmarcados junto do "abrir tudo": a foto da outra mão e uma pergunta
+ * sobre a leitura. Pagos, viram um cartão cada um, embaixo da síntese, até serem entregues.
+ *
  * A foto é reduzida no próprio aparelho (lado maior de 1600 px, JPEG) antes de subir: chega rápido no 4G e
  * custa menos para a IA. Ela não é guardada no servidor.
  */
 import * as React from "react";
 
-import { Camera, Check, Copy, CreditCard, Loader2, Lock, QrCode, RotateCcw, Sparkles, WalletCards } from "@/components/area/icones";
+import { Camera, Check, Copy, CreditCard, Loader2, Lock, QrCode, RotateCcw, Send, Sparkles, WalletCards } from "@/components/area/icones";
 
 import { copyToClipboard } from "@/lib/clipboard";
 import { EVENTO_DE_VALOR } from "@/lib/area-do-cliente/avisos";
-import type { LinhaDaMao } from "@/lib/area-do-cliente/mao";
+import { creditosDoPreco } from "@/lib/area-do-cliente/creditos";
+import { ADICIONAIS_DA_MAO, PERGUNTA_MAXIMA, type AdicionalDaMao, type LinhaDaMao } from "@/lib/area-do-cliente/mao";
 
 import { anunciarSaldo, useSaldo } from "./_carteira";
 import { postarJson } from "./_circulo";
@@ -48,6 +52,18 @@ export interface TextosDaMao extends TextosDoOuvir {
   passo: string;
   novaFoto: string;
   limiteDoDia: string;
+  adicionaisTitulo: string;
+  adicionalNome: Record<AdicionalDaMao, string>;
+  adicionalTexto: Record<AdicionalDaMao, string>;
+  total: string;
+  outraChamada: string;
+  fotografarOutra: string;
+  lendoOutra: string;
+  perguntaChamada: string;
+  perguntaExemplo: string;
+  enviarPergunta: string;
+  respondendo: string;
+  suaPergunta: string;
   nomes: Record<LinhaDaMao, string>;
   temas: Record<LinhaDaMao, string>;
 }
@@ -59,10 +75,15 @@ export interface MaoNaArea {
   linhas: Array<{ linha: LinhaDaMao; visto: string; leitura: string | null }>;
   sintese: string | null;
   passo: string | null;
+  duasMaos: { outra: { visto: string; leitura: string } | null } | null;
+  pergunta: { pergunta: string | null; resposta: string | null } | null;
 }
 
 export interface MaoInicial {
   preco: string;
+  precoCents: number;
+  /** Os adicionais à venda nesta empresa, com o preço de cada um. */
+  adicionais: Partial<Record<AdicionalDaMao, number>>;
   creditos: number;
   /** Com os créditos ligados: o saldo de partida. `null` = só Pix e cartão. */
   saldo: number | null;
@@ -78,6 +99,8 @@ type Etapa =
 
 /** Quando cada passo da espera começa. Medido em produção (`llm_calls` area_mao, 30 dias até 22/12/2026): 6,6 s na mediana, 24 s no p90. */
 const PASSOS_DA_MAO_MS = [0, 1_200, 4_500, 10_000] as const;
+
+const reais = (cents: number) => new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(cents / 100);
 
 const ANIMACOES = `
 @keyframes mao-varre { 0% { transform: translateY(0) } 100% { transform: translateY(196px) } }
@@ -148,6 +171,11 @@ function PalmaDesenhada({ acesas, varrendo = false }: { acesas: ReadonlyArray<Li
   );
 }
 
+/** Um adicional pago e ainda não entregue (a foto da outra mão ou a pergunta). */
+export function adicionalPendente(mao: MaoNaArea): boolean {
+  return (mao.duasMaos !== null && mao.duasMaos.outra === null) || (mao.pergunta !== null && mao.pergunta.resposta === null);
+}
+
 /** Reduz a foto no aparelho: lado maior de 1600 px, JPEG 85%. Sem canvas (navegador antigo), manda como veio. */
 async function reduzirFoto(arquivo: File): Promise<Blob> {
   try {
@@ -174,6 +202,12 @@ export function LeituraDaMaoNaArea({ slug, cor, tx, tm, inicial }: { slug: strin
   const saldo = useSaldo(inicial.saldo ?? 0);
   const comCreditos = inicial.saldo !== null;
   const entrada = React.useRef<HTMLInputElement>(null);
+  const entradaOutra = React.useRef<HTMLInputElement>(null);
+  const [escolhidos, setEscolhidos] = React.useState<AdicionalDaMao[]>([]);
+  const [entregando, setEntregando] = React.useState<"outra" | "pergunta" | null>(null);
+  const [pergunta, setPergunta] = React.useState("");
+  const aVenda = ADICIONAIS_DA_MAO.filter((a) => inicial.adicionais[a] !== undefined);
+  const totalCents = escolhidos.reduce((t, a) => t + (inicial.adicionais[a] ?? 0), inicial.precoCents);
   const base = `/api/v1/area/publica/${slug}/mao`;
 
   // Pix: pergunta a cada 3 s; pagou, a leitura inteira abre.
@@ -217,7 +251,7 @@ export function LeituraDaMaoNaArea({ slug, cor, tx, tm, inicial }: { slug: strin
     setErro(null);
     const r = await postarJson<{ paga: boolean; saldo?: number; mao?: MaoNaArea | null; cobranca?: { copiaECola?: string; qrPng?: string | null; url?: string } }>(
       `${base}/${mao.id}/liberar`,
-      { forma },
+      { forma, ...(escolhidos.length ? { adicionais: escolhidos } : {}) },
       tx,
     );
     setEnviando(false);
@@ -238,6 +272,31 @@ export function LeituraDaMaoNaArea({ slug, cor, tx, tm, inicial }: { slug: strin
     setEtapa({ tipo: "pix", mao, copiaECola: r.data.cobranca?.copiaECola ?? "", qrPng: r.data.cobranca?.qrPng ?? null });
   };
 
+  // A entrega de um adicional pago: a foto da outra mão ou a pergunta. Erro não gasta o adicional (o servidor só grava a entrega).
+  const entregar = async (mao: MaoNaArea, tipo: "outra" | "pergunta", corpo: FormData | { pergunta: string }) => {
+    setErro(null);
+    setEntregando(tipo);
+    try {
+      const res =
+        corpo instanceof FormData
+          ? await fetch(`${base}/${mao.id}/outra`, { method: "POST", body: corpo, credentials: "same-origin" })
+          : await fetch(`${base}/${mao.id}/pergunta`, {
+              method: "POST",
+              body: JSON.stringify(corpo),
+              headers: { "content-type": "application/json" },
+              credentials: "same-origin",
+            });
+      const j = (await res.json().catch(() => null)) as { data?: MaoNaArea; error?: { message?: string } } | null;
+      if (res.ok && j?.data) {
+        setEtapa({ tipo: "leitura", mao: j.data });
+        setPergunta("");
+      } else setErro(j?.error?.message ?? tx.naoFoiPossivel);
+    } catch {
+      setErro(tx.naoFoiPossivel);
+    }
+    setEntregando(null);
+  };
+
   const escolherFoto = (
     <input
       ref={entrada}
@@ -250,6 +309,24 @@ export function LeituraDaMaoNaArea({ slug, cor, tx, tm, inicial }: { slug: strin
         const f = e.target.files?.[0];
         e.target.value = "";
         if (f) void mandarFoto(f);
+      }}
+    />
+  );
+  const escolherOutraFoto = (
+    <input
+      ref={entradaOutra}
+      type="file"
+      accept="image/jpeg,image/png,image/webp"
+      capture="environment"
+      className="hidden"
+      data-testid="area-mao-outra-foto"
+      onChange={async (e) => {
+        const f = e.target.files?.[0];
+        e.target.value = "";
+        if (!f || etapa.tipo !== "leitura") return;
+        const corpo = new FormData();
+        corpo.append("foto", await reduzirFoto(f), "mao.jpg");
+        void entregar(etapa.mao, "outra", corpo);
       }}
     />
   );
@@ -371,6 +448,46 @@ export function LeituraDaMaoNaArea({ slug, cor, tx, tm, inicial }: { slug: strin
             <p className="text-sm text-[#d3ddd0]">
               {tm.abrirTudoTexto} · {inicial.preco}
             </p>
+            {aVenda.length > 0 ? (
+              <div className="space-y-2 text-left" data-testid="area-mao-adicionais">
+                <p className="text-[12px] uppercase tracking-wider text-[#8fa898]">{tm.adicionaisTitulo}</p>
+                {aVenda.map((a) => {
+                  const marcado = escolhidos.includes(a);
+                  return (
+                    <button
+                      key={a}
+                      type="button"
+                      role="checkbox"
+                      aria-checked={marcado}
+                      disabled={enviando}
+                      onClick={() => setEscolhidos((x) => ADICIONAIS_DA_MAO.filter((y) => (y === a ? !marcado : x.includes(y))))}
+                      className={`flex w-full items-start gap-3 rounded-xl border p-3 text-left transition ${marcado ? "border-[#e7d9b8] bg-white/[0.07]" : "border-white/15 hover:bg-white/[0.04]"}`}
+                      data-testid={`area-mao-adicional-${a}`}
+                    >
+                      <span
+                        className={`mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-md border ${marcado ? "border-[#e7d9b8] bg-[#e7d9b8] text-[#0f231e]" : "border-[#e7d9b8]/60"}`}
+                        aria-hidden
+                      >
+                        {marcado ? <Check className="size-3.5" /> : null}
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="flex items-baseline justify-between gap-2">
+                          <span className="font-semibold text-[#f6f0e4]">{tm.adicionalNome[a]}</span>
+                          <span className="shrink-0 text-sm text-[#efe3c4]">+ {reais(inicial.adicionais[a] ?? 0)}</span>
+                        </span>
+                        <span className="mt-0.5 block text-[13px] leading-snug text-[#b9cbb9]">{tm.adicionalTexto[a]}</span>
+                      </span>
+                    </button>
+                  );
+                })}
+                {escolhidos.length > 0 ? (
+                  <p className="flex justify-between border-t border-white/10 pt-2 text-sm font-semibold text-[#f6f0e4]" data-testid="area-mao-total">
+                    <span>{tm.total}</span>
+                    <span>{reais(totalCents)}</span>
+                  </p>
+                ) : null}
+              </div>
+            ) : null}
             {comCreditos ? (
               <>
                 <button
@@ -382,7 +499,7 @@ export function LeituraDaMaoNaArea({ slug, cor, tx, tm, inicial }: { slug: strin
                   data-testid="area-mao-creditos"
                 >
                   {enviando ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <WalletCards className="size-4" aria-hidden />}
-                  {tm.usarCreditos} · {inicial.creditos} {tm.creditos}
+                  {tm.usarCreditos} · {escolhidos.length ? creditosDoPreco(totalCents) : inicial.creditos} {tm.creditos}
                 </button>
                 <p className="text-xs text-[#b9cbb9]">
                   {tm.seusCreditos}: {saldo}
@@ -417,7 +534,87 @@ export function LeituraDaMaoNaArea({ slug, cor, tx, tm, inicial }: { slug: strin
             </div>
           </div>
         )}
-        {restam > 0 && etapa.tipo !== "pix" ? botaoFoto(tm.novaFoto, true) : null}
+        {mao.paga && mao.duasMaos ? (
+          <div className="mao-entra space-y-3 rounded-2xl border border-[#e7d9b8]/40 bg-[#134238] p-4" data-testid="area-mao-duas">
+            <p className={SOBRETITULO_NOTURNO}>{tm.adicionalNome.duas_maos}</p>
+            {mao.duasMaos.outra ? (
+              <>
+                <p className="text-[13px] italic text-[#d9e2d6]">
+                  {tm.vistoNaFoto} {mao.duasMaos.outra.visto}
+                </p>
+                <p className="whitespace-pre-line text-[15px] leading-relaxed text-[#f0e8da]">{mao.duasMaos.outra.leitura}</p>
+              </>
+            ) : entregando === "outra" ? (
+              <p className="flex items-center justify-center gap-2 text-sm text-[#c4d3c5]" data-testid="area-mao-lendo-outra">
+                <Loader2 className="size-4 animate-spin" aria-hidden />
+                {tm.lendoOutra}
+              </p>
+            ) : (
+              <>
+                <p className="text-sm text-[#d3ddd0]">{tm.outraChamada}</p>
+                <button
+                  type="button"
+                  disabled={entregando !== null}
+                  onClick={() => entradaOutra.current?.click()}
+                  className={`${BOTAO} w-full disabled:opacity-45`}
+                  style={{ background: cor, color: "#0f231e" }}
+                  data-testid="area-mao-fotografar-outra"
+                >
+                  <Camera className="size-4" aria-hidden />
+                  {tm.fotografarOutra}
+                </button>
+              </>
+            )}
+          </div>
+        ) : null}
+        {mao.paga && mao.pergunta ? (
+          <div className="mao-entra space-y-3 rounded-2xl border border-[#e7d9b8]/40 bg-[#134238] p-4" data-testid="area-mao-pergunta">
+            <p className={SOBRETITULO_NOTURNO}>{tm.adicionalNome.pergunta}</p>
+            {mao.pergunta.resposta ? (
+              <>
+                <p className="text-[13px] italic text-[#d9e2d6]">
+                  {tm.suaPergunta} {mao.pergunta.pergunta}
+                </p>
+                <p className="whitespace-pre-line text-[15px] leading-relaxed text-[#f0e8da]">{mao.pergunta.resposta}</p>
+              </>
+            ) : (
+              <form
+                className="space-y-2"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (pergunta.trim().length >= 8) void entregar(mao, "pergunta", { pergunta });
+                }}
+              >
+                <label htmlFor="area-mao-pergunta-texto" className="block text-sm text-[#d3ddd0]">
+                  {tm.perguntaChamada}
+                </label>
+                <textarea
+                  id="area-mao-pergunta-texto"
+                  value={pergunta}
+                  onChange={(e) => setPergunta(e.target.value)}
+                  maxLength={PERGUNTA_MAXIMA}
+                  rows={3}
+                  disabled={entregando !== null}
+                  placeholder={tm.perguntaExemplo}
+                  className="w-full rounded-xl border border-white/15 bg-white/[0.06] p-3 text-[15px] text-[#f6f0e4] placeholder:text-[#8fa898] focus:border-[#e7d9b8] focus:outline-hidden"
+                  data-testid="area-mao-pergunta-texto"
+                />
+                <button
+                  type="submit"
+                  disabled={entregando !== null || pergunta.trim().length < 8}
+                  className={`${BOTAO} w-full disabled:opacity-45`}
+                  style={{ background: cor, color: "#0f231e" }}
+                  data-testid="area-mao-enviar-pergunta"
+                >
+                  {entregando === "pergunta" ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Send className="size-4" aria-hidden />}
+                  {entregando === "pergunta" ? tm.respondendo : tm.enviarPergunta}
+                </button>
+              </form>
+            )}
+          </div>
+        ) : null}
+        {/* Com um adicional pago ainda por entregar, "Ler outra foto" esconde: abriria outra leitura e tiraria esta da tela. */}
+        {restam > 0 && etapa.tipo !== "pix" && !adicionalPendente(mao) ? botaoFoto(tm.novaFoto, true) : null}
       </div>
     );
   }
@@ -427,6 +624,7 @@ export function LeituraDaMaoNaArea({ slug, cor, tx, tm, inicial }: { slug: strin
       <style>{ANIMACOES}</style>
       <p className={SOBRETITULO_NOTURNO}>{tm.titulo}</p>
       {escolherFoto}
+      {escolherOutraFoto}
       {conteudo}
       {erro ? (
         <p role="alert" className="rounded-xl bg-[#3a1f2e] p-3 text-center text-sm text-[#ffd5dc]" data-testid="area-mao-erro">
