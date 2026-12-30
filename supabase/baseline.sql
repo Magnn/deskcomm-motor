@@ -41785,3 +41785,20 @@ revoke insert, update, delete, truncate on public.posts_numeros from authenticat
 
 comment on table public.posts_numeros is
   'Os números dos posts orgânicos do Instagram (migration 1001), lidos da Meta pelo cron api/v1/cron/numeros-dos-posts. Escrita só pelo servidor.';
+
+-- ---- area_maos: os adicionais da leitura da mão (migration 1004) ----
+alter table public.area_maos add column if not exists duas_maos_pago_at timestamptz;
+alter table public.area_maos add column if not exists outra_mao jsonb;
+alter table public.area_maos add column if not exists pergunta_pago_at timestamptz;
+alter table public.area_maos add column if not exists pergunta text;
+alter table public.area_maos add column if not exists resposta text;
+
+alter table public.area_maos drop constraint if exists area_maos_pergunta_tamanho;
+alter table public.area_maos add constraint area_maos_pergunta_tamanho check (pergunta is null or char_length(pergunta) <= 600);
+
+comment on column public.area_maos.duas_maos_pago_at is
+  'Adicional "As duas mãos" pago (migration 1004): libera uma foto da outra mão, lida em comparação com a primeira.';
+comment on column public.area_maos.outra_mao is
+  'A leitura da outra mão (migration 1004): { visto, leitura }. Escrita uma vez, depois do adicional pago.';
+comment on column public.area_maos.pergunta_pago_at is
+  'Adicional "Uma pergunta sobre a leitura" pago (migration 1004).';

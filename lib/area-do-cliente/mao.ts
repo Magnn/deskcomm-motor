@@ -57,9 +57,31 @@ export interface LeituraDaMao {
   passo: string;
 }
 
+/**
+ * OS ADICIONAIS (migration 1004, pedido de 29/12/2026): itens a mais no checkout, desmarcados, entregues na hora.
+ * "duas_maos": depois de pagar, a foto da OUTRA mão, lida em comparação com a primeira. "pergunta": uma pergunta
+ * sobre a leitura, respondida pela IA ali mesmo. Só se compram junto com a leitura inteira.
+ */
+export const ADICIONAIS_DA_MAO = ["duas_maos", "pergunta"] as const;
+export type AdicionalDaMao = (typeof ADICIONAIS_DA_MAO)[number];
+
+/** Preço de cada adicional quando a empresa não configurou o seu (`settings.area.mao.adicionais`; `null` desliga). */
+export const PRECO_PADRAO_DO_ADICIONAL: Record<AdicionalDaMao, number> = { duas_maos: 1490, pergunta: 990 };
+
+/** A coluna de `area_maos` que marca o adicional pago. */
+export const COLUNA_DO_ADICIONAL: Record<AdicionalDaMao, "duas_maos_pago_at" | "pergunta_pago_at"> = {
+  duas_maos: "duas_maos_pago_at",
+  pergunta: "pergunta_pago_at",
+};
+
+export const PERGUNTA_MINIMA = 8;
+export const PERGUNTA_MAXIMA = 500;
+
 export interface ConfigDaMao {
   ativo: boolean;
   preco_cents: number;
+  /** Os adicionais oferecidos e o preço de cada um; o que não está aqui não é vendido. */
+  adicionais: Partial<Record<AdicionalDaMao, number>>;
 }
 
 /**
@@ -67,13 +89,51 @@ export interface ConfigDaMao {
  * produto, na mesma prateleira) e custa R$ 15.
  */
 export function configDaMao(
-  mao: { ativo?: boolean; preco_cents?: number } | undefined,
+  mao: { ativo?: boolean; preco_cents?: number; adicionais?: Partial<Record<AdicionalDaMao, number | null>> } | undefined,
   leituras: { ativo?: boolean } | undefined,
 ): ConfigDaMao {
+  const adicionais: Partial<Record<AdicionalDaMao, number>> = {};
+  for (const a of ADICIONAIS_DA_MAO) {
+    const preco = mao?.adicionais?.[a];
+    if (preco !== null) adicionais[a] = preco ?? PRECO_PADRAO_DO_ADICIONAL[a];
+  }
   return {
     ativo: mao?.ativo ?? leituras?.ativo ?? false,
     preco_cents: mao?.preco_cents ?? 1500,
+    adicionais,
   };
+}
+
+/** Os adicionais escolhidos, sem repetição e na ordem fixa (a referência da cobrança depende dela). */
+export function adicionaisEscolhidos(bruto: unknown): AdicionalDaMao[] {
+  const lista = Array.isArray(bruto) ? bruto : typeof bruto === "string" ? bruto.split(",") : [];
+  return ADICIONAIS_DA_MAO.filter((a) => lista.includes(a));
+}
+
+/** O total da leitura com os adicionais; `null` quando algum não está à venda nesta empresa. */
+export function totalDaMao(precoCents: number, escolhidos: readonly AdicionalDaMao[], cfg: ConfigDaMao): number | null {
+  let total = precoCents;
+  for (const a of escolhidos) {
+    const preco = cfg.adicionais[a];
+    if (preco === undefined) return null;
+    total += preco;
+  }
+  return total;
+}
+
+/**
+ * A referência da cobrança: a mesma escolha devolve a mesma cobrança; outra escolha, outra cobrança (com a mesma
+ * referência a Stripe devolveria a de antes, com o valor velho). Sem adicional, fica a de sempre.
+ */
+export function referenciaDaMao(id: string, escolhidos: readonly AdicionalDaMao[]): string {
+  return escolhidos.length === 0 ? `mao-${id}` : `mao-${id}-${escolhidos.join("-")}`;
+}
+
+/** A pergunta dela, conferida; `null` quando curta ou longa demais. */
+export function perguntaValida(bruto: unknown): string | null {
+  if (typeof bruto !== "string") return null;
+  const p = bruto.replace(/\s+/g, " ").trim();
+  return p.length >= PERGUNTA_MINIMA && p.length <= PERGUNTA_MAXIMA ? p : null;
 }
 
 const texto = (v: unknown, teto: number): string => (typeof v === "string" ? v.trim().slice(0, teto) : "");
@@ -106,6 +166,29 @@ export function lerLeituraDaMao(bruto: string): LeituraDaMao | "nao_e_mao" | nul
   const passo = texto(j.passo, 600);
   if (!sintese || !passo) return null;
   return { linhas, sintese, passo };
+}
+
+export interface LeituraDaOutraMao {
+  /** O que a IA viu na foto da outra mão, comparado com a primeira. */
+  visto: string;
+  leitura: string;
+}
+
+/** Lê a resposta da IA sobre a outra mão. `"nao_e_mao"` quando a foto não serve; `null` quando a resposta não serve. */
+export function lerLeituraDaOutraMao(bruto: string): LeituraDaOutraMao | "nao_e_mao" | null {
+  const inicio = bruto.indexOf("{");
+  const fim = bruto.lastIndexOf("}");
+  if (inicio < 0 || fim <= inicio) return null;
+  let j: { eh_mao?: unknown; visto?: unknown; leitura?: unknown };
+  try {
+    j = JSON.parse(bruto.slice(inicio, fim + 1)) as typeof j;
+  } catch {
+    return null;
+  }
+  if (j.eh_mao === false) return "nao_e_mao";
+  const visto = texto(j.visto, 600);
+  const leitura = texto(j.leitura, 3000);
+  return visto && leitura ? { visto, leitura } : null;
 }
 
 /**

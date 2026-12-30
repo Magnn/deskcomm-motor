@@ -265,6 +265,13 @@ export const configDaAreaSchema = z.strictObject({
     .strictObject({
       ativo: z.boolean().optional(),
       preco_cents: z.number().int().min(100).max(1_000_000).optional(),
+      /** Os adicionais do checkout (migration 1004): o preço de cada um; `null` tira da venda; ausente = o padrão. */
+      adicionais: z
+        .strictObject({
+          duas_maos: z.number().int().min(100).max(100_000).nullable().optional(),
+          pergunta: z.number().int().min(100).max(100_000).nullable().optional(),
+        })
+        .optional(),
     })
     .optional(),
   /**

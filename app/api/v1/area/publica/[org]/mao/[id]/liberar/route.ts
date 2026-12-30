@@ -6,6 +6,9 @@
  * débito é da função do banco, que recusa saldo insuficiente, e a referência é única por leitura — tocar duas
  * vezes não cobra duas. Pix e cartão: a cobrança sai com o id da leitura nos metadados e é o aviso da Stripe
  * que marca o pago (`liberarCompraDaArea`).
+ *
+ * `adicionais` (migration 1004): os itens a mais marcados no checkout ("duas_maos", "pergunta"). O preço é o da
+ * empresa, calculado aqui; a escolha vai nos metadados da cobrança e na referência (outra escolha, outra cobrança).
  */
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
@@ -16,7 +19,7 @@ import { creditosDoPreco } from "@/lib/area-do-cliente/creditos";
 import { configDosCreditos, moverCreditos } from "@/lib/area-do-cliente/creditos-servidor";
 import { registrarEvento } from "@/lib/area-do-cliente/eventos";
 import { NAO_ENCONTRADA, contextoDaArea } from "@/lib/area-do-cliente/http";
-import { EXTRA_DA_MAO } from "@/lib/area-do-cliente/mao";
+import { ADICIONAIS_DA_MAO, COLUNA_DO_ADICIONAL, EXTRA_DA_MAO, adicionaisEscolhidos, configDaMao, referenciaDaMao, totalDaMao } from "@/lib/area-do-cliente/mao";
 import { umaMao } from "@/lib/area-do-cliente/mao-servidor";
 import { logger } from "@/lib/logger";
 
@@ -24,8 +27,10 @@ export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const corpo = z.strictObject({ forma: z.enum(["pix", "cartao", "creditos"]) });
+const corpo = z.strictObject({ forma: z.enum(["pix", "cartao", "creditos"]), adicionais: z.array(z.enum(ADICIONAIS_DA_MAO)).max(ADICIONAIS_DA_MAO.length).optional() });
 type Ctx = { params: Promise<{ org: string; id: string }> };
+
+const NOME_DO_ADICIONAL = { duas_maos: "As duas mãos", pergunta: "Uma pergunta" } as const;
 
 const ERRO = (status: number, code: string, message: string) => NextResponse.json({ error: { code, message } }, { status });
 
@@ -54,8 +59,12 @@ export async function POST(req: NextRequest, { params }: Ctx): Promise<Response>
   const jaPaga = async () =>
     NextResponse.json({ data: { paga: true, mao: await umaMao(admin, org.id, sessao.contactId, id) } }, { headers: { "Cache-Control": "no-store" } });
   if (linha.pago_at) return jaPaga();
-  // O preço é o gravado quando a foto foi lida: o que a tela mostrou é o que se cobra.
-  const preco = linha.preco_cents;
+  // O preço é o gravado quando a foto foi lida: o que a tela mostrou é o que se cobra. Os adicionais, o de agora.
+  const adicionais = adicionaisEscolhidos(lido.data.adicionais);
+  const preco = totalDaMao(linha.preco_cents, adicionais, configDaMao(org.config.mao, org.config.leituras));
+  if (preco === null) return ERRO(422, "validation_failed", "Um dos itens escolhidos não está mais disponível. Recarregue a página.");
+  const pagoAgora = new Date().toISOString();
+  const adicionaisPagos = Object.fromEntries(adicionais.map((a) => [COLUNA_DO_ADICIONAL[a], pagoAgora]));
 
   if (forma === "creditos") {
     if (!configDosCreditos(org.config.creditos).ativo) return ERRO(422, "validation_failed", "Escolha Pix ou cartão.");
@@ -82,7 +91,7 @@ export async function POST(req: NextRequest, { params }: Ctx): Promise<Response>
     }
     await admin
       .from("area_maos")
-      .update({ pago_at: new Date().toISOString(), pagamento: "creditos" })
+      .update({ pago_at: pagoAgora, pagamento: "creditos", ...adicionaisPagos })
       .eq("id", id)
       .eq("organization_id", org.id)
       .is("pago_at", null);
@@ -92,7 +101,7 @@ export async function POST(req: NextRequest, { params }: Ctx): Promise<Response>
         contactId: sessao.contactId,
         tipo: "mao_paga",
         sessaoId: sessao.sessaoId,
-        props: { metodo: "creditos", creditos: custo },
+        props: { metodo: "creditos", creditos: custo, ...(adicionais.length ? { adicionais: adicionais.join(",") } : {}) },
       });
     }
     return NextResponse.json(
@@ -107,11 +116,11 @@ export async function POST(req: NextRequest, { params }: Ctx): Promise<Response>
       contactId: sessao.contactId,
       forma,
       valorCentavos: preco,
-      descricao: "Leitura da mão",
+      descricao: adicionais.length ? `Leitura da mão + ${adicionais.map((a) => NOME_DO_ADICIONAL[a]).join(" + ")}` : "Leitura da mão",
       produto: "Leitura da mão",
       extra: EXTRA_DA_MAO,
-      referencia: `mao-${id}`,
-      metadados: { mao_id: id },
+      referencia: referenciaDaMao(id, adicionais),
+      metadados: { mao_id: id, ...(adicionais.length ? { adicionais: adicionais.join(",") } : {}) },
       mensagemDepoisDePagar: "Pagamento confirmado! Volte para a sua área: a leitura inteira da sua mão já está aberta.",
     });
     await registrarEvento(admin, {
@@ -119,7 +128,7 @@ export async function POST(req: NextRequest, { params }: Ctx): Promise<Response>
       contactId: sessao.contactId,
       tipo: "mao_checkout",
       sessaoId: sessao.sessaoId,
-      props: { forma, preco_cents: preco },
+      props: { forma, preco_cents: preco, ...(adicionais.length ? { adicionais: adicionais.join(",") } : {}) },
     });
     return NextResponse.json({ data: { paga: false, cobranca } }, { headers: { "Cache-Control": "no-store" } });
   } catch (err) {

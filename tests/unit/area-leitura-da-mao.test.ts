@@ -71,11 +71,11 @@ describe("leituraNaTela", () => {
 
 describe("configDaMao", () => {
   it("sem bloco próprio segue a Mesa e custa R$ 15", () => {
-    expect(configDaMao(undefined, { ativo: true })).toEqual({ ativo: true, preco_cents: 1500 });
+    expect(configDaMao(undefined, { ativo: true })).toMatchObject({ ativo: true, preco_cents: 1500 });
     expect(configDaMao(undefined, undefined).ativo).toBe(false);
   });
   it("o bloco próprio manda", () => {
-    expect(configDaMao({ ativo: false, preco_cents: 990 }, { ativo: true })).toEqual({ ativo: false, preco_cents: 990 });
+    expect(configDaMao({ ativo: false, preco_cents: 990 }, { ativo: true })).toMatchObject({ ativo: false, preco_cents: 990 });
   });
 });
 
@@ -96,6 +96,8 @@ describe("o pedido à IA e o ponto", () => {
     expect(isPublicPath("/api/v1/area/publica/cigana/mao")).toBe(true);
     expect(isPublicPath("/api/v1/area/publica/cigana/mao/0d7c1c2e-4a51-4c38-9a0f-3b1f8a2c9e11")).toBe(true);
     expect(isPublicPath("/api/v1/area/publica/cigana/mao/0d7c1c2e-4a51-4c38-9a0f-3b1f8a2c9e11/liberar")).toBe(true);
+    expect(isPublicPath("/api/v1/area/publica/cigana/mao/0d7c1c2e-4a51-4c38-9a0f-3b1f8a2c9e11/outra")).toBe(true);
+    expect(isPublicPath("/api/v1/area/publica/cigana/mao/0d7c1c2e-4a51-4c38-9a0f-3b1f8a2c9e11/pergunta")).toBe(true);
   });
 
   it("o pagamento da Stripe libera a leitura da mão pelo id", () => {
