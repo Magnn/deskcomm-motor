@@ -184,7 +184,7 @@ import {
 } from './economia-de-mensagem-cobrada';
 import { blocoDoAcompanhamentoIncluso } from '@/lib/entrega/acompanhamento-incluso';
 import { blocoDaCompraConfirmadaSemGuia, blocoDaEntregaDaEntrada, carregarGuiaDeEntrega, guiaDoProdutoDoCatalogo, trabalhoPagoDasTags, trabalhosPagosDasTags } from '@/lib/entrega/guia-de-entrega';
-import { blocoDaLeitura } from '@/lib/leitura/bloco-do-prompt';
+import { blocoDaLeitura, pediuExplicacao } from '@/lib/leitura/bloco-do-prompt';
 import { blocoDoAnuncio, carregarAnuncioDoContato } from '@/lib/anuncio/contexto-do-anuncio';
 import { aberturaComCache, mensagensDaConversa } from './abertura-com-cache';
 import { comporSystemDoTurno, instrucoesDoTurno, type BlocosDoTurno } from './blocos-do-turno';
@@ -3598,6 +3598,7 @@ async function executarTurnoDoAgente(
     passoDaLeituraNoTurno,
     perguntaPagaNoTurno ? { nome: perguntaPagaNoTurno.extra.name, quantidade: perguntaPagaNoTurno.quantidade } : null,
     job?.kind === 'followup_turn' && (job.payload as { recovery?: unknown } | null)?.recovery !== undefined,
+    pediuExplicacao(openingContext.context.messages),
   );
   if (passoDaLeituraNoTurno?.passo === 'encerrada' && passoDaLeituraNoTurno.semEvidencia === true && passoDaLeituraNoTurno.reparoEsgotado !== true) {
     // Incidente medido: a agente falou 2 vezes depois da 3ª carta e a síntese não foi registrada (marca esquecida ou etapa pulada).

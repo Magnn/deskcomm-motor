@@ -77,8 +77,39 @@ function blocoDaLeituraEncerrada(cartas: readonly Carta[], semEvidencia = false,
 const SOBRE_A_OUTRA_PESSOA =
   'Se a pergunta for sobre outra pessoa, diga o que as CARTAS mostram dela ("as cartas mostram que ele…", "aqui aparece nele…"): o momento dela, o que ela tende a sentir e a fazer. É a leitura das cartas, não uma certeza: não afirme como fato, não prometa volta, resultado nem data.';
 
+/**
+ * CLAREZA: 01/01/2027, a cliente pagou R$ 50 perguntando "se ele volta e em que tempo", recebeu cinco cartas de imagens
+ * ("uma direção dividida que segura o movimento"), disse três vezes que não entendeu e a explicação repetiu as mesmas
+ * frases e ofereceu outra compra. Quem paga precisa sair sabendo a resposta.
+ */
+const PALAVRAS_DO_DIA_A_DIA =
+  'Fale como quem explica para uma amiga na cozinha: frases curtas e palavras do dia a dia. Imagem da carta ("caminho", "nó", "medida", "despertar", "direção") só com o que ela quer dizer na vida dela logo em seguida.';
+
+const NAO_ENTENDEU =
+  /n[ãa]o\s+(?:\S+\s+){0,2}(?:entend|compreend)|\b(?:me\s+)?(?:explica|explique|explicando|esp(?:l|r)ica|esp(?:l|r)icando)\b|confus[ao]\b|(?:dinheiro|valor)\s+de\s+volta|reembols|estorn|me\s+enganou|fui\s+enganad/i;
+
+const AGORA_ENTENDEU = /\bentendi\b|\bcompreendi\b|\b(?:ficou|t[áa]|est[áa])\s+claro\b/i;
+
+/** Numa das últimas falas ela disse que não entendeu ou que se sente enganada, e ainda não disse que entendeu. Pura. */
+export function pediuExplicacao(mensagens: readonly { direction: string; body: string | null }[]): boolean {
+  const dela = mensagens.filter((m) => m.direction === "inbound").slice(-6).reverse();
+  for (const m of dela) {
+    if (NAO_ENTENDEU.test(m.body ?? "")) return true;
+    if (AGORA_ENTENDEU.test(m.body ?? "")) return false;
+  }
+  return false;
+}
+
+const EXPLICAR_DE_NOVO = [
+  "",
+  "ELA NÃO ENTENDEU A LEITURA QUE PAGOU: explicar é a única tarefa desta resposta, e faz parte do que ela já pagou (sem nova cobrança e sem limite de duas frases).",
+  '1) Primeiro balão: a resposta direta à pergunta dela, com as palavras dela ("Você me perguntou se ele volta. As cartas mostram que…"). 2) Segundo balão: o porquê, em duas frases, sem nome de carta. 3) Terceiro balão: uma coisa só para ela fazer nesta semana. Feche com "Ficou claro, ou quer que eu explique de outro jeito?".',
+  "Use palavras DIFERENTES das que você já usou: repetir o que ela não entendeu não explica. Se ela pediu áudio, explique em áudio.",
+  "Não ofereça produto, não repita chave, valor nem cobrança que ficou de pé, e não pergunte se ela conseguiu pagar. Se ela pedir o dinheiro de volta ou disser que foi enganada, peça desculpas por não ter ficado claro e explique; não discuta, não diga que a culpa é dela e não prometa nem negue devolução.",
+].join("\n");
+
 /** A pergunta paga: o mesmo formato das cartas (com a foto), e no fim a resposta à pergunta, não o trabalho. */
-function blocoDaPerguntaPaga(passo: PassoDaLeitura, nome: string, quantidade = 1): string {
+function blocoDaPerguntaPaga(passo: PassoDaLeitura, nome: string, quantidade = 1, explicar = false): string {
   const nomes = passo.cartas.map((c) => c.nome).join(", ");
   if (passo.passo === "revelar_carta") {
     return (
@@ -86,7 +117,7 @@ function blocoDaPerguntaPaga(passo: PassoDaLeitura, nome: string, quantidade = 1
         "LEITURA — REVELE A CARTA",
         `PERGUNTA PAGA (*${nome}*) — REVELE A CARTA`,
       ) +
-      `\nEsta leitura é a pergunta que ela PAGOU: use este formato "CARTA ${passo.indice}:" (o sistema manda a foto da carta), mesmo que o roteiro diga que esse formato é só da leitura gratuita. Ligue a carta à pergunta paga.`
+      `\nEsta leitura é a pergunta que ela PAGOU: use este formato "CARTA ${passo.indice}:" (o sistema manda a foto da carta), mesmo que o roteiro diga que esse formato é só da leitura gratuita. Ligue a carta à pergunta paga: a primeira frase depois do marcador já diz o que esta carta responde à pergunta dela. ${PALAVRAS_DO_DIA_A_DIA}`
     );
   }
   if (passo.passo === "causa_raiz") {
@@ -96,17 +127,21 @@ function blocoDaPerguntaPaga(passo: PassoDaLeitura, nome: string, quantidade = 1
       `PERGUNTA PAGA (*${nome}*${quantidade > 1 ? `, ${quantidade} perguntas` : ""}) — A RESPOSTA (as ${passo.cartas.length} cartas já foram reveladas: ${nomes})`,
       quantidade > 1
         ? `Ela pagou ${quantidade} perguntas, e as ${passo.cartas.length} cartas são a mesa de todas elas. Responda AS ${quantidade}, uma por uma, na ordem em que ela listou, cada uma em 1 ou 2 balões curtos começando pela pergunta ("Sobre [a pergunta]: …"): o que as cartas mostram para ela e uma orientação prática. Fale em português simples e em tendência.`
-        : `Agora una as ${passo.cartas.length} cartas e RESPONDA a pergunta que ela pagou, em 2 a 4 balões curtos, em português simples: o que as cartas mostram para essa pergunta e uma orientação prática para os próximos dias. Fale em tendência.`,
+        : `Agora una as ${passo.cartas.length} cartas e RESPONDA a pergunta que ela pagou, em 2 a 4 balões curtos, em português simples: o que as cartas mostram para essa pergunta e uma orientação prática para os próximos dias. O primeiro balão é a resposta direta, começando pela pergunta com as palavras dela ("Você me perguntou se ele volta e quando: as cartas mostram que…"), incluindo o que elas mostram do tempo se ela perguntou de tempo. Não passe carta por carta. Fale em tendência.`,
+      PALAVRAS_DO_DIA_A_DIA,
       SOBRE_A_OUTRA_PESSOA,
       `Na resposta em que você responder a pergunta paga, escreva no fim a marca ${MARCA_DA_RAIZ} (ela não aparece para a pessoa). Se ela trouxe uma dúvida antes, responda a dúvida sem a marca.`,
-      "Depois da resposta, num balão final, SUGIRA UMA pergunta nova que nasce do que as cartas mostraram e que ela vai querer saber (curiosidade, nunca medo), e pergunte se ela quer que você abra a mesa pra ela. Não mande cobrança neste turno: só se ela disser que quer.",
+      explicar
+        ? EXPLICAR_DE_NOVO
+        : "Depois da resposta, num balão final, SUGIRA UMA pergunta nova que nasce do que as cartas mostraram e que ela vai querer saber (curiosidade, nunca medo), e pergunte se ela quer que você abra a mesa pra ela. Não mande cobrança neste turno: só se ela disser que quer.",
     ].join("\n");
   }
   return [
     "",
     "",
     `PERGUNTA PAGA (*${nome}*) — JÁ RESPONDIDA (cartas: ${nomes})`,
-    `A pergunta que ela pagou já foi respondida com estas ${passo.cartas.length} cartas. NÃO revele outra carta. Se ela quiser perguntar outra coisa às cartas, é uma pergunta NOVA: cobre de novo, como está em COBRANÇAS À PARTE.`,
+    `A pergunta que ela pagou já foi respondida com estas ${passo.cartas.length} cartas. NÃO revele outra carta. Se ela quiser perguntar outra coisa às cartas, é uma pergunta NOVA: cobre de novo, como está em COBRANÇAS À PARTE. Dúvida sobre o que estas cartas disseram NÃO é pergunta nova: explique sem cobrar.`,
+    ...(explicar ? [EXPLICAR_DE_NOVO] : []),
   ].join("\n");
 }
 
@@ -119,10 +154,12 @@ export function blocoDaLeitura(
   pergunta?: { nome: string; quantidade?: number } | null,
   /** O turno é uma retomada de silêncio: ela não respondeu à última fala. */
   toqueDeSilencio = false,
+  /** `pediuExplicacao`: na leitura paga, explicar vem antes de qualquer oferta. */
+  explicar = false,
 ): string {
   if (passo === null) return "";
   if (toqueDeSilencio && aguardaRespostaDela(passo)) return blocoDaLeituraEmEspera(passo.cartas);
-  if (pergunta) return blocoDaPerguntaPaga(passo, pergunta.nome, pergunta.quantidade ?? 1);
+  if (pergunta) return blocoDaPerguntaPaga(passo, pergunta.nome, pergunta.quantidade ?? 1, explicar);
   if (passo.passo === "revelar_carta") return blocoDaCartaRevelada(passo.indice, passo.carta, passo.cartas.length);
   if (passo.passo === "encerrada") return blocoDaLeituraEncerrada(passo.cartas, passo.semEvidencia === true, passo.reparoEsgotado === true);
   return blocoDaCausaRaiz(passo.cartas);

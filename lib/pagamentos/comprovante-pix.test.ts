@@ -284,6 +284,17 @@ describe("comprovante no turno", () => {
     expect(deps.registrar).not.toHaveBeenCalled();
   });
 
+  it("⭐ reenviar no mesmo dia o comprovante já registrado é lembrar que pagou, não dúvida (01/01/2027)", async () => {
+    const deps = dublês({ contactId: "c1", criadoEm: new Date(AGORA.getTime() - 76 * 60_000) });
+    const aoDuvidar = vi.fn();
+    const aoConfirmar = vi.fn();
+    const bloco = await comprovanteDoTurno(deps, { contactId: "c1", conversationId: "v", pricing, mensagens: [cobranca("R$ 60"), imagem("R$ 60,00")], aoDuvidar, aoConfirmar, agora: AGORA, log });
+    expect(bloco).toContain("COMPROVANTE REENVIADO");
+    expect(aoDuvidar).not.toHaveBeenCalled();
+    expect(aoConfirmar).toHaveBeenCalled();
+    expect(deps.registrar).not.toHaveBeenCalled();
+  });
+
   it("⭐ o comprovante de outro contato para e chama a equipe", async () => {
     const deps = dublês({ contactId: "outro", criadoEm: new Date("2026-11-01T15:25:00.000Z") });
     expect(await turno(deps)).toContain("outro contato");
