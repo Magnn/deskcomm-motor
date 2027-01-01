@@ -39,6 +39,20 @@ interface Log {
 /** O turno pode rodar de novo sobre a mesma imagem: dentro desta janela, o mesmo contato não é reaproveitamento. */
 const JANELA_DA_REPETICAO_DO_TURNO_MS = 10 * 60 * 1000;
 
+/**
+ * Reenviar o MESMO comprovante no dia seguinte ao registro é lembrar que já pagou, não fraude. 01/01/2027: a cliente
+ * reclamava da leitura paga e reenviou o print 76 min depois; virou "dúvida", a trava do "caiu" barrou as 5 tentativas
+ * de resposta e ela ficou falando sozinha.
+ */
+const JANELA_DO_REENVIO_MS = 24 * 60 * 60 * 1000;
+
+const BLOCO_DO_COMPROVANTE_REENVIADO = [
+  "",
+  "",
+  "COMPROVANTE REENVIADO (é o mesmo de um pagamento desta pessoa que JÁ ESTÁ registrado)",
+  "Ela está lembrando que já pagou. Reconheça esse pagamento em meia frase e responda ao que ela está dizendo agora. Não é pagamento novo: não diga que caiu outro, não comece entrega nova por causa dele e não cobre nada nesta resposta.",
+].join("\n");
+
 /** O nome no faturamento do Pix conferido cujo valor não fecha com um produto só. */
 export const PRODUTO_DO_VALOR_SOLTO = "Pix pela chave (ver o que liberar)";
 
@@ -248,6 +262,11 @@ export async function comprovanteDoTurno(
         if (repeticaoDoTurno) {
           e.aoConfirmar?.();
           return "";
+        }
+        if (uso.contactId === e.contactId && e.agora.getTime() - uso.criadoEm.getTime() < JANELA_DO_REENVIO_MS) {
+          e.log.info("comprovante reenviado de pagamento já registrado", { conversation_id: e.conversationId });
+          e.aoConfirmar?.();
+          return BLOCO_DO_COMPROVANTE_REENVIADO;
         }
         conferencia = {
           tipo: "nao_confere",
