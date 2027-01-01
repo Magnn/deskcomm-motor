@@ -100,6 +100,7 @@ import {
 } from './conversa-gratuita';
 import { blocoDaRespostaAtropelada, respostaAtropelada } from './resposta-atropelada';
 import { blocoDaEntrada, blocoDaEntradaImediata, blocoDaPropostaDeEntrada, blocoDoValorAbaixoDoPiso, blocoDoValorAceito, perguntaAntesDoPixDaEntrada } from '@/lib/preco/bloco-da-entrada';
+import { blocoDoPrecoDoAvulso, ePrecoDoAvulsoDePe } from '@/lib/preco/preco-do-avulso';
 import { linkDePagamentoNoCorpo, linksDePagamentoDaConfig } from '@/lib/pagamentos/pix-na-conversa';
 import { blocoDoLugarDoContato, blocoDoPrecoInternacional, precoInternacionalDoContato } from '@/lib/preco/preco-internacional';
 import { recusaDoModelo } from './recusa-do-modelo';
@@ -3053,8 +3054,13 @@ async function executarTurnoDoAgente(
   // pós-venda liberado o piso é o valor da segunda oferta — sem isso ela seria vetada.
   // ENTRADA + RESTANTE: a pessoa ofereceu uma parte hoje e deu a data do resto (`entradaComRestante`). Só na
   // primeira venda (sem catálogo nem pós-venda na vez) e nunca para quem disse que falta para o essencial.
+  // O preço cheio do produto à parte não é parte do trabalho (`ePrecoDoAvulsoDePe`): nenhuma leitura de entrada vale.
+  const temOPrecoDoAvulso = (cents: number | null) =>
+    agentConfig?.pricing !== undefined && agentConfig.pricing !== null &&
+    ePrecoDoAvulsoDePe(agentConfig.pricing, extrasDaConfig(agentConfig.pricing), openingContext.context.messages, cents);
+  const pagaOAvulsoNoTurno = temOPrecoDoAvulso(valorQueTemNoTurno);
   const entradaDoTurno =
-    !semBlocosDePreco && agentConfig?.pricing?.enabled && internacionalDoTurno === null && ofertaDoCatalogoNoTurno === null && posVendaDoTurno === null && !faltaParaOEssencialNoTurno
+    !pagaOAvulsoNoTurno && !semBlocosDePreco && agentConfig?.pricing?.enabled && internacionalDoTurno === null && ofertaDoCatalogoNoTurno === null && posVendaDoTurno === null && !faltaParaOEssencialNoTurno
       ? entradaComRestante(agentConfig.pricing, openingContext.context.messages)
       : null;
   // "SÓ TENHO 90 NO PIX": a entrada é o valor que ela disse, e o Pix sai neste turno (`entradaImediata`). Vem antes
@@ -3068,11 +3074,13 @@ async function executarTurnoDoAgente(
       : agentConfig?.pricing?.min_down_payment_cents !== undefined && !semBlocosDePreco && (await nuncaOuviuPreco(pool, tenantId, leadId))
         ? agentConfig.pricing.list_price_cents
         : null;
-  const entradaImediataLida =
+  const entradaPeloValorDito =
     entradaDoTurno === null && !semBlocosDePreco && agentConfig?.pricing?.enabled && internacionalDoTurno === null && ofertaDoCatalogoNoTurno === null &&
     posVendaDoTurno === null && !faltaParaOEssencialNoTurno
       ? entradaImediata(agentConfig.pricing, openingContext.context.messages, referenciaDaEntrada)
       : null;
+  const ditoEPrecoDoAvulso = temOPrecoDoAvulso(entradaPeloValorDito?.entradaCents ?? null);
+  const entradaImediataLida = ditoEPrecoDoAvulso ? null : entradaPeloValorDito;
   // Os degraus da escada fecham a venda naquele valor — menos o degrau que a conversa chamou de ENTRADA, com o valor
   // (`degrausSemEntradaDita`, Pedro, 19/12/2026: "entrada de R$ 50, ficam R$ 80", e os R$ 50 eram um degrau).
   const degrausDoRestante = (steps: readonly { price_cents: number }[]): number[] =>
@@ -3189,13 +3197,13 @@ async function executarTurnoDoAgente(
   }
   // "Deixa por 80, te mando agora": oferta de pagar agora (`valorOferecidoParaPagarAgora`). Mesmas guardas da entrada.
   const ofertaDeAgoraNoTurno =
-    entradaImediataDoTurno === null && entradaDoTurno === null && !semBlocosDePreco && agentConfig?.pricing?.enabled && internacionalDoTurno === null && ofertaDoCatalogoNoTurno === null &&
+    !pagaOAvulsoNoTurno && entradaImediataDoTurno === null && entradaDoTurno === null && !semBlocosDePreco && agentConfig?.pricing?.enabled && internacionalDoTurno === null && ofertaDoCatalogoNoTurno === null &&
     posVendaDoTurno === null && !faltaParaOEssencialNoTurno
       ? valorOferecidoParaPagarAgora(agentConfig.pricing, openingContext.context.messages)
       : null;
   // Ela disse quanto tem e ainda não deu a data: antes do desconto, a agente propõe entrada + restante.
   const propostaDeEntradaDoTurno =
-    entradaImediataDoTurno === null && entradaDoTurno === null && !semBlocosDePreco && agentConfig?.pricing?.enabled && internacionalDoTurno === null && ofertaDoCatalogoNoTurno === null && posVendaDoTurno === null &&
+    !pagaOAvulsoNoTurno && entradaImediataDoTurno === null && entradaDoTurno === null && !semBlocosDePreco && agentConfig?.pricing?.enabled && internacionalDoTurno === null && ofertaDoCatalogoNoTurno === null && posVendaDoTurno === null &&
     !faltaParaOEssencialNoTurno && (negociacaoDoTurno.reclamouAgora || ofertaDeAgoraNoTurno !== null)
       ? entradaAPropor(agentConfig.pricing, openingContext.context.messages)
       : null;
@@ -3225,7 +3233,9 @@ async function executarTurnoDoAgente(
     blocoDaEntrada(agentConfig?.pricing, entradaDoTurno) +
     blocoDaPropostaDeEntrada(propostaDeEntradaDoTurno) +
     blocoDoValorAceito(agentConfig?.pricing, valorAceitoDoTurno) +
-    blocoDaEntradaImediata(entradaImediataDoTurno);
+    blocoDaEntradaImediata(entradaImediataDoTurno) +
+    // Só na rodada em que ela disse o valor; com o pagamento conferido neste turno, o aviso dele responde.
+    blocoDoPrecoDoAvulso(ditoEPrecoDoAvulso && !comprovanteConfirmado && entradaPeloValorDito?.combinadaAntes !== true ? (entradaPeloValorDito?.entradaCents ?? null) : null);
   if (blocoDaEntradaDoTurno !== '') {
     runLog.info('entrada + restante proposta pela pessoa', { entrada_cents: entradaDoTurno?.entradaCents, restante_cents: entradaDoTurno?.restanteCents });
   }
