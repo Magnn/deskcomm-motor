@@ -71,6 +71,6 @@ export function chaveSemSim(corpo: string, falas: readonly Fala[], links: readon
     "Ela ainda não disse sim, não pediu para pagar e não perguntou o valor: a cobrança NÃO foi enviada, nem o resto desta mensagem. " +
     "Reescreva SEM o link, sem pedir comprovante e sem comemorar um sim que não veio. Se ela disse não ou que não pode agora, responda só a isso, " +
     "sem falar de pagamento. Se não disse, responda ao que ela falou, diga o valor se ainda não disse, e termine com " +
-    (jaPerguntouDoPix(falas) ? '"Prefere no Pix ou no cartão?".' : '"Posso te mandar a chave do Pix pra você entrar na firmeza de hoje?".')
+    (jaPerguntouDoPix(falas) ? '"Prefere no Pix ou no cartão?".' : 'a pergunta que o seu roteiro manda para quem está SEM SINAL DE COMPRA (se ele não trouxer uma: "Posso te mandar a chave do Pix pra você entrar na firmeza de hoje?").')
   );
 }
