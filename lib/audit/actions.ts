@@ -230,6 +230,8 @@ export const AUDIT_ACTIONS = [
   "cron.placar_semanal",
   // Os números dos posts do Instagram: a rodada que mediu ou avisou alguém.
   "cron.numeros_dos_posts",
+  // O lembrete semanal da vigia de concorrentes: a rodada que avisou alguma organização.
+  "cron.vigia_de_concorrentes",
   // Motivo da perda (`lib/resultado/motivo-da-perda.ts`): a análise pedida por uma
   // pessoa que gravou algum motivo, e a correção manual de um motivo.
   "resultado.perdas_analisadas",
@@ -422,6 +424,12 @@ export const AUDIT_ACTIONS = [
   "criativos.raio_x_pedido",
   "criativos.nota_antes_de_postar",
   "criativos.concorrente_dissecado",
+  // A vigia de concorrentes (`lib/criativos/vigia.ts`): a marca entrou, saiu ou foi olhada; o anúncio mudou ou saiu.
+  "criativos.concorrente_criado",
+  "criativos.concorrente_olhado",
+  "criativos.concorrente_removido",
+  "criativos.anuncio_vigiado_atualizado",
+  "criativos.anuncio_vigiado_removido",
   /** O calendário de posts (`lib/publicacoes`, migration 0976). */
   "publicacao.criada",
   "publicacao.alterada",
