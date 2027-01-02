@@ -43,6 +43,18 @@ describe("a trava contra cópia", () => {
   });
 });
 
+describe("a moldura da Biblioteca", () => {
+  const ler = async (extra: Record<string, string>) => {
+    const deps = { olhar: async () => JSON.stringify({ ...D, ...extra }) } as unknown as DepsDoRaioX;
+    return (await dissecarConcorrente(Buffer.from("x"), "image/png", deps)).moldura;
+  };
+  it("o print com a moldura traz a identificação e a data; valor torto vira vazio, nunca palpite", async () => {
+    expect(await ler({ biblioteca_id: "1234567890123", no_ar_desde: "2026-11-20" })).toEqual({ biblioteca_id: "1234567890123", no_ar_desde: "2026-11-20" });
+    expect(await ler({ biblioteca_id: "não aparece", no_ar_desde: "20 de nov" })).toEqual({ biblioteca_id: null, no_ar_desde: null });
+    expect(await ler({})).toEqual({ biblioteca_id: null, no_ar_desde: null });
+  });
+});
+
 describe("a dissecação", () => {
   it("o bloco do gerador leva a estrutura e proíbe o texto, a marca e a oferta dele", () => {
     const b = blocoDoConcorrente(D);
