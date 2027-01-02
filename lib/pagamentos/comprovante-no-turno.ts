@@ -53,6 +53,15 @@ const BLOCO_DO_COMPROVANTE_REENVIADO = [
   "Ela está lembrando que já pagou. Reconheça esse pagamento em meia frase e responda ao que ela está dizendo agora. Não é pagamento novo: não diga que caiu outro, não comece entrega nova por causa dele e não cobre nada nesta resposta.",
 ].join("\n");
 
+/** O comprovante é de uma compra que a pessoa fez e recebeu no app: nada a registrar, nada a conferir. */
+const blocoDaCompraNoApp = (produto: string): string =>
+  [
+    "",
+    "",
+    "COMPROVANTE DE COMPRA FEITA NO APP (esta regra vence o roteiro)",
+    `Este Pix é de *${produto}*, que ela comprou no aplicativo. O pagamento já está registrado e o app já liberou. Reconheça em meia frase, diga que está liberado no app e responda ao que ela está dizendo agora. Não diga que vai conferir o valor, não comece entrega por causa dele e não cobre nada nesta resposta.`,
+  ].join("\n");
+
 /** O nome no faturamento do Pix conferido cujo valor não fecha com um produto só. */
 export const PRODUTO_DO_VALOR_SOLTO = "Pix pela chave (ver o que liberar)";
 
@@ -79,6 +88,12 @@ export interface DepsDoComprovante {
    */
   mesmoPixJaRegistrado?(contatoId: string, valorCents: number, pagoEm: Date): Promise<boolean>;
   /**
+   * O Pix deste comprovante já entrou pela Stripe (compra no app ou código gerado na conversa)? 02/01/2027: o Plano da
+   * Semana pago no app virou uma segunda venda, com o nome de um trabalho que a pessoa não comprou, porque as outras
+   * travas só olham os registros `manual`.
+   */
+  pagoPelaStripe?(contatoId: string, valorCents: number, pagoEm: Date): Promise<{ produto: string; noApp: boolean } | null>;
+  /**
    * Nossas falas da conversa desde `desde`, direto do banco. O contexto do turno é só a ponta da conversa: 30/11/2026 a
    * Cris pagou R$ 130 dois dias depois da chave, a cobrança tinha saído da janela, e o comprovante virou "não há
    * cobrança nesta conversa" — venda fora do faturamento. Opcional: sem ela, vale só o contexto.
@@ -87,6 +102,14 @@ export interface DepsDoComprovante {
 }
 
 const JANELA_DO_MESMO_PIX_MS = 20 * 60 * 1000;
+
+/**
+ * O aviso da Stripe chega segundos depois do Pix, e a hora do comprovante vem sem os segundos. Curta de propósito: numa
+ * janela larga, um segundo Pix do mesmo valor, feito pela chave, ficaria fora do faturamento.
+ * shortcut: dois Pix do mesmo valor em 5 min contam como um; guardar o ID do Pix que a Stripe devolve se isso ocorrer.
+ */
+const ANTES_DO_AVISO_DA_STRIPE_MS = 60 * 1000;
+const DEPOIS_DO_AVISO_DA_STRIPE_MS = 5 * 60 * 1000;
 
 /** Até onde um registro à mão do mesmo valor conta como o mesmo pagamento que o comprovante traz. */
 const JANELA_DO_REGISTRO_A_MAO_MS = 3 * 60 * 60 * 1000;
@@ -136,6 +159,23 @@ export function depsReaisDoComprovante(admin: SupabaseClient, organizationId: st
         .limit(1);
       if (error) throw new Error(`livro de receita: ${error.message}`);
       return (data ?? []).length > 0;
+    },
+    async pagoPelaStripe(contatoId, valorCents, pagoEm) {
+      const { data, error } = await admin
+        .from("revenue_ledger")
+        .select("metadata")
+        .eq("organization_id", organizationId)
+        .eq("contact_id", contatoId)
+        .eq("provider", "stripe")
+        .eq("event_type", "charge")
+        .eq("amount_cents", valorCents)
+        .eq("metadata->>metodo", "pix")
+        .gte("occurred_at", new Date(pagoEm.getTime() - ANTES_DO_AVISO_DA_STRIPE_MS).toISOString())
+        .lte("occurred_at", new Date(pagoEm.getTime() + DEPOIS_DO_AVISO_DA_STRIPE_MS).toISOString())
+        .limit(1);
+      if (error) throw new Error(`livro de receita: ${error.message}`);
+      const venda = (data ?? [])[0] as { metadata: { produto?: string | null; conversa?: string | null } | null } | undefined;
+      return venda ? { produto: venda.metadata?.produto ?? "uma compra", noApp: !venda.metadata?.conversa } : null;
     },
     async falasDesde(conversationId, desde) {
       const { data, error } = await admin
@@ -285,6 +325,13 @@ export async function comprovanteDoTurno(
       return blocoDaConferencia(conferencia, chave, undefined, e.agora);
     }
     e.aoConfirmar?.();
+
+    // O Pix já entrou pela Stripe. O gerado na conversa fica sem bloco: o turno já lê aquele pagamento e faz a entrega.
+    const pelaStripe = (await deps.pagoPelaStripe?.(e.contactId, conferencia.valorCents, conferencia.pagoEm)) ?? null;
+    if (pelaStripe !== null) {
+      e.log.info("comprovante de Pix já registrado pela Stripe — sem registro em dobro", { conversation_id: e.conversationId, valor_cents: conferencia.valorCents });
+      return pelaStripe.noApp && midia.daRodada ? blocoDaCompraNoApp(pelaStripe.produto) : "";
+    }
 
     // O mesmo Pix já entrou por outro print dele (sem ID, ID cortado ou bem lido): confirma sem registrar de novo.
     if (await deps.mesmoPixJaRegistrado?.(e.contactId, conferencia.valorCents, conferencia.pagoEm)) {

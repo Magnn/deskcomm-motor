@@ -4,7 +4,7 @@ import { baloesPelaChave, cobrancaNoTexto } from "@/lib/pagamentos/como-pagar-pi
 import type { ChavePixDaEmpresa } from "@/lib/preco/chave-pix";
 import type { Extra } from "@/lib/preco/tipos";
 
-import { comprovanteDoTurno, PRODUTO_DO_VALOR_SOLTO, type DepsDoComprovante } from "./comprovante-no-turno";
+import { comprovanteDoTurno, depsReaisDoComprovante, PRODUTO_DO_VALOR_SOLTO, type DepsDoComprovante } from "./comprovante-no-turno";
 import { corpoDaMensagem } from "@/lib/agent-engine/edge/crm/get-lead-context";
 import { cobrancasEnviadas, entradasCombinadas, pareceComprovante, confirmaPagamentoEmDuvida, confirmaPagamentoSemRegistro, conferirComprovante, dataImpressa, produtoCitado, textoDaMidia, type FalaDaConversa, valoresDoComprovante, valoresEsperados } from "./comprovante-pix";
 
@@ -247,6 +247,47 @@ describe("comprovante no turno", () => {
     const semLeitura: FalaDaConversa = { direction: "inbound", type: "image", body: "", sent_at: "2026-11-01T15:25:00.000Z" };
     await turno(deps, [cobranca("R$ 7"), imagem("R$ 7,00"), { direction: "outbound", body: "Recebi, já confiro.", sent_at: "2026-11-01T15:21:00.000Z" }, semLeitura]);
     expect(deps.registrar).toHaveBeenCalledWith("c1", expect.objectContaining({ chave: `comprovante-${ID}`, valor_cents: 700 }));
+  });
+
+  it("⭐ 02/01: comprovante do Pix pago no app não vira segunda venda", async () => {
+    const deps = { ...dublês(), pagoPelaStripe: vi.fn(async () => ({ produto: "Plano da Semana", noApp: true })) };
+    const bloco = await turno(deps);
+    expect(deps.pagoPelaStripe).toHaveBeenCalledWith("c1", 700, new Date("2026-11-01T15:10:00.000Z"));
+    expect(deps.registrar).not.toHaveBeenCalled();
+    expect(bloco).toContain("*Plano da Semana*");
+    // Rodada já respondida: não repete o recado.
+    expect(await turno(deps, [...falas, { direction: "outbound", body: "Está liberado no app.", sent_at: "2026-11-01T15:25:00.000Z" }])).toBe("");
+    expect(deps.registrar).not.toHaveBeenCalled();
+  });
+
+  it("Pix da Stripe gerado na conversa não registra de novo nem segura a entrega", async () => {
+    const deps = { ...dublês(), pagoPelaStripe: vi.fn(async () => ({ produto: "Pergunta nova", noApp: false })) };
+    expect(await turno(deps)).toBe("");
+    expect(deps.registrar).not.toHaveBeenCalled();
+  });
+
+  it("Pix que não está na Stripe segue registrado como antes", async () => {
+    const deps = { ...dublês(), pagoPelaStripe: vi.fn(async () => null) };
+    await turno(deps);
+    expect(deps.registrar).toHaveBeenCalledTimes(1);
+  });
+
+  it("a busca na Stripe filtra organização, contato, valor e Pix, numa janela curta", async () => {
+    const filtros: unknown[][] = [];
+    const consulta: Record<string, unknown> = {};
+    for (const f of ["select", "eq", "gte", "lte"]) consulta[f] = (...a: unknown[]) => (filtros.push([f, ...a]), consulta);
+    consulta.limit = async () => ({ data: [{ metadata: { produto: "Plano da Semana", conversa: null } }], error: null });
+    const deps = depsReaisDoComprovante({ from: () => consulta } as never, "org1");
+    expect(await deps.pagoPelaStripe!("c1", 500, new Date("2027-01-02T10:08:00.000Z"))).toEqual({ produto: "Plano da Semana", noApp: true });
+    expect(filtros).toEqual(expect.arrayContaining([
+      ["eq", "organization_id", "org1"],
+      ["eq", "contact_id", "c1"],
+      ["eq", "provider", "stripe"],
+      ["eq", "amount_cents", 500],
+      ["eq", "metadata->>metodo", "pix"],
+      ["gte", "occurred_at", "2027-01-02T10:07:00.000Z"],
+      ["lte", "occurred_at", "2027-01-02T10:13:00.000Z"],
+    ]));
   });
 
   it("⭐ o mesmo Pix reenviado em outro print (sem ID e depois bem lido) não vira venda em dobro", async () => {
