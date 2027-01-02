@@ -4,18 +4,20 @@
  * (`lib/criativos/concorrente.ts`). A tela manda essa dissecação ao gerador (`POST /api/v1/criativos`, campo
  * `concorrente`) para escrever os nossos ângulos com a mesma forma.
  *
- * Nada é guardado nem buscado: o arquivo é lido na memória e descartado — o anúncio é de outra marca — e esta rota
- * não raspa nada. Síncrona como o gerador: a leitura leva de 20 s a 2 min.
+ * Com `concorrente_id`, a leitura fica na vigia daquela marca (`lib/criativos/vigia.ts`). O arquivo nunca é guardado: é
+ * lido na memória e descartado — o anúncio é de outra marca — e esta rota não raspa nada. Síncrona como o gerador: a leitura leva de 20 s a 2 min.
  */
 import { randomUUID } from "node:crypto";
 
 import type { NextRequest } from "next/server";
+import { z } from "zod";
 
 import { fail, ok } from "@/lib/api/wrappers";
 import { audit } from "@/lib/audit";
 import { requireRole } from "@/lib/auth/require-role";
 import { dissecarConcorrente } from "@/lib/criativos/concorrente";
 import { RaioXFalhou } from "@/lib/criativos/raio-x";
+import { guardarAnuncio } from "@/lib/criativos/vigia";
 import { requireSupportWrite } from "@/lib/impersonate/support";
 import { logger } from "@/lib/logger";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -47,10 +49,19 @@ export async function POST(req: NextRequest): Promise<Response> {
   if (!teto) return fail("validation_failed", "Envie um vídeo MP4 ou MOV, ou uma imagem PNG, JPG ou WEBP.", 422, { requestId });
   if (arquivo.size > teto) return fail("validation_failed", `O arquivo passa de ${teto / 1024 / 1024} MB.`, 422, { requestId });
 
+  const marca = z.uuid().nullable().safeParse(form?.get("concorrente_id") ?? null);
+  if (!marca.success) return fail("validation_failed", "Marca inválida.", 422, { requestId });
+
   const admin = createAdminClient();
   const orgId = authz.org.orgId;
+  if (marca.data) {
+    // Antes da leitura: ela custa até 2 minutos e uma chamada de visão.
+    const { data } = await admin.from("concorrentes").select("id").eq("organization_id", orgId).eq("id", marca.data).maybeSingle();
+    if (!data) return fail("not_found", "Essa marca não está mais na vigia.", 404, { requestId });
+  }
   try {
-    const resultado = await dissecarConcorrente(Buffer.from(await arquivo.arrayBuffer()), arquivo.type, await ferramentasDoRaioX(admin, orgId));
+    const { moldura, ...resultado } = await dissecarConcorrente(Buffer.from(await arquivo.arrayBuffer()), arquivo.type, await ferramentasDoRaioX(admin, orgId));
+    if (marca.data) await guardarAnuncio(admin, { organizationId: orgId, concorrenteId: marca.data, resultado, moldura, agora: new Date() });
     await audit({
       action: "criativos.concorrente_dissecado",
       organizationId: orgId,
@@ -58,7 +69,7 @@ export async function POST(req: NextRequest): Promise<Response> {
       resourceType: "criativos",
       resourceId: requestId,
       requestId,
-      metadata: { tipo: arquivo.type, bytes: arquivo.size, riscos: resultado.riscos.map((r) => r.regra) },
+      metadata: { tipo: arquivo.type, concorrente_id: marca.data, bytes: arquivo.size, riscos: resultado.riscos.map((r) => r.regra) },
     });
     return ok(resultado, { requestId });
   } catch (e) {

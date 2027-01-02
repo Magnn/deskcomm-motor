@@ -32,6 +32,7 @@ import { Copy } from "@/lib/ui/icons";
 import { AnuncioDoConcorrente } from "./_concorrente";
 import { VideoGravado } from "./_gravado";
 import { CurvaDosVideos } from "./_retencao";
+import { VigiaDeConcorrentes } from "./_vigia";
 
 type Objetivo = "venda" | "conversa" | "recompra";
 
@@ -300,6 +301,7 @@ export function EstudioDeCriativos({ comVideo }: { comVideo: boolean }) {
       </Card>
 
       <AnuncioDoConcorrente podeGerar={produto.trim().length >= 3} gerando={gerar.isPending} gerar={(concorrente) => gerar.mutate({ concorrente })} />
+      <VigiaDeConcorrentes podeGerar={produto.trim().length >= 3} gerando={gerar.isPending} gerar={(concorrente) => gerar.mutate({ concorrente })} />
 
       {r ? (
         <>

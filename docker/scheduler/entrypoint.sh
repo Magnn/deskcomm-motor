@@ -91,6 +91,9 @@ CRONS="
 # OS NUMEROS DOS POSTS. Todo dia, 09:37 UTC (06:37 no Brasil): visualizacoes, salvos e tempo assistido dos posts do
 # Instagram conectado; na segunda, a licao da semana vira aviso na Central. Vazio para quem nao conectou.
 37 9 * * *|300|api/v1/cron/numeros-dos-posts
+# A VIGIA DE CONCORRENTES. Segunda, 12:33 UTC (09:33 no Brasil): lembra de olhar os anuncios das marcas
+# acompanhadas. Vazio para quem nao cadastrou marca; nao repete enquanto o aviso anterior estiver aberto.
+33 12 * * 1|120|api/v1/cron/vigia-de-concorrentes
 # O PILOTO DE TRAFEGO (modo sombra). De hora em hora: puxa as mudancas da conta de anuncios para a
 # linha do tempo e, uma vez por dia a partir das 7 h locais, abre a ficha viva com o que o piloto
 # faria. Barato para quem nao ligou: uma consulta vazia.

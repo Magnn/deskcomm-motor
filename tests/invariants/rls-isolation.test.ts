@@ -397,6 +397,15 @@ beforeAll(() => {
             values (v_org, 'conta', 'post-' || v_org::text, 'reels', now());
         end if;
 
+        -- a vigia de concorrentes (1008): uma marca e um anúncio dela.
+        if not exists (select 1 from public.concorrentes where organization_id = v_org) then
+          with m as (
+            insert into public.concorrentes (organization_id, nome) values (v_org, 'RLS invariant') returning id
+          )
+          insert into public.concorrente_anuncios (organization_id, concorrente_id, dissecacao)
+            select v_org, m.id, '{}'::jsonb from m;
+        end if;
+
         -- piloto de tráfego (0983): a memória — linha do tempo, ficha do dia e decisão em sombra.
         if not exists (select 1 from public.ads_linha_do_tempo where organization_id = v_org) then
           insert into public.ads_linha_do_tempo (organization_id, conta_id, ocorrido_em, evento, chave)
@@ -801,6 +810,9 @@ export const TABLES = [
   "criativos_raio_x",
   // migration 1001 — os números dos posts orgânicos.
   "posts_numeros",
+  // migration 1008 — a vigia de concorrentes.
+  "concorrentes",
+  "concorrente_anuncios",
   // migration 0983 — a memória do piloto de tráfego.
   "ads_linha_do_tempo",
   "ads_piloto_fichas",
