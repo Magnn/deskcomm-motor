@@ -25,6 +25,10 @@ describe("a chave do trabalho só sai depois do sim (falas reais de 23 a 27/12/2
     expect(chaveSemSim(COBRA, [CAMINHOS, dela(fala)], LINKS)).toBeNull();
   });
 
+  it("a primeira pergunta de fechar é a do roteiro: a trava não impõe a frase dela (teste da pergunta da dúvida, 01/01/2027)", () => {
+    expect(chaveSemSim(COBRA, [CAMINHOS, dela("Viver em paz")], LINKS)).toMatch(/termine com a pergunta que o seu roteiro manda/);
+  });
+
   it("⭐ Isabella: 'ainda n' e 'obrigada' depois da pergunta não é sim", () => {
     expect(deuSinalDeCompra([POSSO, dela("ainda n"), dela("obrigada")])).toBe(false);
     expect(chaveSemSim(COBRA, [POSSO, dela("ainda n"), dela("obrigada")], LINKS)).toContain("Prefere no Pix ou no cartão?");
