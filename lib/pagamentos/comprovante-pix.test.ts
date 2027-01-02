@@ -6,7 +6,7 @@ import type { Extra } from "@/lib/preco/tipos";
 
 import { comprovanteDoTurno, depsReaisDoComprovante, PRODUTO_DO_VALOR_SOLTO, type DepsDoComprovante } from "./comprovante-no-turno";
 import { corpoDaMensagem } from "@/lib/agent-engine/edge/crm/get-lead-context";
-import { cobrancasEnviadas, entradasCombinadas, pareceComprovante, confirmaPagamentoEmDuvida, confirmaPagamentoSemRegistro, conferirComprovante, dataImpressa, produtoCitado, textoDaMidia, type FalaDaConversa, valoresDoComprovante, valoresEsperados } from "./comprovante-pix";
+import { cobrancasEnviadas, entradasCombinadas, pagamentosPossiveis, pareceComprovante, confirmaPagamentoEmDuvida, confirmaPagamentoSemRegistro, conferirComprovante, dataImpressa, produtoCitado, textoDaMidia, type FalaDaConversa, valoresDoComprovante, valoresEsperados } from "./comprovante-pix";
 
 describe("comprovante em dúvida no envio", () => {
   it("⭐ 06/11: comprovante sem ID não vira 'está certinho' nem entrega", () => {
@@ -252,12 +252,43 @@ describe("comprovante no turno", () => {
   it("⭐ 02/01: comprovante do Pix pago no app não vira segunda venda", async () => {
     const deps = { ...dublês(), pagoPelaStripe: vi.fn(async () => ({ produto: "Plano da Semana", noApp: true })) };
     const bloco = await turno(deps);
-    expect(deps.pagoPelaStripe).toHaveBeenCalledWith("c1", 700, new Date("2026-11-01T15:10:00.000Z"));
+    expect(deps.pagoPelaStripe).toHaveBeenCalledWith("c1", 700, { desde: new Date("2026-11-01T15:09:00.000Z"), ate: new Date("2026-11-01T15:15:00.000Z") });
     expect(deps.registrar).not.toHaveBeenCalled();
     expect(bloco).toContain("*Plano da Semana*");
     // Rodada já respondida: não repete o recado.
     expect(await turno(deps, [...falas, { direction: "outbound", body: "Está liberado no app.", sent_at: "2026-11-01T15:25:00.000Z" }])).toBe("");
     expect(deps.registrar).not.toHaveBeenCalled();
+  });
+
+  it("⭐ comprovante de quem comprou só pelo app, sem cobrança na conversa, não vira dúvida", async () => {
+    const pagoPelaStripe = vi.fn(async (_c: string, valor: number, j: { desde: Date; ate: Date }) =>
+      valor === 2700 && j.desde.toISOString() === "2026-11-01T15:09:00.000Z" ? { produto: "Leitura de Tarot", noApp: true } : null);
+    const deps = { ...dublês(), pagoPelaStripe };
+    const avisos = { aoDuvidar: vi.fn(), aoConfirmar: vi.fn() };
+    const so = (mensagens: FalaDaConversa[]) =>
+      comprovanteDoTurno(deps, { contactId: "c1", conversationId: "v", pricing, mensagens, agora: AGORA, log, ...avisos });
+    expect(await so([imagem("R$ 27,00")])).toContain("*Leitura de Tarot*");
+    expect(avisos.aoDuvidar).not.toHaveBeenCalled();
+    expect(avisos.aoConfirmar).toHaveBeenCalledTimes(1);
+    expect(deps.registrar).not.toHaveBeenCalled();
+    // Valor que não está na Stripe continua em dúvida, com a equipe.
+    expect(await so([imagem("R$ 30,00")])).toContain("COMPROVANTE COM DÚVIDA");
+    expect(avisos.aoDuvidar).toHaveBeenCalledTimes(1);
+  });
+
+  it("⭐ 24/12: print 'Para Stripe' sem hora nem ID acha a venda do último dia", async () => {
+    const deps = { ...dublês(), pagoPelaStripe: vi.fn(async () => ({ produto: "Leitura de Tarot", noApp: true })) };
+    const print: FalaDaConversa = { direction: "inbound", type: "document", sent_at: "2026-11-01T15:20:00.000Z", body: "[Mídia]\nConteúdo: Pix enviado com sucesso\nPara Stripe Brasil Soluções de Pagamento\nValor do pagamento R$ 27,00\nQuando 01/11/2026" };
+    expect(await turno(deps, [print])).toContain("*Leitura de Tarot*");
+    expect(deps.pagoPelaStripe).toHaveBeenCalledWith("c1", 2700, { desde: new Date("2026-10-31T15:30:00.000Z"), ate: AGORA });
+    // Sem hora e sem dizer que foi para a Stripe, não há o que procurar.
+    expect(pagamentosPossiveis("Pix enviado com sucesso. Para Outra Loja. R$ 27,00. 01/11/2026")).toEqual([]);
+  });
+
+  it("os pagamentos possíveis usam a hora do ID e a impressa, sem repetir; foto comum não tem nenhum", () => {
+    expect(pagamentosPossiveis(comprovante("R$ 27,00"))).toEqual([{ valorCents: 2700, pagoEm: new Date("2026-11-01T15:10:00.000Z") }]);
+    expect(pagamentosPossiveis("Comprovante de Pix. 01/11/2026 às 12:10. Valor R$ 27,00.")).toEqual([{ valorCents: 2700, pagoEm: new Date("2026-11-01T15:10:00.000Z") }]);
+    expect(pagamentosPossiveis("Foto de flores com R$ 27,00 em 01/11/2026 às 12:10.")).toEqual([]);
   });
 
   it("Pix da Stripe gerado na conversa não registra de novo nem segura a entrega", async () => {
@@ -275,10 +306,10 @@ describe("comprovante no turno", () => {
   it("a busca na Stripe filtra organização, contato, valor e Pix, numa janela curta", async () => {
     const filtros: unknown[][] = [];
     const consulta: Record<string, unknown> = {};
-    for (const f of ["select", "eq", "gte", "lte"]) consulta[f] = (...a: unknown[]) => (filtros.push([f, ...a]), consulta);
+    for (const f of ["select", "eq", "gte", "lte", "order"]) consulta[f] = (...a: unknown[]) => (filtros.push([f, ...a]), consulta);
     consulta.limit = async () => ({ data: [{ metadata: { produto: "Plano da Semana", conversa: null } }], error: null });
     const deps = depsReaisDoComprovante({ from: () => consulta } as never, "org1");
-    expect(await deps.pagoPelaStripe!("c1", 500, new Date("2027-01-02T10:08:00.000Z"))).toEqual({ produto: "Plano da Semana", noApp: true });
+    expect(await deps.pagoPelaStripe!("c1", 500, { desde: new Date("2027-01-02T10:07:00.000Z"), ate: new Date("2027-01-02T10:13:00.000Z") })).toEqual({ produto: "Plano da Semana", noApp: true });
     expect(filtros).toEqual(expect.arrayContaining([
       ["eq", "organization_id", "org1"],
       ["eq", "contact_id", "c1"],

@@ -21,6 +21,7 @@ import {
   cobrancasEnviadas,
   conferirComprovante, entradasCombinadas,
   idDoPix,
+  pagamentosPossiveis,
   pagouParaOutro,
   pareceComprovante,
   produtoCitado,
@@ -92,7 +93,7 @@ export interface DepsDoComprovante {
    * Semana pago no app virou uma segunda venda, com o nome de um trabalho que a pessoa não comprou, porque as outras
    * travas só olham os registros `manual`.
    */
-  pagoPelaStripe?(contatoId: string, valorCents: number, pagoEm: Date): Promise<{ produto: string; noApp: boolean } | null>;
+  pagoPelaStripe?(contatoId: string, valorCents: number, janela: JanelaDaVenda): Promise<{ produto: string; noApp: boolean } | null>;
   /**
    * Nossas falas da conversa desde `desde`, direto do banco. O contexto do turno é só a ponta da conversa: 30/11/2026 a
    * Cris pagou R$ 130 dois dias depois da chave, a cobrança tinha saído da janela, e o comprovante virou "não há
@@ -110,6 +111,18 @@ const JANELA_DO_MESMO_PIX_MS = 20 * 60 * 1000;
  */
 const ANTES_DO_AVISO_DA_STRIPE_MS = 60 * 1000;
 const DEPOIS_DO_AVISO_DA_STRIPE_MS = 5 * 60 * 1000;
+/** Print que diz "Para Stripe" e não traz a hora: a venda do mesmo valor no último dia. */
+const JANELA_SEM_HORA_MS = 24 * 60 * 60 * 1000;
+
+interface JanelaDaVenda {
+  desde: Date;
+  ate: Date;
+}
+
+const janelaDaVenda = (pagoEm: Date | null, agora: Date): JanelaDaVenda =>
+  pagoEm === null
+    ? { desde: new Date(agora.getTime() - JANELA_SEM_HORA_MS), ate: agora }
+    : { desde: new Date(pagoEm.getTime() - ANTES_DO_AVISO_DA_STRIPE_MS), ate: new Date(pagoEm.getTime() + DEPOIS_DO_AVISO_DA_STRIPE_MS) };
 
 /** Até onde um registro à mão do mesmo valor conta como o mesmo pagamento que o comprovante traz. */
 const JANELA_DO_REGISTRO_A_MAO_MS = 3 * 60 * 60 * 1000;
@@ -160,7 +173,7 @@ export function depsReaisDoComprovante(admin: SupabaseClient, organizationId: st
       if (error) throw new Error(`livro de receita: ${error.message}`);
       return (data ?? []).length > 0;
     },
-    async pagoPelaStripe(contatoId, valorCents, pagoEm) {
+    async pagoPelaStripe(contatoId, valorCents, janela) {
       const { data, error } = await admin
         .from("revenue_ledger")
         .select("metadata")
@@ -170,8 +183,9 @@ export function depsReaisDoComprovante(admin: SupabaseClient, organizationId: st
         .eq("event_type", "charge")
         .eq("amount_cents", valorCents)
         .eq("metadata->>metodo", "pix")
-        .gte("occurred_at", new Date(pagoEm.getTime() - ANTES_DO_AVISO_DA_STRIPE_MS).toISOString())
-        .lte("occurred_at", new Date(pagoEm.getTime() + DEPOIS_DO_AVISO_DA_STRIPE_MS).toISOString())
+        .gte("occurred_at", janela.desde.toISOString())
+        .lte("occurred_at", janela.ate.toISOString())
+        .order("occurred_at", { ascending: false })
         .limit(1);
       if (error) throw new Error(`livro de receita: ${error.message}`);
       const venda = (data ?? [])[0] as { metadata: { produto?: string | null; conversa?: string | null } | null } | undefined;
@@ -291,6 +305,17 @@ export async function comprovanteDoTurno(
     // Comprovante de rodada anterior: só a confirmação muda o turno. Já registrado ou em dúvida, a rodada dele já
     // respondeu (e a trava `comprovanteSemRegistro` segura o "caiu"); acusar de novo a cada mensagem não.
     if (!midia.daRodada && conferencia.tipo === "nao_confere") return "";
+    // Quem comprou só pelo app não tem cobrança nossa na conversa, e o comprovante caía em dúvida. A venda já registrada
+    // tira a dúvida; o que não está na Stripe segue para a equipe conferir.
+    if (conferencia.tipo === "nao_confere") {
+      for (const p of pagamentosPossiveis(midia.texto)) {
+        const venda = (await deps.pagoPelaStripe?.(e.contactId, p.valorCents, janelaDaVenda(p.pagoEm, e.agora))) ?? null;
+        if (venda === null) continue;
+        e.log.info("comprovante sem cobrança na conversa é de Pix já registrado pela Stripe", { conversation_id: e.conversationId, valor_cents: p.valorCents });
+        e.aoConfirmar?.();
+        return venda.noApp ? blocoDaCompraNoApp(venda.produto) : "";
+      }
+    }
     if (conferencia.tipo !== "nao_confere") {
       const uso = await deps.lerUso(conferencia.idDoPix);
       if (uso !== null && !midia.daRodada) {
@@ -327,7 +352,7 @@ export async function comprovanteDoTurno(
     e.aoConfirmar?.();
 
     // O Pix já entrou pela Stripe. O gerado na conversa fica sem bloco: o turno já lê aquele pagamento e faz a entrega.
-    const pelaStripe = (await deps.pagoPelaStripe?.(e.contactId, conferencia.valorCents, conferencia.pagoEm)) ?? null;
+    const pelaStripe = (await deps.pagoPelaStripe?.(e.contactId, conferencia.valorCents, janelaDaVenda(conferencia.pagoEm, e.agora))) ?? null;
     if (pelaStripe !== null) {
       e.log.info("comprovante de Pix já registrado pela Stripe — sem registro em dobro", { conversation_id: e.conversationId, valor_cents: conferencia.valorCents });
       return pelaStripe.noApp && midia.daRodada ? blocoDaCompraNoApp(pelaStripe.produto) : "";

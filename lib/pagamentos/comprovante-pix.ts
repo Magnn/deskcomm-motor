@@ -324,6 +324,21 @@ export function valoresDoComprovante(texto: string, esperados: ReadonlySet<numbe
   return valores.filter((v) => Number.isFinite(v) && v > 0);
 }
 
+/**
+ * Os pagamentos que este comprovante pode ser: cada valor lido com cada hora lida (a do ID, em UTC, e as impressas, de
+ * Brasília). Não confirma nada: serve para procurar uma venda que já está no faturamento, e é ela que confirma.
+ * `pagoEm: null` = o print diz que foi para a Stripe e não traz a hora ("Pix enviado com sucesso. Para Stripe Brasil…",
+ * 24/12/2026).
+ */
+export function pagamentosPossiveis(texto: string): Array<{ valorCents: number; pagoEm: Date | null }> {
+  if (!pareceComprovante(texto)) return [];
+  const id = (idDoPix(texto) ?? texto.match(ID_CORTADO))?.[1];
+  const horas = [id ? dataDoId(id) : null, ...datasImpressas(texto).map((d) => new Date(d.getTime() + BRASILIA_MS))];
+  const instantes: Array<number | null> = [...new Set(horas.flatMap((h) => (h ? [h.getTime()] : [])))];
+  if (instantes.length === 0 && /stripe/i.test(texto)) instantes.push(null);
+  return [...new Set(valoresDoComprovante(texto, new Set()))].flatMap((valorCents) => instantes.map((t) => ({ valorCents, pagoEm: t === null ? null : new Date(t) })));
+}
+
 export function conferirComprovante(e: {
   texto: string;
   chave: ChavePixDaEmpresa;
