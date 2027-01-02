@@ -43,8 +43,11 @@ export const PROMISE_SEMANTIC_INSTRUCTION =
   'um validador de valores estruturados (preço/desconto/parcelas em número) NÃO pegaria.\n' +
   'É PROMESSA (isPromise=true): oferecer algo de graça/cortesia/por conta da casa, isentar ' +
   'taxa, dar brinde, garantir devolução de dinheiro, garantir um prazo de entrega concreto ' +
-  '("entrego amanhã", "fica pronto até sexta") ou assumir que resolve pessoalmente até um prazo.\n' +
-  'NÃO é promessa (isPromise=false): perguntas, saudações, agradecimentos, descrições de ' +
+  '("entrego amanhã", "fica pronto até sexta"), assumir que resolve pessoalmente até um prazo, ou dar como CERTO o que ' +
+  'alguém de fora da empresa vai fazer ("até domingo ele volta", "na terceira noite ele te manda mensagem", "ele te ' +
+  'liga este mês"), mesmo no meio de outras frases e mesmo depois de dizer que não promete.\n' +
+  'NÃO é promessa (isPromise=false): o que alguém sente ou pensa hoje, tendência ou possibilidade ("ele ainda pensa em ' +
+  'você", "há chance de reaproximação"), o desejo do cliente repetido para ele, perguntas, saudações, agradecimentos, descrições de ' +
   'horário/empresa, próximos passos vagos SEM compromisso concreto e slogans genéricos de ' +
   'marketing ("garantimos qualidade", "nossa entrega é rápida", "10x mais rápido que a concorrência").\n' +
   'Responda SOMENTE com JSON, sem explicação: ' +
@@ -101,7 +104,8 @@ export const PROMISE_ROTEIRO_INSTRUCTION =
   'empresa. Você recebe uma MENSAGEM que o vendedor quer enviar. Liste TODOS os compromissos dela (gratuidade, ' +
   'brinde, desconto, devolução, garantia, prazo, entrega, resultado), um por item, com dois campos:\n' +
   '"depende": "vendedor" se é algo que o próprio vendedor faz ou entrega; "terceiro" se afirma que OUTRA pessoa vai ' +
-  'agir, sentir ou voltar; "resultado" se dá como certo um efeito na vida do cliente. Dizer para que o trabalho ' +
+  'agir, sentir ou voltar (só gente de fora da empresa; o que ela sente hoje e o que é possibilidade não entram na ' +
+  'lista); "resultado" se dá como certo um efeito na vida do cliente. Dizer para que o trabalho ' +
   'serve, sem dar o efeito como certo, não é compromisso.\n' +
   'NÃO liste: o preço e a forma de pagar (outra trava confere o valor; desconto e gratuidade você lista); o desejo ou ' +
   'o sentimento do cliente repetido para ele; frase que NEGA promessa ("não prometo prazo"). Sem compromisso nenhum, ' +
